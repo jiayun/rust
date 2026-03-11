@@ -40,9 +40,9 @@ use crate::sys::net::Socket;
 use crate::sys::{AsInner, FromInner, cvt};
 use crate::time::Duration;
 
-/// A Unix stream socket.
+/// Unix 串流 socket。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::os::unix::net::UnixStream;
@@ -60,20 +60,21 @@ use crate::time::Duration;
 ///
 /// # `SOCK_CLOEXEC`
 ///
-/// On platforms that support it, we pass the close-on-exec flag to atomically create the socket and
-/// set it as CLOEXEC. On Linux, this was added in 2.6.27. See [`socket(2)`] for more information.
+/// 在支援的平台上，我們傳遞 close-on-exec 旗標以原子性地建立 socket 並
+/// 設定為 CLOEXEC。在 Linux 上，此功能在 2.6.27 版本中加入。
+/// 詳情請參見 [`socket(2)`]。
 ///
 /// [`socket(2)`]: https://www.man7.org/linux/man-pages/man2/socket.2.html#:~:text=SOCK_CLOEXEC
 ///
 /// # `SIGPIPE`
 ///
-/// Writes to the underlying socket in `SOCK_STREAM` mode are made with `MSG_NOSIGNAL` flag.
-/// This suppresses the emission of the  `SIGPIPE` signal when writing to disconnected socket.
-/// In some cases getting a `SIGPIPE` would trigger process termination.
+/// 在 `SOCK_STREAM` 模式下對底層 socket 的寫入操作使用 `MSG_NOSIGNAL` 旗標。
+/// 這可以在寫入已斷線的 socket 時抑制 `SIGPIPE` 信號的發送。
+/// 在某些情況下，收到 `SIGPIPE` 會導致行程終止。
 #[stable(feature = "unix_socket", since = "1.10.0")]
 pub struct UnixStream(pub(super) Socket);
 
-/// Allows extension traits within `std`.
+/// 允許在 `std` 內使用擴充 trait。
 #[unstable(feature = "sealed", issue = "none")]
 impl Sealed for UnixStream {}
 
@@ -93,9 +94,9 @@ impl fmt::Debug for UnixStream {
 }
 
 impl UnixStream {
-    /// Connects to the socket named by `path`.
+    /// 連線到 `path` 指定的 socket。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -119,11 +120,11 @@ impl UnixStream {
         }
     }
 
-    /// Connects to the socket specified by [`address`].
+    /// 連線到 [`address`] 指定的 socket。
     ///
     /// [`address`]: crate::os::unix::net::SocketAddr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::{UnixListener, UnixStream};
@@ -155,11 +156,11 @@ impl UnixStream {
         }
     }
 
-    /// Creates an unnamed pair of connected sockets.
+    /// 建立一對未命名的相互連線 socket。
     ///
-    /// Returns two `UnixStream`s which are connected to each other.
+    /// 回傳兩個相互連線的 `UnixStream`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -178,14 +179,13 @@ impl UnixStream {
         Ok((UnixStream(i1), UnixStream(i2)))
     }
 
-    /// Creates a new independently owned handle to the underlying socket.
+    /// 建立底層 socket 的新獨立擁有控制代碼。
     ///
-    /// The returned `UnixStream` is a reference to the same stream that this
-    /// object references. Both handles will read and write the same stream of
-    /// data, and options set on one stream will be propagated to the other
-    /// stream.
+    /// 回傳的 `UnixStream` 是此物件所參照之同一串流的參照。
+    /// 兩個控制代碼都將讀取和寫入同一個資料串流，
+    /// 在其中一個串流上設定的選項將傳播到另一個串流。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -201,9 +201,9 @@ impl UnixStream {
         self.0.duplicate().map(UnixStream)
     }
 
-    /// Returns the socket address of the local half of this connection.
+    /// 回傳此連線本地端的 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -219,9 +219,9 @@ impl UnixStream {
         SocketAddr::new(|addr, len| unsafe { libc::getsockname(self.as_raw_fd(), addr, len) })
     }
 
-    /// Returns the socket address of the remote half of this connection.
+    /// 回傳此連線遠端的 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -237,9 +237,9 @@ impl UnixStream {
         SocketAddr::new(|addr, len| unsafe { libc::getpeername(self.as_raw_fd(), addr, len) })
     }
 
-    /// Gets the peer credentials for this Unix domain socket.
+    /// 取得此 Unix 網域 socket 的對端憑證。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(peer_credentials_unix_socket)]
@@ -267,15 +267,14 @@ impl UnixStream {
         peer_cred(self)
     }
 
-    /// Sets the read timeout for the socket.
+    /// 設定 socket 的讀取逾時。
     ///
-    /// If the provided value is [`None`], then [`read`] calls will block
-    /// indefinitely. An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method.
+    /// 若提供的值為 [`None`]，則 [`read`] 呼叫將無限期阻塞。
+    /// 若傳入零長度的 [`Duration`]，則回傳 [`Err`]。
     ///
     /// [`read`]: io::Read::read
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -288,8 +287,7 @@ impl UnixStream {
     /// }
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 若傳入零長度的 [`Duration`]，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -309,15 +307,14 @@ impl UnixStream {
         self.0.set_timeout(timeout, libc::SO_RCVTIMEO)
     }
 
-    /// Sets the write timeout for the socket.
+    /// 設定 socket 的寫入逾時。
     ///
-    /// If the provided value is [`None`], then [`write`] calls will block
-    /// indefinitely. An [`Err`] is returned if the zero [`Duration`] is
-    /// passed to this method.
+    /// 若提供的值為 [`None`]，則 [`write`] 呼叫將無限期阻塞。
+    /// 若傳入零長度的 [`Duration`]，則回傳 [`Err`]。
     ///
     /// [`read`]: io::Read::read
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -331,8 +328,7 @@ impl UnixStream {
     /// }
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 若傳入零長度的 [`Duration`]，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -352,9 +348,9 @@ impl UnixStream {
         self.0.set_timeout(timeout, libc::SO_SNDTIMEO)
     }
 
-    /// Returns the read timeout of this socket.
+    /// 回傳此 socket 的讀取逾時。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -372,9 +368,9 @@ impl UnixStream {
         self.0.timeout(libc::SO_RCVTIMEO)
     }
 
-    /// Returns the write timeout of this socket.
+    /// 回傳此 socket 的寫入逾時。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -393,9 +389,9 @@ impl UnixStream {
         self.0.timeout(libc::SO_SNDTIMEO)
     }
 
-    /// Moves the socket into or out of nonblocking mode.
+    /// 將 socket 切換進入或離開非阻塞模式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -411,7 +407,7 @@ impl UnixStream {
         self.0.set_nonblocking(nonblocking)
     }
 
-    /// Set the id of the socket for network filtering purpose
+    /// 設定 socket 的 ID 以用於網路過濾
     ///
     #[cfg_attr(
         any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"),
@@ -436,9 +432,9 @@ impl UnixStream {
         self.0.set_mark(mark)
     }
 
-    /// Returns the value of the `SO_ERROR` option.
+    /// 回傳 `SO_ERROR` 選項的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -452,20 +448,20 @@ impl UnixStream {
     /// }
     /// ```
     ///
-    /// # Platform specific
-    /// On Redox this always returns `None`.
+    /// # 平台特定
+    /// 在 Redox 上，此函式永遠回傳 `None`。
     #[stable(feature = "unix_socket", since = "1.10.0")]
     pub fn take_error(&self) -> io::Result<Option<io::Error>> {
         self.0.take_error()
     }
 
-    /// Shuts down the read, write, or both halves of this connection.
+    /// 關閉此連線的讀取、寫入或兩端。
     ///
-    /// This function will cause all pending and future I/O calls on the
-    /// specified portions to immediately return with an appropriate value
-    /// (see the documentation of [`Shutdown`]).
+    /// 此函式將使所有待處理和未來的 I/O 呼叫在
+    /// 指定的部分立即回傳適當的值
+    /// （參見 [`Shutdown`] 的說明文件）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixStream;
@@ -482,14 +478,13 @@ impl UnixStream {
         self.0.shutdown(how)
     }
 
-    /// Receives data on the socket from the remote address to which it is
-    /// connected, without removing that data from the queue. On success,
-    /// returns the number of bytes peeked.
+    /// 從 socket 已連線的遠端位址接收資料，但不從佇列中移除該資料。
+    /// 成功時，回傳已查看的位元組數。
     ///
-    /// Successive calls return the same data. This is accomplished by passing
-    /// `MSG_PEEK` as a flag to the underlying `recv` system call.
+    /// 連續呼叫回傳相同的資料。這是透過將
+    /// `MSG_PEEK` 作為旗標傳遞給底層 `recv` 系統呼叫來實現的。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_peek)]
@@ -508,11 +503,11 @@ impl UnixStream {
         self.0.peek(buf)
     }
 
-    /// Receives data and ancillary data from socket.
+    /// 從 socket 接收資料和輔助資料。
     ///
-    /// On success, returns the number of bytes read.
+    /// 成功時，回傳已讀取的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     #[cfg_attr(
         any(target_os = "android", target_os = "linux", target_os = "cygwin"),
@@ -563,11 +558,11 @@ impl UnixStream {
         Ok(count)
     }
 
-    /// Sends data and ancillary data on the socket.
+    /// 透過 socket 傳送資料和輔助資料。
     ///
-    /// On success, returns the number of bytes written.
+    /// 成功時，回傳已寫入的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     #[cfg_attr(
         any(target_os = "android", target_os = "linux", target_os = "cygwin"),
@@ -726,7 +721,7 @@ impl AsFd for UnixStream {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<UnixStream> for OwnedFd {
-    /// Takes ownership of a [`UnixStream`]'s socket file descriptor.
+    /// 取得 [`UnixStream`] socket 檔案描述子的所有權。
     #[inline]
     fn from(unix_stream: UnixStream) -> OwnedFd {
         unsafe { OwnedFd::from_raw_fd(unix_stream.into_raw_fd()) }

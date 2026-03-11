@@ -5,9 +5,9 @@ use crate::sys::net::Socket;
 use crate::sys::{AsInner, FromInner, IntoInner, cvt};
 use crate::{fmt, io, mem};
 
-/// A structure representing a Unix domain socket server.
+/// 代表 Unix 網域 socket 伺服器的結構。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::thread;
@@ -52,9 +52,9 @@ impl fmt::Debug for UnixListener {
 }
 
 impl UnixListener {
-    /// Creates a new `UnixListener` bound to the specified socket.
+    /// 建立一個綁定到指定 socket 的新 `UnixListener`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -109,11 +109,11 @@ impl UnixListener {
         }
     }
 
-    /// Creates a new `UnixListener` bound to the specified [`socket address`].
+    /// 建立一個綁定到指定 [`socket 位址`][socket address] 的新 `UnixListener`。
     ///
     /// [`socket address`]: crate::os::unix::net::SocketAddr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::{UnixListener};
@@ -150,15 +150,14 @@ impl UnixListener {
         }
     }
 
-    /// Accepts a new incoming connection to this listener.
+    /// 接受此 listener 的新傳入連線。
     ///
-    /// This function will block the calling thread until a new Unix connection
-    /// is established. When established, the corresponding [`UnixStream`] and
-    /// the remote peer's address will be returned.
+    /// 此函式將阻塞呼叫執行緒，直到建立新的 Unix 連線為止。
+    /// 建立後，將回傳相應的 [`UnixStream`] 和遠端對端的位址。
     ///
     /// [`UnixStream`]: crate::os::unix::net::UnixStream
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -182,13 +181,13 @@ impl UnixListener {
         Ok((UnixStream(sock), addr))
     }
 
-    /// Creates a new independently owned handle to the underlying socket.
+    /// 建立底層 socket 的新獨立擁有控制代碼。
     ///
-    /// The returned `UnixListener` is a reference to the same socket that this
-    /// object references. Both handles can be used to accept incoming
-    /// connections and options set on one listener will affect the other.
+    /// 回傳的 `UnixListener` 是此物件所參照之同一 socket 的參照。
+    /// 兩個控制代碼都可以用於接受傳入連線，
+    /// 在其中一個 listener 上設定的選項將影響另一個。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -204,9 +203,9 @@ impl UnixListener {
         self.0.duplicate().map(UnixListener)
     }
 
-    /// Returns the local socket address of this listener.
+    /// 回傳此 listener 的本地 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -222,15 +221,14 @@ impl UnixListener {
         SocketAddr::new(|addr, len| unsafe { libc::getsockname(self.as_raw_fd(), addr, len) })
     }
 
-    /// Moves the socket into or out of nonblocking mode.
+    /// 將 socket 切換進入或離開非阻塞模式。
     ///
-    /// This will result in the `accept` operation becoming nonblocking,
-    /// i.e., immediately returning from their calls. If the IO operation is
-    /// successful, `Ok` is returned and no further action is required. If the
-    /// IO operation could not be completed and needs to be retried, an error
-    /// with kind [`io::ErrorKind::WouldBlock`] is returned.
+    /// 這將使 `accept` 操作變為非阻塞，
+    /// 即立即從呼叫中回傳。若 I/O 操作
+    /// 成功，則回傳 `Ok` 且無需進一步動作。若 I/O 操作
+    /// 無法完成且需要重試，則回傳 [`io::ErrorKind::WouldBlock`] 類型的錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -246,9 +244,9 @@ impl UnixListener {
         self.0.set_nonblocking(nonblocking)
     }
 
-    /// Returns the value of the `SO_ERROR` option.
+    /// 回傳 `SO_ERROR` 選項的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -263,19 +261,19 @@ impl UnixListener {
     /// }
     /// ```
     ///
-    /// # Platform specific
-    /// On Redox this always returns `None`.
+    /// # 平台特定
+    /// 在 Redox 上，此函式永遠回傳 `None`。
     #[stable(feature = "unix_socket", since = "1.10.0")]
     pub fn take_error(&self) -> io::Result<Option<io::Error>> {
         self.0.take_error()
     }
 
-    /// Returns an iterator over incoming connections.
+    /// 回傳一個用於迭代傳入連線的迭代器。
     ///
-    /// The iterator will never return [`None`] and will also not yield the
-    /// peer's [`SocketAddr`] structure.
+    /// 迭代器永遠不會回傳 [`None`]，也不會產生對端的
+    /// [`SocketAddr`] 結構。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::thread;
@@ -349,7 +347,7 @@ impl From<OwnedFd> for UnixListener {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<UnixListener> for OwnedFd {
-    /// Takes ownership of a [`UnixListener`]'s socket file descriptor.
+    /// 取得 [`UnixListener`] socket 檔案描述子的所有權。
     #[inline]
     fn from(listener: UnixListener) -> OwnedFd {
         listener.0.into_inner().into_inner()
@@ -366,11 +364,11 @@ impl<'a> IntoIterator for &'a UnixListener {
     }
 }
 
-/// An iterator over incoming connections to a [`UnixListener`].
+/// 用於迭代 [`UnixListener`] 傳入連線的迭代器。
 ///
-/// It will never return [`None`].
+/// 它永遠不會回傳 [`None`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::thread;

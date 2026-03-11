@@ -41,9 +41,9 @@ use crate::{fmt, io};
 )))]
 const MSG_NOSIGNAL: core::ffi::c_int = 0x0;
 
-/// A Unix datagram socket.
+/// Unix 資料包 socket。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::os::unix::net::UnixDatagram;
@@ -60,7 +60,7 @@ const MSG_NOSIGNAL: core::ffi::c_int = 0x0;
 #[stable(feature = "unix_socket", since = "1.10.0")]
 pub struct UnixDatagram(Socket);
 
-/// Allows extension traits within `std`.
+/// 允許在 `std` 內使用擴充 trait。
 #[unstable(feature = "sealed", issue = "none")]
 impl Sealed for UnixDatagram {}
 
@@ -80,9 +80,9 @@ impl fmt::Debug for UnixDatagram {
 }
 
 impl UnixDatagram {
-    /// Creates a Unix datagram socket bound to the given path.
+    /// 建立一個綁定到指定路徑的 Unix 資料包 socket。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -107,9 +107,9 @@ impl UnixDatagram {
         }
     }
 
-    /// Creates a Unix datagram socket bound to an address.
+    /// 建立一個綁定到指定位址的 Unix 資料包 socket。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::{UnixDatagram};
@@ -141,9 +141,9 @@ impl UnixDatagram {
         }
     }
 
-    /// Creates a Unix Datagram socket which is not bound to any address.
+    /// 建立一個未綁定到任何位址的 Unix 資料包 socket。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -162,11 +162,11 @@ impl UnixDatagram {
         Ok(UnixDatagram(inner))
     }
 
-    /// Creates an unnamed pair of connected sockets.
+    /// 建立一對未命名的相互連線 socket。
     ///
-    /// Returns two `UnixDatagrams`s which are connected to each other.
+    /// 回傳兩個相互連線的 `UnixDatagram`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -185,16 +185,16 @@ impl UnixDatagram {
         Ok((UnixDatagram(i1), UnixDatagram(i2)))
     }
 
-    /// Connects the socket to the specified path address.
+    /// 將 socket 連線到指定的路徑位址。
     ///
-    /// The [`send`] method may be used to send data to the specified address.
-    /// [`recv`] and [`recv_from`] will only receive data from that address.
+    /// 可使用 [`send`] 方法向指定位址傳送資料。
+    /// [`recv`] 和 [`recv_from`] 只會接收來自該位址的資料。
     ///
     /// [`send`]: UnixDatagram::send
     /// [`recv`]: UnixDatagram::recv
     /// [`recv_from`]: UnixDatagram::recv_from
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -221,9 +221,9 @@ impl UnixDatagram {
         Ok(())
     }
 
-    /// Connects the socket to an address.
+    /// 將 socket 連線到指定位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::{UnixDatagram};
@@ -255,13 +255,13 @@ impl UnixDatagram {
         Ok(())
     }
 
-    /// Creates a new independently owned handle to the underlying socket.
+    /// 建立底層 socket 的新獨立擁有控制代碼。
     ///
-    /// The returned `UnixDatagram` is a reference to the same socket that this
-    /// object references. Both handles can be used to accept incoming
-    /// connections and options set on one side will affect the other.
+    /// 回傳的 `UnixDatagram` 是此物件所參照之同一 socket 的參照。
+    /// 兩個控制代碼都可以用於接受傳入連線，
+    /// 在其中一端設定的選項將影響另一端。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -277,9 +277,9 @@ impl UnixDatagram {
         self.0.duplicate().map(UnixDatagram)
     }
 
-    /// Returns the address of this socket.
+    /// 回傳此 socket 的位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -295,13 +295,13 @@ impl UnixDatagram {
         SocketAddr::new(|addr, len| unsafe { libc::getsockname(self.as_raw_fd(), addr, len) })
     }
 
-    /// Returns the address of this socket's peer.
+    /// 回傳此 socket 對端的位址。
     ///
-    /// The [`connect`] method will connect the socket to a peer.
+    /// [`connect`] 方法將 socket 連線到對端。
     ///
     /// [`connect`]: UnixDatagram::connect
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -346,12 +346,11 @@ impl UnixDatagram {
         Ok((count as usize, addr))
     }
 
-    /// Receives data from the socket.
+    /// 從 socket 接收資料。
     ///
-    /// On success, returns the number of bytes read and the address from
-    /// whence the data came.
+    /// 成功時，回傳已讀取的位元組數及資料來源的位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -369,11 +368,11 @@ impl UnixDatagram {
         self.recv_from_flags(buf, 0)
     }
 
-    /// Receives data from the socket.
+    /// 從 socket 接收資料。
     ///
-    /// On success, returns the number of bytes read.
+    /// 成功時，回傳已讀取的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -390,11 +389,11 @@ impl UnixDatagram {
         self.0.read(buf)
     }
 
-    /// Receives data and ancillary data from socket.
+    /// 從 socket 接收資料和輔助資料。
     ///
-    /// On success, returns the number of bytes read, if the data was truncated and the address from whence the msg came.
+    /// 成功時，回傳已讀取的位元組數、資料是否被截斷以及訊息來源的位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     #[cfg_attr(
         any(target_os = "android", target_os = "linux", target_os = "cygwin"),
@@ -446,11 +445,11 @@ impl UnixDatagram {
         Ok((count, truncated, addr))
     }
 
-    /// Receives data and ancillary data from socket.
+    /// 從 socket 接收資料和輔助資料。
     ///
-    /// On success, returns the number of bytes read and if the data was truncated.
+    /// 成功時，回傳已讀取的位元組數及資料是否被截斷。
     ///
-    /// # Examples
+    /// # 範例
     ///
     #[cfg_attr(
         any(target_os = "android", target_os = "linux", target_os = "cygwin"),
@@ -502,11 +501,11 @@ impl UnixDatagram {
         Ok((count, truncated))
     }
 
-    /// Sends data on the socket to the specified address.
+    /// 透過 socket 向指定位址傳送資料。
     ///
-    /// On success, returns the number of bytes written.
+    /// 成功時，回傳已寫入的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -534,13 +533,13 @@ impl UnixDatagram {
         }
     }
 
-    /// Sends data on the socket to the specified [SocketAddr].
+    /// 透過 socket 向指定的 [SocketAddr] 傳送資料。
     ///
-    /// On success, returns the number of bytes written.
+    /// 成功時，回傳已寫入的位元組數。
     ///
     /// [SocketAddr]: crate::os::unix::net::SocketAddr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::{UnixDatagram};
@@ -569,14 +568,14 @@ impl UnixDatagram {
         }
     }
 
-    /// Sends data on the socket to the socket's peer.
+    /// 透過 socket 向對端傳送資料。
     ///
-    /// The peer address may be set by the `connect` method, and this method
-    /// will return an error if the socket has not already been connected.
+    /// 對端位址可透過 `connect` 方法設定，若 socket 尚未連線，
+    /// 此方法將回傳錯誤。
     ///
-    /// On success, returns the number of bytes written.
+    /// 成功時，回傳已寫入的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -593,11 +592,11 @@ impl UnixDatagram {
         self.0.write(buf)
     }
 
-    /// Sends data and ancillary data on the socket to the specified address.
+    /// 透過 socket 向指定位址傳送資料和輔助資料。
     ///
-    /// On success, returns the number of bytes written.
+    /// 成功時，回傳已寫入的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     #[cfg_attr(
         any(target_os = "android", target_os = "linux", target_os = "cygwin"),
@@ -641,11 +640,11 @@ impl UnixDatagram {
         send_vectored_with_ancillary_to(&self.0, Some(path.as_ref()), bufs, ancillary)
     }
 
-    /// Sends data and ancillary data on the socket.
+    /// 透過 socket 傳送資料和輔助資料。
     ///
-    /// On success, returns the number of bytes written.
+    /// 成功時，回傳已寫入的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     #[cfg_attr(
         any(target_os = "android", target_os = "linux", target_os = "cygwin"),
@@ -688,16 +687,15 @@ impl UnixDatagram {
         send_vectored_with_ancillary_to(&self.0, None, bufs, ancillary)
     }
 
-    /// Sets the read timeout for the socket.
+    /// 設定 socket 的讀取逾時。
     ///
-    /// If the provided value is [`None`], then [`recv`] and [`recv_from`] calls will
-    /// block indefinitely. An [`Err`] is returned if the zero [`Duration`]
-    /// is passed to this method.
+    /// 若提供的值為 [`None`]，則 [`recv`] 和 [`recv_from`] 呼叫將
+    /// 無限期阻塞。若傳入零長度的 [`Duration`]，則回傳 [`Err`]。
     ///
     /// [`recv`]: UnixDatagram::recv
     /// [`recv_from`]: UnixDatagram::recv_from
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::os::unix::net::UnixDatagram;
@@ -711,8 +709,7 @@ impl UnixDatagram {
     /// }
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 若傳入零長度的 [`Duration`]，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -732,16 +729,15 @@ impl UnixDatagram {
         self.0.set_timeout(timeout, libc::SO_RCVTIMEO)
     }
 
-    /// Sets the write timeout for the socket.
+    /// 設定 socket 的寫入逾時。
     ///
-    /// If the provided value is [`None`], then [`send`] and [`send_to`] calls will
-    /// block indefinitely. An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method.
+    /// 若提供的值為 [`None`]，則 [`send`] 和 [`send_to`] 呼叫將
+    /// 無限期阻塞。若傳入零長度的 [`Duration`]，則回傳 [`Err`]。
     ///
     /// [`send`]: UnixDatagram::send
     /// [`send_to`]: UnixDatagram::send_to
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::os::unix::net::UnixDatagram;
@@ -755,8 +751,7 @@ impl UnixDatagram {
     /// }
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 若傳入零長度的 [`Duration`]，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -776,9 +771,9 @@ impl UnixDatagram {
         self.0.set_timeout(timeout, libc::SO_SNDTIMEO)
     }
 
-    /// Returns the read timeout of this socket.
+    /// 回傳此 socket 的讀取逾時。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::os::unix::net::UnixDatagram;
@@ -797,9 +792,9 @@ impl UnixDatagram {
         self.0.timeout(libc::SO_RCVTIMEO)
     }
 
-    /// Returns the write timeout of this socket.
+    /// 回傳此 socket 的寫入逾時。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::os::unix::net::UnixDatagram;
@@ -818,9 +813,9 @@ impl UnixDatagram {
         self.0.timeout(libc::SO_SNDTIMEO)
     }
 
-    /// Moves the socket into or out of nonblocking mode.
+    /// 將 socket 切換進入或離開非阻塞模式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::os::unix::net::UnixDatagram;
@@ -836,7 +831,7 @@ impl UnixDatagram {
         self.0.set_nonblocking(nonblocking)
     }
 
-    /// Set the id of the socket for network filtering purpose
+    /// 設定 socket 的 ID 以用於網路過濾
     ///
     #[cfg_attr(
         any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"),
@@ -861,9 +856,9 @@ impl UnixDatagram {
         self.0.set_mark(mark)
     }
 
-    /// Returns the value of the `SO_ERROR` option.
+    /// 回傳 `SO_ERROR` 選項的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -881,11 +876,11 @@ impl UnixDatagram {
         self.0.take_error()
     }
 
-    /// Shut down the read, write, or both halves of this connection.
+    /// 關閉此連線的讀取、寫入或兩端。
     ///
-    /// This function will cause all pending and future I/O calls on the
-    /// specified portions to immediately return with an appropriate value
-    /// (see the documentation of [`Shutdown`]).
+    /// 此函式將使所有待處理和未來的 I/O 呼叫在
+    /// 指定的部分立即回傳適當的值
+    /// （參見 [`Shutdown`] 的說明文件）。
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixDatagram;
@@ -902,14 +897,13 @@ impl UnixDatagram {
         self.0.shutdown(how)
     }
 
-    /// Receives data on the socket from the remote address to which it is
-    /// connected, without removing that data from the queue. On success,
-    /// returns the number of bytes peeked.
+    /// 從 socket 已連線的遠端位址接收資料，但不從佇列中移除該資料。
+    /// 成功時，回傳已查看的位元組數。
     ///
-    /// Successive calls return the same data. This is accomplished by passing
-    /// `MSG_PEEK` as a flag to the underlying `recv` system call.
+    /// 連續呼叫回傳相同的資料。這是透過將
+    /// `MSG_PEEK` 作為旗標傳遞給底層 `recv` 系統呼叫來實現的。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_peek)]
@@ -928,20 +922,19 @@ impl UnixDatagram {
         self.0.peek(buf)
     }
 
-    /// Receives a single datagram message on the socket, without removing it from the
-    /// queue. On success, returns the number of bytes read and the origin.
+    /// 從 socket 接收單一資料包訊息，但不從佇列中移除它。
+    /// 成功時，回傳已讀取的位元組數和來源位址。
     ///
-    /// The function must be called with valid byte array `buf` of sufficient size to
-    /// hold the message bytes. If a message is too long to fit in the supplied buffer,
-    /// excess bytes may be discarded.
+    /// 呼叫此函式時必須提供足夠大小的有效位元組陣列 `buf` 以容納訊息位元組。
+    /// 若訊息太長無法放入提供的緩衝區，多餘的位元組可能會被捨棄。
     ///
-    /// Successive calls return the same data. This is accomplished by passing
-    /// `MSG_PEEK` as a flag to the underlying `recvfrom` system call.
+    /// 連續呼叫回傳相同的資料。這是透過將
+    /// `MSG_PEEK` 作為旗標傳遞給底層 `recvfrom` 系統呼叫來實現的。
     ///
-    /// Do not use this function to implement busy waiting, instead use `libc::poll` to
-    /// synchronize IO events on one or more sockets.
+    /// 請勿使用此函式實作忙碌等待，應改用 `libc::poll` 來
+    /// 同步一或多個 socket 的 I/O 事件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_peek)]
@@ -995,7 +988,7 @@ impl AsFd for UnixDatagram {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<UnixDatagram> for OwnedFd {
-    /// Takes ownership of a [`UnixDatagram`]'s socket file descriptor.
+    /// 取得 [`UnixDatagram`] socket 檔案描述子的所有權。
     #[inline]
     fn from(unix_datagram: UnixDatagram) -> OwnedFd {
         unsafe { OwnedFd::from_raw_fd(unix_datagram.into_raw_fd()) }

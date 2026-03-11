@@ -1,4 +1,4 @@
-//! Unix-specific extensions to primitives in the [`std::process`] module.
+//! [`std::process`] 模組中基礎型別的 Unix 特定擴充。
 //!
 //! [`std::process`]: crate::process
 
@@ -30,78 +30,66 @@ cfg_select! {
     }
 }
 
-/// Unix-specific extensions to the [`process::Command`] builder.
+/// [`process::Command`] 建構器的 Unix 特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此 trait 是密封的：無法在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait CommandExt: Sealed {
-    /// Sets the child process's user ID. This translates to a
-    /// `setuid` call in the child process. Failure in the `setuid`
-    /// call will cause the spawn to fail.
+    /// 設定子行程的使用者 ID。這會在子行程中轉換為
+    /// `setuid` 呼叫。若 `setuid` 呼叫失敗，spawn 操作也會失敗。
     ///
-    /// # Notes
+    /// # 注意
     ///
-    /// This will also trigger a call to `setgroups(0, NULL)` in the child
-    /// process if no groups have been specified.
-    /// This removes supplementary groups that might have given the child
-    /// unwanted permissions.
+    /// 若未指定任何群組，這也會在子行程中觸發
+    /// `setgroups(0, NULL)` 呼叫。
+    /// 這會移除可能賦予子行程不必要權限的附加群組。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn uid(&mut self, id: UserId) -> &mut process::Command;
 
-    /// Similar to `uid`, but sets the group ID of the child process. This has
-    /// the same semantics as the `uid` field.
+    /// 與 `uid` 類似，但設定子行程的群組 ID。
+    /// 其語意與 `uid` 欄位相同。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn gid(&mut self, id: GroupId) -> &mut process::Command;
 
-    /// Sets the supplementary group IDs for the calling process. Translates to
-    /// a `setgroups` call in the child process.
+    /// 設定呼叫行程的附加群組 ID。在子行程中轉換為
+    /// `setgroups` 呼叫。
     #[unstable(feature = "setgroups", issue = "90747")]
     fn groups(&mut self, groups: &[GroupId]) -> &mut process::Command;
 
-    /// Schedules a closure to be run just before the `exec` function is
-    /// invoked.
+    /// 排程一個閉包，在呼叫 `exec` 函式之前執行。
     ///
-    /// The closure is allowed to return an I/O error whose OS error code will
-    /// be communicated back to the parent and returned as an error from when
-    /// the spawn was requested.
+    /// 閉包可以回傳 I/O 錯誤，其 OS 錯誤碼將被回傳至父行程，
+    /// 並作為 spawn 請求時的錯誤回傳。
     ///
-    /// Multiple closures can be registered and they will be called in order of
-    /// their registration. If a closure returns `Err` then no further closures
-    /// will be called and the spawn operation will immediately return with a
-    /// failure.
+    /// 可以註冊多個閉包，它們將按照註冊順序呼叫。
+    /// 若閉包回傳 `Err`，則不再呼叫後續閉包，
+    /// 且 spawn 操作將立即以失敗回傳。
     ///
-    /// # Notes and Safety
+    /// # 注意與安全性
     ///
-    /// This closure will be run in the context of the child process after a
-    /// `fork`. This primarily means that any modifications made to memory on
-    /// behalf of this closure will **not** be visible to the parent process.
-    /// This is often a very constrained environment where normal operations
-    /// like `malloc`, accessing environment variables through [`std::env`]
-    /// or acquiring a mutex are not guaranteed to work (due to
-    /// other threads perhaps still running when the `fork` was run).
+    /// 此閉包將在 `fork` 之後的子行程上下文中執行。
+    /// 這主要意味著此閉包對記憶體所做的任何修改對父行程都**不**可見。
+    /// 這通常是一個非常受限制的環境，其中正常操作如 `malloc`、
+    /// 透過 [`std::env`] 存取環境變數或取得互斥鎖並不保證能正常工作
+    /// （因為執行 `fork` 時可能有其他執行緒仍在運行）。
     ///
-    /// Note that the list of allocating functions includes [`Error::new`] and
-    /// [`Error::other`]. To signal a non-trivial error, prefer [`panic!`].
+    /// 請注意，分配函式的清單包括 [`Error::new`] 和
+    /// [`Error::other`]。若要表示非平凡的錯誤，建議使用 [`panic!`]。
     ///
-    /// For further details refer to the [POSIX fork() specification]
-    /// and the equivalent documentation for any targeted
-    /// platform, especially the requirements around *async-signal-safety*.
+    /// 更多詳情請參見 [POSIX fork() 規格][POSIX fork() specification]
+    /// 以及任何目標平台的對應說明文件，特別是關於*非同步信號安全性*的要求。
     ///
-    /// This also means that all resources such as file descriptors and
-    /// memory-mapped regions got duplicated. It is your responsibility to make
-    /// sure that the closure does not violate library invariants by making
-    /// invalid use of these duplicates.
+    /// 這也意味著所有資源（如檔案描述子和記憶體映射區域）都已被複製。
+    /// 您有責任確保閉包不會透過無效使用這些複製品來違反函式庫不變量。
     ///
-    /// Panicking in the closure is safe only if all the format arguments for the
-    /// panic message can be safely formatted; this is because although
-    /// `Command` calls [`std::panic::always_abort`](crate::panic::always_abort)
-    /// before calling the pre_exec hook, panic will still try to format the
-    /// panic message.
+    /// 只有當 panic 訊息的所有格式化參數都能安全格式化時，在閉包中 panic 才是安全的；
+    /// 這是因為雖然 `Command` 在呼叫 pre_exec 掛鉤之前會呼叫
+    /// [`std::panic::always_abort`](crate::panic::always_abort)，
+    /// 但 panic 仍然會嘗試格式化 panic 訊息。
     ///
-    /// When this closure is run, aspects such as the stdio file descriptors and
-    /// working directory have successfully been changed, so output to these
-    /// locations might not appear where intended.
+    /// 執行此閉包時，stdio 檔案描述子和工作目錄等設定已成功變更，
+    /// 因此向這些位置輸出的內容可能不會出現在預期的地方。
     ///
     /// [POSIX fork() specification]:
     ///     https://pubs.opengroup.org/onlinepubs/9699919799/functions/fork.html
@@ -113,14 +101,13 @@ pub trait CommandExt: Sealed {
     where
         F: FnMut() -> io::Result<()> + Send + Sync + 'static;
 
-    /// Schedules a closure to be run just before the `exec` function is
-    /// invoked.
+    /// 排程一個閉包，在呼叫 `exec` 函式之前執行。
     ///
-    /// `before_exec` used to be a safe method, but it needs to be unsafe since the closure may only
-    /// perform operations that are *async-signal-safe*. Hence it got deprecated in favor of the
-    /// unsafe [`pre_exec`]. Meanwhile, Rust gained the ability to make an existing safe method
-    /// fully unsafe in a new edition, which is how `before_exec` became `unsafe`. It still also
-    /// remains deprecated; `pre_exec` should be used instead.
+    /// `before_exec` 曾經是一個安全的方法，但由於閉包只能執行*非同步信號安全*的操作，
+    /// 因此需要標記為 unsafe。因此已棄用，改用 unsafe 的 [`pre_exec`]。
+    /// 同時，Rust 在新版本中獲得了將現有安全方法改為完全 unsafe 的能力，
+    /// 這就是 `before_exec` 變為 `unsafe` 的原因。它仍然被棄用；
+    /// 應使用 `pre_exec`。
     ///
     /// [`pre_exec`]: CommandExt::pre_exec
     #[stable(feature = "process_exec", since = "1.15.0")]
@@ -133,62 +120,56 @@ pub trait CommandExt: Sealed {
         unsafe { self.pre_exec(f) }
     }
 
-    /// Performs all the required setup by this `Command`, followed by calling
-    /// the `execvp` syscall.
+    /// 執行此 `Command` 所需的所有設定，然後呼叫
+    /// `execvp` 系統呼叫。
     ///
-    /// On success this function will not return, and otherwise it will return
-    /// an error indicating why the exec (or another part of the setup of the
-    /// `Command`) failed.
+    /// 成功時此函式不會回傳，否則將回傳
+    /// 說明 exec（或 `Command` 設定的其他部分）失敗原因的錯誤。
     ///
-    /// `exec` not returning has the same implications as calling
-    /// [`process::exit`] – no destructors on the current stack or any other
-    /// thread’s stack will be run. Therefore, it is recommended to only call
-    /// `exec` at a point where it is fine to not run any destructors. Note,
-    /// that the `execvp` syscall independently guarantees that all memory is
-    /// freed and all file descriptors with the `CLOEXEC` option (set by default
-    /// on all file descriptors opened by the standard library) are closed.
+    /// `exec` 不回傳的含義與呼叫
+    /// [`process::exit`] 相同——目前堆疊或任何其他
+    /// 執行緒的堆疊上的解構子都不會執行。因此，建議只在
+    /// 可以不執行任何解構子的地方呼叫 `exec`。請注意，
+    /// `execvp` 系統呼叫本身保證釋放所有記憶體並關閉所有
+    /// 具有 `CLOEXEC` 選項（標準函式庫開啟的所有檔案描述子預設設定）的檔案描述子。
     ///
-    /// This function, unlike `spawn`, will **not** `fork` the process to create
-    /// a new child. Like spawn, however, the default behavior for the stdio
-    /// descriptors will be to inherit them from the current process.
+    /// 此函式與 `spawn` 不同，**不會** `fork` 行程以建立
+    /// 新的子行程。然而，與 spawn 類似，stdio 描述子的預設行為
+    /// 是從目前行程繼承。
     ///
-    /// # Notes
+    /// # 注意
     ///
-    /// The process may be in a "broken state" if this function returns in
-    /// error. For example the working directory, environment variables, signal
-    /// handling settings, various user/group information, or aspects of stdio
-    /// file descriptors may have changed. If a "transactional spawn" is
-    /// required to gracefully handle errors it is recommended to use the
-    /// cross-platform `spawn` instead.
+    /// 若此函式回傳錯誤，行程可能處於「損壞狀態」。
+    /// 例如工作目錄、環境變數、信號處理設定、
+    /// 各種使用者/群組資訊或 stdio 檔案描述子的各方面可能已變更。
+    /// 若需要「交易式 spawn」來優雅處理錯誤，建議使用
+    /// 跨平台的 `spawn`。
     #[stable(feature = "process_exec2", since = "1.9.0")]
     #[must_use]
     fn exec(&mut self) -> io::Error;
 
-    /// Set executable argument
+    /// 設定可執行檔引數
     ///
-    /// Set the first process argument, `argv[0]`, to something other than the
-    /// default executable path.
+    /// 將第一個行程引數 `argv[0]` 設定為預設可執行檔路徑以外的值。
     #[stable(feature = "process_set_argv0", since = "1.45.0")]
     fn arg0<S>(&mut self, arg: S) -> &mut process::Command
     where
         S: AsRef<OsStr>;
 
-    /// Sets the process group ID (PGID) of the child process. Equivalent to a
-    /// `setpgid` call in the child process, but may be more efficient.
+    /// 設定子行程的行程群組 ID（PGID）。相當於在子行程中呼叫
+    /// `setpgid`，但可能更有效率。
     ///
-    /// Process groups determine which processes receive signals.
+    /// 行程群組決定哪些行程接收信號。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Pressing Ctrl-C in a terminal will send SIGINT to all processes in
-    /// the current foreground process group. By spawning the `sleep`
-    /// subprocess in a new process group, it will not receive SIGINT from the
-    /// terminal.
+    /// 在終端機中按下 Ctrl-C 會向目前前景行程群組中的所有行程發送 SIGINT。
+    /// 透過在新的行程群組中 spawn `sleep` 子行程，
+    /// 它不會從終端機接收 SIGINT。
     ///
-    /// The parent process could install a signal handler and manage the
-    /// subprocess on its own terms.
+    /// 父行程可以安裝信號處理器並按照自己的方式管理子行程。
     ///
-    /// A process group ID of 0 will use the process ID as the PGID.
+    /// 行程群組 ID 為 0 將使用行程 ID 作為 PGID。
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -205,15 +186,14 @@ pub trait CommandExt: Sealed {
     #[stable(feature = "process_set_process_group", since = "1.64.0")]
     fn process_group(&mut self, pgroup: i32) -> &mut process::Command;
 
-    /// Set the root of the child process. This calls `chroot` in the child process before executing
-    /// the command.
+    /// 設定子行程的根目錄。這會在執行命令之前於子行程中呼叫 `chroot`。
     ///
-    /// This happens before changing to the directory specified with
-    /// [`process::Command::current_dir`], and that directory will be relative to the new root.
+    /// 這發生在使用 [`process::Command::current_dir`] 變更到指定目錄之前，
+    /// 且該目錄將相對於新根目錄。
     ///
-    /// If no directory has been specified with [`process::Command::current_dir`], this will set the
-    /// directory to `/`, to avoid leaving the current directory outside the chroot. (This is an
-    /// intentional difference from the underlying `chroot` system call.)
+    /// 若未使用 [`process::Command::current_dir`] 指定目錄，
+    /// 這將把目錄設定為 `/`，以避免目前目錄留在 chroot 之外。
+    /// （這是與底層 `chroot` 系統呼叫的有意差異。）
     #[unstable(feature = "process_chroot", issue = "141298")]
     fn chroot<P: AsRef<Path>>(&mut self, dir: P) -> &mut process::Command;
 
@@ -276,62 +256,61 @@ impl CommandExt for process::Command {
     }
 }
 
-/// Unix-specific extensions to [`process::ExitStatus`] and
-/// [`ExitStatusError`](process::ExitStatusError).
+/// [`process::ExitStatus`] 和
+/// [`ExitStatusError`](process::ExitStatusError) 的 Unix 特定擴充。
 ///
-/// On Unix, `ExitStatus` **does not necessarily represent an exit status**, as
-/// passed to the `_exit` system call or returned by
-/// [`ExitStatus::code()`](crate::process::ExitStatus::code).  It represents **any wait status**
-/// as returned by one of the `wait` family of system
-/// calls.
+/// 在 Unix 上，`ExitStatus` **不一定代表結束狀態**，
+/// 如傳遞給 `_exit` 系統呼叫或由
+/// [`ExitStatus::code()`](crate::process::ExitStatus::code) 回傳的值。
+/// 它代表由 `wait` 系列系統呼叫之一回傳的**任何等待狀態**。
 ///
-/// A Unix wait status (a Rust `ExitStatus`) can represent a Unix exit status, but can also
-/// represent other kinds of process event.
+/// Unix 等待狀態（Rust 的 `ExitStatus`）可以代表 Unix 結束狀態，
+/// 但也可以代表其他類型的行程事件。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此 trait 是密封的：無法在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait ExitStatusExt: Sealed {
-    /// Creates a new `ExitStatus` or `ExitStatusError` from the raw underlying integer status
-    /// value from `wait`
+    /// 從 `wait` 回傳的底層原始整數狀態值建立新的
+    /// `ExitStatus` 或 `ExitStatusError`
     ///
-    /// The value should be a **wait status, not an exit status**.
+    /// 該值應為**等待狀態，而非結束狀態**。
     ///
     /// # Panics
     ///
-    /// Panics on an attempt to make an `ExitStatusError` from a wait status of `0`.
+    /// 嘗試從等待狀態 `0` 建立 `ExitStatusError` 時會 panic。
     ///
-    /// Making an `ExitStatus` always succeeds and never panics.
+    /// 建立 `ExitStatus` 總是成功且不會 panic。
     #[stable(feature = "exit_status_from", since = "1.12.0")]
     fn from_raw(raw: i32) -> Self;
 
-    /// If the process was terminated by a signal, returns that signal.
+    /// 若行程被信號終止，回傳該信號。
     ///
-    /// In other words, if `WIFSIGNALED`, this returns `WTERMSIG`.
+    /// 換言之，若 `WIFSIGNALED`，則回傳 `WTERMSIG`。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn signal(&self) -> Option<i32>;
 
-    /// If the process was terminated by a signal, says whether it dumped core.
+    /// 若行程被信號終止，回傳是否產生了核心轉儲。
     #[stable(feature = "unix_process_wait_more", since = "1.58.0")]
     fn core_dumped(&self) -> bool;
 
-    /// If the process was stopped by a signal, returns that signal.
+    /// 若行程被信號停止，回傳該信號。
     ///
-    /// In other words, if `WIFSTOPPED`, this returns `WSTOPSIG`.  This is only possible if the status came from
-    /// a `wait` system call which was passed `WUNTRACED`, and was then converted into an `ExitStatus`.
+    /// 換言之，若 `WIFSTOPPED`，則回傳 `WSTOPSIG`。只有在狀態來自
+    /// 傳入了 `WUNTRACED` 的 `wait` 系統呼叫並轉換為 `ExitStatus` 時才可能發生。
     #[stable(feature = "unix_process_wait_more", since = "1.58.0")]
     fn stopped_signal(&self) -> Option<i32>;
 
-    /// Whether the process was continued from a stopped status.
+    /// 行程是否從停止狀態繼續執行。
     ///
-    /// Ie, `WIFCONTINUED`.  This is only possible if the status came from a `wait` system call
-    /// which was passed `WCONTINUED`, and was then converted into an `ExitStatus`.
+    /// 即 `WIFCONTINUED`。只有在狀態來自傳入了 `WCONTINUED` 的
+    /// `wait` 系統呼叫並轉換為 `ExitStatus` 時才可能發生。
     #[stable(feature = "unix_process_wait_more", since = "1.58.0")]
     fn continued(&self) -> bool;
 
-    /// Returns the underlying raw `wait` status.
+    /// 回傳底層原始 `wait` 狀態。
     ///
-    /// The returned integer is a **wait status, not an exit status**.
+    /// 回傳的整數是**等待狀態，而非結束狀態**。
     #[stable(feature = "unix_process_wait_more", since = "1.58.0")]
     fn into_raw(self) -> i32;
 }
@@ -394,15 +373,14 @@ impl ExitStatusExt for process::ExitStatusError {
 
 #[unstable(feature = "unix_send_signal", issue = "141975")]
 pub trait ChildExt: Sealed {
-    /// Sends a signal to a child process.
+    /// 向子行程發送信號。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if the signal is invalid. The integer values associated
-    /// with signals are implementation-specific, so it's encouraged to use a crate that provides
-    /// posix bindings.
+    /// 若信號無效，此函式將回傳錯誤。與信號相關聯的整數值是
+    /// 實作特定的，因此建議使用提供 posix 綁定的 crate。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(unix_send_signal)]
@@ -441,8 +419,8 @@ impl FromRawFd for process::Stdio {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<OwnedFd> for process::Stdio {
-    /// Takes ownership of a file descriptor and returns a [`Stdio`](process::Stdio)
-    /// that can attach a stream to it.
+    /// 取得檔案描述子的所有權並回傳可將串流附加到其上的
+    /// [`Stdio`](process::Stdio)。
     #[inline]
     fn from(fd: OwnedFd) -> process::Stdio {
         let fd = sys::fd::FileDesc::from_inner(fd);
@@ -509,17 +487,16 @@ impl AsFd for crate::process::ChildStdin {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStdin> for OwnedFd {
-    /// Takes ownership of a [`ChildStdin`](crate::process::ChildStdin)'s file descriptor.
+    /// 取得 [`ChildStdin`](crate::process::ChildStdin) 檔案描述子的所有權。
     #[inline]
     fn from(child_stdin: crate::process::ChildStdin) -> OwnedFd {
         child_stdin.into_inner().into_inner()
     }
 }
 
-/// Creates a `ChildStdin` from the provided `OwnedFd`.
+/// 從提供的 `OwnedFd` 建立 `ChildStdin`。
 ///
-/// The provided file descriptor must point to a pipe
-/// with the `CLOEXEC` flag set.
+/// 提供的檔案描述子必須指向一個設定了 `CLOEXEC` 旗標的管道。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedFd> for process::ChildStdin {
     #[inline]
@@ -539,17 +516,16 @@ impl AsFd for crate::process::ChildStdout {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStdout> for OwnedFd {
-    /// Takes ownership of a [`ChildStdout`](crate::process::ChildStdout)'s file descriptor.
+    /// 取得 [`ChildStdout`](crate::process::ChildStdout) 檔案描述子的所有權。
     #[inline]
     fn from(child_stdout: crate::process::ChildStdout) -> OwnedFd {
         child_stdout.into_inner().into_inner()
     }
 }
 
-/// Creates a `ChildStdout` from the provided `OwnedFd`.
+/// 從提供的 `OwnedFd` 建立 `ChildStdout`。
 ///
-/// The provided file descriptor must point to a pipe
-/// with the `CLOEXEC` flag set.
+/// 提供的檔案描述子必須指向一個設定了 `CLOEXEC` 旗標的管道。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedFd> for process::ChildStdout {
     #[inline]
@@ -569,17 +545,16 @@ impl AsFd for crate::process::ChildStderr {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStderr> for OwnedFd {
-    /// Takes ownership of a [`ChildStderr`](crate::process::ChildStderr)'s file descriptor.
+    /// 取得 [`ChildStderr`](crate::process::ChildStderr) 檔案描述子的所有權。
     #[inline]
     fn from(child_stderr: crate::process::ChildStderr) -> OwnedFd {
         child_stderr.into_inner().into_inner()
     }
 }
 
-/// Creates a `ChildStderr` from the provided `OwnedFd`.
+/// 從提供的 `OwnedFd` 建立 `ChildStderr`。
 ///
-/// The provided file descriptor must point to a pipe
-/// with the `CLOEXEC` flag set.
+/// 提供的檔案描述子必須指向一個設定了 `CLOEXEC` 旗標的管道。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedFd> for process::ChildStderr {
     #[inline]
@@ -589,7 +564,7 @@ impl From<OwnedFd> for process::ChildStderr {
     }
 }
 
-/// Returns the OS-assigned process identifier associated with this process's parent.
+/// 回傳與此行程之父行程關聯的作業系統指派行程識別碼。
 #[must_use]
 #[stable(feature = "unix_ppid", since = "1.27.0")]
 pub fn parent_id() -> u32 {

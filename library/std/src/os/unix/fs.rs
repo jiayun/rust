@@ -1,4 +1,4 @@
-//! Unix-specific extensions to primitives in the [`std::fs`] module.
+//! [`std::fs`] 模組中基礎型別的 Unix 特定擴充。
 //!
 //! [`std::fs`]: crate::fs
 
@@ -22,24 +22,22 @@ use crate::{io, sys};
 #[cfg(test)]
 mod tests;
 
-/// Unix-specific extensions to [`fs::File`].
+/// [`fs::File`] 的 Unix 特定擴充。
 #[stable(feature = "file_offset", since = "1.15.0")]
 pub trait FileExt {
-    /// Reads a number of bytes starting from a given offset.
+    /// 從指定的偏移量開始讀取若干位元組。
     ///
-    /// Returns the number of bytes read.
+    /// 回傳已讀取的位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案起始位置，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 目前的檔案游標不受此函式影響。
     ///
-    /// Note that similar to [`File::read`], it is not an error to return with a
-    /// short read.
+    /// 請注意，與 [`File::read`] 類似，回傳的讀取位元組數少於請求數量並不視為錯誤。
     ///
     /// [`File::read`]: fs::File::read
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -59,45 +57,41 @@ pub trait FileExt {
     #[stable(feature = "file_offset", since = "1.15.0")]
     fn read_at(&self, buf: &mut [u8], offset: u64) -> io::Result<usize>;
 
-    /// Like `read_at`, except that it reads into a slice of buffers.
+    /// 與 `read_at` 類似，但讀取到緩衝區切片中。
     ///
-    /// Data is copied to fill each buffer in order, with the final buffer
-    /// written to possibly being only partially filled. This method must behave
-    /// equivalently to a single call to read with concatenated buffers.
+    /// 資料按順序填入每個緩衝區，最後一個緩衝區可能僅被部分填滿。
+    /// 此方法的行為必須等同於以串聯後的緩衝區呼叫一次 read。
     #[unstable(feature = "unix_file_vectored_at", issue = "89517")]
     fn read_vectored_at(&self, bufs: &mut [io::IoSliceMut<'_>], offset: u64) -> io::Result<usize> {
         io::default_read_vectored(|b| self.read_at(b, offset), bufs)
     }
 
-    /// Reads the exact number of bytes required to fill `buf` from the given offset.
+    /// 從指定偏移量讀取填滿 `buf` 所需的精確位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案起始位置，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 目前的檔案游標不受此函式影響。
     ///
-    /// Similar to [`io::Read::read_exact`] but uses [`read_at`] instead of `read`.
+    /// 與 [`io::Read::read_exact`] 類似，但使用 [`read_at`] 而非 `read`。
     ///
     /// [`read_at`]: FileExt::read_at
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If this function encounters an error of the kind
-    /// [`io::ErrorKind::Interrupted`] then the error is ignored and the operation
-    /// will continue.
+    /// 若此函式遇到 [`io::ErrorKind::Interrupted`] 類型的錯誤，
+    /// 則忽略該錯誤並繼續執行操作。
     ///
-    /// If this function encounters an "end of file" before completely filling
-    /// the buffer, it returns an error of the kind [`io::ErrorKind::UnexpectedEof`].
-    /// The contents of `buf` are unspecified in this case.
+    /// 若此函式在完全填滿緩衝區之前遇到「檔案結尾」，
+    /// 則回傳 [`io::ErrorKind::UnexpectedEof`] 類型的錯誤。
+    /// 此情況下 `buf` 的內容未定義。
     ///
-    /// If any other read error is encountered then this function immediately
-    /// returns. The contents of `buf` are unspecified in this case.
+    /// 若遇到任何其他讀取錯誤，此函式立即回傳。
+    /// 此情況下 `buf` 的內容未定義。
     ///
-    /// If this function returns an error, it is unspecified how many bytes it
-    /// has read, but it will never read more than would be necessary to
-    /// completely fill the buffer.
+    /// 若此函式回傳錯誤，已讀取的位元組數未定義，
+    /// 但永遠不會超過完全填滿緩衝區所需的數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -131,13 +125,13 @@ pub trait FileExt {
         if !buf.is_empty() { Err(io::Error::READ_EXACT_EOF) } else { Ok(()) }
     }
 
-    /// Reads some bytes starting from a given offset into the buffer.
+    /// 從指定偏移量開始讀取若干位元組到緩衝區中。
     ///
-    /// This equivalent to the [`read_at`](FileExt::read_at) method, except that it is passed a
-    /// [`BorrowedCursor`] rather than `&mut [u8]` to allow use with uninitialized buffers. The new
-    /// data will be appended to any existing contents of `buf`.
+    /// 此函式等同於 [`read_at`](FileExt::read_at) 方法，但接受
+    /// [`BorrowedCursor`] 而非 `&mut [u8]`，以支援未初始化的緩衝區使用。
+    /// 新資料將附加到 `buf` 的任何現有內容之後。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(core_io_borrowed_buf)]
@@ -167,13 +161,13 @@ pub trait FileExt {
         io::default_read_buf(|b| self.read_at(b, offset), buf)
     }
 
-    /// Reads the exact number of bytes required to fill the buffer from a given offset.
+    /// 從指定偏移量讀取填滿緩衝區所需的精確位元組數。
     ///
-    /// This is equivalent to the [`read_exact_at`](FileExt::read_exact_at) method, except that it
-    /// is passed a [`BorrowedCursor`] rather than `&mut [u8]` to allow use with uninitialized
-    /// buffers. The new data will be appended to any existing contents of `buf`.
+    /// 此函式等同於 [`read_exact_at`](FileExt::read_exact_at) 方法，但接受
+    /// [`BorrowedCursor`] 而非 `&mut [u8]`，以支援未初始化的緩衝區使用。
+    /// 新資料將附加到 `buf` 的任何現有內容之後。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(core_io_borrowed_buf)]
@@ -216,30 +210,25 @@ pub trait FileExt {
         Ok(())
     }
 
-    /// Writes a number of bytes starting from a given offset.
+    /// 從指定偏移量開始寫入若干位元組。
     ///
-    /// Returns the number of bytes written.
+    /// 回傳已寫入的位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案起始位置，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 目前的檔案游標不受此函式影響。
     ///
-    /// When writing beyond the end of the file, the file is appropriately
-    /// extended and the intermediate bytes are initialized with the value 0.
+    /// 當寫入超過檔案結尾時，檔案會適當延伸，且中間位元組以 0 初始化。
     ///
-    /// Note that similar to [`File::write`], it is not an error to return a
-    /// short write.
+    /// 請注意，與 [`File::write`] 類似，回傳的寫入位元組數少於請求數量並不視為錯誤。
     ///
     /// # Bug
-    /// On some systems, `write_at` utilises [`pwrite64`] to write to files.
-    /// However, this syscall has a [bug] where files opened with the `O_APPEND`
-    /// flag fail to respect the offset parameter, always appending to the end
-    /// of the file instead.
+    /// 在某些系統上，`write_at` 使用 [`pwrite64`] 寫入檔案。
+    /// 然而，此系統呼叫有一個 [bug]：以 `O_APPEND` 旗標開啟的檔案
+    /// 無法正確使用偏移量參數，總是附加到檔案末尾。
     ///
-    /// It is possible to inadvertently set this flag, like in the example below.
-    /// Therefore, it is important to be vigilant while changing options to mitigate
-    /// unexpected behavior.
+    /// 可能在無意間設定此旗標，如以下範例所示。
+    /// 因此，在變更選項時需格外謹慎，以避免意外行為。
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -262,7 +251,7 @@ pub trait FileExt {
     /// [`pwrite64`]: https://man7.org/linux/man-pages/man2/pwrite.2.html
     /// [bug]: https://man7.org/linux/man-pages/man2/pwrite.2.html#BUGS
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -280,38 +269,34 @@ pub trait FileExt {
     #[stable(feature = "file_offset", since = "1.15.0")]
     fn write_at(&self, buf: &[u8], offset: u64) -> io::Result<usize>;
 
-    /// Like `write_at`, except that it writes from a slice of buffers.
+    /// 與 `write_at` 類似，但從緩衝區切片中寫入。
     ///
-    /// Data is copied from each buffer in order, with the final buffer read
-    /// from possibly being only partially consumed. This method must behave as
-    /// a call to `write_at` with the buffers concatenated would.
+    /// 資料按順序從每個緩衝區複製，最後一個緩衝區可能僅被部分消耗。
+    /// 此方法的行為必須等同於以串聯後的緩衝區呼叫 `write_at`。
     #[unstable(feature = "unix_file_vectored_at", issue = "89517")]
     fn write_vectored_at(&self, bufs: &[io::IoSlice<'_>], offset: u64) -> io::Result<usize> {
         io::default_write_vectored(|b| self.write_at(b, offset), bufs)
     }
 
-    /// Attempts to write an entire buffer starting from a given offset.
+    /// 嘗試從指定偏移量開始寫入整個緩衝區。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案起始位置，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 目前的檔案游標不受此函式影響。
     ///
-    /// This method will continuously call [`write_at`] until there is no more data
-    /// to be written or an error of non-[`io::ErrorKind::Interrupted`] kind is
-    /// returned. This method will not return until the entire buffer has been
-    /// successfully written or such an error occurs. The first error that is
-    /// not of [`io::ErrorKind::Interrupted`] kind generated from this method will be
-    /// returned.
+    /// 此方法會持續呼叫 [`write_at`]，直到沒有更多資料需要寫入，
+    /// 或回傳非 [`io::ErrorKind::Interrupted`] 類型的錯誤為止。
+    /// 此方法在整個緩衝區成功寫入或發生此類錯誤之前不會回傳。
+    /// 此方法產生的第一個非 [`io::ErrorKind::Interrupted`] 類型的錯誤將被回傳。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return the first error of
-    /// non-[`io::ErrorKind::Interrupted`] kind that [`write_at`] returns.
+    /// 此函式將回傳 [`write_at`] 回傳的第一個
+    /// 非 [`io::ErrorKind::Interrupted`] 類型的錯誤。
     ///
     /// [`write_at`]: FileExt::write_at
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -364,9 +349,9 @@ impl FileExt for fs::File {
     }
 }
 
-/// Unix-specific extensions to [`fs::Permissions`].
+/// [`fs::Permissions`] 的 Unix 特定擴充。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs::{File, Permissions};
@@ -439,15 +424,15 @@ impl FileExt for fs::File {
 /// ```
 #[stable(feature = "fs_ext", since = "1.1.0")]
 pub trait PermissionsExt {
-    /// Returns the mode permission bits
+    /// 回傳模式權限位元
     #[stable(feature = "fs_ext", since = "1.1.0")]
     fn mode(&self) -> u32;
 
-    /// Sets the mode permission bits.
+    /// 設定模式權限位元。
     #[stable(feature = "fs_ext", since = "1.1.0")]
     fn set_mode(&mut self, mode: u32);
 
-    /// Creates a new instance from the given mode permission bits.
+    /// 從給定的模式權限位元建立新實例。
     #[stable(feature = "fs_ext", since = "1.1.0")]
     #[cfg_attr(not(test), rustc_diagnostic_item = "permissions_from_mode")]
     fn from_mode(mode: u32) -> Self;
@@ -468,18 +453,16 @@ impl PermissionsExt for Permissions {
     }
 }
 
-/// Unix-specific extensions to [`fs::OpenOptions`].
+/// [`fs::OpenOptions`] 的 Unix 特定擴充。
 #[stable(feature = "fs_ext", since = "1.1.0")]
 pub trait OpenOptionsExt {
-    /// Sets the mode bits that a new file will be created with.
+    /// 設定新檔案建立時使用的模式位元。
     ///
-    /// If a new file is created as part of an `OpenOptions::open` call then this
-    /// specified `mode` will be used as the permission bits for the new file.
-    /// If no `mode` is set, the default of `0o666` will be used.
-    /// The operating system masks out bits with the system's `umask`, to produce
-    /// the final permissions.
+    /// 若在 `OpenOptions::open` 呼叫中建立了新檔案，則指定的 `mode`
+    /// 將作為新檔案的權限位元使用。若未設定 `mode`，預設值為 `0o666`。
+    /// 作業系統會使用系統的 `umask` 遮罩某些位元，以產生最終的權限。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -494,15 +477,15 @@ pub trait OpenOptionsExt {
     #[stable(feature = "fs_ext", since = "1.1.0")]
     fn mode(&mut self, mode: u32) -> &mut Self;
 
-    /// Pass custom flags to the `flags` argument of `open`.
+    /// 將自訂旗標傳遞給 `open` 的 `flags` 參數。
     ///
-    /// The bits that define the access mode are masked out with `O_ACCMODE`, to
-    /// ensure they do not interfere with the access mode set by Rust's options.
+    /// 定義存取模式的位元會以 `O_ACCMODE` 遮罩，
+    /// 以確保它們不會干擾 Rust 選項設定的存取模式。
     ///
-    /// Custom flags can only set flags, not remove flags set by Rust's options.
-    /// This function overwrites any previously-set custom flags.
+    /// 自訂旗標只能設定旗標，無法移除 Rust 選項設定的旗標。
+    /// 此函式會覆蓋之前設定的所有自訂旗標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// # mod libc { pub const O_NOFOLLOW: i32 = 0; }
@@ -533,12 +516,12 @@ impl OpenOptionsExt for OpenOptions {
     }
 }
 
-/// Unix-specific extensions to [`fs::Metadata`].
+/// [`fs::Metadata`] 的 Unix 特定擴充。
 #[stable(feature = "metadata_ext", since = "1.1.0")]
 pub trait MetadataExt {
-    /// Returns the ID of the device containing the file.
+    /// 回傳包含此檔案的裝置 ID。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -553,9 +536,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn dev(&self) -> u64;
-    /// Returns the inode number.
+    /// 回傳 inode 編號。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -570,9 +553,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn ino(&self) -> u64;
-    /// Returns the rights applied to this file.
+    /// 回傳套用於此檔案的權限。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -591,9 +574,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn mode(&self) -> u32;
-    /// Returns the number of hard links pointing to this file.
+    /// 回傳指向此檔案的硬連結數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -608,9 +591,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn nlink(&self) -> u64;
-    /// Returns the user ID of the owner of this file.
+    /// 回傳此檔案擁有者的使用者 ID。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -625,9 +608,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn uid(&self) -> u32;
-    /// Returns the group ID of the owner of this file.
+    /// 回傳此檔案擁有者的群組 ID。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -642,9 +625,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn gid(&self) -> u32;
-    /// Returns the device ID of this file (if it is a special one).
+    /// 回傳此檔案的裝置 ID（若為特殊裝置檔案）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -659,9 +642,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn rdev(&self) -> u64;
-    /// Returns the total size of this file in bytes.
+    /// 回傳此檔案的總大小（以位元組為單位）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -676,9 +659,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn size(&self) -> u64;
-    /// Returns the last access time of the file, in seconds since Unix Epoch.
+    /// 回傳檔案的最後存取時間，以 Unix Epoch 起算的秒數表示。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -693,11 +676,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn atime(&self) -> i64;
-    /// Returns the last access time of the file, in nanoseconds since [`atime`].
+    /// 回傳檔案的最後存取時間，以 [`atime`] 起算的奈秒數表示。
     ///
     /// [`atime`]: MetadataExt::atime
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -712,9 +695,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn atime_nsec(&self) -> i64;
-    /// Returns the last modification time of the file, in seconds since Unix Epoch.
+    /// 回傳檔案的最後修改時間，以 Unix Epoch 起算的秒數表示。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -729,11 +712,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn mtime(&self) -> i64;
-    /// Returns the last modification time of the file, in nanoseconds since [`mtime`].
+    /// 回傳檔案的最後修改時間，以 [`mtime`] 起算的奈秒數表示。
     ///
     /// [`mtime`]: MetadataExt::mtime
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -748,9 +731,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn mtime_nsec(&self) -> i64;
-    /// Returns the last status change time of the file, in seconds since Unix Epoch.
+    /// 回傳檔案的最後狀態變更時間，以 Unix Epoch 起算的秒數表示。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -765,11 +748,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn ctime(&self) -> i64;
-    /// Returns the last status change time of the file, in nanoseconds since [`ctime`].
+    /// 回傳檔案的最後狀態變更時間，以 [`ctime`] 起算的奈秒數表示。
     ///
     /// [`ctime`]: MetadataExt::ctime
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -784,9 +767,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn ctime_nsec(&self) -> i64;
-    /// Returns the block size for filesystem I/O.
+    /// 回傳檔案系統 I/O 的區塊大小。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -801,11 +784,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     fn blksize(&self) -> u64;
-    /// Returns the number of blocks allocated to the file, in 512-byte units.
+    /// 回傳分配給此檔案的區塊數量，以 512 位元組為單位。
     ///
-    /// Please note that this may be smaller than `st_size / 512` when the file has holes.
+    /// 請注意，當檔案有空洞時，此值可能小於 `st_size / 512`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -881,15 +864,15 @@ impl MetadataExt for fs::Metadata {
     }
 }
 
-/// Unix-specific extensions for [`fs::FileType`].
+/// [`fs::FileType`] 的 Unix 特定擴充。
 ///
-/// Adds support for special Unix file types such as block/character devices,
-/// pipes, and sockets.
+/// 新增對 Unix 特殊檔案型別的支援，例如區塊/字元裝置、
+/// 管道和 socket。
 #[stable(feature = "file_type_ext", since = "1.5.0")]
 pub trait FileTypeExt {
-    /// Returns `true` if this file type is a block device.
+    /// 若此檔案型別為區塊裝置，回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -905,9 +888,9 @@ pub trait FileTypeExt {
     /// ```
     #[stable(feature = "file_type_ext", since = "1.5.0")]
     fn is_block_device(&self) -> bool;
-    /// Returns `true` if this file type is a char device.
+    /// 若此檔案型別為字元裝置，回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -923,9 +906,9 @@ pub trait FileTypeExt {
     /// ```
     #[stable(feature = "file_type_ext", since = "1.5.0")]
     fn is_char_device(&self) -> bool;
-    /// Returns `true` if this file type is a fifo.
+    /// 若此檔案型別為具名管道（fifo），回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -941,9 +924,9 @@ pub trait FileTypeExt {
     /// ```
     #[stable(feature = "file_type_ext", since = "1.5.0")]
     fn is_fifo(&self) -> bool;
-    /// Returns `true` if this file type is a socket.
+    /// 若此檔案型別為 socket，回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -977,13 +960,12 @@ impl FileTypeExt for fs::FileType {
     }
 }
 
-/// Unix-specific extension methods for [`fs::DirEntry`].
+/// [`fs::DirEntry`] 的 Unix 特定擴充方法。
 #[stable(feature = "dir_entry_ext", since = "1.1.0")]
 pub trait DirEntryExt {
-    /// Returns the underlying `d_ino` field in the contained `dirent`
-    /// structure.
+    /// 回傳所含 `dirent` 結構中底層的 `d_ino` 欄位。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fs;
@@ -1009,12 +991,12 @@ impl DirEntryExt for fs::DirEntry {
     }
 }
 
-/// Sealed Unix-specific extension methods for [`fs::DirEntry`].
+/// [`fs::DirEntry`] 的密封 Unix 特定擴充方法。
 #[unstable(feature = "dir_entry_ext2", issue = "85573")]
 pub trait DirEntryExt2: Sealed {
-    /// Returns a reference to the underlying `OsStr` of this entry's filename.
+    /// 回傳此目錄項目檔名底層 `OsStr` 的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(dir_entry_ext2)]
@@ -1035,7 +1017,7 @@ pub trait DirEntryExt2: Sealed {
     fn file_name_ref(&self) -> &OsStr;
 }
 
-/// Allows extension traits within `std`.
+/// 允許在 `std` 內使用擴充 trait。
 #[unstable(feature = "sealed", issue = "none")]
 impl Sealed for fs::DirEntry {}
 
@@ -1046,11 +1028,11 @@ impl DirEntryExt2 for fs::DirEntry {
     }
 }
 
-/// Creates a new symbolic link on the filesystem.
+/// 在檔案系統上建立新的符號連結。
 ///
-/// The `link` path will be a symbolic link pointing to the `original` path.
+/// `link` 路徑將成為指向 `original` 路徑的符號連結。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::os::unix::fs;
@@ -1065,13 +1047,13 @@ pub fn symlink<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> io::Resu
     sys::fs::symlink(original.as_ref(), link.as_ref())
 }
 
-/// Unix-specific extensions to [`fs::DirBuilder`].
+/// [`fs::DirBuilder`] 的 Unix 特定擴充。
 #[stable(feature = "dir_builder", since = "1.6.0")]
 pub trait DirBuilderExt {
-    /// Sets the mode to create new directories with. This option defaults to
-    /// 0o777.
+    /// 設定建立新目錄時使用的模式。此選項預設為
+    /// 0o777。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::DirBuilder;
@@ -1092,23 +1074,22 @@ impl DirBuilderExt for fs::DirBuilder {
     }
 }
 
-/// Change the owner and group of the specified path.
+/// 變更指定路徑的擁有者和群組。
 ///
-/// Specifying either the uid or gid as `None` will leave it unchanged.
+/// 將 uid 或 gid 指定為 `None` 將保持其不變。
 ///
-/// Changing the owner typically requires privileges, such as root or a specific capability.
-/// Changing the group typically requires either being the owner and a member of the group, or
-/// having privileges.
+/// 變更擁有者通常需要特權，例如 root 或特定能力。
+/// 變更群組通常需要是擁有者且為群組成員，或具有特權。
 ///
-/// Be aware that changing owner clears the `suid` and `sgid` permission bits in most cases
-/// according to POSIX, usually even if the user is root. The sgid is not cleared when
-/// the file is non-group-executable. See: <https://www.man7.org/linux/man-pages/man2/chown.2.html>
-/// This call may also clear file capabilities, if there was any.
+/// 請注意，根據 POSIX，變更擁有者在大多數情況下會清除 `suid` 和 `sgid` 權限位元，
+/// 即使使用者是 root 也通常如此。當檔案不可由群組執行時，sgid 不會被清除。
+/// 參見：<https://www.man7.org/linux/man-pages/man2/chown.2.html>
+/// 此呼叫也可能清除檔案能力（若有的話）。
 ///
-/// If called on a symbolic link, this will change the owner and group of the link target. To
-/// change the owner and group of the link itself, see [`lchown`].
+/// 若在符號連結上呼叫，將變更連結目標的擁有者和群組。
+/// 若要變更連結本身的擁有者和群組，請參見 [`lchown`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::os::unix::fs;
@@ -1123,11 +1104,11 @@ pub fn chown<P: AsRef<Path>>(dir: P, uid: Option<u32>, gid: Option<u32>) -> io::
     sys::fs::chown(dir.as_ref(), uid.unwrap_or(u32::MAX), gid.unwrap_or(u32::MAX))
 }
 
-/// Change the owner and group of the file referenced by the specified open file descriptor.
+/// 變更指定開放檔案描述子所參照之檔案的擁有者和群組。
 ///
-/// For semantics and required privileges, see [`chown`].
+/// 關於語意和所需特權，請參見 [`chown`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::os::unix::fs;
@@ -1143,12 +1124,12 @@ pub fn fchown<F: AsFd>(fd: F, uid: Option<u32>, gid: Option<u32>) -> io::Result<
     sys::fs::fchown(fd.as_fd().as_raw_fd(), uid.unwrap_or(u32::MAX), gid.unwrap_or(u32::MAX))
 }
 
-/// Change the owner and group of the specified path, without dereferencing symbolic links.
+/// 變更指定路徑的擁有者和群組，不對符號連結解參照。
 ///
-/// Identical to [`chown`], except that if called on a symbolic link, this will change the owner
-/// and group of the link itself rather than the owner and group of the link target.
+/// 與 [`chown`] 相同，但若在符號連結上呼叫，將變更連結本身
+/// 而非連結目標的擁有者和群組。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::os::unix::fs;
@@ -1163,14 +1144,14 @@ pub fn lchown<P: AsRef<Path>>(dir: P, uid: Option<u32>, gid: Option<u32>) -> io:
     sys::fs::lchown(dir.as_ref(), uid.unwrap_or(u32::MAX), gid.unwrap_or(u32::MAX))
 }
 
-/// Change the root directory of the current process to the specified path.
+/// 將目前行程的根目錄變更為指定路徑。
 ///
-/// This typically requires privileges, such as root or a specific capability.
+/// 這通常需要特權，例如 root 或特定能力。
 ///
-/// This does not change the current working directory; you should call
-/// [`std::env::set_current_dir`][`crate::env::set_current_dir`] afterwards.
+/// 這不會變更目前工作目錄；之後應呼叫
+/// [`std::env::set_current_dir`][`crate::env::set_current_dir`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::os::unix::fs;
@@ -1188,9 +1169,9 @@ pub fn chroot<P: AsRef<Path>>(dir: P) -> io::Result<()> {
     sys::fs::chroot(dir.as_ref())
 }
 
-/// Create a FIFO special file at the specified path with the specified mode.
+/// 在指定路徑以指定模式建立 FIFO 特殊檔案。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// # #![feature(unix_mkfifo)]

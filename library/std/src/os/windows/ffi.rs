@@ -1,50 +1,37 @@
-//! Windows-specific extensions to primitives in the [`std::ffi`] module.
+//! [`std::ffi`] 模組中基礎型別的 Windows 特定擴充。
 //!
-//! # Overview
+//! # 概覽
 //!
-//! For historical reasons, the Windows API uses a form of potentially
-//! ill-formed UTF-16 encoding for strings. Specifically, the 16-bit
-//! code units in Windows strings may contain [isolated surrogate code
-//! points which are not paired together][ill-formed-utf-16]. The
-//! Unicode standard requires that surrogate code points (those in the
-//! range U+D800 to U+DFFF) always be *paired*, because in the UTF-16
-//! encoding a *surrogate code unit pair* is used to encode a single
-//! character. For compatibility with code that does not enforce
-//! these pairings, Windows does not enforce them, either.
+//! 由於歷史原因，Windows API 對字串使用一種可能格式不正確的 UTF-16 編碼。
+//! 具體而言，Windows 字串中的 16 位元碼元可能包含[未成對的孤立代理碼位][ill-formed-utf-16]。
+//! Unicode 標準要求代理碼位（U+D800 至 U+DFFF 範圍內的碼位）必須*成對出現*，
+//! 因為在 UTF-16 編碼中，*代理碼元對*用於編碼單個字元。
+//! 為了與不強制執行這些配對的程式碼相容，Windows 也不強制執行這些配對。
 //!
-//! While it is not always possible to convert such a string losslessly into
-//! a valid UTF-16 string (or even UTF-8), it is often desirable to be
-//! able to round-trip such a string from and to Windows APIs
-//! losslessly. For example, some Rust code may be "bridging" some
-//! Windows APIs together, just passing `WCHAR` strings among those
-//! APIs without ever really looking into the strings.
+//! 雖然並非總是可以將此類字串無損地轉換為有效的 UTF-16 字串（甚至是 UTF-8），
+//! 但通常希望能夠在 Windows API 之間無損地來回傳遞此類字串。
+//! 例如，某些 Rust 程式碼可能是在「橋接」一些 Windows API，
+//! 只是在這些 API 之間傳遞 `WCHAR` 字串而無需真正查看字串內容。
 //!
-//! If Rust code *does* need to look into those strings, it can
-//! convert them to valid UTF-8, possibly lossily, by substituting
-//! invalid sequences with [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD], as is
-//! conventionally done in other Rust APIs that deal with string
-//! encodings.
+//! 若 Rust 程式碼*確實*需要查看這些字串，它可以將它們轉換為有效的 UTF-8，
+//! 轉換過程中可能有損失，方法是將無效序列替換為
+//! [`U+FFFD 替換字元`][U+FFFD]，這也是其他處理字串編碼的 Rust API 的慣例做法。
 //!
-//! # `OsStringExt` and `OsStrExt`
+//! # `OsStringExt` 和 `OsStrExt`
 //!
-//! [`OsString`] is the Rust wrapper for owned strings in the
-//! preferred representation of the operating system. On Windows,
-//! this struct gets augmented with an implementation of the
-//! [`OsStringExt`] trait, which has an [`OsStringExt::from_wide`] method. This
-//! lets you create an [`OsString`] from a `&[u16]` slice; presumably
-//! you get such a slice out of a `WCHAR` Windows API.
+//! [`OsString`] 是 Rust 對作業系統首選表示形式中擁有所有權字串的包裝器。
+//! 在 Windows 上，此結構獲得了 [`OsStringExt`] trait 的實作，
+//! 該 trait 有一個 [`OsStringExt::from_wide`] 方法。這讓您可以從 `&[u16]` 切片
+//! 建立 [`OsString`]；推測您是從 `WCHAR` Windows API 獲得此類切片的。
 //!
-//! Similarly, [`OsStr`] is the Rust wrapper for borrowed strings from
-//! preferred representation of the operating system. On Windows, the
-//! [`OsStrExt`] trait provides the [`OsStrExt::encode_wide`] method, which
-//! outputs an [`EncodeWide`] iterator. You can [`collect`] this
-//! iterator, for example, to obtain a `Vec<u16>`; you can later get a
-//! pointer to this vector's contents and feed it to Windows APIs.
+//! 類似地，[`OsStr`] 是 Rust 對作業系統首選表示形式中借用字串的包裝器。
+//! 在 Windows 上，[`OsStrExt`] trait 提供了 [`OsStrExt::encode_wide`] 方法，
+//! 該方法輸出一個 [`EncodeWide`] 迭代器。您可以[`collect`] 此迭代器，
+//! 例如，獲取 `Vec<u16>`；您之後可以獲取此向量內容的指標並將其傳遞給 Windows API。
 //!
-//! These traits, along with [`OsString`] and [`OsStr`], work in
-//! conjunction so that it is possible to **round-trip** strings from
-//! Windows and back, with no loss of data, even if the strings are
-//! ill-formed UTF-16.
+//! 這些 trait 與 [`OsString`] 和 [`OsStr`] 協同工作，
+//! 使得可以從 Windows **來回傳遞**字串而不丟失任何資料，
+//! 即使字串是格式不正確的 UTF-16 也是如此。
 //!
 //! [ill-formed-utf-16]: https://simonsapin.github.io/wtf-8/#ill-formed-utf-16
 //! [`collect`]: crate::iter::Iterator::collect
@@ -62,19 +49,18 @@ use crate::sealed::Sealed;
 use crate::sys::os_str::Buf;
 use crate::sys::{AsInner, FromInner};
 
-/// Windows-specific extensions to [`OsString`].
+/// [`OsString`] 的 Windows 特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此 trait 是封閉的：不能在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait OsStringExt: Sealed {
-    /// Creates an `OsString` from a potentially ill-formed UTF-16 slice of
-    /// 16-bit code units.
+    /// 從可能格式不正確的 UTF-16 的 16 位元碼元切片建立 `OsString`。
     ///
-    /// This is lossless: calling [`OsStrExt::encode_wide`] on the resulting string
-    /// will always return the original code units.
+    /// 此操作是無損的：在結果字串上呼叫 [`OsStrExt::encode_wide`]
+    /// 將始終回傳原始碼元。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -96,20 +82,19 @@ impl OsStringExt for OsString {
     }
 }
 
-/// Windows-specific extensions to [`OsStr`].
+/// [`OsStr`] 的 Windows 特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此 trait 是封閉的：不能在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait OsStrExt: Sealed {
-    /// Re-encodes an `OsStr` as a wide character sequence, i.e., potentially
-    /// ill-formed UTF-16.
+    /// 將 `OsStr` 重新編碼為寬字元序列，即可能格式不正確的 UTF-16。
     ///
-    /// This is lossless: calling [`OsStringExt::from_wide`] and then
-    /// `encode_wide` on the result will yield the original code units.
-    /// Note that the encoding does not add a final null terminator.
+    /// 此操作是無損的：先呼叫 [`OsStringExt::from_wide`] 再對結果呼叫
+    /// `encode_wide` 將產生原始碼元。
+    /// 請注意，編碼不會在末尾加上 null 終止符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -135,7 +120,7 @@ impl OsStrExt for OsStr {
     }
 }
 
-/// Iterator returned by [`OsStrExt::encode_wide`].
+/// 由 [`OsStrExt::encode_wide`] 回傳的迭代器。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Clone)]
 pub struct EncodeWide<'a> {

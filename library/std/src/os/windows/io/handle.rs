@@ -1,4 +1,4 @@
-//! Owned and borrowed OS handles.
+//! 擁有所有權和借用的作業系統控制代碼。
 
 #![stable(feature = "io_safety", since = "1.63.0")]
 
@@ -8,26 +8,22 @@ use crate::mem::ManuallyDrop;
 use crate::sys::{AsInner, FromInner, IntoInner, cvt};
 use crate::{fmt, fs, io, ptr, sys};
 
-/// A borrowed handle.
+/// 借用的控制代碼。
 ///
-/// This has a lifetime parameter to tie it to the lifetime of something that
-/// owns the handle.
+/// 此型別有一個生命週期參數，用於將其與擁有該控制代碼的某個事物的生命週期綁定。
 ///
-/// This uses `repr(transparent)` and has the representation of a host handle,
-/// so it can be used in FFI in places where a handle is passed as an argument,
-/// it is not captured or consumed.
+/// 此型別使用 `repr(transparent)` 並具有宿主控制代碼的表示形式，
+/// 因此可在 FFI 中用於控制代碼作為引數傳入（但不被捕獲或消耗）的地方。
 ///
-/// Note that it *may* have the value `-1`, which in `BorrowedHandle` always
-/// represents a valid handle value, such as [the current process handle], and
-/// not `INVALID_HANDLE_VALUE`, despite the two having the same value. See
-/// [here] for the full story.
+/// 請注意，它*可能*具有值 `-1`，在 `BorrowedHandle` 中這始終代表有效的控制代碼值，
+/// 例如[目前行程控制代碼][the current process handle]，而非 `INVALID_HANDLE_VALUE`，
+/// 儘管兩者具有相同的值。完整說明請參閱[此處][here]。
 ///
-/// And, it *may* have the value `NULL` (0), which can occur when consoles are
-/// detached from processes, or when `windows_subsystem` is used.
+/// 並且，它*可能*具有值 `NULL`（0），這可能在主控台從行程分離時，
+/// 或使用 `windows_subsystem` 時發生。
 ///
-/// This type's `.to_owned()` implementation returns another `BorrowedHandle`
-/// rather than an `OwnedHandle`. It just makes a trivial copy of the raw
-/// handle, which is then borrowed under the same lifetime.
+/// 此型別的 `.to_owned()` 實作回傳另一個 `BorrowedHandle` 而非 `OwnedHandle`。
+/// 它只是對原始控制代碼進行簡單複製，然後在相同生命週期下借用。
 ///
 /// [here]: https://devblogs.microsoft.com/oldnewthing/20040302-00/?p=40443
 /// [the current process handle]: https://docs.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getcurrentprocess#remarks
@@ -39,21 +35,19 @@ pub struct BorrowedHandle<'handle> {
     _phantom: PhantomData<&'handle OwnedHandle>,
 }
 
-/// An owned handle.
+/// 擁有所有權的控制代碼。
 ///
-/// This closes the handle on drop.
+/// 此型別在 drop 時關閉控制代碼。
 ///
-/// Note that it *may* have the value `-1`, which in `OwnedHandle` always
-/// represents a valid handle value, such as [the current process handle], and
-/// not `INVALID_HANDLE_VALUE`, despite the two having the same value. See
-/// [here] for the full story.
+/// 請注意，它*可能*具有值 `-1`，在 `OwnedHandle` 中這始終代表有效的控制代碼值，
+/// 例如[目前行程控制代碼][the current process handle]，而非 `INVALID_HANDLE_VALUE`，
+/// 儘管兩者具有相同的值。完整說明請參閱[此處][here]。
 ///
-/// And, it *may* have the value `NULL` (0), which can occur when consoles are
-/// detached from processes, or when `windows_subsystem` is used.
+/// 並且，它*可能*具有值 `NULL`（0），這可能在主控台從行程分離時，
+/// 或使用 `windows_subsystem` 時發生。
 ///
-/// `OwnedHandle` uses [`CloseHandle`] to close its handle on drop. As such,
-/// it must not be used with handles to open registry keys which need to be
-/// closed with [`RegCloseKey`] instead.
+/// `OwnedHandle` 使用 [`CloseHandle`] 在 drop 時關閉其控制代碼。因此，
+/// 它不得與需要使用 [`RegCloseKey`] 關閉的開啟登錄機碼控制代碼一起使用。
 ///
 /// [`CloseHandle`]: https://docs.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-closehandle
 /// [`RegCloseKey`]: https://docs.microsoft.com/en-us/windows/win32/api/winreg/nf-winreg-regclosekey
@@ -66,21 +60,19 @@ pub struct OwnedHandle {
     handle: RawHandle,
 }
 
-/// FFI type for handles in return values or out parameters, where `NULL` is used
-/// as a sentry value to indicate errors, such as in the return value of `CreateThread`. This uses
-/// `repr(transparent)` and has the representation of a host handle, so that it can be used in such
-/// FFI declarations.
+/// 用於回傳值或輸出參數中控制代碼的 FFI 型別，其中 `NULL` 用作指示錯誤的哨兵值，
+/// 例如 `CreateThread` 的回傳值。此型別使用 `repr(transparent)` 並具有宿主控制代碼的
+/// 表示形式，以便可在此類 FFI 宣告中使用。
 ///
-/// The only thing you can usefully do with a `HandleOrNull` is to convert it into an
-/// `OwnedHandle` using its [`TryFrom`] implementation; this conversion takes care of the check for
-/// `NULL`. This ensures that such FFI calls cannot start using the handle without
-/// checking for `NULL` first.
+/// 使用 `HandleOrNull` 的唯一實用操作是透過其 [`TryFrom`] 實作將其轉換為
+/// `OwnedHandle`；此轉換會處理 `NULL` 的檢查。這確保了此類 FFI 呼叫在
+/// 未先檢查 `NULL` 的情況下無法開始使用控制代碼。
 ///
-/// This type may hold any handle value that [`OwnedHandle`] may hold. As with `OwnedHandle`, when
-/// it holds `-1`, that value is interpreted as a valid handle value, such as
-/// [the current process handle], and not `INVALID_HANDLE_VALUE`.
+/// 此型別可持有 [`OwnedHandle`] 可持有的任何控制代碼值。與 `OwnedHandle` 一樣，
+/// 當它持有 `-1` 時，該值被解釋為有效的控制代碼值，例如
+/// [目前行程控制代碼][the current process handle]，而非 `INVALID_HANDLE_VALUE`。
 ///
-/// If this holds a non-null handle, it will close the handle on drop.
+/// 若此型別持有非 null 的控制代碼，它將在 drop 時關閉該控制代碼。
 ///
 /// [the current process handle]: https://docs.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getcurrentprocess#remarks
 #[repr(transparent)]
@@ -88,20 +80,18 @@ pub struct OwnedHandle {
 #[derive(Debug)]
 pub struct HandleOrNull(RawHandle);
 
-/// FFI type for handles in return values or out parameters, where `INVALID_HANDLE_VALUE` is used
-/// as a sentry value to indicate errors, such as in the return value of `CreateFileW`. This uses
-/// `repr(transparent)` and has the representation of a host handle, so that it can be used in such
-/// FFI declarations.
+/// 用於回傳值或輸出參數中控制代碼的 FFI 型別，其中 `INVALID_HANDLE_VALUE` 用作指示
+/// 錯誤的哨兵值，例如 `CreateFileW` 的回傳值。此型別使用 `repr(transparent)` 並具有
+/// 宿主控制代碼的表示形式，以便可在此類 FFI 宣告中使用。
 ///
-/// The only thing you can usefully do with a `HandleOrInvalid` is to convert it into an
-/// `OwnedHandle` using its [`TryFrom`] implementation; this conversion takes care of the check for
-/// `INVALID_HANDLE_VALUE`. This ensures that such FFI calls cannot start using the handle without
-/// checking for `INVALID_HANDLE_VALUE` first.
+/// 使用 `HandleOrInvalid` 的唯一實用操作是透過其 [`TryFrom`] 實作將其轉換為
+/// `OwnedHandle`；此轉換會處理 `INVALID_HANDLE_VALUE` 的檢查。這確保了此類 FFI
+/// 呼叫在未先檢查 `INVALID_HANDLE_VALUE` 的情況下無法開始使用控制代碼。
 ///
-/// This type may hold any handle value that [`OwnedHandle`] may hold, except that when it holds
-/// `-1`, that value is interpreted to mean `INVALID_HANDLE_VALUE`.
+/// 此型別可持有 [`OwnedHandle`] 可持有的任何控制代碼值，但當它持有 `-1` 時，
+/// 該值被解釋為 `INVALID_HANDLE_VALUE`。
 ///
-/// If holds a handle other than `INVALID_HANDLE_VALUE`, it will close the handle on drop.
+/// 若持有 `INVALID_HANDLE_VALUE` 以外的控制代碼，它將在 drop 時關閉該控制代碼。
 #[repr(transparent)]
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[derive(Debug)]
@@ -130,18 +120,18 @@ unsafe impl Sync for HandleOrInvalid {}
 unsafe impl Sync for BorrowedHandle<'_> {}
 
 impl BorrowedHandle<'_> {
-    /// Returns a `BorrowedHandle` holding the given raw handle.
+    /// 回傳持有指定原始控制代碼的 `BorrowedHandle`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The resource pointed to by `handle` must be a valid open handle, it
-    /// must remain open for the duration of the returned `BorrowedHandle`.
+    /// `handle` 所指向的資源必須是有效的開啟控制代碼，
+    /// 且必須在回傳的 `BorrowedHandle` 的生命週期內保持開啟。
     ///
-    /// Note that it *may* have the value `INVALID_HANDLE_VALUE` (-1), which is
-    /// sometimes a valid handle value. See [here] for the full story.
+    /// 請注意，它*可能*具有值 `INVALID_HANDLE_VALUE`（-1），
+    /// 這有時是有效的控制代碼值。完整說明請參閱[此處][here]。
     ///
-    /// And, it *may* have the value `NULL` (0), which can occur when consoles are
-    /// detached from processes, or when `windows_subsystem` is used.
+    /// 並且，它*可能*具有值 `NULL`（0），這可能在主控台從行程分離時，
+    /// 或使用 `windows_subsystem` 時發生。
     ///
     /// [here]: https://devblogs.microsoft.com/oldnewthing/20040302-00/?p=40443
     #[inline]
@@ -181,8 +171,7 @@ impl Drop for HandleOrNull {
 }
 
 impl OwnedHandle {
-    /// Creates a new `OwnedHandle` instance that shares the same underlying
-    /// object as the existing `OwnedHandle` instance.
+    /// 建立一個新的 `OwnedHandle` 實例，與現有的 `OwnedHandle` 實例共享相同的底層物件。
     #[stable(feature = "io_safety", since = "1.63.0")]
     pub fn try_clone(&self) -> io::Result<Self> {
         self.as_handle().try_clone_to_owned()
@@ -190,8 +179,7 @@ impl OwnedHandle {
 }
 
 impl BorrowedHandle<'_> {
-    /// Creates a new `OwnedHandle` instance that shares the same underlying
-    /// object as the existing `BorrowedHandle` instance.
+    /// 建立一個新的 `OwnedHandle` 實例，與現有的 `BorrowedHandle` 實例共享相同的底層物件。
     #[stable(feature = "io_safety", since = "1.63.0")]
     pub fn try_clone_to_owned(&self) -> io::Result<OwnedHandle> {
         self.duplicate(0, false, sys::c::DUPLICATE_SAME_ACCESS)
@@ -258,8 +246,8 @@ impl Drop for HandleOrInvalid {
     }
 }
 
-/// This is the error type used by [`HandleOrNull`] when attempting to convert
-/// into a handle, to indicate that the value is null.
+/// 這是 [`HandleOrNull`] 在嘗試轉換為控制代碼時使用的錯誤型別，
+/// 用於指示值為 null。
 // The empty field prevents constructing this, and allows extending it in the future.
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -275,9 +263,8 @@ impl fmt::Display for NullHandleError {
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl crate::error::Error for NullHandleError {}
 
-/// This is the error type used by [`HandleOrInvalid`] when attempting to
-/// convert into a handle, to indicate that the value is
-/// `INVALID_HANDLE_VALUE`.
+/// 這是 [`HandleOrInvalid`] 在嘗試轉換為控制代碼時使用的錯誤型別，
+/// 用於指示值為 `INVALID_HANDLE_VALUE`。
 // The empty field prevents constructing this, and allows extending it in the future.
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -327,18 +314,17 @@ impl FromRawHandle for OwnedHandle {
 }
 
 impl HandleOrNull {
-    /// Constructs a new instance of `Self` from the given `RawHandle` returned
-    /// from a Windows API that uses null to indicate failure, such as
-    /// `CreateThread`.
+    /// 從 Windows API 回傳的給定 `RawHandle` 構造 `Self` 的新實例，
+    /// 該 API 使用 null 表示失敗，例如 `CreateThread`。
     ///
-    /// Use `HandleOrInvalid` instead of `HandleOrNull` for APIs that
-    /// use `INVALID_HANDLE_VALUE` to indicate failure.
+    /// 對於使用 `INVALID_HANDLE_VALUE` 表示失敗的 API，
+    /// 請使用 `HandleOrInvalid` 而非 `HandleOrNull`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The passed `handle` value must either satisfy the safety requirements
-    /// of [`FromRawHandle::from_raw_handle`], or be null. Note that not all
-    /// Windows APIs use null for errors; see [here] for the full story.
+    /// 傳入的 `handle` 值必須滿足 [`FromRawHandle::from_raw_handle`] 的安全要求，
+    /// 或為 null。請注意，並非所有 Windows API 都使用 null 表示錯誤；
+    /// 完整說明請參閱[此處][here]。
     ///
     /// [here]: https://devblogs.microsoft.com/oldnewthing/20040302-00/?p=40443
     #[stable(feature = "io_safety", since = "1.63.0")]
@@ -353,19 +339,17 @@ impl HandleOrNull {
 }
 
 impl HandleOrInvalid {
-    /// Constructs a new instance of `Self` from the given `RawHandle` returned
-    /// from a Windows API that uses `INVALID_HANDLE_VALUE` to indicate
-    /// failure, such as `CreateFileW`.
+    /// 從 Windows API 回傳的給定 `RawHandle` 構造 `Self` 的新實例，
+    /// 該 API 使用 `INVALID_HANDLE_VALUE` 表示失敗，例如 `CreateFileW`。
     ///
-    /// Use `HandleOrNull` instead of `HandleOrInvalid` for APIs that
-    /// use null to indicate failure.
+    /// 對於使用 null 表示失敗的 API，
+    /// 請使用 `HandleOrNull` 而非 `HandleOrInvalid`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The passed `handle` value must either satisfy the safety requirements
-    /// of [`FromRawHandle::from_raw_handle`], or be
-    /// `INVALID_HANDLE_VALUE` (-1). Note that not all Windows APIs use
-    /// `INVALID_HANDLE_VALUE` for errors; see [here] for the full story.
+    /// 傳入的 `handle` 值必須滿足 [`FromRawHandle::from_raw_handle`] 的安全要求，
+    /// 或為 `INVALID_HANDLE_VALUE`（-1）。請注意，並非所有 Windows API 都使用
+    /// `INVALID_HANDLE_VALUE` 表示錯誤；完整說明請參閱[此處][here]。
     ///
     /// [here]: https://devblogs.microsoft.com/oldnewthing/20040302-00/?p=40443
     #[stable(feature = "io_safety", since = "1.63.0")]
@@ -420,12 +404,12 @@ macro_rules! impl_is_terminal {
 
 impl_is_terminal!(BorrowedHandle<'_>, OwnedHandle);
 
-/// A trait to borrow the handle from an underlying object.
+/// 用於從底層物件借用控制代碼的 trait。
 #[stable(feature = "io_safety", since = "1.63.0")]
 pub trait AsHandle {
-    /// Borrows the handle.
+    /// 借用控制代碼。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```rust,no_run
     /// use std::fs::File;
@@ -457,7 +441,7 @@ impl<T: AsHandle + ?Sized> AsHandle for &mut T {
 }
 
 #[stable(feature = "as_windows_ptrs", since = "1.71.0")]
-/// This impl allows implementing traits that require `AsHandle` on Arc.
+/// 此實作允許在 Arc 上實作需要 `AsHandle` 的 trait。
 /// ```
 /// # #[cfg(windows)] mod group_cfg {
 /// # use std::os::windows::io::AsHandle;
@@ -529,7 +513,7 @@ impl AsHandle for fs::File {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<fs::File> for OwnedHandle {
-    /// Takes ownership of a [`File`](fs::File)'s underlying file handle.
+    /// 取得 [`File`](fs::File) 底層檔案控制代碼的所有權。
     #[inline]
     fn from(file: fs::File) -> OwnedHandle {
         file.into_inner().into_inner().into_inner()
@@ -538,7 +522,7 @@ impl From<fs::File> for OwnedHandle {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<OwnedHandle> for fs::File {
-    /// Returns a [`File`](fs::File) that takes ownership of the given handle.
+    /// 回傳取得指定控制代碼所有權的 [`File`](fs::File)。
     #[inline]
     fn from(owned: OwnedHandle) -> Self {
         Self::from_inner(FromInner::from_inner(FromInner::from_inner(owned)))
@@ -603,7 +587,7 @@ impl AsHandle for crate::process::ChildStdin {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStdin> for OwnedHandle {
-    /// Takes ownership of a [`ChildStdin`](crate::process::ChildStdin)'s file handle.
+    /// 取得 [`ChildStdin`](crate::process::ChildStdin) 檔案控制代碼的所有權。
     #[inline]
     fn from(child_stdin: crate::process::ChildStdin) -> OwnedHandle {
         unsafe { OwnedHandle::from_raw_handle(child_stdin.into_raw_handle()) }
@@ -620,7 +604,7 @@ impl AsHandle for crate::process::ChildStdout {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStdout> for OwnedHandle {
-    /// Takes ownership of a [`ChildStdout`](crate::process::ChildStdout)'s file handle.
+    /// 取得 [`ChildStdout`](crate::process::ChildStdout) 檔案控制代碼的所有權。
     #[inline]
     fn from(child_stdout: crate::process::ChildStdout) -> OwnedHandle {
         unsafe { OwnedHandle::from_raw_handle(child_stdout.into_raw_handle()) }
@@ -637,7 +621,7 @@ impl AsHandle for crate::process::ChildStderr {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStderr> for OwnedHandle {
-    /// Takes ownership of a [`ChildStderr`](crate::process::ChildStderr)'s file handle.
+    /// 取得 [`ChildStderr`](crate::process::ChildStderr) 檔案控制代碼的所有權。
     #[inline]
     fn from(child_stderr: crate::process::ChildStderr) -> OwnedHandle {
         unsafe { OwnedHandle::from_raw_handle(child_stderr.into_raw_handle()) }

@@ -1,4 +1,4 @@
-//! Windows-specific extensions to primitives in the [`std::process`] module.
+//! [`std::process`] 模組中基礎型別的 Windows 特定擴充。
 //!
 //! [`std::process`]: crate::process
 
@@ -24,8 +24,7 @@ impl FromRawHandle for process::Stdio {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<OwnedHandle> for process::Stdio {
-    /// Takes ownership of a handle and returns a [`Stdio`](process::Stdio)
-    /// that can attach a stream to it.
+    /// 取得控制代碼的所有權並回傳可以將串流附加到它的 [`Stdio`](process::Stdio)。
     fn from(handle: OwnedHandle) -> process::Stdio {
         let handle = sys::handle::Handle::from_inner(handle);
         let io = sys::process::Stdio::Handle(handle);
@@ -58,7 +57,7 @@ impl IntoRawHandle for process::Child {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<process::Child> for OwnedHandle {
-    /// Takes ownership of a [`Child`](process::Child)'s process handle.
+    /// 取得 [`Child`](process::Child) 的行程控制代碼的所有權。
     fn from(child: process::Child) -> OwnedHandle {
         child.into_inner().into_handle().into_inner()
     }
@@ -109,10 +108,10 @@ impl IntoRawHandle for process::ChildStderr {
     }
 }
 
-/// Creates a `ChildStdin` from the provided `OwnedHandle`.
+/// 從提供的 `OwnedHandle` 建立 `ChildStdin`。
 ///
-/// The provided handle must be asynchronous, as reading and
-/// writing from and to it is implemented using asynchronous APIs.
+/// 提供的控制代碼必須是非同步的，因為對其的讀取和寫入操作
+/// 是使用非同步 API 實作的。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedHandle> for process::ChildStdin {
     fn from(handle: OwnedHandle) -> process::ChildStdin {
@@ -122,10 +121,10 @@ impl From<OwnedHandle> for process::ChildStdin {
     }
 }
 
-/// Creates a `ChildStdout` from the provided `OwnedHandle`.
+/// 從提供的 `OwnedHandle` 建立 `ChildStdout`。
 ///
-/// The provided handle must be asynchronous, as reading and
-/// writing from and to it is implemented using asynchronous APIs.
+/// 提供的控制代碼必須是非同步的，因為對其的讀取和寫入操作
+/// 是使用非同步 API 實作的。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedHandle> for process::ChildStdout {
     fn from(handle: OwnedHandle) -> process::ChildStdout {
@@ -135,10 +134,10 @@ impl From<OwnedHandle> for process::ChildStdout {
     }
 }
 
-/// Creates a `ChildStderr` from the provided `OwnedHandle`.
+/// 從提供的 `OwnedHandle` 建立 `ChildStderr`。
 ///
-/// The provided handle must be asynchronous, as reading and
-/// writing from and to it is implemented using asynchronous APIs.
+/// 提供的控制代碼必須是非同步的，因為對其的讀取和寫入操作
+/// 是使用非同步 API 實作的。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedHandle> for process::ChildStderr {
     fn from(handle: OwnedHandle) -> process::ChildStderr {
@@ -148,14 +147,13 @@ impl From<OwnedHandle> for process::ChildStderr {
     }
 }
 
-/// Windows-specific extensions to [`process::ExitStatus`].
+/// [`process::ExitStatus`] 的 Windows 特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此 trait 是封閉的：不能在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "exit_status_from", since = "1.12.0")]
 pub trait ExitStatusExt: Sealed {
-    /// Creates a new `ExitStatus` from the raw underlying `u32` return value of
-    /// a process.
+    /// 從行程的底層原始 `u32` 回傳值建立新的 `ExitStatus`。
     #[stable(feature = "exit_status_from", since = "1.12.0")]
     fn from_raw(raw: u32) -> Self;
 }
@@ -167,54 +165,52 @@ impl ExitStatusExt for process::ExitStatus {
     }
 }
 
-/// Windows-specific extensions to the [`process::Command`] builder.
+/// [`process::Command`] 建構器的 Windows 特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此 trait 是封閉的：不能在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "windows_process_extensions", since = "1.16.0")]
 pub trait CommandExt: Sealed {
-    /// Sets the [process creation flags][1] to be passed to `CreateProcess`.
+    /// 設定要傳遞給 `CreateProcess` 的[行程建立旗標][1]。
     ///
-    /// These will always be ORed with `CREATE_UNICODE_ENVIRONMENT`.
+    /// 這些旗標將永遠與 `CREATE_UNICODE_ENVIRONMENT` 進行 OR 運算。
     ///
     /// [1]: https://docs.microsoft.com/en-us/windows/win32/procthread/process-creation-flags
     #[stable(feature = "windows_process_extensions", since = "1.16.0")]
     fn creation_flags(&mut self, flags: u32) -> &mut process::Command;
 
-    /// Sets the field `wShowWindow` of [STARTUPINFO][1] that is passed to `CreateProcess`.
-    /// Allowed values are the ones listed in
+    /// 設定傳遞給 `CreateProcess` 的 [STARTUPINFO][1] 結構的 `wShowWindow` 欄位。
+    /// 允許的值列於
     /// <https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-showwindow>
     ///
     /// [1]: <https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ns-processthreadsapi-startupinfow>
     #[unstable(feature = "windows_process_extensions_show_window", issue = "127544")]
     fn show_window(&mut self, cmd_show: u16) -> &mut process::Command;
 
-    /// Forces all arguments to be wrapped in quote (`"`) characters.
+    /// 強制所有引數以引號（`"`）字元包圍。
     ///
-    /// This is useful for passing arguments to [MSYS2/Cygwin][1] based
-    /// executables: these programs will expand unquoted arguments containing
-    /// wildcard characters (`?` and `*`) by searching for any file paths
-    /// matching the wildcard pattern.
+    /// 這對於將引數傳遞給基於 [MSYS2/Cygwin][1] 的可執行檔很有用：
+    /// 這些程式會透過搜尋符合萬用字元模式的任何檔案路徑，
+    /// 來展開包含萬用字元（`?` 和 `*`）的未加引號引數。
     ///
-    /// Adding quotes has no effect when passing arguments to programs
-    /// that use [msvcrt][2]. This includes programs built with both
-    /// MinGW and MSVC.
+    /// 當將引數傳遞給使用 [msvcrt][2] 的程式時，加引號沒有效果。
+    /// 這包括以 MinGW 和 MSVC 建構的程式。
     ///
     /// [1]: <https://github.com/msys2/MSYS2-packages/issues/2176>
     /// [2]: <https://msdn.microsoft.com/en-us/library/17w5ykft.aspx>
     #[unstable(feature = "windows_process_extensions_force_quotes", issue = "82227")]
     fn force_quotes(&mut self, enabled: bool) -> &mut process::Command;
 
-    /// Append literal text to the command line without any quoting or escaping.
+    /// 將原始文字附加到命令列，不進行任何引號處理或跳脫。
     ///
-    /// This is useful for passing arguments to applications that don't follow
-    /// the standard C run-time escaping rules, such as `cmd.exe /c`.
+    /// 這對於將引數傳遞給不遵循標準 C 執行時期跳脫規則的應用程式很有用，
+    /// 例如 `cmd.exe /c`。
     ///
-    /// # Batch files
+    /// # 批次檔
     ///
-    /// Note the `cmd /c` command line has slightly different escaping rules than batch files
-    /// themselves. If possible, it may be better to write complex arguments to a temporary
-    /// `.bat` file, with appropriate escaping, and simply run that using:
+    /// 請注意，`cmd /c` 的命令列跳脫規則與批次檔本身略有不同。
+    /// 如果可能，最好將複雜的引數寫入暫存的 `.bat` 檔案（並進行適當跳脫），
+    /// 然後直接執行該檔案：
     ///
     /// ```no_run
     /// # use std::process::Command;
@@ -223,9 +219,9 @@ pub trait CommandExt: Sealed {
     /// let output = Command::new("cmd").args(["/c", &format!("\"{temp_bat_file}\"")]).output();
     /// ```
     ///
-    /// # Example
+    /// # 範例
     ///
-    /// Run a batch script using both trusted and untrusted arguments.
+    /// 使用受信任和不受信任的引數執行批次腳本。
     ///
     /// ```no_run
     /// #[cfg(windows)]
@@ -265,20 +261,16 @@ pub trait CommandExt: Sealed {
     #[stable(feature = "windows_process_extensions_raw_arg", since = "1.62.0")]
     fn raw_arg<S: AsRef<OsStr>>(&mut self, text_to_append_as_is: S) -> &mut process::Command;
 
-    /// When [`process::Command`] creates pipes, request that our side is always async.
+    /// 當 [`process::Command`] 建立管道時，要求我們這端始終為非同步。
     ///
-    /// By default [`process::Command`] may choose to use pipes where both ends
-    /// are opened for synchronous read or write operations. By using
-    /// `async_pipes(true)`, this behavior is overridden so that our side is
-    /// always async.
+    /// 預設情況下，[`process::Command`] 可能會選擇使用兩端都以同步讀寫操作
+    /// 開啟的管道。使用 `async_pipes(true)` 可覆寫此行為，使我們這端始終為非同步。
     ///
-    /// This is important because if doing async I/O a pipe or a file has to be
-    /// opened for async access.
+    /// 這很重要，因為如果要進行非同步 I/O，管道或檔案必須以非同步存取方式開啟。
     ///
-    /// The end of the pipe sent to the child process will always be synchronous
-    /// regardless of this option.
+    /// 無論此選項如何，傳送到子行程的管道端始終為同步。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// #![feature(windows_process_extensions_async_pipes)]
@@ -296,20 +288,16 @@ pub trait CommandExt: Sealed {
     #[unstable(feature = "windows_process_extensions_async_pipes", issue = "98289")]
     fn async_pipes(&mut self, always_async: bool) -> &mut process::Command;
 
-    /// Executes the command as a child process with the given
-    /// [`ProcThreadAttributeList`], returning a handle to it.
+    /// 使用指定的 [`ProcThreadAttributeList`] 將命令作為子行程執行，並回傳其控制代碼。
     ///
-    /// This method enables the customization of attributes for the spawned
-    /// child process on Windows systems.
-    /// Attributes offer extended configurability for process creation,
-    /// but their usage can be intricate and potentially unsafe.
+    /// 此方法允許在 Windows 系統上自訂衍生子行程的屬性。
+    /// 屬性為行程建立提供了擴充的可設定性，但使用起來可能複雜且存在潛在風險。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// By default, stdin, stdout, and stderr are inherited from the parent
-    /// process.
+    /// 預設情況下，stdin、stdout 和 stderr 從父行程繼承。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// #![feature(windows_process_extensions_raw_attribute)]
@@ -345,36 +333,37 @@ pub trait CommandExt: Sealed {
         attribute_list: &ProcThreadAttributeList<'_>,
     ) -> io::Result<process::Child>;
 
-    /// When true, sets the `STARTF_RUNFULLSCREEN` flag on the [STARTUPINFO][1] struct before passing it to `CreateProcess`.
+    /// 若為 `true`，在將 [STARTUPINFO][1] 結構傳遞給 `CreateProcess` 之前，
+    /// 設定 `STARTF_RUNFULLSCREEN` 旗標。
     ///
     /// [1]: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ns-processthreadsapi-startupinfoa
     #[unstable(feature = "windows_process_extensions_startupinfo", issue = "141010")]
     fn startupinfo_fullscreen(&mut self, enabled: bool) -> &mut process::Command;
 
-    /// When true, sets the `STARTF_UNTRUSTEDSOURCE` flag on the [STARTUPINFO][1] struct before passing it to `CreateProcess`.
+    /// 若為 `true`，在將 [STARTUPINFO][1] 結構傳遞給 `CreateProcess` 之前，
+    /// 設定 `STARTF_UNTRUSTEDSOURCE` 旗標。
     ///
     /// [1]: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ns-processthreadsapi-startupinfoa
     #[unstable(feature = "windows_process_extensions_startupinfo", issue = "141010")]
     fn startupinfo_untrusted_source(&mut self, enabled: bool) -> &mut process::Command;
 
-    /// When specified, sets the following flags on the [STARTUPINFO][1] struct before passing it to `CreateProcess`:
-    /// - If `Some(true)`, sets `STARTF_FORCEONFEEDBACK`
-    /// - If `Some(false)`, sets `STARTF_FORCEOFFFEEDBACK`
-    /// - If `None`, does not set any flags
+    /// 若已指定，在將 [STARTUPINFO][1] 結構傳遞給 `CreateProcess` 之前設定以下旗標：
+    /// - 若為 `Some(true)`，設定 `STARTF_FORCEONFEEDBACK`
+    /// - 若為 `Some(false)`，設定 `STARTF_FORCEOFFFEEDBACK`
+    /// - 若為 `None`，不設定任何旗標
     ///
     /// [1]: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/ns-processthreadsapi-startupinfoa
     #[unstable(feature = "windows_process_extensions_startupinfo", issue = "141010")]
     fn startupinfo_force_feedback(&mut self, enabled: Option<bool>) -> &mut process::Command;
 
-    /// If this flag is set to `true`, each inheritable handle in the calling
-    /// process is inherited by the new process. If the flag is `false`, the
-    /// handles are not inherited.
+    /// 若此旗標設為 `true`，則呼叫行程中每個可繼承的控制代碼都會被新行程繼承。
+    /// 若旗標為 `false`，則控制代碼不會被繼承。
     ///
-    /// The default value for this flag is `true`.
+    /// 此旗標的預設值為 `true`。
     ///
-    /// **Note** that inherited handles have the same value and access rights
-    /// as the original handles. For additional discussion of inheritable handles,
-    /// see the [Remarks][1] section of the `CreateProcessW` documentation.
+    /// **注意**：繼承的控制代碼與原始控制代碼具有相同的值和存取權限。
+    /// 有關可繼承控制代碼的更多討論，請參閱 `CreateProcessW` 文件的
+    /// [備註][1]章節。
     ///
     /// [1]: https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw#remarks
     #[unstable(feature = "windows_process_extensions_inherit_handles", issue = "146407")]
@@ -444,7 +433,7 @@ impl CommandExt for process::Command {
 
 #[unstable(feature = "windows_process_extensions_main_thread_handle", issue = "96723")]
 pub trait ChildExt: Sealed {
-    /// Extracts the main thread raw handle, without taking ownership
+    /// 取得主執行緒的原始控制代碼，不取得所有權
     #[unstable(feature = "windows_process_extensions_main_thread_handle", issue = "96723")]
     fn main_thread_handle(&self) -> BorrowedHandle<'_>;
 }
@@ -456,18 +445,16 @@ impl ChildExt for process::Child {
     }
 }
 
-/// Windows-specific extensions to [`process::ExitCode`].
+/// [`process::ExitCode`] 的 Windows 特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此 trait 是封閉的：不能在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[unstable(feature = "windows_process_exit_code_from", issue = "111688")]
 pub trait ExitCodeExt: Sealed {
-    /// Creates a new `ExitCode` from the raw underlying `u32` return value of
-    /// a process.
+    /// 從行程的底層原始 `u32` 回傳值建立新的 `ExitCode`。
     ///
-    /// The exit code should not be 259, as this conflicts with the `STILL_ACTIVE`
-    /// macro returned from the `GetExitCodeProcess` function to signal that the
-    /// process has yet to run to completion.
+    /// 結束碼不應為 259，因為這與 `GetExitCodeProcess` 函式回傳的
+    /// `STILL_ACTIVE` 巨集衝突，該巨集表示行程尚未執行完成。
     #[unstable(feature = "windows_process_exit_code_from", issue = "111688")]
     fn from_raw(raw: u32) -> Self;
 }
@@ -479,7 +466,7 @@ impl ExitCodeExt for process::ExitCode {
     }
 }
 
-/// A wrapper around windows [`ProcThreadAttributeList`][1].
+/// Windows [`ProcThreadAttributeList`][1] 的包裝器。
 ///
 /// [1]: <https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-initializeprocthreadattributelist>
 #[derive(Debug)]
@@ -491,12 +478,12 @@ pub struct ProcThreadAttributeList<'a> {
 
 #[unstable(feature = "windows_process_extensions_raw_attribute", issue = "114854")]
 impl<'a> ProcThreadAttributeList<'a> {
-    /// Creates a new builder for constructing a [`ProcThreadAttributeList`].
+    /// 建立用於構建 [`ProcThreadAttributeList`] 的新建構器。
     pub fn build() -> ProcThreadAttributeListBuilder<'a> {
         ProcThreadAttributeListBuilder::new()
     }
 
-    /// Returns a pointer to the underling attribute list.
+    /// 回傳指向底層屬性列表的指標。
     #[doc(hidden)]
     pub fn as_ptr(&self) -> *const MaybeUninit<u8> {
         self.attribute_list.as_ptr()
@@ -505,10 +492,9 @@ impl<'a> ProcThreadAttributeList<'a> {
 
 #[unstable(feature = "windows_process_extensions_raw_attribute", issue = "114854")]
 impl<'a> Drop for ProcThreadAttributeList<'a> {
-    /// Deletes the attribute list.
+    /// 刪除屬性列表。
     ///
-    /// This method calls [`DeleteProcThreadAttributeList`][1] to delete the
-    /// underlying attribute list.
+    /// 此方法呼叫 [`DeleteProcThreadAttributeList`][1] 來刪除底層屬性列表。
     ///
     /// [1]: <https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-deleteprocthreadattributelist>
     fn drop(&mut self) {
@@ -517,7 +503,7 @@ impl<'a> Drop for ProcThreadAttributeList<'a> {
     }
 }
 
-/// Builder for constructing a [`ProcThreadAttributeList`].
+/// 用於構建 [`ProcThreadAttributeList`] 的建構器。
 #[derive(Clone, Debug)]
 #[unstable(feature = "windows_process_extensions_raw_attribute", issue = "114854")]
 pub struct ProcThreadAttributeListBuilder<'a> {
@@ -534,23 +520,20 @@ impl<'a> ProcThreadAttributeListBuilder<'a> {
         }
     }
 
-    /// Sets an attribute on the attribute list.
+    /// 在屬性列表上設定一個屬性。
     ///
-    /// The `attribute` parameter specifies the raw attribute to be set, while
-    /// the `value` parameter holds the value associated with that attribute.
-    /// Please refer to the [Windows documentation][1] for a list of valid attributes.
+    /// `attribute` 參數指定要設定的原始屬性，而 `value` 參數保存與該屬性關聯的值。
+    /// 有效屬性列表請參閱 [Windows 文件][1]。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// The maximum number of attributes is the value of [`u32::MAX`]. If this
-    /// limit is exceeded, the call to [`Self::finish`] will return an `Error`
-    /// indicating that the maximum number of attributes has been exceeded.
+    /// 屬性的最大數量為 [`u32::MAX`] 的值。若超過此限制，
+    /// 呼叫 [`Self::finish`] 將回傳指示超過最大屬性數量的 `Error`。
     ///
-    /// # Safety Note
+    /// # 安全性注意
     ///
-    /// Remember that improper use of attributes can lead to undefined behavior
-    /// or security vulnerabilities. Always consult the documentation and ensure
-    /// proper attribute values are used.
+    /// 請記住，不當使用屬性可能導致未定義行為或安全漏洞。
+    /// 請務必查閱文件並確保使用正確的屬性值。
     ///
     /// [1]: <https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-updateprocthreadattribute#parameters>
     pub fn attribute<T>(self, attribute: usize, value: &'a T) -> Self {
@@ -559,19 +542,17 @@ impl<'a> ProcThreadAttributeListBuilder<'a> {
         }
     }
 
-    /// Sets a raw attribute on the attribute list.
+    /// 在屬性列表上設定一個原始屬性。
     ///
-    /// This function is useful for setting attributes with pointers or sizes
-    /// that cannot be derived directly from their values.
+    /// 此函式適用於設定無法直接從其值推導出指標或大小的屬性。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is marked as `unsafe` because it deals with raw pointers
-    /// and sizes. It is the responsibility of the caller to ensure the value
-    /// lives longer than the resulting [`ProcThreadAttributeList`] as well as
-    /// the validity of the size parameter.
+    /// 此函式標記為 `unsafe`，因為它處理原始指標和大小。
+    /// 呼叫者有責任確保值的生命週期比產生的 [`ProcThreadAttributeList`] 更長，
+    /// 以及 size 參數的有效性。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// #![feature(windows_process_extensions_raw_attribute)]
@@ -648,12 +629,11 @@ impl<'a> ProcThreadAttributeListBuilder<'a> {
         self
     }
 
-    /// Finalizes the construction of the `ProcThreadAttributeList`.
+    /// 完成 `ProcThreadAttributeList` 的構建。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns an error if the maximum number of attributes is exceeded
-    /// or if there is an I/O error during initialization.
+    /// 若超過最大屬性數量，或初始化期間發生 I/O 錯誤，則回傳錯誤。
     pub fn finish(&self) -> io::Result<ProcThreadAttributeList<'a>> {
         // To initialize our ProcThreadAttributeList, we need to determine
         // how many bytes to allocate for it. The Windows API simplifies this
@@ -710,7 +690,7 @@ impl<'a> ProcThreadAttributeListBuilder<'a> {
     }
 }
 
-/// Wrapper around the value data to be used as a Process Thread Attribute.
+/// 用作行程執行緒屬性之值資料的包裝器。
 #[derive(Clone, Debug)]
 struct ProcThreadAttributeValue {
     ptr: *const c_void,
