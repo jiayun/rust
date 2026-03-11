@@ -205,7 +205,7 @@
 | C2-11 | `core/src/pin.rs` | 1,593 | Pin |
 | C2-12 | `core/src/pin/unsafe_pinned.rs` | 63 | UnsafePinned |
 
-## C3：core 數值與切片（約 14,000 行）
+## C3：core 數值與切片（約 14,000 行）✅ 已完成
 
 | 編號 | 檔案 | 行數 | 說明 |
 |------|------|------|------|
