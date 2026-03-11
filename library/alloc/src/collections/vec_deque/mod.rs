@@ -1,9 +1,8 @@
-//! A double-ended queue (deque) implemented with a growable ring buffer.
+//! 以可增長環形緩衝區實作的雙端佇列（deque）。
 //!
-//! This queue has *O*(1) amortized inserts and removals from both ends of the
-//! container. It also has *O*(1) indexing like a vector. The contained elements
-//! are not required to be copyable, and the queue will be sendable if the
-//! contained type is sendable.
+//! 此佇列對容器兩端的插入和移除具有 *O*(1) 攤銷時間複雜度。
+//! 它也像向量一樣具有 *O*(1) 的索引操作。內含元素不需要是可複製的，
+//! 若內含型別可傳送，則佇列也可傳送。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -72,14 +71,14 @@ mod splice;
 #[cfg(test)]
 mod tests;
 
-/// A double-ended queue implemented with a growable ring buffer.
+/// 以可增長環形緩衝區實作的雙端佇列。
 ///
-/// The "default" usage of this type as a queue is to use [`push_back`] to add to
-/// the queue, and [`pop_front`] to remove from the queue. [`extend`] and [`append`]
-/// push onto the back in this manner, and iterating over `VecDeque` goes front
-/// to back.
+/// 此型別作為佇列的「預設」用法是使用 [`push_back`][VecDeque::push_back] 加入佇列，
+/// 使用 [`pop_front`][VecDeque::pop_front] 從佇列中移除。
+/// [`extend`][VecDeque::extend] 和 [`append`][VecDeque::append] 以此方式推入至後端，
+/// 迭代 `VecDeque` 則從前端至後端。
 ///
-/// A `VecDeque` with a known list of items can be initialized from an array:
+/// 已知元素列表的 `VecDeque` 可以從陣列初始化：
 ///
 /// ```
 /// use std::collections::VecDeque;
@@ -87,11 +86,9 @@ mod tests;
 /// let deq = VecDeque::from([-1, 0, 1]);
 /// ```
 ///
-/// Since `VecDeque` is a ring buffer, its elements are not necessarily contiguous
-/// in memory. If you want to access the elements as a single slice, such as for
-/// efficient sorting, you can use [`make_contiguous`]. It rotates the `VecDeque`
-/// so that its elements do not wrap, and returns a mutable slice to the
-/// now-contiguous element sequence.
+/// 由於 `VecDeque` 是環形緩衝區，其元素在記憶體中不一定是連續的。
+/// 若要將元素作為單個切片存取（例如用於高效排序），可以使用 [`make_contiguous`][VecDeque::make_contiguous]。
+/// 它會旋轉 `VecDeque` 使其元素不迴繞，並回傳對現在連續的元素序列的可變切片。
 ///
 /// [`push_back`]: VecDeque::push_back
 /// [`pop_front`]: VecDeque::pop_front
@@ -123,10 +120,9 @@ impl<T: Clone, A: Allocator + Clone> Clone for VecDeque<T, A> {
         deq
     }
 
-    /// Overwrites the contents of `self` with a clone of the contents of `source`.
+    /// 以 `source` 的內容的複製覆寫 `self` 的內容。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation if possible.
+    /// 此方法優先於直接將 `source.clone()` 賦值給 `self`，因為它會盡量避免重新配置。
     fn clone_from(&mut self, source: &Self) {
         self.clear();
         self.extend(source.iter().cloned());
@@ -160,7 +156,7 @@ unsafe impl<#[may_dangle] T, A: Allocator> Drop for VecDeque<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T> Default for VecDeque<T> {
-    /// Creates an empty deque.
+    /// 建立一個空的雙端佇列。
     #[inline]
     fn default() -> VecDeque<T> {
         VecDeque::new()
@@ -673,22 +669,22 @@ impl<T, A: Allocator> VecDeque<T, A> {
         debug_assert!(self.head < self.capacity() || self.capacity() == 0);
     }
 
-    /// Creates an iterator which uses a closure to determine if an element in the range should be removed.
+    /// 建立一個使用閉包決定是否移除範圍中元素的迭代器。
     ///
-    /// If the closure returns `true`, the element is removed from the deque and yielded. If the closure
-    /// returns `false`, or panics, the element remains in the deque and will not be yielded.
+    /// 若閉包回傳 `true`，元素會從雙端佇列中移除並產出。若閉包回傳 `false` 或 panic，
+    /// 元素會保留在雙端佇列中且不會被產出。
     ///
-    /// Only elements that fall in the provided range are considered for extraction, but any elements
-    /// after the range will still have to be moved if any element has been extracted.
+    /// 只有落在提供範圍內的元素才被考慮提取，但如果有任何元素被提取，
+    /// 範圍之後的元素仍然需要移動。
     ///
-    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
-    /// or the iteration short-circuits, then the remaining elements will be retained.
-    /// Use `extract_if().for_each(drop)` if you do not need the returned iterator,
-    /// or [`retain_mut`] with a negated predicate if you also do not need to restrict the range.
+    /// 若回傳的 `ExtractIf` 未耗盡（例如因為在未迭代完時被丟棄，或迭代提前終止），
+    /// 則剩餘元素會被保留。
+    /// 若不需要回傳的迭代器，可使用 `extract_if().for_each(drop)`；
+    /// 若也不需要限制範圍，可使用帶否定謂詞的 [`retain_mut`][VecDeque::retain_mut]。
     ///
     /// [`retain_mut`]: VecDeque::retain_mut
     ///
-    /// Using this method is equivalent to the following code:
+    /// 使用此方法等同於以下程式碼：
     ///
     /// ```
     /// #![feature(vec_deque_extract_if)]
@@ -716,19 +712,17 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// # assert_eq!(extracted, extracted2);
     /// ```
     ///
-    /// But `extract_if` is easier to use. `extract_if` is also more efficient,
-    /// because it can backshift the elements of the array in bulk.
+    /// 但 `extract_if` 更易於使用。`extract_if` 也更高效，因為它可以批量向後移動陣列元素。
     ///
-    /// The iterator also lets you mutate the value of each element in the
-    /// closure, regardless of whether you choose to keep or remove it.
+    /// 迭代器也讓你可以在閉包中修改每個元素的值，無論你選擇保留還是移除它。
     ///
     /// # Panics
     ///
-    /// If `range` is out of bounds.
+    /// 若 `range` 超出邊界則 panic。
     ///
     /// # Examples
     ///
-    /// Splitting a deque into even and odd values, reusing the original deque:
+    /// 將雙端佇列拆分為偶數和奇數值，重用原始雙端佇列：
     ///
     /// ```
     /// #![feature(vec_deque_extract_if)]
@@ -743,7 +737,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert_eq!(odds, VecDeque::from([1, 3, 5, 9, 11, 13, 15]));
     /// ```
     ///
-    /// Using the range argument to only process a part of the deque:
+    /// 使用範圍參數只處理雙端佇列的一部分：
     ///
     /// ```
     /// #![feature(vec_deque_extract_if)]
@@ -765,7 +759,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
 }
 
 impl<T> VecDeque<T> {
-    /// Creates an empty deque.
+    /// 建立一個空的雙端佇列。
     ///
     /// # Examples
     ///
@@ -783,7 +777,7 @@ impl<T> VecDeque<T> {
         VecDeque { head: 0, len: 0, buf: RawVec::new() }
     }
 
-    /// Creates an empty deque with space for at least `capacity` elements.
+    /// 建立一個至少可容納 `capacity` 個元素的空雙端佇列。
     ///
     /// # Examples
     ///
@@ -799,12 +793,11 @@ impl<T> VecDeque<T> {
         Self::with_capacity_in(capacity, Global)
     }
 
-    /// Creates an empty deque with space for at least `capacity` elements.
+    /// 建立一個至少可容納 `capacity` 個元素的空雙端佇列。
     ///
     /// # Errors
     ///
-    /// Returns an error if the capacity exceeds `isize::MAX` _bytes_,
-    /// or if the allocator reports allocation failure.
+    /// 若容量超過 `isize::MAX` _位元組_，或配置器回報配置失敗，則回傳錯誤。
     ///
     /// # Examples
     ///
@@ -825,7 +818,7 @@ impl<T> VecDeque<T> {
 }
 
 impl<T, A: Allocator> VecDeque<T, A> {
-    /// Creates an empty deque.
+    /// 建立一個空的雙端佇列。
     ///
     /// # Examples
     ///
@@ -840,7 +833,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         VecDeque { head: 0, len: 0, buf: RawVec::new_in(alloc) }
     }
 
-    /// Creates an empty deque with space for at least `capacity` elements.
+    /// 建立一個至少可容納 `capacity` 個元素的空雙端佇列。
     ///
     /// # Examples
     ///
@@ -887,9 +880,9 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Provides a reference to the element at the given index.
+    /// 提供給定索引處元素的參考。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 處的元素是佇列的前端。
     ///
     /// # Examples
     ///
@@ -913,9 +906,9 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Provides a mutable reference to the element at the given index.
+    /// 提供給定索引處元素的可變參考。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 處的元素是佇列的前端。
     ///
     /// # Examples
     ///
@@ -943,15 +936,15 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Swaps elements at indices `i` and `j`.
+    /// 交換索引 `i` 和 `j` 處的元素。
     ///
-    /// `i` and `j` may be equal.
+    /// `i` 和 `j` 可以相等。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 處的元素是佇列的前端。
     ///
     /// # Panics
     ///
-    /// Panics if either index is out of bounds.
+    /// 若任一索引超出邊界則 panic。
     ///
     /// # Examples
     ///
@@ -975,8 +968,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         unsafe { ptr::swap(self.ptr().add(ri), self.ptr().add(rj)) }
     }
 
-    /// Returns the number of elements the deque can hold without
-    /// reallocating.
+    /// 回傳雙端佇列在不重新配置的情況下可容納的元素數量。
     ///
     /// # Examples
     ///
@@ -992,16 +984,15 @@ impl<T, A: Allocator> VecDeque<T, A> {
         if T::IS_ZST { usize::MAX } else { self.buf.capacity() }
     }
 
-    /// Reserves the minimum capacity for at least `additional` more elements to be inserted in the
-    /// given deque. Does nothing if the capacity is already sufficient.
+    /// 為給定雙端佇列中至少要插入的 `additional` 個更多元素保留最小容量。
+    /// 若容量已足夠則不執行任何操作。
     ///
-    /// Note that the allocator may give the collection more space than it requests. Therefore
-    /// capacity can not be relied upon to be precisely minimal. Prefer [`reserve`] if future
-    /// insertions are expected.
+    /// 注意配置器可能給集合比請求更多的空間。因此容量不能保證精確最小。
+    /// 若預期有未來插入，優先使用 [`reserve`][VecDeque::reserve]。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity overflows `usize`.
+    /// 若新容量溢出 `usize` 則 panic。
     ///
     /// # Examples
     ///
@@ -1027,12 +1018,12 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Reserves capacity for at least `additional` more elements to be inserted in the given
-    /// deque. The collection may reserve more space to speculatively avoid frequent reallocations.
+    /// 為給定雙端佇列中至少要插入的 `additional` 個更多元素保留容量。
+    /// 集合可能保留更多空間以推測性地避免頻繁重新配置。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity overflows `usize`.
+    /// 若新容量溢出 `usize` 則 panic。
     ///
     /// # Examples
     ///
@@ -1059,21 +1050,18 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Tries to reserve the minimum capacity for at least `additional` more elements to
-    /// be inserted in the given deque. After calling `try_reserve_exact`,
-    /// capacity will be greater than or equal to `self.len() + additional` if
-    /// it returns `Ok(())`. Does nothing if the capacity is already sufficient.
+    /// 嘗試為給定雙端佇列中至少要插入的 `additional` 個更多元素保留最小容量。
+    /// 呼叫 `try_reserve_exact` 後，若回傳 `Ok(())`，則容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。
     ///
-    /// Note that the allocator may give the collection more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`try_reserve`] if future insertions are expected.
+    /// 注意配置器可能給集合比請求更多的空間。因此容量不能保證精確最小。
+    /// 若預期有未來插入，優先使用 [`try_reserve`][VecDeque::try_reserve]。
     ///
     /// [`try_reserve`]: VecDeque::try_reserve
     ///
     /// # Errors
     ///
-    /// If the capacity overflows `usize`, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢出 `usize`，或配置器回報失敗，則回傳錯誤。
     ///
     /// # Examples
     ///
@@ -1111,17 +1099,14 @@ impl<T, A: Allocator> VecDeque<T, A> {
         Ok(())
     }
 
-    /// Tries to reserve capacity for at least `additional` more elements to be inserted
-    /// in the given deque. The collection may reserve more space to speculatively avoid
-    /// frequent reallocations. After calling `try_reserve`, capacity will be
-    /// greater than or equal to `self.len() + additional` if it returns
-    /// `Ok(())`. Does nothing if capacity is already sufficient. This method
-    /// preserves the contents even if an error occurs.
+    /// 嘗試為給定雙端佇列中至少要插入的 `additional` 個更多元素保留容量。
+    /// 集合可能保留更多空間以推測性地避免頻繁重新配置。呼叫 `try_reserve` 後，
+    /// 若回傳 `Ok(())`，則容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。即使發生錯誤，此方法也會保留內容。
     ///
     /// # Errors
     ///
-    /// If the capacity overflows `usize`, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢出 `usize`，或配置器回報失敗，則回傳錯誤。
     ///
     /// # Examples
     ///
@@ -1159,10 +1144,9 @@ impl<T, A: Allocator> VecDeque<T, A> {
         Ok(())
     }
 
-    /// Shrinks the capacity of the deque as much as possible.
+    /// 盡可能縮減雙端佇列的容量。
     ///
-    /// It will drop down as close as possible to the length but the allocator may still inform the
-    /// deque that there is space for a few more elements.
+    /// 它會盡可能縮減到長度，但配置器仍可能通知雙端佇列還有幾個元素的空間。
     ///
     /// # Examples
     ///
@@ -1180,12 +1164,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.shrink_to(0);
     }
 
-    /// Shrinks the capacity of the deque with a lower bound.
+    /// 以下限縮減雙端佇列的容量。
     ///
-    /// The capacity will remain at least as large as both the length
-    /// and the supplied value.
+    /// 容量至少會與長度和提供的值一樣大。
     ///
-    /// If the current capacity is less than the lower limit, this is a no-op.
+    /// 若當前容量小於下限，則此操作無效。
     ///
     /// # Examples
     ///
@@ -1341,11 +1324,9 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Shortens the deque, keeping the first `len` elements and dropping
-    /// the rest.
+    /// 縮短雙端佇列，保留前 `len` 個元素並丟棄其餘元素。
     ///
-    /// If `len` is greater or equal to the deque's current length, this has
-    /// no effect.
+    /// 若 `len` 大於或等於雙端佇列的當前長度，則無效果。
     ///
     /// # Examples
     ///
@@ -1405,11 +1386,9 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Shortens the deque, keeping the last `len` elements and dropping
-    /// the rest.
+    /// 縮短雙端佇列，保留後 `len` 個元素並丟棄其餘元素。
     ///
-    /// If `len` is greater or equal to the deque's current length, this has
-    /// no effect.
+    /// 若 `len` 大於或等於雙端佇列的當前長度，則無效果。
     ///
     /// # Examples
     ///
@@ -1472,14 +1451,14 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
     pub fn allocator(&self) -> &A {
         self.buf.allocator()
     }
 
-    /// Returns a front-to-back iterator.
+    /// 回傳從前到後的迭代器。
     ///
     /// # Examples
     ///
@@ -1501,7 +1480,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         Iter::new(a.iter(), b.iter())
     }
 
-    /// Returns a front-to-back iterator that returns mutable references.
+    /// 回傳從前到後的可變參考迭代器。
     ///
     /// # Examples
     ///
@@ -1524,13 +1503,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         IterMut::new(a.iter_mut(), b.iter_mut())
     }
 
-    /// Returns a pair of slices which contain, in order, the contents of the
-    /// deque.
+    /// 回傳一對切片，按順序包含雙端佇列的內容。
     ///
-    /// If [`make_contiguous`] was previously called, all elements of the
-    /// deque will be in the first slice and the second slice will be empty.
-    /// Otherwise, the exact split point depends on implementation details
-    /// and is not guaranteed.
+    /// 若之前曾呼叫 [`make_contiguous`][VecDeque::make_contiguous]，
+    /// 雙端佇列的所有元素都在第一個切片中，第二個切片為空。
+    /// 否則，確切的分割點取決於實作細節且不保證。
     ///
     /// [`make_contiguous`]: VecDeque::make_contiguous
     ///
@@ -1567,13 +1544,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         unsafe { (&*self.buffer_range(a_range), &*self.buffer_range(b_range)) }
     }
 
-    /// Returns a pair of slices which contain, in order, the contents of the
-    /// deque.
+    /// 回傳一對切片，按順序包含雙端佇列的內容。
     ///
-    /// If [`make_contiguous`] was previously called, all elements of the
-    /// deque will be in the first slice and the second slice will be empty.
-    /// Otherwise, the exact split point depends on implementation details
-    /// and is not guaranteed.
+    /// 若之前曾呼叫 [`make_contiguous`][VecDeque::make_contiguous]，
+    /// 雙端佇列的所有元素都在第一個切片中，第二個切片為空。
+    /// 否則，確切的分割點取決於實作細節且不保證。
     ///
     /// [`make_contiguous`]: VecDeque::make_contiguous
     ///
@@ -1616,7 +1591,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         unsafe { (&mut *self.buffer_range(a_range), &mut *self.buffer_range(b_range)) }
     }
 
-    /// Returns the number of elements in the deque.
+    /// 回傳雙端佇列中的元素數量。
     ///
     /// # Examples
     ///
@@ -1634,7 +1609,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.len
     }
 
-    /// Returns `true` if the deque is empty.
+    /// 若雙端佇列為空則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -1694,12 +1669,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Creates an iterator that covers the specified range in the deque.
+    /// 建立一個覆蓋雙端佇列中指定範圍的迭代器。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and past the length of the deque.
+    /// 若範圍的 `start_bound > end_bound`，或若範圍在任一端有界且超過雙端佇列的長度，則 panic。
     ///
     /// # Examples
     ///
@@ -1730,12 +1704,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         Iter::new(a.iter(), b.iter())
     }
 
-    /// Creates an iterator that covers the specified mutable range in the deque.
+    /// 建立一個覆蓋雙端佇列中指定可變範圍的迭代器。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and past the length of the deque.
+    /// 若範圍的 `start_bound > end_bound`，或若範圍在任一端有界且超過雙端佇列的長度，則 panic。
     ///
     /// # Examples
     ///
@@ -1770,24 +1743,20 @@ impl<T, A: Allocator> VecDeque<T, A> {
         IterMut::new(a.iter_mut(), b.iter_mut())
     }
 
-    /// Removes the specified range from the deque in bulk, returning all
-    /// removed elements as an iterator. If the iterator is dropped before
-    /// being fully consumed, it drops the remaining removed elements.
+    /// 批量移除雙端佇列中指定範圍，以迭代器形式回傳所有被移除的元素。
+    /// 若在完全消耗之前就丟棄迭代器，則會丟棄剩餘的被移除元素。
     ///
-    /// The returned iterator keeps a mutable borrow on the queue to optimize
-    /// its implementation.
+    /// 回傳的迭代器保持對佇列的可變借用以優化其實作。
     ///
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and past the length of the deque.
+    /// 若範圍的 `start_bound > end_bound`，或若範圍在任一端有界且超過雙端佇列的長度，則 panic。
     ///
     /// # Leaking
     ///
-    /// If the returned iterator goes out of scope without being dropped (due to
-    /// [`mem::forget`], for example), the deque may have lost and leaked
-    /// elements arbitrarily, including elements outside the range.
+    /// 若回傳的迭代器在未被丟棄的情況下超出作用域（例如由於 [`mem::forget`]），
+    /// 雙端佇列可能會任意遺失和洩漏元素，包括範圍外的元素。
     ///
     /// # Examples
     ///
@@ -1845,29 +1814,26 @@ impl<T, A: Allocator> VecDeque<T, A> {
         unsafe { Drain::new(self, drain_start, drain_len) }
     }
 
-    /// Creates a splicing iterator that replaces the specified range in the deque with the given
-    /// `replace_with` iterator and yields the removed items. `replace_with` does not need to be the
-    /// same length as `range`.
+    /// 建立一個拼接迭代器，以給定的 `replace_with` 迭代器替換雙端佇列中指定範圍並產出被移除的元素。
+    /// `replace_with` 不必與 `range` 的長度相同。
     ///
-    /// `range` is removed even if the `Splice` iterator is not consumed before it is dropped.
+    /// 即使 `Splice` 迭代器在被丟棄前未被消耗，`range` 也會被移除。
     ///
-    /// It is unspecified how many elements are removed from the deque if the `Splice` value is
-    /// leaked.
+    /// 若 `Splice` 值被洩漏，從雙端佇列中移除多少元素是未指定的。
     ///
-    /// The input iterator `replace_with` is only consumed when the `Splice` value is dropped.
+    /// 輸入迭代器 `replace_with` 只在 `Splice` 值被丟棄時才被消耗。
     ///
-    /// This is optimal if:
+    /// 在以下情況下是最優的：
     ///
-    /// * The tail (elements in the deque after `range`) is empty,
-    /// * or `replace_with` yields fewer or equal elements than `range`'s length
-    /// * or the lower bound of its `size_hint()` is exact.
+    /// * 尾部（雙端佇列中 `range` 之後的元素）為空，
+    /// * 或 `replace_with` 產出的元素數量少於或等於 `range` 的長度，
+    /// * 或其 `size_hint()` 的下界是精確的。
     ///
-    /// Otherwise, a temporary vector is allocated and the tail is moved twice.
+    /// 否則，會配置一個臨時向量且尾部會被移動兩次。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and past the length of the deque.
+    /// 若範圍的 `start_bound > end_bound`，或若範圍在任一端有界且超過雙端佇列的長度，則 panic。
     ///
     /// # Examples
     ///
@@ -1882,8 +1848,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert_eq!(u, [2, 3]);
     /// ```
     ///
-    /// Using `splice` to insert new items into a vector efficiently at a specific position
-    /// indicated by an empty range:
+    /// 使用 `splice` 在由空範圍指示的特定位置高效地插入新元素到向量中：
     ///
     /// ```
     /// # #![feature(deque_extend_front)]
@@ -1903,7 +1868,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         Splice { drain: self.drain(range), replace_with: replace_with.into_iter() }
     }
 
-    /// Clears the deque, removing all values.
+    /// 清空雙端佇列，移除所有值。
     ///
     /// # Examples
     ///
@@ -1923,12 +1888,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.head = 0;
     }
 
-    /// Returns `true` if the deque contains an element equal to the
-    /// given value.
+    /// 若雙端佇列包含等於給定值的元素則回傳 `true`。
     ///
-    /// This operation is *O*(*n*).
+    /// 此操作為 *O*(*n*)。
     ///
-    /// Note that if you have a sorted `VecDeque`, [`binary_search`] may be faster.
+    /// 注意若你有一個已排序的 `VecDeque`，[`binary_search`][VecDeque::binary_search] 可能更快。
     ///
     /// [`binary_search`]: VecDeque::binary_search
     ///
@@ -1954,8 +1918,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         a.contains(x) || b.contains(x)
     }
 
-    /// Provides a reference to the front element, or `None` if the deque is
-    /// empty.
+    /// 提供前端元素的參考，若雙端佇列為空則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -1975,8 +1938,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.get(0)
     }
 
-    /// Provides a mutable reference to the front element, or `None` if the
-    /// deque is empty.
+    /// 提供前端元素的可變參考，若雙端佇列為空則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -1999,8 +1961,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.get_mut(0)
     }
 
-    /// Provides a reference to the back element, or `None` if the deque is
-    /// empty.
+    /// 提供後端元素的參考，若雙端佇列為空則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -2020,8 +1981,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.get(self.len.wrapping_sub(1))
     }
 
-    /// Provides a mutable reference to the back element, or `None` if the
-    /// deque is empty.
+    /// 提供後端元素的可變參考，若雙端佇列為空則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -2044,8 +2004,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.get_mut(self.len.wrapping_sub(1))
     }
 
-    /// Removes the first element and returns it, or `None` if the deque is
-    /// empty.
+    /// 移除第一個元素並回傳它，若雙端佇列為空則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -2075,8 +2034,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Removes the last element from the deque and returns it, or `None` if
-    /// it is empty.
+    /// 從雙端佇列中移除最後一個元素並回傳它，若為空則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -2102,9 +2060,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Removes and returns the first element from the deque if the predicate
-    /// returns `true`, or [`None`] if the predicate returns false or the deque
-    /// is empty (the predicate will not be called in that case).
+    /// 若謂詞回傳 `true` 則移除並回傳雙端佇列的第一個元素，
+    /// 若謂詞回傳 false 或雙端佇列為空則回傳 [`None`]（在該情況下謂詞不會被呼叫）。
     ///
     /// # Examples
     ///
@@ -2124,9 +2081,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
         if predicate(first) { self.pop_front() } else { None }
     }
 
-    /// Removes and returns the last element from the deque if the predicate
-    /// returns `true`, or [`None`] if the predicate returns false or the deque
-    /// is empty (the predicate will not be called in that case).
+    /// 若謂詞回傳 `true` 則移除並回傳雙端佇列的最後一個元素，
+    /// 若謂詞回傳 false 或雙端佇列為空則回傳 [`None`]（在該情況下謂詞不會被呼叫）。
     ///
     /// # Examples
     ///
@@ -2146,7 +2102,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         if predicate(last) { self.pop_back() } else { None }
     }
 
-    /// Prepends an element to the deque.
+    /// 在雙端佇列的前端插入一個元素。
     ///
     /// # Examples
     ///
@@ -2163,7 +2119,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         let _ = self.push_front_mut(value);
     }
 
-    /// Prepends an element to the deque, returning a reference to it.
+    /// 在雙端佇列的前端插入一個元素，並回傳對它的參考。
     ///
     /// # Examples
     ///
@@ -2189,7 +2145,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         unsafe { self.buffer_write(self.head, value) }
     }
 
-    /// Appends an element to the back of the deque.
+    /// 在雙端佇列的後端附加一個元素。
     ///
     /// # Examples
     ///
@@ -2207,7 +2163,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
         let _ = self.push_back_mut(value);
     }
 
-    /// Appends an element to the back of the deque, returning a reference to it.
+    /// 在雙端佇列的後端附加一個元素，並回傳對它的參考。
     ///
     /// # Examples
     ///
@@ -2232,11 +2188,10 @@ impl<T, A: Allocator> VecDeque<T, A> {
         unsafe { self.buffer_write(self.to_physical_idx(len), value) }
     }
 
-    /// Prepends all contents of the iterator to the front of the deque.
-    /// The order of the contents is preserved.
+    /// 將迭代器的所有內容前置到雙端佇列的前端。內容的順序被保留。
     ///
-    /// To get behavior like [`append`][VecDeque::append] where elements are moved
-    /// from the other collection to this one, use `self.prepend(other.drain(..))`.
+    /// 若要像 [`append`][VecDeque::append] 那樣將元素從另一個集合移動到這個集合，
+    /// 請使用 `self.prepend(other.drain(..))`。
     ///
     /// # Examples
     ///
@@ -2249,7 +2204,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert_eq!(deque, [1, 2, 3, 4, 5, 6]);
     /// ```
     ///
-    /// Move values between collections like [`append`][VecDeque::append] does but prepend to the front:
+    /// 像 [`append`][VecDeque::append] 那樣在集合之間移動值但前置到前端：
     ///
     /// ```
     /// #![feature(deque_extend_front)]
@@ -2267,9 +2222,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.extend_front(other.into_iter().rev())
     }
 
-    /// Prepends all contents of the iterator to the front of the deque,
-    /// as if [`push_front`][VecDeque::push_front] was called repeatedly with
-    /// the values yielded by the iterator.
+    /// 將迭代器的所有內容前置到雙端佇列的前端，
+    /// 就像對迭代器產出的每個值重複呼叫 [`push_front`][VecDeque::push_front] 一樣。
     ///
     /// # Examples
     ///
@@ -2282,7 +2236,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert_eq!(deque, [1, 2, 3, 4, 5, 6]);
     /// ```
     ///
-    /// This behaves like [`push_front`][VecDeque::push_front] was called repeatedly:
+    /// 這就像重複呼叫 [`push_front`][VecDeque::push_front]：
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -2305,14 +2259,14 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.head <= self.capacity() - self.len
     }
 
-    /// Removes an element from anywhere in the deque and returns it,
-    /// replacing it with the first element.
+    /// 從 deque 中任意位置移除一個元素並回傳它，
+    /// 以第一個元素取代之。
     ///
-    /// This does not preserve ordering, but is *O*(1).
+    /// 這不會保留順序，但為 *O*(1)。
     ///
-    /// Returns `None` if `index` is out of bounds.
+    /// 若 `index` 超出範圍則回傳 `None`。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 的元素是佇列的最前端。
     ///
     /// # Examples
     ///
@@ -2340,14 +2294,14 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.pop_front()
     }
 
-    /// Removes an element from anywhere in the deque and returns it,
-    /// replacing it with the last element.
+    /// 從 deque 中任意位置移除一個元素並回傳它，
+    /// 以最後一個元素取代之。
     ///
-    /// This does not preserve ordering, but is *O*(1).
+    /// 這不會保留順序，但為 *O*(1)。
     ///
-    /// Returns `None` if `index` is out of bounds.
+    /// 若 `index` 超出範圍則回傳 `None`。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 的元素是佇列的最前端。
     ///
     /// # Examples
     ///
@@ -2375,14 +2329,13 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.pop_back()
     }
 
-    /// Inserts an element at `index` within the deque, shifting all elements
-    /// with indices greater than or equal to `index` towards the back.
+    /// 在 deque 的 `index` 位置插入一個元素，將所有索引大於或等於 `index` 的元素向後移動。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 的元素是佇列的最前端。
     ///
     /// # Panics
     ///
-    /// Panics if `index` is strictly greater than the deque's length.
+    /// 若 `index` 嚴格大於 deque 的長度則 panic。
     ///
     /// # Examples
     ///
@@ -2406,15 +2359,14 @@ impl<T, A: Allocator> VecDeque<T, A> {
         let _ = self.insert_mut(index, value);
     }
 
-    /// Inserts an element at `index` within the deque, shifting all elements
-    /// with indices greater than or equal to `index` towards the back, and
-    /// returning a reference to it.
+    /// 在 deque 的 `index` 位置插入一個元素，將所有索引大於或等於 `index` 的元素向後移動，
+    /// 並回傳對該元素的參考。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 的元素是佇列的最前端。
     ///
     /// # Panics
     ///
-    /// Panics if `index` is strictly greater than the deque's length.
+    /// 若 `index` 嚴格大於 deque 的長度則 panic。
     ///
     /// # Examples
     ///
@@ -2459,12 +2411,12 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Removes and returns the element at `index` from the deque.
-    /// Whichever end is closer to the removal point will be moved to make
-    /// room, and all the affected elements will be moved to new positions.
-    /// Returns `None` if `index` is out of bounds.
+    /// 從 deque 中移除並回傳位於 `index` 的元素。
+    /// 較靠近移除點的那端將被移動以騰出空間，
+    /// 所有受影響的元素將被移動到新位置。
+    /// 若 `index` 超出範圍則回傳 `None`。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 的元素是佇列的最前端。
     ///
     /// # Examples
     ///
@@ -2508,18 +2460,18 @@ impl<T, A: Allocator> VecDeque<T, A> {
         elem
     }
 
-    /// Splits the deque into two at the given index.
+    /// 在指定索引處將 deque 分割成兩個。
     ///
-    /// Returns a newly allocated `VecDeque`. `self` contains elements `[0, at)`,
-    /// and the returned deque contains elements `[at, len)`.
+    /// 回傳一個新配置的 `VecDeque`。`self` 包含元素 `[0, at)`，
+    /// 而回傳的 deque 包含元素 `[at, len)`。
     ///
-    /// Note that the capacity of `self` does not change.
+    /// 請注意 `self` 的容量不會改變。
     ///
-    /// Element at index 0 is the front of the queue.
+    /// 索引 0 的元素是佇列的最前端。
     ///
     /// # Panics
     ///
-    /// Panics if `at > len`.
+    /// 若 `at > len` 則 panic。
     ///
     /// # Examples
     ///
@@ -2581,11 +2533,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         other
     }
 
-    /// Moves all the elements of `other` into `self`, leaving `other` empty.
+    /// 將 `other` 的所有元素移動到 `self`，使 `other` 為空。
     ///
     /// # Panics
     ///
-    /// Panics if the new number of elements in self overflows a `usize`.
+    /// 若 self 中新的元素數量溢出 `usize` 則 panic。
     ///
     /// # Examples
     ///
@@ -2623,11 +2575,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         other.head = 0;
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 僅保留滿足謂詞的元素。
     ///
-    /// In other words, remove all elements `e` for which `f(&e)` returns false.
-    /// This method operates in place, visiting each element exactly once in the
-    /// original order, and preserves the order of the retained elements.
+    /// 換句話說，移除所有 `f(&e)` 回傳 false 的元素 `e`。
+    /// 此方法就地操作，按照原始順序恰好訪問每個元素一次，
+    /// 並保留保留元素的順序。
     ///
     /// # Examples
     ///
@@ -2640,8 +2592,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert_eq!(buf, [2, 4]);
     /// ```
     ///
-    /// Because the elements are visited exactly once in the original order,
-    /// external state may be used to decide which elements to keep.
+    /// 由於元素按原始順序恰好被訪問一次，
+    /// 可以使用外部狀態來決定保留哪些元素。
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -2662,11 +2614,11 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.retain_mut(|elem| f(elem));
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 僅保留滿足謂詞的元素。
     ///
-    /// In other words, remove all elements `e` for which `f(&mut e)` returns false.
-    /// This method operates in place, visiting each element exactly once in the
-    /// original order, and preserves the order of the retained elements.
+    /// 換句話說，移除所有 `f(&mut e)` 回傳 false 的元素 `e`。
+    /// 此方法就地操作，按照原始順序恰好訪問每個元素一次，
+    /// 並保留保留元素的順序。
     ///
     /// # Examples
     ///
@@ -2734,9 +2686,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
         debug_assert!(!self.is_full());
     }
 
-    /// Modifies the deque in-place so that `len()` is equal to `new_len`,
-    /// either by removing excess elements from the back or by appending
-    /// elements generated by calling `generator` to the back.
+    /// 就地修改 deque，使 `len()` 等於 `new_len`，
+    /// 方法是從末尾移除多餘的元素，或是透過呼叫 `generator` 產生的元素附加到末尾。
     ///
     /// # Examples
     ///
@@ -2770,23 +2721,20 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Rearranges the internal storage of this deque so it is one contiguous
-    /// slice, which is then returned.
+    /// 重新排列此 deque 的內部儲存，使其成為一個連續的切片，然後回傳之。
     ///
-    /// This method does not allocate and does not change the order of the
-    /// inserted elements. As it returns a mutable slice, this can be used to
-    /// sort a deque.
+    /// 此方法不會配置記憶體，也不會改變插入元素的順序。
+    /// 由於它回傳一個可變切片，這可以用來對 deque 進行排序。
     ///
-    /// Once the internal storage is contiguous, the [`as_slices`] and
-    /// [`as_mut_slices`] methods will return the entire contents of the
-    /// deque in a single slice.
+    /// 一旦內部儲存是連續的，[`as_slices`] 和
+    /// [`as_mut_slices`] 方法將在單一切片中回傳 deque 的全部內容。
     ///
     /// [`as_slices`]: VecDeque::as_slices
     /// [`as_mut_slices`]: VecDeque::as_mut_slices
     ///
     /// # Examples
     ///
-    /// Sorting the content of a deque.
+    /// 對 deque 的內容進行排序。
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -2806,7 +2754,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert_eq!(buf.as_slices(), (&[3, 2, 1] as &[_], &[] as &[_]));
     /// ```
     ///
-    /// Getting immutable access to the contiguous slice.
+    /// 取得對連續切片的不可變存取。
     ///
     /// ```rust
     /// use std::collections::VecDeque;
@@ -2952,21 +2900,21 @@ impl<T, A: Allocator> VecDeque<T, A> {
         unsafe { slice::from_raw_parts_mut(ptr.add(self.head), self.len) }
     }
 
-    /// Rotates the double-ended queue `n` places to the left.
+    /// 將雙端佇列向左旋轉 `n` 個位置。
     ///
-    /// Equivalently,
-    /// - Rotates item `n` into the first position.
-    /// - Pops the first `n` items and pushes them to the end.
-    /// - Rotates `len() - n` places to the right.
+    /// 等效地，
+    /// - 將第 `n` 個項目旋轉到第一個位置。
+    /// - 彈出前 `n` 個項目並將它們推送到末尾。
+    /// - 向右旋轉 `len() - n` 個位置。
     ///
     /// # Panics
     ///
-    /// If `n` is greater than `len()`. Note that `n == len()`
-    /// does _not_ panic and is a no-op rotation.
+    /// 若 `n` 大於 `len()` 則 panic。請注意 `n == len()`
+    /// 不會 panic，是一個無操作的旋轉。
     ///
     /// # Complexity
     ///
-    /// Takes `*O*(min(n, len() - n))` time and no extra space.
+    /// 花費 `*O*(min(n, len() - n))` 時間且不需要額外空間。
     ///
     /// # Examples
     ///
@@ -2995,21 +2943,21 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Rotates the double-ended queue `n` places to the right.
+    /// 將雙端佇列向右旋轉 `n` 個位置。
     ///
-    /// Equivalently,
-    /// - Rotates the first item into position `n`.
-    /// - Pops the last `n` items and pushes them to the front.
-    /// - Rotates `len() - n` places to the left.
+    /// 等效地，
+    /// - 將第一個項目旋轉到位置 `n`。
+    /// - 彈出最後 `n` 個項目並將它們推送到前端。
+    /// - 向左旋轉 `len() - n` 個位置。
     ///
     /// # Panics
     ///
-    /// If `n` is greater than `len()`. Note that `n == len()`
-    /// does _not_ panic and is a no-op rotation.
+    /// 若 `n` 大於 `len()` 則 panic。請注意 `n == len()`
+    /// 不會 panic，是一個無操作的旋轉。
     ///
     /// # Complexity
     ///
-    /// Takes `*O*(min(n, len() - n))` time and no extra space.
+    /// 花費 `*O*(min(n, len() - n))` 時間且不需要額外空間。
     ///
     /// # Examples
     ///
@@ -3062,17 +3010,15 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Binary searches this `VecDeque` for a given element.
-    /// If the `VecDeque` is not sorted, the returned result is unspecified and
-    /// meaningless.
+    /// 對此 `VecDeque` 進行二元搜尋，尋找給定的元素。
+    /// 若 `VecDeque` 未排序，則回傳的結果是未指定的且無意義的。
     ///
-    /// If the value is found then [`Result::Ok`] is returned, containing the
-    /// index of the matching element. If there are multiple matches, then any
-    /// one of the matches could be returned. If the value is not found then
-    /// [`Result::Err`] is returned, containing the index where a matching
-    /// element could be inserted while maintaining sorted order.
+    /// 若找到該值則回傳 [`Result::Ok`]，其中包含匹配元素的索引。
+    /// 若有多個匹配項，則可能回傳其中任何一個。
+    /// 若未找到該值則回傳 [`Result::Err`]，其中包含在保持排序順序的情況下
+    /// 可以插入匹配元素的索引。
     ///
-    /// See also [`binary_search_by`], [`binary_search_by_key`], and [`partition_point`].
+    /// 另見 [`binary_search_by`]、[`binary_search_by_key`] 和 [`partition_point`]。
     ///
     /// [`binary_search_by`]: VecDeque::binary_search_by
     /// [`binary_search_by_key`]: VecDeque::binary_search_by_key
@@ -3080,9 +3026,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
     ///
     /// # Examples
     ///
-    /// Looks up a series of four elements. The first is found, with a
-    /// uniquely determined position; the second and third are not
-    /// found; the fourth could match any position in `[1, 4]`.
+    /// 搜尋一系列四個元素。第一個被找到，位置唯一確定；
+    /// 第二和第三個未找到；第四個可以匹配 `[1, 4]` 中的任何位置。
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -3096,8 +3041,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert!(matches!(r, Ok(1..=4)));
     /// ```
     ///
-    /// If you want to insert an item to a sorted deque, while maintaining
-    /// sort order, consider using [`partition_point`]:
+    /// 若您想在保持排序順序的同時向已排序的 deque 插入項目，
+    /// 請考慮使用 [`partition_point`]：
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -3120,22 +3065,19 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.binary_search_by(|e| e.cmp(x))
     }
 
-    /// Binary searches this `VecDeque` with a comparator function.
+    /// 使用比較函數對此 `VecDeque` 進行二元搜尋。
     ///
-    /// The comparator function should return an order code that indicates
-    /// whether its argument is `Less`, `Equal` or `Greater` the desired
-    /// target.
-    /// If the `VecDeque` is not sorted or if the comparator function does not
-    /// implement an order consistent with the sort order of the underlying
-    /// `VecDeque`, the returned result is unspecified and meaningless.
+    /// 比較函數應回傳一個順序碼，指示其參數相對於目標是
+    /// `Less`、`Equal` 還是 `Greater`。
+    /// 若 `VecDeque` 未排序或比較函數未實作與底層 `VecDeque` 排序順序
+    /// 一致的順序，則回傳的結果是未指定的且無意義的。
     ///
-    /// If the value is found then [`Result::Ok`] is returned, containing the
-    /// index of the matching element. If there are multiple matches, then any
-    /// one of the matches could be returned. If the value is not found then
-    /// [`Result::Err`] is returned, containing the index where a matching
-    /// element could be inserted while maintaining sorted order.
+    /// 若找到該值則回傳 [`Result::Ok`]，其中包含匹配元素的索引。
+    /// 若有多個匹配項，則可能回傳其中任何一個。
+    /// 若未找到該值則回傳 [`Result::Err`]，其中包含在保持排序順序的情況下
+    /// 可以插入匹配元素的索引。
     ///
-    /// See also [`binary_search`], [`binary_search_by_key`], and [`partition_point`].
+    /// 另見 [`binary_search`]、[`binary_search_by_key`] 和 [`partition_point`]。
     ///
     /// [`binary_search`]: VecDeque::binary_search
     /// [`binary_search_by_key`]: VecDeque::binary_search_by_key
@@ -3143,9 +3085,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
     ///
     /// # Examples
     ///
-    /// Looks up a series of four elements. The first is found, with a
-    /// uniquely determined position; the second and third are not
-    /// found; the fourth could match any position in `[1, 4]`.
+    /// 搜尋一系列四個元素。第一個被找到，位置唯一確定；
+    /// 第二和第三個未找到；第四個可以匹配 `[1, 4]` 中的任何位置。
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -3175,20 +3116,18 @@ impl<T, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Binary searches this `VecDeque` with a key extraction function.
+    /// 使用鍵提取函數對此 `VecDeque` 進行二元搜尋。
     ///
-    /// Assumes that the deque is sorted by the key, for instance with
-    /// [`make_contiguous().sort_by_key()`] using the same key extraction function.
-    /// If the deque is not sorted by the key, the returned result is
-    /// unspecified and meaningless.
+    /// 假設 deque 已按鍵排序，例如使用相同鍵提取函數的
+    /// [`make_contiguous().sort_by_key()`]。
+    /// 若 deque 未按鍵排序，則回傳的結果是未指定的且無意義的。
     ///
-    /// If the value is found then [`Result::Ok`] is returned, containing the
-    /// index of the matching element. If there are multiple matches, then any
-    /// one of the matches could be returned. If the value is not found then
-    /// [`Result::Err`] is returned, containing the index where a matching
-    /// element could be inserted while maintaining sorted order.
+    /// 若找到該值則回傳 [`Result::Ok`]，其中包含匹配元素的索引。
+    /// 若有多個匹配項，則可能回傳其中任何一個。
+    /// 若未找到該值則回傳 [`Result::Err`]，其中包含在保持排序順序的情況下
+    /// 可以插入匹配元素的索引。
     ///
-    /// See also [`binary_search`], [`binary_search_by`], and [`partition_point`].
+    /// 另見 [`binary_search`]、[`binary_search_by`] 和 [`partition_point`]。
     ///
     /// [`make_contiguous().sort_by_key()`]: VecDeque::make_contiguous
     /// [`binary_search`]: VecDeque::binary_search
@@ -3197,10 +3136,9 @@ impl<T, A: Allocator> VecDeque<T, A> {
     ///
     /// # Examples
     ///
-    /// Looks up a series of four elements in a slice of pairs sorted by
-    /// their second elements. The first is found, with a uniquely
-    /// determined position; the second and third are not found; the
-    /// fourth could match any position in `[1, 4]`.
+    /// 在按第二個元素排序的配對切片中搜尋一系列四個元素。
+    /// 第一個被找到，位置唯一確定；第二和第三個未找到；
+    /// 第四個可以匹配 `[1, 4]` 中的任何位置。
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -3225,19 +3163,19 @@ impl<T, A: Allocator> VecDeque<T, A> {
         self.binary_search_by(|k| f(k).cmp(b))
     }
 
-    /// Returns the index of the partition point according to the given predicate
-    /// (the index of the first element of the second partition).
+    /// 根據給定的謂詞回傳分割點的索引
+    /// （第二個分區的第一個元素的索引）。
     ///
-    /// The deque is assumed to be partitioned according to the given predicate.
-    /// This means that all elements for which the predicate returns true are at the start of the deque
-    /// and all elements for which the predicate returns false are at the end.
-    /// For example, `[7, 15, 3, 5, 4, 12, 6]` is partitioned under the predicate `x % 2 != 0`
-    /// (all odd numbers are at the start, all even at the end).
+    /// 假設 deque 已按給定的謂詞進行分割。
+    /// 這意味著謂詞回傳 true 的所有元素都在 deque 的開頭，
+    /// 謂詞回傳 false 的所有元素都在末尾。
+    /// 例如，`[7, 15, 3, 5, 4, 12, 6]` 在謂詞 `x % 2 != 0` 下已分割
+    /// （所有奇數在開頭，所有偶數在末尾）。
     ///
-    /// If the deque is not partitioned, the returned result is unspecified and meaningless,
-    /// as this method performs a kind of binary search.
+    /// 若 deque 未分割，則回傳的結果是未指定的且無意義的，
+    /// 因為此方法執行一種二元搜尋。
     ///
-    /// See also [`binary_search`], [`binary_search_by`], and [`binary_search_by_key`].
+    /// 另見 [`binary_search`]、[`binary_search_by`] 和 [`binary_search_by_key`]。
     ///
     /// [`binary_search`]: VecDeque::binary_search
     /// [`binary_search_by`]: VecDeque::binary_search_by
@@ -3256,8 +3194,7 @@ impl<T, A: Allocator> VecDeque<T, A> {
     /// assert!(deque.iter().skip(i).all(|&x| !(x < 5)));
     /// ```
     ///
-    /// If you want to insert an item to a sorted deque, while maintaining
-    /// sort order:
+    /// 若您想在保持排序順序的同時向已排序的 deque 插入項目：
     ///
     /// ```
     /// use std::collections::VecDeque;
@@ -3284,9 +3221,8 @@ impl<T, A: Allocator> VecDeque<T, A> {
 }
 
 impl<T: Clone, A: Allocator> VecDeque<T, A> {
-    /// Modifies the deque in-place so that `len()` is equal to new_len,
-    /// either by removing excess elements from the back or by appending clones of `value`
-    /// to the back.
+    /// 就地修改 deque，使 `len()` 等於 new_len，
+    /// 方法是從末尾移除多餘的元素，或是將 `value` 的克隆附加到末尾。
     ///
     /// # Examples
     ///
@@ -3315,12 +3251,11 @@ impl<T: Clone, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Clones the elements at the range `src` and appends them to the end.
+    /// 克隆範圍 `src` 的元素並將其附加到末尾。
     ///
     /// # Panics
     ///
-    /// Panics if the starting index is greater than the end index
-    /// or if either index is greater than the length of the vector.
+    /// 若起始索引大於結束索引，或其中任一索引大於向量的長度則 panic。
     ///
     /// # Examples
     ///
@@ -3357,12 +3292,11 @@ impl<T: Clone, A: Allocator> VecDeque<T, A> {
         }
     }
 
-    /// Clones the elements at the range `src` and prepends them to the front.
+    /// 克隆範圍 `src` 的元素並將其前置到前端。
     ///
     /// # Panics
     ///
-    /// Panics if the starting index is greater than the end index
-    /// or if either index is greater than the length of the vector.
+    /// 若起始索引大於結束索引，或其中任一索引大於向量的長度則 panic。
     ///
     /// # Examples
     ///
@@ -3651,8 +3585,7 @@ impl<T, A: Allocator> IntoIterator for VecDeque<T, A> {
     type Item = T;
     type IntoIter = IntoIter<T, A>;
 
-    /// Consumes the deque into a front-to-back iterator yielding elements by
-    /// value.
+    /// 消耗此 deque，轉換成從前到後依值產生元素的迭代器。
     fn into_iter(self) -> IntoIter<T, A> {
         IntoIter::new(self)
     }
@@ -3737,14 +3670,13 @@ impl<T: fmt::Debug, A: Allocator> fmt::Debug for VecDeque<T, A> {
 
 #[stable(feature = "vecdeque_vec_conversions", since = "1.10.0")]
 impl<T, A: Allocator> From<Vec<T, A>> for VecDeque<T, A> {
-    /// Turn a [`Vec<T>`] into a [`VecDeque<T>`].
+    /// 將 [`Vec<T>`] 轉換為 [`VecDeque<T>`]。
     ///
     /// [`Vec<T>`]: crate::vec::Vec
     /// [`VecDeque<T>`]: crate::collections::VecDeque
     ///
-    /// This conversion is guaranteed to run in *O*(1) time
-    /// and to not re-allocate the `Vec`'s buffer or allocate
-    /// any additional memory.
+    /// 此轉換保證在 *O*(1) 時間內執行，
+    /// 且不會重新配置 `Vec` 的緩衝區或配置任何額外的記憶體。
     #[inline]
     fn from(other: Vec<T, A>) -> Self {
         let (ptr, len, cap, alloc) = other.into_raw_parts_with_alloc();
@@ -3754,13 +3686,13 @@ impl<T, A: Allocator> From<Vec<T, A>> for VecDeque<T, A> {
 
 #[stable(feature = "vecdeque_vec_conversions", since = "1.10.0")]
 impl<T, A: Allocator> From<VecDeque<T, A>> for Vec<T, A> {
-    /// Turn a [`VecDeque<T>`] into a [`Vec<T>`].
+    /// 將 [`VecDeque<T>`] 轉換為 [`Vec<T>`]。
     ///
     /// [`Vec<T>`]: crate::vec::Vec
     /// [`VecDeque<T>`]: crate::collections::VecDeque
     ///
-    /// This never needs to re-allocate, but does need to do *O*(*n*) data movement if
-    /// the circular buffer doesn't happen to be at the beginning of the allocation.
+    /// 此操作永遠不需要重新配置，但若環形緩衝區恰好不在配置的開頭，
+    /// 則需要進行 *O*(*n*) 的資料移動。
     ///
     /// # Examples
     ///
@@ -3803,7 +3735,7 @@ impl<T, A: Allocator> From<VecDeque<T, A>> for Vec<T, A> {
 
 #[stable(feature = "std_collections_from_array", since = "1.56.0")]
 impl<T, const N: usize> From<[T; N]> for VecDeque<T> {
-    /// Converts a `[T; N]` into a `VecDeque<T>`.
+    /// 將 `[T; N]` 轉換為 `VecDeque<T>`。
     ///
     /// ```
     /// use std::collections::VecDeque;

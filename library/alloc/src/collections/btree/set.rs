@@ -18,25 +18,22 @@ mod entry;
 #[unstable(feature = "btree_set_entry", issue = "133549")]
 pub use self::entry::{Entry, OccupiedEntry, VacantEntry};
 
-/// An ordered set based on a B-Tree.
+/// 基於 B 樹的有序集合。
 ///
-/// See [`BTreeMap`]'s documentation for a detailed discussion of this collection's performance
-/// benefits and drawbacks.
+/// 有關此集合的效能優缺點的詳細討論，請參見 [`BTreeMap`] 的文件說明。
 ///
-/// It is a logic error for an item to be modified in such a way that the item's ordering relative
-/// to any other item, as determined by the [`Ord`] trait, changes while it is in the set. This is
-/// normally only possible through [`Cell`], [`RefCell`], global state, I/O, or unsafe code.
-/// The behavior resulting from such a logic error is not specified, but will be encapsulated to the
-/// `BTreeSet` that observed the logic error and not result in undefined behavior. This could
-/// include panics, incorrect results, aborts, memory leaks, and non-termination.
+/// 若以導致元素相對於任何其他元素的排序（由 [`Ord`] 特徵決定）發生變化的方式修改元素，
+/// 這屬於邏輯錯誤。這通常只能透過 [`Cell`]、[`RefCell`]、全域狀態、I/O 或 unsafe 程式碼來實現。
+/// 此類邏輯錯誤所導致的行為未作規範，但會被封裝於觀察到該邏輯錯誤的 `BTreeSet` 中，
+/// 且不會造成未定義行為。這可能包括 panic、不正確的結果、中止、記憶體洩漏和無法終止。
 ///
-/// Iterators returned by [`BTreeSet::iter`] and [`BTreeSet::into_iter`] produce their items in order, and take worst-case
-/// logarithmic and amortized constant time per item returned.
+/// [`BTreeSet::iter`] 和 [`BTreeSet::into_iter`] 回傳的迭代器以順序產出項目，
+/// 每個回傳項目的最壞情況取對數時間和攤銷常數時間。
 ///
 /// [`Cell`]: core::cell::Cell
 /// [`RefCell`]: core::cell::RefCell
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::BTreeSet;
@@ -66,7 +63,7 @@ pub use self::entry::{Entry, OccupiedEntry, VacantEntry};
 /// }
 /// ```
 ///
-/// A `BTreeSet` with a known list of items can be initialized from an array:
+/// 具有已知項目清單的 `BTreeSet` 可以從陣列初始化：
 ///
 /// ```
 /// use std::collections::BTreeSet;
@@ -124,12 +121,9 @@ impl<T: Clone, A: Allocator + Clone> Clone for BTreeSet<T, A> {
     }
 }
 
-/// An iterator over the items of a `BTreeSet`.
+/// `BTreeSet` 項目的迭代器。
 ///
-/// This `struct` is created by the [`iter`] method on [`BTreeSet`].
-/// See its documentation for more.
-///
-/// [`iter`]: BTreeSet::iter
+/// 此 `struct` 由 [`BTreeSet`] 上的 [`iter`][BTreeSet::iter] 方法建立。詳見其文件說明。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Iter<'a, T: 'a> {
@@ -143,12 +137,10 @@ impl<T: fmt::Debug> fmt::Debug for Iter<'_, T> {
     }
 }
 
-/// An owning iterator over the items of a `BTreeSet` in ascending order.
+/// `BTreeSet` 項目的擁有權迭代器，以升序排列。
 ///
-/// This `struct` is created by the [`into_iter`] method on [`BTreeSet`]
-/// (provided by the [`IntoIterator`] trait). See its documentation for more.
-///
-/// [`into_iter`]: BTreeSet#method.into_iter
+/// 此 `struct` 由 [`BTreeSet`] 上的 [`into_iter`][BTreeSet#method.into_iter] 方法
+/// （由 [`IntoIterator`] 特徵提供）建立。詳見其文件說明。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Debug)]
 pub struct IntoIter<
@@ -158,12 +150,9 @@ pub struct IntoIter<
     iter: super::map::IntoIter<T, SetValZST, A>,
 }
 
-/// An iterator over a sub-range of items in a `BTreeSet`.
+/// `BTreeSet` 中項目子範圍的迭代器。
 ///
-/// This `struct` is created by the [`range`] method on [`BTreeSet`].
-/// See its documentation for more.
-///
-/// [`range`]: BTreeSet::range
+/// 此 `struct` 由 [`BTreeSet`] 上的 [`range`][BTreeSet::range] 方法建立。詳見其文件說明。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[derive(Debug)]
 #[stable(feature = "btree_range", since = "1.17.0")]
@@ -171,12 +160,9 @@ pub struct Range<'a, T: 'a> {
     iter: super::map::Range<'a, T, SetValZST>,
 }
 
-/// A lazy iterator producing elements in the difference of `BTreeSet`s.
+/// 產生 `BTreeSet` 差集中元素的延遲迭代器。
 ///
-/// This `struct` is created by the [`difference`] method on [`BTreeSet`].
-/// See its documentation for more.
-///
-/// [`difference`]: BTreeSet::difference
+/// 此 `struct` 由 [`BTreeSet`] 上的 [`difference`][BTreeSet::difference] 方法建立。詳見其文件說明。
 #[must_use = "this returns the difference as an iterator, \
               without modifying either input set"]
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -227,10 +213,9 @@ impl<T: fmt::Debug, A: Allocator + Clone> fmt::Debug for Difference<'_, T, A> {
     }
 }
 
-/// A lazy iterator producing elements in the symmetric difference of `BTreeSet`s.
+/// 產生 `BTreeSet` 對稱差集中元素的延遲迭代器。
 ///
-/// This `struct` is created by the [`symmetric_difference`] method on
-/// [`BTreeSet`]. See its documentation for more.
+/// 此 `struct` 由 [`BTreeSet`] 上的 [`symmetric_difference`][BTreeSet::symmetric_difference] 方法建立。詳見其文件說明。
 ///
 /// [`symmetric_difference`]: BTreeSet::symmetric_difference
 #[must_use = "this returns the difference as an iterator, \
@@ -245,10 +230,9 @@ impl<T: fmt::Debug> fmt::Debug for SymmetricDifference<'_, T> {
     }
 }
 
-/// A lazy iterator producing elements in the intersection of `BTreeSet`s.
+/// 產生 `BTreeSet` 交集中元素的延遲迭代器。
 ///
-/// This `struct` is created by the [`intersection`] method on [`BTreeSet`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`BTreeSet`] 上的 [`intersection`][BTreeSet::intersection] 方法建立。詳見其文件說明。
 ///
 /// [`intersection`]: BTreeSet::intersection
 #[must_use = "this returns the intersection as an iterator, \
@@ -299,10 +283,9 @@ impl<T: Debug, A: Allocator + Clone> Debug for Intersection<'_, T, A> {
     }
 }
 
-/// A lazy iterator producing elements in the union of `BTreeSet`s.
+/// 產生 `BTreeSet` 聯集中元素的延遲迭代器。
 ///
-/// This `struct` is created by the [`union`] method on [`BTreeSet`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`BTreeSet`] 上的 [`union`][BTreeSet::union] 方法建立。詳見其文件說明。
 ///
 /// [`union`]: BTreeSet::union
 #[must_use = "this returns the union as an iterator, \
@@ -326,9 +309,9 @@ impl<T: fmt::Debug> fmt::Debug for Union<'_, T> {
 const ITER_PERFORMANCE_TIPPING_SIZE_DIFF: usize = 16;
 
 impl<T> BTreeSet<T> {
-    /// Makes a new, empty `BTreeSet`.
+    /// 建立一個新的空 `BTreeSet`。
     ///
-    /// Does not allocate anything on its own.
+    /// 本身不配置任何記憶體。
     ///
     /// # Examples
     ///
@@ -347,7 +330,7 @@ impl<T> BTreeSet<T> {
 }
 
 impl<T, A: Allocator + Clone> BTreeSet<T, A> {
-    /// Makes a new `BTreeSet` with a reasonable choice of B.
+    /// 使用合理的 B 值建立一個新的 `BTreeSet`。
     ///
     /// # Examples
     ///
@@ -365,17 +348,16 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         BTreeSet { map: BTreeMap::new_in(alloc) }
     }
 
-    /// Constructs a double-ended iterator over a sub-range of elements in the set.
-    /// The simplest way is to use the range syntax `min..max`, thus `range(min..max)` will
-    /// yield elements from min (inclusive) to max (exclusive).
-    /// The range may also be entered as `(Bound<T>, Bound<T>)`, so for example
-    /// `range((Excluded(4), Included(10)))` will yield a left-exclusive, right-inclusive
-    /// range from 4 to 10.
+    /// 構建一個在集合中子範圍元素上的雙端迭代器。
+    /// 最簡單的方式是使用範圍語法 `min..max`，因此 `range(min..max)` 會
+    /// 產生從 min（含）到 max（不含）的元素。
+    /// 範圍也可以用 `(Bound<T>, Bound<T>)` 形式輸入，例如
+    /// `range((Excluded(4), Included(10)))` 會產生從 4 到 10 的左開右閉範圍。
     ///
     /// # Panics
     ///
-    /// Panics if range `start > end`.
-    /// Panics if range `start == end` and both bounds are `Excluded`.
+    /// 若範圍 `start > end` 則 panic。
+    /// 若範圍 `start == end` 且兩個邊界都是 `Excluded` 則 panic。
     ///
     /// # Examples
     ///
@@ -402,9 +384,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         Range { iter: self.map.range(range) }
     }
 
-    /// Visits the elements representing the difference,
-    /// i.e., the elements that are in `self` but not in `other`,
-    /// in ascending order.
+    /// 以升序訪問代表差集的元素，
+    /// 即在 `self` 中但不在 `other` 中的元素。
     ///
     /// # Examples
     ///
@@ -459,9 +440,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         }
     }
 
-    /// Visits the elements representing the symmetric difference,
-    /// i.e., the elements that are in `self` or in `other` but not in both,
-    /// in ascending order.
+    /// 以升序訪問代表對稱差集的元素，
+    /// 即在 `self` 或 `other` 中但不同時在兩者中的元素。
     ///
     /// # Examples
     ///
@@ -490,9 +470,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         SymmetricDifference(MergeIterInner::new(self.iter(), other.iter()))
     }
 
-    /// Visits the elements representing the intersection,
-    /// i.e., the elements that are both in `self` and `other`,
-    /// in ascending order.
+    /// 以升序訪問代表交集的元素，
+    /// 即同時在 `self` 和 `other` 中的元素。
     ///
     /// # Examples
     ///
@@ -539,9 +518,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         }
     }
 
-    /// Visits the elements representing the union,
-    /// i.e., all the elements in `self` or `other`, without duplicates,
-    /// in ascending order.
+    /// 以升序訪問代表聯集的元素，
+    /// 即 `self` 或 `other` 中的所有元素（不含重複）。
     ///
     /// # Examples
     ///
@@ -565,7 +543,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         Union(MergeIterInner::new(self.iter(), other.iter()))
     }
 
-    /// Clears the set, removing all elements.
+    /// 清空集合，移除所有元素。
     ///
     /// # Examples
     ///
@@ -585,11 +563,10 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.clear()
     }
 
-    /// Returns `true` if the set contains an element equal to the value.
+    /// 若集合包含等於該值的元素則回傳 `true`。
     ///
-    /// The value may be any borrowed form of the set's element type,
-    /// but the ordering on the borrowed form *must* match the
-    /// ordering on the element type.
+    /// 值可以是集合元素型別的任意借用形式，
+    /// 但借用形式的排序*必須*與元素型別的排序相符。
     ///
     /// # Examples
     ///
@@ -609,12 +586,10 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.contains_key(value)
     }
 
-    /// Returns a reference to the element in the set, if any, that is equal to
-    /// the value.
+    /// 回傳集合中等於該值的元素的參考（如果有的話）。
     ///
-    /// The value may be any borrowed form of the set's element type,
-    /// but the ordering on the borrowed form *must* match the
-    /// ordering on the element type.
+    /// 值可以是集合元素型別的任意借用形式，
+    /// 但借用形式的排序*必須*與元素型別的排序相符。
     ///
     /// # Examples
     ///
@@ -634,8 +609,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.get_key_value(value).map(|(k, _)| k)
     }
 
-    /// Returns `true` if `self` has no elements in common with `other`.
-    /// This is equivalent to checking for an empty intersection.
+    /// 若 `self` 與 `other` 沒有共同元素則回傳 `true`。
+    /// 這相當於檢查交集是否為空。
     ///
     /// # Examples
     ///
@@ -660,8 +635,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.intersection(other).next().is_none()
     }
 
-    /// Returns `true` if the set is a subset of another,
-    /// i.e., `other` contains at least all the elements in `self`.
+    /// 若集合是另一個集合的子集則回傳 `true`，
+    /// 即 `other` 至少包含 `self` 中的所有元素。
     ///
     /// # Examples
     ///
@@ -738,8 +713,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         }
     }
 
-    /// Returns `true` if the set is a superset of another,
-    /// i.e., `self` contains at least all the elements in `other`.
+    /// 若集合是另一個集合的超集則回傳 `true`，
+    /// 即 `self` 至少包含 `other` 中的所有元素。
     ///
     /// # Examples
     ///
@@ -767,8 +742,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         other.is_subset(self)
     }
 
-    /// Returns a reference to the first element in the set, if any.
-    /// This element is always the minimum of all elements in the set.
+    /// 回傳集合中第一個元素的參考（如果有的話）。
+    /// 此元素始終是集合中所有元素的最小值。
     ///
     /// # Examples
     ///
@@ -794,8 +769,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.first_key_value().map(|(k, _)| k)
     }
 
-    /// Returns a reference to the last element in the set, if any.
-    /// This element is always the maximum of all elements in the set.
+    /// 回傳集合中最後一個元素的參考（如果有的話）。
+    /// 此元素始終是集合中所有元素的最大值。
     ///
     /// # Examples
     ///
@@ -821,8 +796,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.last_key_value().map(|(k, _)| k)
     }
 
-    /// Removes the first element from the set and returns it, if any.
-    /// The first element is always the minimum element in the set.
+    /// 從集合中移除第一個元素並回傳它（如果有的話）。
+    /// 第一個元素始終是集合中的最小元素。
     ///
     /// # Examples
     ///
@@ -845,8 +820,8 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.pop_first().map(|kv| kv.0)
     }
 
-    /// Removes the last element from the set and returns it, if any.
-    /// The last element is always the maximum element in the set.
+    /// 從集合中移除最後一個元素並回傳它（如果有的話）。
+    /// 最後一個元素始終是集合中的最大元素。
     ///
     /// # Examples
     ///
@@ -869,16 +844,14 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.pop_last().map(|kv| kv.0)
     }
 
-    /// Adds a value to the set.
+    /// 將值加入集合。
     ///
-    /// Returns whether the value was newly inserted. That is:
+    /// 回傳值是否為新插入的。即：
     ///
-    /// - If the set did not previously contain an equal value, `true` is
-    ///   returned.
-    /// - If the set already contained an equal value, `false` is returned, and
-    ///   the entry is not updated.
+    /// - 若集合之前不包含相等的值，則回傳 `true`。
+    /// - 若集合已包含相等的值，則回傳 `false`，且條目不更新。
     ///
-    /// See the [module-level documentation] for more.
+    /// 詳見[模組層級文件][module-level documentation]。
     ///
     /// [module-level documentation]: index.html#insert-and-complex-keys
     ///
@@ -902,8 +875,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.insert(value, SetValZST::default()).is_none()
     }
 
-    /// Adds a value to the set, replacing the existing element, if any, that is
-    /// equal to the value. Returns the replaced element.
+    /// 將值加入集合，替換任何相等的現有元素。回傳被替換的元素。
     ///
     /// # Examples
     ///
@@ -926,8 +898,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.replace(value)
     }
 
-    /// Inserts the given `value` into the set if it is not present, then
-    /// returns a reference to the value in the set.
+    /// 若集合中不存在給定的 `value`，則將其插入，然後回傳集合中該值的參考。
     ///
     /// # Examples
     ///
@@ -951,8 +922,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.entry(value).insert_entry(SetValZST).into_key()
     }
 
-    /// Inserts a value computed from `f` into the set if the given `value` is
-    /// not present, then returns a reference to the value in the set.
+    /// 若集合中不存在給定的 `value`，則插入由 `f` 計算的值，然後回傳集合中該值的參考。
     ///
     /// # Examples
     ///
@@ -982,7 +952,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.get_or_insert_with(value, f)
     }
 
-    /// Gets the given value's corresponding entry in the set for in-place manipulation.
+    /// 取得集合中給定值對應的條目，用於原地操作。
     ///
     /// # Examples
     ///
@@ -1029,12 +999,10 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         }
     }
 
-    /// If the set contains an element equal to the value, removes it from the
-    /// set and drops it. Returns whether such an element was present.
+    /// 若集合包含等於該值的元素，則從集合中移除並丟棄它。回傳此類元素是否存在。
     ///
-    /// The value may be any borrowed form of the set's element type,
-    /// but the ordering on the borrowed form *must* match the
-    /// ordering on the element type.
+    /// 值可以是集合元素型別的任意借用形式，
+    /// 但借用形式的排序*必須*與元素型別的排序相符。
     ///
     /// # Examples
     ///
@@ -1056,12 +1024,10 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.remove(value).is_some()
     }
 
-    /// Removes and returns the element in the set, if any, that is equal to
-    /// the value.
+    /// 移除並回傳集合中等於該值的元素（如果有的話）。
     ///
-    /// The value may be any borrowed form of the set's element type,
-    /// but the ordering on the borrowed form *must* match the
-    /// ordering on the element type.
+    /// 值可以是集合元素型別的任意借用形式，
+    /// 但借用形式的排序*必須*與元素型別的排序相符。
     ///
     /// # Examples
     ///
@@ -1081,10 +1047,10 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.remove_entry(value).map(|(k, _)| k)
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 只保留謂詞指定的元素。
     ///
-    /// In other words, remove all elements `e` for which `f(&e)` returns `false`.
-    /// The elements are visited in ascending order.
+    /// 換句話說，移除所有 `f(&e)` 回傳 `false` 的元素 `e`。
+    /// 元素以升序訪問。
     ///
     /// # Examples
     ///
@@ -1105,7 +1071,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.extract_if(.., |v| !f(v)).for_each(drop);
     }
 
-    /// Moves all elements from `other` into `self`, leaving `other` empty.
+    /// 將 `other` 中的所有元素移入 `self`，使 `other` 為空。
     ///
     /// # Examples
     ///
@@ -1142,8 +1108,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.append(&mut other.map);
     }
 
-    /// Splits the collection into two at the value. Returns a new collection
-    /// with all elements greater than or equal to the value.
+    /// 在給定值處將集合分成兩個。回傳一個包含所有大於或等於該值的元素的新集合。
     ///
     /// # Examples
     ///
@@ -1180,17 +1145,15 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         BTreeSet { map: self.map.split_off(value) }
     }
 
-    /// Creates an iterator that visits elements in the specified range in ascending order and
-    /// uses a closure to determine if an element should be removed.
+    /// 建立一個以升序訪問指定範圍內元素的迭代器，並使用閉包決定是否移除元素。
     ///
-    /// If the closure returns `true`, the element is removed from the set and
-    /// yielded. If the closure returns `false`, or panics, the element remains
-    /// in the set and will not be yielded.
+    /// 若閉包回傳 `true`，元素會從集合中移除並產出。若閉包回傳 `false` 或 panic，
+    /// 元素會保留在集合中且不會被產出。
     ///
-    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
-    /// or the iteration short-circuits, then the remaining elements will be retained.
-    /// Use `extract_if().for_each(drop)` if you do not need the returned iterator,
-    /// or [`retain`] with a negated predicate if you also do not need to restrict the range.
+    /// 若回傳的 `ExtractIf` 未耗盡（例如因為在未迭代完時被丟棄，或迭代提前終止），
+    /// 則剩餘元素會被保留。
+    /// 若不需要回傳的迭代器，可使用 `extract_if().for_each(drop)`；
+    /// 若也不需要限制範圍，可使用帶否定謂詞的 [`retain`][BTreeSet::retain]。
     ///
     /// [`retain`]: BTreeSet::retain
     /// # Examples
@@ -1223,8 +1186,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         ExtractIf { pred, inner, alloc }
     }
 
-    /// Gets an iterator that visits the elements in the `BTreeSet` in ascending
-    /// order.
+    /// 取得以升序訪問 `BTreeSet` 中元素的迭代器。
     ///
     /// # Examples
     ///
@@ -1244,7 +1206,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         Iter { iter: self.map.keys() }
     }
 
-    /// Returns the number of elements in the set.
+    /// 回傳集合中元素的數量。
     ///
     /// # Examples
     ///
@@ -1268,7 +1230,7 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.map.len()
     }
 
-    /// Returns `true` if the set contains no elements.
+    /// 若集合不包含任何元素則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -1291,17 +1253,13 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         self.len() == 0
     }
 
-    /// Returns a [`Cursor`] pointing at the gap before the smallest element
-    /// greater than the given bound.
+    /// 回傳指向大於給定邊界的最小元素之前間隙的 [`Cursor`]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap before the smallest element greater than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 會回傳指向大於或等於 `x` 的最小元素之前間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap before the smallest element greater than `x`.
+    /// 傳入 `Bound::Excluded(x)` 會回傳指向大於 `x` 的最小元素之前間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap before the smallest element in the set.
+    /// 傳入 `Bound::Unbounded` 會回傳指向集合中最小元素之前間隙的游標。
     ///
     /// # Examples
     ///
@@ -1334,17 +1292,13 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         Cursor { inner: self.map.lower_bound(bound) }
     }
 
-    /// Returns a [`CursorMut`] pointing at the gap before the smallest element
-    /// greater than the given bound.
+    /// 回傳指向大於給定邊界的最小元素之前間隙的 [`CursorMut`]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap before the smallest element greater than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 會回傳指向大於或等於 `x` 的最小元素之前間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap before the smallest element greater than `x`.
+    /// 傳入 `Bound::Excluded(x)` 會回傳指向大於 `x` 的最小元素之前間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap before the smallest element in the set.
+    /// 傳入 `Bound::Unbounded` 會回傳指向集合中最小元素之前間隙的游標。
     ///
     /// # Examples
     ///
@@ -1377,17 +1331,13 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         CursorMut { inner: self.map.lower_bound_mut(bound) }
     }
 
-    /// Returns a [`Cursor`] pointing at the gap after the greatest element
-    /// smaller than the given bound.
+    /// 回傳指向小於給定邊界的最大元素之後間隙的 [`Cursor`]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap after the greatest element smaller than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 會回傳指向小於或等於 `x` 的最大元素之後間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap after the greatest element smaller than `x`.
+    /// 傳入 `Bound::Excluded(x)` 會回傳指向小於 `x` 的最大元素之後間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap after the greatest element in the set.
+    /// 傳入 `Bound::Unbounded` 會回傳指向集合中最大元素之後間隙的游標。
     ///
     /// # Examples
     ///
@@ -1420,17 +1370,13 @@ impl<T, A: Allocator + Clone> BTreeSet<T, A> {
         Cursor { inner: self.map.upper_bound(bound) }
     }
 
-    /// Returns a [`CursorMut`] pointing at the gap after the greatest element
-    /// smaller than the given bound.
+    /// 回傳指向小於給定邊界的最大元素之後間隙的 [`CursorMut`]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap after the greatest element smaller than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 會回傳指向小於或等於 `x` 的最大元素之後間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap after the greatest element smaller than `x`.
+    /// 傳入 `Bound::Excluded(x)` 會回傳指向小於 `x` 的最大元素之後間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap after the greatest element in the set.
+    /// 傳入 `Bound::Unbounded` 會回傳指向集合中最大元素之後間隙的游標。
     ///
     /// # Examples
     ///
@@ -1489,10 +1435,9 @@ impl<T: Ord, A: Allocator + Clone> BTreeSet<T, A> {
 
 #[stable(feature = "std_collections_from_array", since = "1.56.0")]
 impl<T: Ord, const N: usize> From<[T; N]> for BTreeSet<T> {
-    /// Converts a `[T; N]` into a `BTreeSet<T>`.
+    /// 將 `[T; N]` 轉換為 `BTreeSet<T>`。
     ///
-    /// If the array contains any equal values,
-    /// all but one will be dropped.
+    /// 若陣列包含任何相等的值，除一個外其餘都會被丟棄。
     ///
     /// # Examples
     ///
@@ -1519,7 +1464,7 @@ impl<T, A: Allocator + Clone> IntoIterator for BTreeSet<T, A> {
     type Item = T;
     type IntoIter = IntoIter<T, A>;
 
-    /// Gets an iterator for moving out the `BTreeSet`'s contents in ascending order.
+    /// 取得以升序移出 `BTreeSet` 內容的迭代器。
     ///
     /// # Examples
     ///
@@ -1546,7 +1491,7 @@ impl<'a, T, A: Allocator + Clone> IntoIterator for &'a BTreeSet<T, A> {
     }
 }
 
-/// An iterator produced by calling `extract_if` on BTreeSet.
+/// 在 BTreeSet 上呼叫 `extract_if` 產生的迭代器。
 #[stable(feature = "btree_extract_if", since = "1.91.0")]
 #[must_use = "iterators are lazy and do nothing unless consumed; \
     use `retain` or `extract_if().for_each(drop)` to remove and discard elements"]
@@ -1559,7 +1504,7 @@ pub struct ExtractIf<
 > {
     pred: F,
     inner: super::map::ExtractIfInner<'a, T, SetValZST, R>,
-    /// The BTreeMap will outlive this IntoIter so we don't care about drop order for `alloc`.
+    /// BTreeMap 的存活時間比此 IntoIter 更長，因此我們不需要關心 `alloc` 的丟棄順序。
     alloc: A,
 }
 
@@ -1634,7 +1579,7 @@ impl<'a, T: 'a + Ord + Copy, A: Allocator + Clone> Extend<&'a T> for BTreeSet<T,
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T> Default for BTreeSet<T> {
-    /// Creates an empty `BTreeSet`.
+    /// 建立一個空的 `BTreeSet`。
     fn default() -> BTreeSet<T> {
         BTreeSet::new()
     }
@@ -1644,7 +1589,7 @@ impl<T> Default for BTreeSet<T> {
 impl<T: Ord + Clone, A: Allocator + Clone> Sub<&BTreeSet<T, A>> for &BTreeSet<T, A> {
     type Output = BTreeSet<T, A>;
 
-    /// Returns the difference of `self` and `rhs` as a new `BTreeSet<T>`.
+    /// 以新的 `BTreeSet<T>` 回傳 `self` 和 `rhs` 的差集。
     ///
     /// # Examples
     ///
@@ -1669,7 +1614,7 @@ impl<T: Ord + Clone, A: Allocator + Clone> Sub<&BTreeSet<T, A>> for &BTreeSet<T,
 impl<T: Ord + Clone, A: Allocator + Clone> BitXor<&BTreeSet<T, A>> for &BTreeSet<T, A> {
     type Output = BTreeSet<T, A>;
 
-    /// Returns the symmetric difference of `self` and `rhs` as a new `BTreeSet<T>`.
+    /// 以新的 `BTreeSet<T>` 回傳 `self` 和 `rhs` 的對稱差集。
     ///
     /// # Examples
     ///
@@ -1694,7 +1639,7 @@ impl<T: Ord + Clone, A: Allocator + Clone> BitXor<&BTreeSet<T, A>> for &BTreeSet
 impl<T: Ord + Clone, A: Allocator + Clone> BitAnd<&BTreeSet<T, A>> for &BTreeSet<T, A> {
     type Output = BTreeSet<T, A>;
 
-    /// Returns the intersection of `self` and `rhs` as a new `BTreeSet<T>`.
+    /// 以新的 `BTreeSet<T>` 回傳 `self` 和 `rhs` 的交集。
     ///
     /// # Examples
     ///
@@ -1719,7 +1664,7 @@ impl<T: Ord + Clone, A: Allocator + Clone> BitAnd<&BTreeSet<T, A>> for &BTreeSet
 impl<T: Ord + Clone, A: Allocator + Clone> BitOr<&BTreeSet<T, A>> for &BTreeSet<T, A> {
     type Output = BTreeSet<T, A>;
 
-    /// Returns the union of `self` and `rhs` as a new `BTreeSet<T>`.
+    /// 以新的 `BTreeSet<T>` 回傳 `self` 和 `rhs` 的聯集。
     ///
     /// # Examples
     ///
@@ -1820,7 +1765,7 @@ impl<T, A: Allocator + Clone> Iterator for IntoIter<T, A> {
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<T> Default for Iter<'_, T> {
-    /// Creates an empty `btree_set::Iter`.
+    /// 建立一個空的 `btree_set::Iter`。
     ///
     /// ```
     /// # use std::collections::btree_set;
@@ -1857,7 +1802,7 @@ impl<T, A> Default for IntoIter<T, A>
 where
     A: Allocator + Default + Clone,
 {
-    /// Creates an empty `btree_set::IntoIter`.
+    /// 建立一個空的 `btree_set::IntoIter`。
     ///
     /// ```
     /// # use std::collections::btree_set;
@@ -1915,7 +1860,7 @@ impl<T> FusedIterator for Range<'_, T> {}
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<T> Default for Range<'_, T> {
-    /// Creates an empty `btree_set::Range`.
+    /// 建立一個空的 `btree_set::Range`。
     ///
     /// ```
     /// # use std::collections::btree_set;
@@ -2118,14 +2063,13 @@ impl<'a, T: Ord> Iterator for Union<'a, T> {
 #[stable(feature = "fused", since = "1.26.0")]
 impl<T: Ord> FusedIterator for Union<'_, T> {}
 
-/// A cursor over a `BTreeSet`.
+/// `BTreeSet` 的游標。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth.
+/// `Cursor` 類似迭代器，但可以自由地前後移動。
 ///
-/// Cursors always point to a gap between two elements in the set, and can
-/// operate on the two immediately adjacent elements.
+/// 游標始終指向集合中兩個元素之間的間隙，並可對緊鄰的兩個元素進行操作。
 ///
-/// A `Cursor` is created with the [`BTreeSet::lower_bound`] and [`BTreeSet::upper_bound`] methods.
+/// `Cursor` 通過 [`BTreeSet::lower_bound`] 和 [`BTreeSet::upper_bound`] 方法建立。
 #[derive(Clone)]
 #[unstable(feature = "btree_cursors", issue = "107540")]
 pub struct Cursor<'a, K: 'a> {
@@ -2139,18 +2083,15 @@ impl<K: Debug> Debug for Cursor<'_, K> {
     }
 }
 
-/// A cursor over a `BTreeSet` with editing operations.
+/// 帶有編輯操作的 `BTreeSet` 游標。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth, and can
-/// safely mutate the set during iteration. This is because the lifetime of its yielded
-/// references is tied to its own lifetime, instead of just the underlying map. This means
-/// cursors cannot yield multiple elements at once.
+/// `Cursor` 類似迭代器，但可以自由地前後移動，並且可以在迭代過程中安全地修改集合。
+/// 這是因為其產出參考的生命週期與自身的生命週期相綁定，而非底層 map。
+/// 這意味著游標不能同時產出多個元素。
 ///
-/// Cursors always point to a gap between two elements in the set, and can
-/// operate on the two immediately adjacent elements.
+/// 游標始終指向集合中兩個元素之間的間隙，並可對緊鄰的兩個元素進行操作。
 ///
-/// A `CursorMut` is created with the [`BTreeSet::lower_bound_mut`] and [`BTreeSet::upper_bound_mut`]
-/// methods.
+/// `CursorMut` 通過 [`BTreeSet::lower_bound_mut`] 和 [`BTreeSet::upper_bound_mut`] 方法建立。
 #[unstable(feature = "btree_cursors", issue = "107540")]
 pub struct CursorMut<'a, K: 'a, #[unstable(feature = "allocator_api", issue = "32838")] A = Global>
 {
@@ -2164,27 +2105,22 @@ impl<K: Debug, A> Debug for CursorMut<'_, K, A> {
     }
 }
 
-/// A cursor over a `BTreeSet` with editing operations, and which allows
-/// mutating elements.
+/// 帶有編輯操作且允許修改元素的 `BTreeSet` 游標。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth, and can
-/// safely mutate the set during iteration. This is because the lifetime of its yielded
-/// references is tied to its own lifetime, instead of just the underlying set. This means
-/// cursors cannot yield multiple elements at once.
+/// `Cursor` 類似迭代器，但可以自由地前後移動，並且可以在迭代過程中安全地修改集合。
+/// 這是因為其產出參考的生命週期與自身的生命週期相綁定，而非底層集合。
+/// 這意味著游標不能同時產出多個元素。
 ///
-/// Cursors always point to a gap between two elements in the set, and can
-/// operate on the two immediately adjacent elements.
+/// 游標始終指向集合中兩個元素之間的間隙，並可對緊鄰的兩個元素進行操作。
 ///
-/// A `CursorMutKey` is created from a [`CursorMut`] with the
-/// [`CursorMut::with_mutable_key`] method.
+/// `CursorMutKey` 通過 [`CursorMut::with_mutable_key`] 方法從 [`CursorMut`] 建立。
 ///
 /// # Safety
 ///
-/// Since this cursor allows mutating elements, you must ensure that the
-/// `BTreeSet` invariants are maintained. Specifically:
+/// 由於此游標允許修改元素，你必須確保維護 `BTreeSet` 的不變量。具體而言：
 ///
-/// * The newly inserted element must be unique in the tree.
-/// * All elements in the tree must remain in sorted order.
+/// * 新插入的元素在樹中必須是唯一的。
+/// * 樹中的所有元素必須保持有序排列。
 #[unstable(feature = "btree_cursors", issue = "107540")]
 pub struct CursorMutKey<
     'a,
@@ -2202,37 +2138,33 @@ impl<K: Debug, A> Debug for CursorMutKey<'_, K, A> {
 }
 
 impl<'a, K> Cursor<'a, K> {
-    /// Advances the cursor to the next gap, returning the element that it
-    /// moved over.
+    /// 將游標前進到下一個間隙，回傳移動過的元素。
     ///
-    /// If the cursor is already at the end of the set then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在集合末尾則回傳 `None`，且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn next(&mut self) -> Option<&'a K> {
         self.inner.next().map(|(k, _)| k)
     }
 
-    /// Advances the cursor to the previous gap, returning the element that it
-    /// moved over.
+    /// 將游標後退到前一個間隙，回傳移動過的元素。
     ///
-    /// If the cursor is already at the start of the set then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在集合起始處則回傳 `None`，且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn prev(&mut self) -> Option<&'a K> {
         self.inner.prev().map(|(k, _)| k)
     }
 
-    /// Returns a reference to next element without moving the cursor.
+    /// 在不移動游標的情況下回傳下一個元素的參考。
     ///
-    /// If the cursor is at the end of the set then `None` is returned
+    /// 若游標在集合末尾則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_next(&self) -> Option<&'a K> {
         self.inner.peek_next().map(|(k, _)| k)
     }
 
-    /// Returns a reference to the previous element without moving the cursor.
+    /// 在不移動游標的情況下回傳前一個元素的參考。
     ///
-    /// If the cursor is at the start of the set then `None` is returned.
+    /// 若游標在集合起始處則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_prev(&self) -> Option<&'a K> {
         self.inner.peek_prev().map(|(k, _)| k)
@@ -2240,63 +2172,55 @@ impl<'a, K> Cursor<'a, K> {
 }
 
 impl<'a, T, A> CursorMut<'a, T, A> {
-    /// Advances the cursor to the next gap, returning the element that it
-    /// moved over.
+    /// 將游標前進到下一個間隙，回傳移動過的元素。
     ///
-    /// If the cursor is already at the end of the set then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在集合末尾則回傳 `None`，且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn next(&mut self) -> Option<&T> {
         self.inner.next().map(|(k, _)| k)
     }
 
-    /// Advances the cursor to the previous gap, returning the element that it
-    /// moved over.
+    /// 將游標後退到前一個間隙，回傳移動過的元素。
     ///
-    /// If the cursor is already at the start of the set then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在集合起始處則回傳 `None`，且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn prev(&mut self) -> Option<&T> {
         self.inner.prev().map(|(k, _)| k)
     }
 
-    /// Returns a reference to the next element without moving the cursor.
+    /// 在不移動游標的情況下回傳下一個元素的參考。
     ///
-    /// If the cursor is at the end of the set then `None` is returned.
+    /// 若游標在集合末尾則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_next(&mut self) -> Option<&T> {
         self.inner.peek_next().map(|(k, _)| k)
     }
 
-    /// Returns a reference to the previous element without moving the cursor.
+    /// 在不移動游標的情況下回傳前一個元素的參考。
     ///
-    /// If the cursor is at the start of the set then `None` is returned.
+    /// 若游標在集合起始處則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_prev(&mut self) -> Option<&T> {
         self.inner.peek_prev().map(|(k, _)| k)
     }
 
-    /// Returns a read-only cursor pointing to the same location as the
-    /// `CursorMut`.
+    /// 回傳指向與 `CursorMut` 相同位置的唯讀游標。
     ///
-    /// The lifetime of the returned `Cursor` is bound to that of the
-    /// `CursorMut`, which means it cannot outlive the `CursorMut` and that the
-    /// `CursorMut` is frozen for the lifetime of the `Cursor`.
+    /// 回傳的 `Cursor` 的生命週期與 `CursorMut` 的生命週期相綁定，
+    /// 這意味著它不能比 `CursorMut` 存活更長，且 `CursorMut` 在 `Cursor` 的生命週期內被凍結。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn as_cursor(&self) -> Cursor<'_, T> {
         Cursor { inner: self.inner.as_cursor() }
     }
 
-    /// Converts the cursor into a [`CursorMutKey`], which allows mutating
-    /// elements in the tree.
+    /// 將游標轉換為 [`CursorMutKey`]，允許修改樹中的元素。
     ///
     /// # Safety
     ///
-    /// Since this cursor allows mutating elements, you must ensure that the
-    /// `BTreeSet` invariants are maintained. Specifically:
+    /// 由於此游標允許修改元素，你必須確保維護 `BTreeSet` 的不變量。具體而言：
     ///
-    /// * The newly inserted element must be unique in the tree.
-    /// * All elements in the tree must remain in sorted order.
+    /// * 新插入的元素在樹中必須是唯一的。
+    /// * 樹中的所有元素必須保持有序排列。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn with_mutable_key(self) -> CursorMutKey<'a, T, A> {
         CursorMutKey { inner: unsafe { self.inner.with_mutable_key() } }
@@ -2304,48 +2228,42 @@ impl<'a, T, A> CursorMut<'a, T, A> {
 }
 
 impl<'a, T, A> CursorMutKey<'a, T, A> {
-    /// Advances the cursor to the next gap, returning the  element that it
-    /// moved over.
+    /// 將游標前進到下一個間隙，回傳移動過的元素。
     ///
-    /// If the cursor is already at the end of the set then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在集合末尾則回傳 `None`，且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn next(&mut self) -> Option<&mut T> {
         self.inner.next().map(|(k, _)| k)
     }
 
-    /// Advances the cursor to the previous gap, returning the element that it
-    /// moved over.
+    /// 將游標後退到前一個間隙，回傳移動過的元素。
     ///
-    /// If the cursor is already at the start of the set then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在集合起始處則回傳 `None`，且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn prev(&mut self) -> Option<&mut T> {
         self.inner.prev().map(|(k, _)| k)
     }
 
-    /// Returns a reference to the next element without moving the cursor.
+    /// 在不移動游標的情況下回傳下一個元素的參考。
     ///
-    /// If the cursor is at the end of the set then `None` is returned
+    /// 若游標在集合末尾則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_next(&mut self) -> Option<&mut T> {
         self.inner.peek_next().map(|(k, _)| k)
     }
 
-    /// Returns a reference to the previous element without moving the cursor.
+    /// 在不移動游標的情況下回傳前一個元素的參考。
     ///
-    /// If the cursor is at the start of the set then `None` is returned.
+    /// 若游標在集合起始處則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_prev(&mut self) -> Option<&mut T> {
         self.inner.peek_prev().map(|(k, _)| k)
     }
 
-    /// Returns a read-only cursor pointing to the same location as the
-    /// `CursorMutKey`.
+    /// 回傳指向與 `CursorMutKey` 相同位置的唯讀游標。
     ///
-    /// The lifetime of the returned `Cursor` is bound to that of the
-    /// `CursorMutKey`, which means it cannot outlive the `CursorMutKey` and that the
-    /// `CursorMutKey` is frozen for the lifetime of the `Cursor`.
+    /// 回傳的 `Cursor` 的生命週期與 `CursorMutKey` 的生命週期相綁定，
+    /// 這意味著它不能比 `CursorMutKey` 存活更長，且 `CursorMutKey` 在 `Cursor` 的生命週期內被凍結。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn as_cursor(&self) -> Cursor<'_, T> {
         Cursor { inner: self.inner.as_cursor() }
@@ -2353,85 +2271,69 @@ impl<'a, T, A> CursorMutKey<'a, T, A> {
 }
 
 impl<'a, T: Ord, A: Allocator + Clone> CursorMut<'a, T, A> {
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap before the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之前的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeSet` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeSet` 的不變量。具體而言：
     ///
-    /// * The newly inserted element must be unique in the tree.
-    /// * All elements in the tree must remain in sorted order.
+    /// * 新插入的元素在樹中必須是唯一的。
+    /// * 樹中的所有元素必須保持有序排列。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_after_unchecked(&mut self, value: T) {
         unsafe { self.inner.insert_after_unchecked(value, SetValZST) }
     }
 
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之後的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeSet` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeSet` 的不變量。具體而言：
     ///
-    /// * The newly inserted element must be unique in the tree.
-    /// * All elements in the tree must remain in sorted order.
+    /// * 新插入的元素在樹中必須是唯一的。
+    /// * 樹中的所有元素必須保持有序排列。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_before_unchecked(&mut self, value: T) {
         unsafe { self.inner.insert_before_unchecked(value, SetValZST) }
     }
 
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap before the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之前的間隙。
     ///
-    /// If the inserted element is not greater than the element before the
-    /// cursor (if any), or if it not less than the element after the cursor (if
-    /// any), then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the elements of the set.
+    /// 若插入的元素不大於游標前的元素（如果有的話），或不小於游標後的元素（如果有的話），
+    /// 則回傳 [`UnorderedKeyError`]，因為這會破壞集合元素之間的 [`Ord`] 不變量。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_after(&mut self, value: T) -> Result<(), UnorderedKeyError> {
         self.inner.insert_after(value, SetValZST)
     }
 
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之後的間隙。
     ///
-    /// If the inserted element is not greater than the element before the
-    /// cursor (if any), or if it not less than the element after the cursor (if
-    /// any), then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the elements of the set.
+    /// 若插入的元素不大於游標前的元素（如果有的話），或不小於游標後的元素（如果有的話），
+    /// 則回傳 [`UnorderedKeyError`]，因為這會破壞集合元素之間的 [`Ord`] 不變量。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_before(&mut self, value: T) -> Result<(), UnorderedKeyError> {
         self.inner.insert_before(value, SetValZST)
     }
 
-    /// Removes the next element from the `BTreeSet`.
+    /// 從 `BTreeSet` 中移除下一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (before the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之前）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_next(&mut self) -> Option<T> {
         self.inner.remove_next().map(|(k, _)| k)
     }
 
-    /// Removes the preceding element from the `BTreeSet`.
+    /// 從 `BTreeSet` 中移除前一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (after the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之後）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_prev(&mut self) -> Option<T> {
         self.inner.remove_prev().map(|(k, _)| k)
@@ -2439,85 +2341,69 @@ impl<'a, T: Ord, A: Allocator + Clone> CursorMut<'a, T, A> {
 }
 
 impl<'a, T: Ord, A: Allocator + Clone> CursorMutKey<'a, T, A> {
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap before the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之前的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeSet` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeSet` 的不變量。具體而言：
     ///
-    /// * The key of the newly inserted element must be unique in the tree.
-    /// * All elements in the tree must remain in sorted order.
+    /// * 新插入元素的鍵在樹中必須是唯一的。
+    /// * 樹中的所有元素必須保持有序排列。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_after_unchecked(&mut self, value: T) {
         unsafe { self.inner.insert_after_unchecked(value, SetValZST) }
     }
 
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之後的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeSet` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeSet` 的不變量。具體而言：
     ///
-    /// * The newly inserted element must be unique in the tree.
-    /// * All elements in the tree must remain in sorted order.
+    /// * 新插入的元素在樹中必須是唯一的。
+    /// * 樹中的所有元素必須保持有序排列。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_before_unchecked(&mut self, value: T) {
         unsafe { self.inner.insert_before_unchecked(value, SetValZST) }
     }
 
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap before the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之前的間隙。
     ///
-    /// If the inserted element is not greater than the element before the
-    /// cursor (if any), or if it not less than the element after the cursor (if
-    /// any), then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the elements of the set.
+    /// 若插入的元素不大於游標前的元素（如果有的話），或不小於游標後的元素（如果有的話），
+    /// 則回傳 [`UnorderedKeyError`]，因為這會破壞集合元素之間的 [`Ord`] 不變量。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_after(&mut self, value: T) -> Result<(), UnorderedKeyError> {
         self.inner.insert_after(value, SetValZST)
     }
 
-    /// Inserts a new element into the set in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新元素插入集合。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後，游標將指向新插入元素之後的間隙。
     ///
-    /// If the inserted element is not greater than the element before the
-    /// cursor (if any), or if it not less than the element after the cursor (if
-    /// any), then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the elements of the set.
+    /// 若插入的元素不大於游標前的元素（如果有的話），或不小於游標後的元素（如果有的話），
+    /// 則回傳 [`UnorderedKeyError`]，因為這會破壞集合元素之間的 [`Ord`] 不變量。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_before(&mut self, value: T) -> Result<(), UnorderedKeyError> {
         self.inner.insert_before(value, SetValZST)
     }
 
-    /// Removes the next element from the `BTreeSet`.
+    /// 從 `BTreeSet` 中移除下一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (before the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之前）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_next(&mut self) -> Option<T> {
         self.inner.remove_next().map(|(k, _)| k)
     }
 
-    /// Removes the preceding element from the `BTreeSet`.
+    /// 從 `BTreeSet` 中移除前一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (after the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之後）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_prev(&mut self) -> Option<T> {
         self.inner.remove_prev().map(|(k, _)| k)

@@ -1,12 +1,11 @@
-//! A UTF-8–encoded, growable string.
+//! UTF-8 編碼的可增長字串。
 //!
-//! This module contains the [`String`] type, the [`ToString`] trait for
-//! converting to strings, and several error types that may result from
-//! working with [`String`]s.
+//! 此模組包含 [`String`] 型別、用於轉換為字串的 [`ToString`] 特徵，
+//! 以及處理 [`String`] 時可能產生的幾種錯誤型別。
 //!
-//! # Examples
+//! # 範例
 //!
-//! There are multiple ways to create a new [`String`] from a string literal:
+//! 有多種方式可以從字串字面值建立新的 [`String`]：
 //!
 //! ```
 //! let s = "Hello".to_string();
@@ -15,8 +14,7 @@
 //! let s: String = "also this".into();
 //! ```
 //!
-//! You can create a new [`String`] from an existing one by concatenating with
-//! `+`:
+//! 您可以通過使用 `+` 連接來從現有的 [`String`] 建立新的 [`String`]：
 //!
 //! ```
 //! let s = "Hello".to_string();
@@ -24,8 +22,7 @@
 //! let message = s + " world!";
 //! ```
 //!
-//! If you have a vector of valid UTF-8 bytes, you can make a [`String`] out of
-//! it. You can do the reverse too.
+//! 如果您有一個有效的 UTF-8 位元組向量，可以從中建立 [`String`]。反之亦然。
 //!
 //! ```
 //! let sparkle_heart = vec![240, 159, 146, 150];
@@ -67,15 +64,15 @@ use crate::str::{self, CharIndices, Chars, Utf8Error, from_utf8_unchecked_mut};
 use crate::str::{FromStr, from_boxed_utf8_unchecked};
 use crate::vec::{self, Vec};
 
-/// A UTF-8–encoded, growable string.
+/// UTF-8 編碼的可增長字串。
 ///
-/// `String` is the most common string type. It has ownership over the contents
-/// of the string, stored in a heap-allocated buffer (see [Representation](#representation)).
-/// It is closely related to its borrowed counterpart, the primitive [`str`].
+/// `String` 是最常見的字串型別。它擁有字串內容的擁有權，
+/// 存儲在堆配置的緩衝區中（請參閱[表示](#representation)）。
+/// 它與其借用的對應物——原始型別 [`str`]——密切相關。
 ///
-/// # Examples
+/// # 範例
 ///
-/// You can create a `String` from [a literal string][`&str`] with [`String::from`]:
+/// 您可以使用 [`String::from`][From::from] 從[字串字面值][`&str`]建立 `String`：
 ///
 /// [`String::from`]: From::from
 ///
@@ -83,8 +80,8 @@ use crate::vec::{self, Vec};
 /// let hello = String::from("Hello, world!");
 /// ```
 ///
-/// You can append a [`char`] to a `String` with the [`push`] method, and
-/// append a [`&str`] with the [`push_str`] method:
+/// 您可以使用 [`push`][String::push] 方法向 `String` 附加一個 [`char`]，
+/// 並使用 [`push_str`][String::push_str] 方法附加一個 [`&str`]：
 ///
 /// ```
 /// let mut hello = String::from("Hello, ");
@@ -96,8 +93,7 @@ use crate::vec::{self, Vec};
 /// [`push`]: String::push
 /// [`push_str`]: String::push_str
 ///
-/// If you have a vector of UTF-8 bytes, you can create a `String` from it with
-/// the [`from_utf8`] method:
+/// 如果您有一個 UTF-8 位元組向量，可以使用 [`from_utf8`][String::from_utf8] 方法從中建立 `String`：
 ///
 /// ```
 /// // some bytes, in a vector
@@ -113,10 +109,9 @@ use crate::vec::{self, Vec};
 ///
 /// # UTF-8
 ///
-/// `String`s are always valid UTF-8. If you need a non-UTF-8 string, consider
-/// [`OsString`]. It is similar, but without the UTF-8 constraint. Because UTF-8
-/// is a variable width encoding, `String`s are typically smaller than an array of
-/// the same `char`s:
+/// `String` 始終是有效的 UTF-8。如果您需要非 UTF-8 字串，請考慮
+/// [`OsString`]。它類似，但沒有 UTF-8 約束。因為 UTF-8
+/// 是可變寬度編碼，`String` 通常比相同 `char` 的陣列更小：
 ///
 /// ```
 /// // `s` is ASCII which represents each `char` as one byte
@@ -139,11 +134,11 @@ use crate::vec::{self, Vec};
 /// assert_eq!(size, 20);
 /// ```
 ///
-/// This raises interesting questions as to how `s[i]` should work.
-/// What should `i` be here? Several options include byte indices and
-/// `char` indices but, because of UTF-8 encoding, only byte indices
-/// would provide constant time indexing. Getting the `i`th `char`, for
-/// example, is available using [`chars`]:
+/// 這引出了關於 `s[i]` 應如何工作的有趣問題。
+/// 這裡的 `i` 應該是什麼？幾個選項包括位元組索引和
+/// `char` 索引，但由於 UTF-8 編碼，只有位元組索引
+/// 才能提供常數時間索引。例如，獲取第 `i` 個 `char`，
+/// 可以使用 [`chars`][str::chars]：
 ///
 /// ```
 /// let s = "hello";
@@ -155,11 +150,10 @@ use crate::vec::{self, Vec};
 /// assert_eq!(third_character, Some('💖'));
 /// ```
 ///
-/// Next, what should `s[i]` return? Because indexing returns a reference
-/// to underlying data it could be `&u8`, `&[u8]`, or something similar.
-/// Since we're only providing one index, `&u8` makes the most sense but that
-/// might not be what the user expects and can be explicitly achieved with
-/// [`as_bytes()`]:
+/// 接下來，`s[i]` 應該回傳什麼？因為索引回傳對底層資料的參考，
+/// 可能是 `&u8`、`&[u8]` 或類似的東西。
+/// 由於我們只提供一個索引，`&u8` 最有意義，但這
+/// 可能不是使用者期望的，可以通過 [`as_bytes()`][str::as_bytes] 明確實現：
 ///
 /// ```
 /// // The first byte is 104 - the byte value of `'h'`
@@ -173,8 +167,7 @@ use crate::vec::{self, Vec};
 /// assert_eq!(s.as_bytes()[0], 240);
 /// ```
 ///
-/// Due to these ambiguities/restrictions, indexing with a `usize` is simply
-/// forbidden:
+/// 由於這些模糊性/限制，使用 `usize` 進行索引被簡單地禁止：
 ///
 /// ```compile_fail,E0277
 /// let s = "hello";
@@ -183,13 +176,12 @@ use crate::vec::{self, Vec};
 /// println!("The first letter of s is {}", s[0]);
 /// ```
 ///
-/// It is more clear, however, how `&s[i..j]` should work (that is,
-/// indexing with a range). It should accept byte indices (to be constant-time)
-/// and return a `&str` which is UTF-8 encoded. This is also called "string slicing".
-/// Note this will panic if the byte indices provided are not character
-/// boundaries - see [`is_char_boundary`] for more details. See the implementations
-/// for [`SliceIndex<str>`] for more details on string slicing. For a non-panicking
-/// version of string slicing, see [`get`].
+/// 然而，`&s[i..j]` 應如何工作更為清楚（即使用範圍進行索引）。
+/// 它應該接受位元組索引（以便是常數時間）並回傳 UTF-8 編碼的 `&str`。
+/// 這也稱為「字串切片」。請注意，如果提供的位元組索引不是字元邊界，
+/// 則會 panic - 詳情請參閱 [`is_char_boundary`][str::is_char_boundary]。
+/// 有關字串切片的更多詳情，請參閱 [`SliceIndex<str>`][core::slice::SliceIndex] 的實作。
+/// 有關非 panic 版本的字串切片，請參閱 [`get`][str::get]。
 ///
 /// [`OsString`]: ../../std/ffi/struct.OsString.html "ffi::OsString"
 /// [`SliceIndex<str>`]: core::slice::SliceIndex
@@ -197,9 +189,8 @@ use crate::vec::{self, Vec};
 /// [`get`]: str::get
 /// [`is_char_boundary`]: str::is_char_boundary
 ///
-/// The [`bytes`] and [`chars`] methods return iterators over the bytes and
-/// codepoints of the string, respectively. To iterate over codepoints along
-/// with byte indices, use [`char_indices`].
+/// [`bytes`][str::bytes] 和 [`chars`][str::chars] 方法分別回傳字串位元組和
+/// 碼位的迭代器。若要與位元組索引一起迭代碼位，請使用 [`char_indices`][str::char_indices]。
 ///
 /// [`bytes`]: str::bytes
 /// [`chars`]: str::chars
@@ -207,9 +198,9 @@ use crate::vec::{self, Vec};
 ///
 /// # Deref
 ///
-/// `String` implements <code>[Deref]<Target = [str]></code>, and so inherits all of [`str`]'s
-/// methods. In addition, this means that you can pass a `String` to a
-/// function which takes a [`&str`] by using an ampersand (`&`):
+/// `String` 實作了 <code>[Deref]<Target = [str]></code>，因此繼承了 [`str`] 的所有方法。
+/// 此外，這意味著您可以通過使用 ampersand（`&`）將 `String` 傳遞給
+/// 接受 [`&str`] 的函式：
 ///
 /// ```
 /// fn takes_str(s: &str) { }
@@ -219,17 +210,15 @@ use crate::vec::{self, Vec};
 /// takes_str(&s);
 /// ```
 ///
-/// This will create a [`&str`] from the `String` and pass it in. This
-/// conversion is very inexpensive, and so generally, functions will accept
-/// [`&str`]s as arguments unless they need a `String` for some specific
-/// reason.
+/// 這將從 `String` 建立 [`&str`] 並傳入。這種轉換非常廉價，
+/// 因此一般來說，函式會接受 [`&str`] 作為參數，除非它們出於某些特定原因
+/// 需要 `String`。
 ///
-/// In certain cases Rust doesn't have enough information to make this
-/// conversion, known as [`Deref`] coercion. In the following example a string
-/// slice [`&'a str`][`&str`] implements the trait `TraitExample`, and the function
-/// `example_func` takes anything that implements the trait. In this case Rust
-/// would need to make two implicit conversions, which Rust doesn't have the
-/// means to do. For that reason, the following example will not compile.
+/// 在某些情況下，Rust 沒有足夠的資訊來進行這種轉換，
+/// 稱為 [`Deref`] 強制轉換。在以下範例中，字串切片
+/// [`&'a str`][`&str`] 實作了特徵 `TraitExample`，函式
+/// `example_func` 接受任何實作該特徵的東西。在這種情況下，Rust
+/// 需要進行兩次隱式轉換，但 Rust 沒有辦法這樣做。因此，以下範例不會編譯。
 ///
 /// ```compile_fail,E0277
 /// trait TraitExample {}
@@ -242,28 +231,23 @@ use crate::vec::{self, Vec};
 /// example_func(&example_string);
 /// ```
 ///
-/// There are two options that would work instead. The first would be to
-/// change the line `example_func(&example_string);` to
-/// `example_func(example_string.as_str());`, using the method [`as_str()`]
-/// to explicitly extract the string slice containing the string. The second
-/// way changes `example_func(&example_string);` to
-/// `example_func(&*example_string);`. In this case we are dereferencing a
-/// `String` to a [`str`], then referencing the [`str`] back to
-/// [`&str`]. The second way is more idiomatic, however both work to do the
-/// conversion explicitly rather than relying on the implicit conversion.
+/// 有兩種替代方案可以使用。第一種是將 `example_func(&example_string);`
+/// 改為 `example_func(example_string.as_str());`，使用 [`as_str()`][String::as_str]
+/// 方法明確提取包含字串的字串切片。第二種是將 `example_func(&example_string);`
+/// 改為 `example_func(&*example_string);`。在這種情況下，我們將 `String`
+/// 解參考為 [`str`]，然後將 [`str`] 參考回 [`&str`]。
+/// 第二種方式更符合慣用法，但兩者都可以明確進行轉換，而不是依賴隱式轉換。
 ///
-/// # Representation
+/// # 表示
 ///
-/// A `String` is made up of three components: a pointer to some bytes, a
-/// length, and a capacity. The pointer points to the internal buffer which `String`
-/// uses to store its data. The length is the number of bytes currently stored
-/// in the buffer, and the capacity is the size of the buffer in bytes. As such,
-/// the length will always be less than or equal to the capacity.
+/// `String` 由三個組件組成：指向某些位元組的指標、長度和容量。
+/// 指標指向 `String` 用來存儲資料的內部緩衝區。長度是緩衝區中當前存儲的位元組數，
+/// 容量是緩衝區的位元組大小。因此，長度始終小於或等於容量。
 ///
-/// This buffer is always stored on the heap.
+/// 此緩衝區始終存儲在堆上。
 ///
-/// You can look at these with the [`as_ptr`], [`len`], and [`capacity`]
-/// methods:
+/// 您可以通過 [`as_ptr`][str::as_ptr]、[`len`][String::len] 和 [`capacity`][String::capacity]
+/// 方法查看這些：
 ///
 /// ```
 /// let story = String::from("Once upon a time...");
@@ -286,8 +270,7 @@ use crate::vec::{self, Vec};
 /// [`len`]: String::len
 /// [`capacity`]: String::capacity
 ///
-/// If a `String` has enough capacity, adding elements to it will not
-/// re-allocate. For example, consider this program:
+/// 如果 `String` 有足夠的容量，向其添加元素不會重新配置。例如，考慮這個程式：
 ///
 /// ```
 /// let mut s = String::new();
@@ -300,7 +283,7 @@ use crate::vec::{self, Vec};
 /// }
 /// ```
 ///
-/// This will output the following:
+/// 這將輸出以下內容：
 ///
 /// ```text
 /// 0
@@ -311,9 +294,9 @@ use crate::vec::{self, Vec};
 /// 32
 /// ```
 ///
-/// At first, we have no memory allocated at all, but as we append to the
-/// string, it increases its capacity appropriately. If we instead use the
-/// [`with_capacity`] method to allocate the correct capacity initially:
+/// 起初，我們根本沒有配置記憶體，但隨著我們向字串追加內容，
+/// 它會適當地增加其容量。如果我們改用 [`with_capacity`][String::with_capacity]
+/// 方法來初始配置正確的容量：
 ///
 /// ```
 /// let mut s = String::with_capacity(25);
@@ -328,7 +311,7 @@ use crate::vec::{self, Vec};
 ///
 /// [`with_capacity`]: String::with_capacity
 ///
-/// We end up with a different output:
+/// 我們得到不同的輸出：
 ///
 /// ```text
 /// 25
@@ -339,7 +322,7 @@ use crate::vec::{self, Vec};
 /// 25
 /// ```
 ///
-/// Here, there's no need to allocate more memory inside the loop.
+/// 在這裡，迴圈內不需要配置更多記憶體。
 ///
 /// [str]: prim@str "str"
 /// [`str`]: prim@str "str"
@@ -354,27 +337,26 @@ pub struct String {
     vec: Vec<u8>,
 }
 
-/// A possible error value when converting a `String` from a UTF-8 byte vector.
+/// 從 UTF-8 位元組向量轉換 `String` 時可能的錯誤值。
 ///
-/// This type is the error type for the [`from_utf8`] method on [`String`]. It
-/// is designed in such a way to carefully avoid reallocations: the
-/// [`into_bytes`] method will give back the byte vector that was used in the
-/// conversion attempt.
+/// 此型別是 [`String`] 上 [`from_utf8`][String::from_utf8] 方法的錯誤型別。
+/// 它的設計旨在謹慎地避免重新配置：[`into_bytes`][FromUtf8Error::into_bytes] 方法
+/// 將回傳用於轉換嘗試的位元組向量。
 ///
 /// [`from_utf8`]: String::from_utf8
 /// [`into_bytes`]: FromUtf8Error::into_bytes
 ///
-/// The [`Utf8Error`] type provided by [`std::str`] represents an error that may
-/// occur when converting a slice of [`u8`]s to a [`&str`]. In this sense, it's
-/// an analogue to `FromUtf8Error`, and you can get one from a `FromUtf8Error`
-/// through the [`utf8_error`] method.
+/// [`std::str`][core::str] 提供的 [`Utf8Error`][str::Utf8Error] 型別表示
+/// 將 [`u8`] 切片轉換為 [`&str`] 時可能發生的錯誤。從這個意義上說，
+/// 它類似於 `FromUtf8Error`，您可以通過 [`utf8_error`][FromUtf8Error::utf8_error]
+/// 方法從 `FromUtf8Error` 獲取一個。
 ///
 /// [`Utf8Error`]: str::Utf8Error "std::str::Utf8Error"
 /// [`std::str`]: core::str "std::str"
 /// [`&str`]: prim@str "&str"
 /// [`utf8_error`]: FromUtf8Error::utf8_error
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// // some invalid bytes, in a vector
@@ -393,13 +375,13 @@ pub struct FromUtf8Error {
     error: Utf8Error,
 }
 
-/// A possible error value when converting a `String` from a UTF-16 byte slice.
+/// 從 UTF-16 位元組切片轉換 `String` 時可能的錯誤值。
 ///
-/// This type is the error type for the [`from_utf16`] method on [`String`].
+/// 此型別是 [`String`] 上 [`from_utf16`][String::from_utf16] 方法的錯誤型別。
 ///
 /// [`from_utf16`]: String::from_utf16
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// // 𝄞mu<invalid>ic
@@ -413,18 +395,15 @@ pub struct FromUtf8Error {
 pub struct FromUtf16Error(());
 
 impl String {
-    /// Creates a new empty `String`.
+    /// 建立一個新的空 `String`。
     ///
-    /// Given that the `String` is empty, this will not allocate any initial
-    /// buffer. While that means that this initial operation is very
-    /// inexpensive, it may cause excessive allocation later when you add
-    /// data. If you have an idea of how much data the `String` will hold,
-    /// consider the [`with_capacity`] method to prevent excessive
-    /// re-allocation.
+    /// 由於 `String` 為空，這不會配置任何初始緩衝區。雖然這意味著此初始操作非常廉價，
+    /// 但當您添加資料時可能會導致過多的配置。如果您知道 `String` 將保存多少資料，
+    /// 請考慮使用 [`with_capacity`][String::with_capacity] 方法來防止過多的重新配置。
     ///
     /// [`with_capacity`]: String::with_capacity
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = String::new();
@@ -438,27 +417,24 @@ impl String {
         String { vec: Vec::new() }
     }
 
-    /// Creates a new empty `String` with at least the specified capacity.
+    /// 建立一個至少具有指定容量的新空 `String`。
     ///
-    /// `String`s have an internal buffer to hold their data. The capacity is
-    /// the length of that buffer, and can be queried with the [`capacity`]
-    /// method. This method creates an empty `String`, but one with an initial
-    /// buffer that can hold at least `capacity` bytes. This is useful when you
-    /// may be appending a bunch of data to the `String`, reducing the number of
-    /// reallocations it needs to do.
+    /// `String` 有一個內部緩衝區來保存其資料。容量是該緩衝區的長度，
+    /// 可以通過 [`capacity`][String::capacity] 方法查詢。此方法建立一個空的 `String`，
+    /// 但帶有可以保存至少 `capacity` 個位元組的初始緩衝區。當您可能向 `String`
+    /// 追加大量資料時，這很有用，可以減少它需要進行的重新配置次數。
     ///
     /// [`capacity`]: String::capacity
     ///
-    /// If the given capacity is `0`, no allocation will occur, and this method
-    /// is identical to the [`new`] method.
+    /// 如果給定的容量為 `0`，則不會發生配置，此方法與 [`new`][String::new] 方法相同。
     ///
     /// [`new`]: String::new
     ///
     /// # Panics
     ///
-    /// Panics if the capacity exceeds `isize::MAX` _bytes_.
+    /// 如果容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::with_capacity(10);
@@ -485,12 +461,11 @@ impl String {
         String { vec: Vec::with_capacity(capacity) }
     }
 
-    /// Creates a new empty `String` with at least the specified capacity.
+    /// 建立一個至少具有指定容量的新空 `String`。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns [`Err`] if the capacity exceeds `isize::MAX` bytes,
-    /// or if the memory allocator reports failure.
+    /// 如果容量超過 `isize::MAX` 個位元組，或者記憶體配置器回報失敗，則回傳 [`Err`]。
     ///
     #[inline]
     #[unstable(feature = "try_with_capacity", issue = "91913")]
@@ -498,35 +473,30 @@ impl String {
         Ok(String { vec: Vec::try_with_capacity(capacity)? })
     }
 
-    /// Converts a vector of bytes to a `String`.
+    /// 將位元組向量轉換為 `String`。
     ///
-    /// A string ([`String`]) is made of bytes ([`u8`]), and a vector of bytes
-    /// ([`Vec<u8>`]) is made of bytes, so this function converts between the
-    /// two. Not all byte slices are valid `String`s, however: `String`
-    /// requires that it is valid UTF-8. `from_utf8()` checks to ensure that
-    /// the bytes are valid UTF-8, and then does the conversion.
+    /// 字串（[`String`]）由位元組（[`u8`]）組成，位元組向量（[`Vec<u8>`]）也由位元組組成，
+    /// 因此此函式在兩者之間進行轉換。但不是所有的位元組切片都是有效的 `String`：`String`
+    /// 要求是有效的 UTF-8。`from_utf8()` 檢查以確保位元組是有效的 UTF-8，然後進行轉換。
     ///
-    /// If you are sure that the byte slice is valid UTF-8, and you don't want
-    /// to incur the overhead of the validity check, there is an unsafe version
-    /// of this function, [`from_utf8_unchecked`], which has the same behavior
-    /// but skips the check.
+    /// 如果您確定位元組切片是有效的 UTF-8，並且不想承擔有效性檢查的開銷，
+    /// 可以使用此函式的不安全版本 [`from_utf8_unchecked`][String::from_utf8_unchecked]，
+    /// 它具有相同的行為但跳過了檢查。
     ///
-    /// This method will take care to not copy the vector, for efficiency's
-    /// sake.
+    /// 此方法會注意不複製向量，以提高效率。
     ///
-    /// If you need a [`&str`] instead of a `String`, consider
-    /// [`str::from_utf8`].
+    /// 如果您需要 [`&str`] 而不是 `String`，請考慮 [`str::from_utf8`]。
     ///
-    /// The inverse of this method is [`into_bytes`].
+    /// 此方法的逆操作是 [`into_bytes`][String::into_bytes]。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns [`Err`] if the slice is not UTF-8 with a description as to why the
-    /// provided bytes are not UTF-8. The vector you moved in is also included.
+    /// 如果切片不是 UTF-8，回傳 [`Err`]，並描述提供的位元組不是 UTF-8 的原因。
+    /// 您移入的向量也會包含在其中。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// // some bytes, in a vector
@@ -538,7 +508,7 @@ impl String {
     /// assert_eq!("💖", sparkle_heart);
     /// ```
     ///
-    /// Incorrect bytes:
+    /// 不正確的位元組：
     ///
     /// ```
     /// // some invalid bytes, in a vector
@@ -547,8 +517,7 @@ impl String {
     /// assert!(String::from_utf8(sparkle_heart).is_err());
     /// ```
     ///
-    /// See the docs for [`FromUtf8Error`] for more details on what you can do
-    /// with this error.
+    /// 請參閱 [`FromUtf8Error`] 的文件，以了解您可以對此錯誤做什麼。
     ///
     /// [`from_utf8_unchecked`]: String::from_utf8_unchecked
     /// [`Vec<u8>`]: crate::vec::Vec "Vec"
@@ -564,36 +533,31 @@ impl String {
         }
     }
 
-    /// Converts a slice of bytes to a string, including invalid characters.
+    /// 將位元組切片轉換為字串，包括無效字元。
     ///
-    /// Strings are made of bytes ([`u8`]), and a slice of bytes
-    /// ([`&[u8]`][byteslice]) is made of bytes, so this function converts
-    /// between the two. Not all byte slices are valid strings, however: strings
-    /// are required to be valid UTF-8. During this conversion,
-    /// `from_utf8_lossy()` will replace any invalid UTF-8 sequences with
-    /// [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD], which looks like this: �
+    /// 字串由位元組（[`u8`]）組成，位元組切片（[`&[u8]`][byteslice]）也由位元組組成，
+    /// 因此此函式在兩者之間進行轉換。但不是所有的位元組切片都是有效的字串：
+    /// 字串需要是有效的 UTF-8。在此轉換期間，`from_utf8_lossy()` 將用
+    /// [`U+FFFD 替換字元`][U+FFFD]（看起來像這樣：`\u{FFFD}`）替換任何無效的 UTF-8 序列。
     ///
     /// [byteslice]: prim@slice
     /// [U+FFFD]: core::char::REPLACEMENT_CHARACTER
     ///
-    /// If you are sure that the byte slice is valid UTF-8, and you don't want
-    /// to incur the overhead of the conversion, there is an unsafe version
-    /// of this function, [`from_utf8_unchecked`], which has the same behavior
-    /// but skips the checks.
+    /// 如果您確定位元組切片是有效的 UTF-8，並且不想承擔轉換的開銷，
+    /// 可以使用此函式的不安全版本 [`from_utf8_unchecked`][String::from_utf8_unchecked]，
+    /// 它具有相同的行為但跳過了檢查。
     ///
     /// [`from_utf8_unchecked`]: String::from_utf8_unchecked
     ///
-    /// This function returns a [`Cow<'a, str>`]. If our byte slice is invalid
-    /// UTF-8, then we need to insert the replacement characters, which will
-    /// change the size of the string, and hence, require a `String`. But if
-    /// it's already valid UTF-8, we don't need a new allocation. This return
-    /// type allows us to handle both cases.
+    /// 此函式回傳 [`Cow<'a, str>`][crate::borrow::Cow]。如果我們的位元組切片是無效的 UTF-8，
+    /// 那麼我們需要插入替換字元，這將改變字串的大小，因此需要一個 `String`。
+    /// 但如果它已經是有效的 UTF-8，我們不需要新的配置。此回傳型別允許我們處理這兩種情況。
     ///
     /// [`Cow<'a, str>`]: crate::borrow::Cow "borrow::Cow"
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// // some bytes, in a vector
@@ -604,14 +568,14 @@ impl String {
     /// assert_eq!("💖", sparkle_heart);
     /// ```
     ///
-    /// Incorrect bytes:
+    /// 不正確的位元組：
     ///
     /// ```
     /// // some invalid bytes
     /// let input = b"Hello \xF0\x90\x80World";
     /// let output = String::from_utf8_lossy(input);
     ///
-    /// assert_eq!("Hello �World", output);
+    /// assert_eq!("Hello \u{FFFD}World", output);
     /// ```
     #[must_use]
     #[cfg(not(no_global_oom_handling))]
@@ -644,19 +608,17 @@ impl String {
         Cow::Owned(res)
     }
 
-    /// Converts a [`Vec<u8>`] to a `String`, substituting invalid UTF-8
-    /// sequences with replacement characters.
+    /// 將 [`Vec<u8>`] 轉換為 `String`，用替換字元替換無效的 UTF-8 序列。
     ///
-    /// See [`from_utf8_lossy`] for more details.
+    /// 詳情請參閱 [`from_utf8_lossy`][String::from_utf8_lossy]。
     ///
     /// [`from_utf8_lossy`]: String::from_utf8_lossy
     ///
-    /// Note that this function does not guarantee reuse of the original `Vec`
-    /// allocation.
+    /// 請注意，此函式不保證重複使用原始 `Vec` 的配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(string_from_utf8_lossy_owned)]
@@ -668,7 +630,7 @@ impl String {
     /// assert_eq!(String::from("💖"), sparkle_heart);
     /// ```
     ///
-    /// Incorrect bytes:
+    /// 不正確的位元組：
     ///
     /// ```
     /// #![feature(string_from_utf8_lossy_owned)]
@@ -676,7 +638,7 @@ impl String {
     /// let input: Vec<u8> = b"Hello \xF0\x90\x80World".into();
     /// let output = String::from_utf8_lossy_owned(input);
     ///
-    /// assert_eq!(String::from("Hello �World"), output);
+    /// assert_eq!(String::from("Hello�World"), output);
     /// ```
     #[must_use]
     #[cfg(not(no_global_oom_handling))]
@@ -694,10 +656,10 @@ impl String {
         }
     }
 
-    /// Decode a native endian UTF-16–encoded vector `v` into a `String`,
-    /// returning [`Err`] if `v` contains any invalid data.
+    /// 將本機位元組序 UTF-16 編碼的向量 `v` 解碼為 `String`，
+    /// 如果 `v` 包含任何無效資料則回傳 [`Err`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // 𝄞music
@@ -726,12 +688,11 @@ impl String {
         Ok(ret)
     }
 
-    /// Decode a native endian UTF-16–encoded slice `v` into a `String`,
-    /// replacing invalid data with [the replacement character (`U+FFFD`)][U+FFFD].
+    /// 將本機位元組序 UTF-16 編碼的切片 `v` 解碼為 `String`，
+    /// 用[替換字元（`U+FFFD`）][U+FFFD]替換無效資料。
     ///
-    /// Unlike [`from_utf8_lossy`] which returns a [`Cow<'a, str>`],
-    /// `from_utf16_lossy` returns a `String` since the UTF-16 to UTF-8
-    /// conversion requires a memory allocation.
+    /// 與回傳 [`Cow<'a, str>`][crate::borrow::Cow] 的 [`from_utf8_lossy`][String::from_utf8_lossy] 不同，
+    /// `from_utf16_lossy` 回傳 `String`，因為 UTF-16 到 UTF-8 的轉換需要記憶體配置。
     ///
     /// [`from_utf8_lossy`]: String::from_utf8_lossy
     /// [`Cow<'a, str>`]: crate::borrow::Cow "borrow::Cow"
@@ -758,12 +719,12 @@ impl String {
             .collect()
     }
 
-    /// Decode a UTF-16LE–encoded vector `v` into a `String`,
-    /// returning [`Err`] if `v` contains any invalid data.
+    /// 將 UTF-16LE 編碼的向量 `v` 解碼為 `String`，
+    /// 若 `v` 包含任何無效資料則回傳 [`Err`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(str_from_utf16_endian)]
@@ -792,20 +753,19 @@ impl String {
         }
     }
 
-    /// Decode a UTF-16LE–encoded slice `v` into a `String`, replacing
-    /// invalid data with [the replacement character (`U+FFFD`)][U+FFFD].
+    /// 將 UTF-16LE 編碼的切片 `v` 解碼為 `String`，
+    /// 用[替換字元（`U+FFFD`）][U+FFFD]替換無效資料。
     ///
-    /// Unlike [`from_utf8_lossy`] which returns a [`Cow<'a, str>`],
-    /// `from_utf16le_lossy` returns a `String` since the UTF-16 to UTF-8
-    /// conversion requires a memory allocation.
+    /// 與回傳 [`Cow<'a, str>`][crate::borrow::Cow] 的 [`from_utf8_lossy`][String::from_utf8_lossy] 不同，
+    /// `from_utf16le_lossy` 回傳 `String`，因為 UTF-16 到 UTF-8 的轉換需要記憶體配置。
     ///
     /// [`from_utf8_lossy`]: String::from_utf8_lossy
     /// [`Cow<'a, str>`]: crate::borrow::Cow "borrow::Cow"
     /// [U+FFFD]: core::char::REPLACEMENT_CHARACTER
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(str_from_utf16_endian)]
@@ -833,12 +793,12 @@ impl String {
         }
     }
 
-    /// Decode a UTF-16BE–encoded vector `v` into a `String`,
-    /// returning [`Err`] if `v` contains any invalid data.
+    /// 將 UTF-16BE 編碼的向量 `v` 解碼為 `String`，
+    /// 若 `v` 包含任何無效資料則回傳 [`Err`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(str_from_utf16_endian)]
@@ -867,20 +827,19 @@ impl String {
         }
     }
 
-    /// Decode a UTF-16BE–encoded slice `v` into a `String`, replacing
-    /// invalid data with [the replacement character (`U+FFFD`)][U+FFFD].
+    /// 將 UTF-16BE 編碼的切片 `v` 解碼為 `String`，
+    /// 用[替換字元（`U+FFFD`）][U+FFFD]替換無效資料。
     ///
-    /// Unlike [`from_utf8_lossy`] which returns a [`Cow<'a, str>`],
-    /// `from_utf16le_lossy` returns a `String` since the UTF-16 to UTF-8
-    /// conversion requires a memory allocation.
+    /// 與回傳 [`Cow<'a, str>`][crate::borrow::Cow] 的 [`from_utf8_lossy`][String::from_utf8_lossy] 不同，
+    /// `from_utf16le_lossy` 回傳 `String`，因為 UTF-16 到 UTF-8 的轉換需要記憶體配置。
     ///
     /// [`from_utf8_lossy`]: String::from_utf8_lossy
     /// [`Cow<'a, str>`]: crate::borrow::Cow "borrow::Cow"
     /// [U+FFFD]: core::char::REPLACEMENT_CHARACTER
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(str_from_utf16_endian)]
@@ -908,22 +867,20 @@ impl String {
         }
     }
 
-    /// Decomposes a `String` into its raw components: `(pointer, length, capacity)`.
+    /// 將 `String` 分解為其原始組件：`(指標, 長度, 容量)`。
     ///
-    /// Returns the raw pointer to the underlying data, the length of
-    /// the string (in bytes), and the allocated capacity of the data
-    /// (in bytes). These are the same arguments in the same order as
-    /// the arguments to [`from_raw_parts`].
+    /// 回傳底層資料的原始指標、字串的長度（以位元組計）
+    /// 以及資料的已配置容量（以位元組計）。
+    /// 這些引數的順序與 [`from_raw_parts`][String::from_raw_parts] 的引數相同。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `String`. The only way to do
-    /// this is to convert the raw pointer, length, and capacity back
-    /// into a `String` with the [`from_raw_parts`] function, allowing
-    /// the destructor to perform the cleanup.
+    /// 呼叫此函式後，呼叫者負責管理先前由 `String` 管理的記憶體。
+    /// 唯一的方式是使用 [`from_raw_parts`][String::from_raw_parts] 函式
+    /// 將原始指標、長度和容量重新轉換為 `String`，
+    /// 讓解構子執行清理工作。
     ///
     /// [`from_raw_parts`]: String::from_raw_parts
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = String::from("hello");
@@ -939,29 +896,24 @@ impl String {
         self.vec.into_raw_parts()
     }
 
-    /// Creates a new `String` from a pointer, a length and a capacity.
+    /// 從指標、長度和容量建立新的 `String`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This is highly unsafe, due to the number of invariants that aren't
-    /// checked:
+    /// 由於需要滿足的不變量較多，此操作具有高度不安全性：
     ///
-    /// * all safety requirements for [`Vec::<u8>::from_raw_parts`].
-    /// * all safety requirements for [`String::from_utf8_unchecked`].
+    /// * [`Vec::<u8>::from_raw_parts`] 的所有安全性要求。
+    /// * [`String::from_utf8_unchecked`] 的所有安全性要求。
     ///
-    /// Violating these may cause problems like corrupting the allocator's
-    /// internal data structures. For example, it is normally **not** safe to
-    /// build a `String` from a pointer to a C `char` array containing UTF-8
-    /// _unless_ you are certain that array was originally allocated by the
-    /// Rust standard library's allocator.
+    /// 違反這些要求可能導致問題，例如破壞配置器的內部資料結構。
+    /// 舉例來說，通常**不**能安全地從指向包含 UTF-8 的 C `char` 陣列的指標建立 `String`，
+    /// _除非_您確定該陣列最初是由 Rust 標準函式庫的配置器所配置。
     ///
-    /// The ownership of `buf` is effectively transferred to the
-    /// `String` which may then deallocate, reallocate or change the
-    /// contents of memory pointed to by the pointer at will. Ensure
-    /// that nothing else uses the pointer after calling this
-    /// function.
+    /// `buf` 的擁有權實際上轉移給了 `String`，
+    /// 它可以隨意釋放、重新配置或修改指標所指向的記憶體內容。
+    /// 確保在呼叫此函式後，沒有其他程式碼使用該指標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// unsafe {
@@ -981,21 +933,19 @@ impl String {
         unsafe { String { vec: Vec::from_raw_parts(buf, length, capacity) } }
     }
 
-    /// Converts a vector of bytes to a `String` without checking that the
-    /// string contains valid UTF-8.
+    /// 將位元組向量轉換為 `String`，不檢查字串是否包含有效的 UTF-8。
     ///
-    /// See the safe version, [`from_utf8`], for more details.
+    /// 詳情請參閱安全版本 [`from_utf8`][String::from_utf8]。
     ///
     /// [`from_utf8`]: String::from_utf8
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is unsafe because it does not check that the bytes passed
-    /// to it are valid UTF-8. If this constraint is violated, it may cause
-    /// memory unsafety issues with future users of the `String`, as the rest of
-    /// the standard library assumes that `String`s are valid UTF-8.
+    /// 此函式為不安全的，因為它不檢查傳入的位元組是否為有效的 UTF-8。
+    /// 若違反此約束，可能會對 `String` 的未來使用者造成記憶體不安全的問題，
+    /// 因為標準函式庫的其他部分假設 `String` 包含有效的 UTF-8。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // some bytes, in a vector
@@ -1014,11 +964,11 @@ impl String {
         String { vec: bytes }
     }
 
-    /// Converts a `String` into a byte vector.
+    /// 將 `String` 轉換為位元組向量。
     ///
-    /// This consumes the `String`, so we do not need to copy its contents.
+    /// 這會消耗 `String`，所以我們不需要複製其內容。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = String::from("hello");
@@ -1035,9 +985,9 @@ impl String {
         self.vec
     }
 
-    /// Extracts a string slice containing the entire `String`.
+    /// 提取包含整個 `String` 內容的字串切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = String::from("foo");
@@ -1055,9 +1005,9 @@ impl String {
         unsafe { str::from_utf8_unchecked(self.vec.as_slice()) }
     }
 
-    /// Converts a `String` into a mutable string slice.
+    /// 將 `String` 轉換為可變字串切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("foobar");
@@ -1078,13 +1028,13 @@ impl String {
         unsafe { str::from_utf8_unchecked_mut(self.vec.as_mut_slice()) }
     }
 
-    /// Appends a given string slice onto the end of this `String`.
+    /// 將給定的字串切片附加到此 `String` 的末尾。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 若新容量超過 `isize::MAX` _位元組_，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("foo");
@@ -1119,15 +1069,14 @@ impl String {
         }
     }
 
-    /// Copies elements from `src` range to the end of the string.
+    /// 將 `src` 範圍內的元素複製到字串末尾。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, if the range is
-    /// bounded on either end and does not lie on a [`char`] boundary, or if the
-    /// new capacity exceeds `isize::MAX` bytes.
+    /// 若範圍的 `start_bound > end_bound`、若範圍的任一端有界且不在 [`char`] 邊界上，
+    /// 或若新容量超過 `isize::MAX` 位元組，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut string = String::from("abcde");
@@ -1156,9 +1105,9 @@ impl String {
         self.vec.extend_from_within(src);
     }
 
-    /// Returns this `String`'s capacity, in bytes.
+    /// 回傳此 `String` 的容量，以位元組計。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = String::with_capacity(10);
@@ -1173,19 +1122,18 @@ impl String {
         self.vec.capacity()
     }
 
-    /// Reserves capacity for at least `additional` bytes more than the
-    /// current length. The allocator may reserve more space to speculatively
-    /// avoid frequent allocations. After calling `reserve`,
-    /// capacity will be greater than or equal to `self.len() + additional`.
-    /// Does nothing if capacity is already sufficient.
+    /// 為至少 `additional` 個更多位元組保留容量，超過當前長度。
+    /// 配置器可能會保留更多空間以推測性地避免頻繁配置。
+    /// 呼叫 `reserve` 後，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 若新容量超過 `isize::MAX` _位元組_，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let mut s = String::new();
@@ -1195,7 +1143,7 @@ impl String {
     /// assert!(s.capacity() >= 10);
     /// ```
     ///
-    /// This might not actually increase the capacity:
+    /// 這可能實際上不會增加容量：
     ///
     /// ```
     /// let mut s = String::with_capacity(10);
@@ -1220,22 +1168,20 @@ impl String {
         self.vec.reserve(additional)
     }
 
-    /// Reserves the minimum capacity for at least `additional` bytes more than
-    /// the current length. Unlike [`reserve`], this will not
-    /// deliberately over-allocate to speculatively avoid frequent allocations.
-    /// After calling `reserve_exact`, capacity will be greater than or equal to
-    /// `self.len() + additional`. Does nothing if the capacity is already
-    /// sufficient.
+    /// 為至少 `additional` 個更多位元組保留最小容量，超過當前長度。
+    /// 與 [`reserve`][String::reserve] 不同，此方法不會刻意過度配置以推測性地避免頻繁配置。
+    /// 呼叫 `reserve_exact` 後，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。
     ///
     /// [`reserve`]: String::reserve
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 若新容量超過 `isize::MAX` _位元組_，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let mut s = String::new();
@@ -1245,7 +1191,7 @@ impl String {
     /// assert!(s.capacity() >= 10);
     /// ```
     ///
-    /// This might not actually increase the capacity:
+    /// 這可能實際上不會增加容量：
     ///
     /// ```
     /// let mut s = String::with_capacity(10);
@@ -1270,19 +1216,16 @@ impl String {
         self.vec.reserve_exact(additional)
     }
 
-    /// Tries to reserve capacity for at least `additional` bytes more than the
-    /// current length. The allocator may reserve more space to speculatively
-    /// avoid frequent allocations. After calling `try_reserve`, capacity will be
-    /// greater than or equal to `self.len() + additional` if it returns
-    /// `Ok(())`. Does nothing if capacity is already sufficient. This method
-    /// preserves the contents even if an error occurs.
+    /// 嘗試為至少 `additional` 個更多位元組保留容量，超過當前長度。
+    /// 配置器可能會保留更多空間以推測性地避免頻繁配置。
+    /// 呼叫 `try_reserve` 後，若回傳 `Ok(())`，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。即使發生錯誤，此方法也會保留內容。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢位，或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::TryReserveError;
@@ -1305,25 +1248,22 @@ impl String {
         self.vec.try_reserve(additional)
     }
 
-    /// Tries to reserve the minimum capacity for at least `additional` bytes
-    /// more than the current length. Unlike [`try_reserve`], this will not
-    /// deliberately over-allocate to speculatively avoid frequent allocations.
-    /// After calling `try_reserve_exact`, capacity will be greater than or
-    /// equal to `self.len() + additional` if it returns `Ok(())`.
-    /// Does nothing if the capacity is already sufficient.
+    /// 嘗試為至少 `additional` 個更多位元組保留最小容量，超過當前長度。
+    /// 與 [`try_reserve`][String::try_reserve] 不同，此方法不會刻意過度配置以推測性地避免頻繁配置。
+    /// 呼叫 `try_reserve_exact` 後，若回傳 `Ok(())`，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。
     ///
-    /// Note that the allocator may give the collection more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`try_reserve`] if future insertions are expected.
+    /// 請注意，配置器可能給予集合比請求更多的空間。
+    /// 因此，不能依賴容量來精確地最小化。
+    /// 若預計將來會有插入操作，優先使用 [`try_reserve`][String::try_reserve]。
     ///
     /// [`try_reserve`]: String::try_reserve
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢位，或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::TryReserveError;
@@ -1346,9 +1286,9 @@ impl String {
         self.vec.try_reserve_exact(additional)
     }
 
-    /// Shrinks the capacity of this `String` to match its length.
+    /// 將此 `String` 的容量縮小至與其長度相匹配。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("foo");
@@ -1366,14 +1306,13 @@ impl String {
         self.vec.shrink_to_fit()
     }
 
-    /// Shrinks the capacity of this `String` with a lower bound.
+    /// 以下界縮小此 `String` 的容量。
     ///
-    /// The capacity will remain at least as large as both the length
-    /// and the supplied value.
+    /// 容量將至少保持與長度和提供值兩者中較大者相同。
     ///
-    /// If the current capacity is less than the lower limit, this is a no-op.
+    /// 若當前容量小於下限，則此操作不執行任何動作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("foo");
@@ -1393,13 +1332,13 @@ impl String {
         self.vec.shrink_to(min_capacity)
     }
 
-    /// Appends the given [`char`] to the end of this `String`.
+    /// 將給定的 [`char`] 附加到此 `String` 的末尾。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 若新容量超過 `isize::MAX` _位元組_，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("abc");
@@ -1425,13 +1364,13 @@ impl String {
         }
     }
 
-    /// Returns a byte slice of this `String`'s contents.
+    /// 回傳此 `String` 內容的位元組切片。
     ///
-    /// The inverse of this method is [`from_utf8`].
+    /// 此方法的逆操作是 [`from_utf8`][String::from_utf8]。
     ///
     /// [`from_utf8`]: String::from_utf8
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = String::from("hello");
@@ -1446,19 +1385,17 @@ impl String {
         self.vec.as_slice()
     }
 
-    /// Shortens this `String` to the specified length.
+    /// 將此 `String` 截短至指定長度。
     ///
-    /// If `new_len` is greater than or equal to the string's current length, this has no
-    /// effect.
+    /// 若 `new_len` 大於或等於字串的當前長度，則此操作不執行任何動作。
     ///
-    /// Note that this method has no effect on the allocated capacity
-    /// of the string
+    /// 注意此方法對字串的已配置容量沒有影響。
     ///
     /// # Panics
     ///
-    /// Panics if `new_len` does not lie on a [`char`] boundary.
+    /// 若 `new_len` 不在 [`char`] 邊界上，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("hello");
@@ -1477,11 +1414,11 @@ impl String {
         }
     }
 
-    /// Removes the last character from the string buffer and returns it.
+    /// 從字串緩衝區移除最後一個字元並回傳它。
     ///
-    /// Returns [`None`] if this `String` is empty.
+    /// 若此 `String` 為空，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("abč");
@@ -1503,18 +1440,17 @@ impl String {
         Some(ch)
     }
 
-    /// Removes a [`char`] from this `String` at byte position `idx` and returns it.
+    /// 從此 `String` 的位元組位置 `idx` 移除一個 [`char`] 並回傳它。
     ///
-    /// Copies all bytes after the removed char to new positions.
+    /// 將移除的字元之後的所有位元組複製到新位置。
     ///
-    /// Note that calling this in a loop can result in quadratic behavior.
+    /// 注意在迴圈中呼叫此方法可能導致二次方的複雜度行為。
     ///
     /// # Panics
     ///
-    /// Panics if `idx` is larger than or equal to the `String`'s length,
-    /// or if it does not lie on a [`char`] boundary.
+    /// 若 `idx` 大於或等於 `String` 的長度，或不在 [`char`] 邊界上，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("abç");
@@ -1542,9 +1478,9 @@ impl String {
         ch
     }
 
-    /// Remove all matches of pattern `pat` in the `String`.
+    /// 移除 `String` 中所有符合模式 `pat` 的部分。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(string_remove_matches)]
@@ -1553,8 +1489,7 @@ impl String {
     /// assert_eq!("Trees are green, the sky is blue.", s);
     /// ```
     ///
-    /// Matches will be detected and removed iteratively, so in cases where
-    /// patterns overlap, only the first pattern will be removed:
+    /// 匹配將以迭代方式檢測和移除，因此在模式重疊的情況下，只有第一個模式會被移除：
     ///
     /// ```
     /// #![feature(string_remove_matches)]
@@ -1613,13 +1548,12 @@ impl String {
         }
     }
 
-    /// Retains only the characters specified by the predicate.
+    /// 僅保留謂詞指定的字元。
     ///
-    /// In other words, remove all characters `c` such that `f(c)` returns `false`.
-    /// This method operates in place, visiting each character exactly once in the
-    /// original order, and preserves the order of the retained characters.
+    /// 換言之，移除所有 `f(c)` 回傳 `false` 的字元 `c`。
+    /// 此方法就地操作，以原始順序精確訪問每個字元一次，並保留保留字元的順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("f_o_ob_ar");
@@ -1629,8 +1563,7 @@ impl String {
     /// assert_eq!(s, "foobar");
     /// ```
     ///
-    /// Because the elements are visited exactly once in the original order,
-    /// external state may be used to decide which elements to keep.
+    /// 由於元素以原始順序精確訪問一次，可以使用外部狀態來決定保留哪些元素。
     ///
     /// ```
     /// let mut s = String::from("abcde");
@@ -1694,20 +1627,18 @@ impl String {
         drop(guard);
     }
 
-    /// Inserts a character into this `String` at byte position `idx`.
+    /// 在位元組位置 `idx` 向此 `String` 插入一個字元。
     ///
-    /// Reallocates if `self.capacity()` is insufficient, which may involve copying all
-    /// `self.capacity()` bytes. Makes space for the insertion by copying all bytes of
-    /// `&self[idx..]` to new positions.
+    /// 若 `self.capacity()` 不足則重新配置，可能涉及複製所有 `self.capacity()` 個位元組。
+    /// 透過將 `&self[idx..]` 的所有位元組複製到新位置來為插入騰出空間。
     ///
-    /// Note that calling this in a loop can result in quadratic behavior.
+    /// 注意在迴圈中呼叫此方法可能導致二次方的複雜度行為。
     ///
     /// # Panics
     ///
-    /// Panics if `idx` is larger than the `String`'s length, or if it does not
-    /// lie on a [`char`] boundary.
+    /// 若 `idx` 大於 `String` 的長度，或不在 [`char`] 邊界上，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::with_capacity(3);
@@ -1753,20 +1684,18 @@ impl String {
         }
     }
 
-    /// Inserts a string slice into this `String` at byte position `idx`.
+    /// 在位元組位置 `idx` 向此 `String` 插入一個字串切片。
     ///
-    /// Reallocates if `self.capacity()` is insufficient, which may involve copying all
-    /// `self.capacity()` bytes. Makes space for the insertion by copying all bytes of
-    /// `&self[idx..]` to new positions.
+    /// 若 `self.capacity()` 不足則重新配置，可能涉及複製所有 `self.capacity()` 個位元組。
+    /// 透過將 `&self[idx..]` 的所有位元組複製到新位置來為插入騰出空間。
     ///
-    /// Note that calling this in a loop can result in quadratic behavior.
+    /// 注意在迴圈中呼叫此方法可能導致二次方的複雜度行為。
     ///
     /// # Panics
     ///
-    /// Panics if `idx` is larger than the `String`'s length, or if it does not
-    /// lie on a [`char`] boundary.
+    /// 若 `idx` 大於 `String` 的長度，或不在 [`char`] 邊界上，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("bar");
@@ -1807,17 +1736,15 @@ impl String {
         }
     }
 
-    /// Returns a mutable reference to the contents of this `String`.
+    /// 回傳此 `String` 內容的可變參考。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is unsafe because the returned `&mut Vec` allows writing
-    /// bytes which are not valid UTF-8. If this constraint is violated, using
-    /// the original `String` after dropping the `&mut Vec` may violate memory
-    /// safety, as the rest of the standard library assumes that `String`s are
-    /// valid UTF-8.
+    /// 此函式為不安全的，因為回傳的 `&mut Vec` 允許寫入非有效 UTF-8 的位元組。
+    /// 若違反此約束，在丟棄 `&mut Vec` 後使用原始的 `String` 可能會違反記憶體安全，
+    /// 因為標準函式庫的其他部分假設 `String` 包含有效的 UTF-8。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("hello");
@@ -1837,11 +1764,10 @@ impl String {
         &mut self.vec
     }
 
-    /// Returns the length of this `String`, in bytes, not [`char`]s or
-    /// graphemes. In other words, it might not be what a human considers the
-    /// length of the string.
+    /// 回傳此 `String` 的長度，以位元組計，而非 [`char`] 或字素叢集。
+    /// 換言之，這可能不是人類認為的字串長度。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = String::from("foo");
@@ -1861,9 +1787,9 @@ impl String {
         self.vec.len()
     }
 
-    /// Returns `true` if this `String` has a length of zero, and `false` otherwise.
+    /// 若此 `String` 的長度為零則回傳 `true`，否則回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = String::new();
@@ -1881,20 +1807,19 @@ impl String {
         self.len() == 0
     }
 
-    /// Splits the string into two at the given byte index.
+    /// 在給定的位元組索引處將字串分割為兩部分。
     ///
-    /// Returns a newly allocated `String`. `self` contains bytes `[0, at)`, and
-    /// the returned `String` contains bytes `[at, len)`. `at` must be on the
-    /// boundary of a UTF-8 code point.
+    /// 回傳新配置的 `String`。`self` 包含位元組 `[0, at)`，
+    /// 而回傳的 `String` 包含位元組 `[at, len)`。
+    /// `at` 必須在 UTF-8 碼位的邊界上。
     ///
-    /// Note that the capacity of `self` does not change.
+    /// 注意 `self` 的容量不會改變。
     ///
     /// # Panics
     ///
-    /// Panics if `at` is not on a `UTF-8` code point boundary, or if it is beyond the last
-    /// code point of the string.
+    /// 若 `at` 不在 UTF-8 碼位邊界上，或超出字串的最後一個碼位，則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # fn main() {
@@ -1915,12 +1840,11 @@ impl String {
         unsafe { String::from_utf8_unchecked(other) }
     }
 
-    /// Truncates this `String`, removing all contents.
+    /// 截斷此 `String`，移除所有內容。
     ///
-    /// While this means the `String` will have a length of zero, it does not
-    /// touch its capacity.
+    /// 雖然這意味著 `String` 的長度將為零，但不會影響其容量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("foo");
@@ -1937,25 +1861,21 @@ impl String {
         self.vec.clear()
     }
 
-    /// Removes the specified range from the string in bulk, returning all
-    /// removed characters as an iterator.
+    /// 批量移除字串中指定範圍的字元，將所有移除的字元作為迭代器回傳。
     ///
-    /// The returned iterator keeps a mutable borrow on the string to optimize
-    /// its implementation.
+    /// 回傳的迭代器對字串保持可變借用以優化其實作。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and does not lie on a [`char`] boundary.
+    /// 若範圍的 `start_bound > end_bound`，或範圍的任一端有界且不在 [`char`] 邊界上，
+    /// 則發生 panic。
     ///
-    /// # Leaking
+    /// # 洩漏
     ///
-    /// If the returned iterator goes out of scope without being dropped (due to
-    /// [`core::mem::forget`], for example), the string may still contain a copy
-    /// of any drained characters, or may have lost characters arbitrarily,
-    /// including characters outside the range.
+    /// 若回傳的迭代器超出作用域而未被丟棄（例如由於 [`core::mem::forget`]），
+    /// 字串可能仍然包含任何已排出字元的副本，或可能任意遺失字元，包括範圍之外的字元。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("α is alpha, β is beta");
@@ -1995,19 +1915,19 @@ impl String {
         Drain { start, end, iter: chars_iter, string: self_ptr }
     }
 
-    /// Converts a `String` into an iterator over the [`char`]s of the string.
+    /// 將 `String` 轉換為字串中 [`char`] 的迭代器。
     ///
-    /// As a string consists of valid UTF-8, we can iterate through a string
-    /// by [`char`]. This method returns such an iterator.
+    /// 由於字串由有效的 UTF-8 組成，我們可以透過 [`char`] 迭代字串。
+    /// 此方法回傳這樣的迭代器。
     ///
-    /// It's important to remember that [`char`] represents a Unicode Scalar
-    /// Value, and might not match your idea of what a 'character' is. Iteration
-    /// over grapheme clusters may be what you actually want. That functionality
-    /// is not provided by Rust's standard library, check crates.io instead.
+    /// 重要的是要記住，[`char`] 代表 Unicode 純量值，
+    /// 可能與您對「字元」的認知不符。
+    /// 您實際可能想要的是對字素叢集的迭代。
+    /// Rust 標準函式庫不提供該功能，請改查 crates.io。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(string_into_chars)]
@@ -2027,7 +1947,7 @@ impl String {
     /// assert_eq!(None, chars.next());
     /// ```
     ///
-    /// Remember, [`char`]s might not match your intuition about characters:
+    /// 請記住，[`char`] 可能與您對字元的直覺不符：
     ///
     /// ```
     /// #![feature(string_into_chars)]
@@ -2050,16 +1970,15 @@ impl String {
         IntoChars { bytes: self.into_bytes().into_iter() }
     }
 
-    /// Removes the specified range in the string,
-    /// and replaces it with the given string.
-    /// The given string doesn't need to be the same length as the range.
+    /// 移除字串中指定範圍的內容，並以給定的字串替換。
+    /// 給定的字串不需要與範圍的長度相同。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and does not lie on a [`char`] boundary.
+    /// 若範圍的 `start_bound > end_bound`，或範圍的任一端有界且不在 [`char`] 邊界上，
+    /// 則發生 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("α is alpha, β is beta");
@@ -2091,15 +2010,14 @@ impl String {
         unsafe { self.as_mut_vec() }.splice(checked_range, replace_with.bytes());
     }
 
-    /// Replaces the leftmost occurrence of a pattern with another string, in-place.
+    /// 就地替換最左側出現的模式為另一個字串。
     ///
-    /// This method can be preferred over [`string = string.replacen(..., 1);`][replacen],
-    /// as it can use the `String`'s existing capacity to prevent a reallocation if
-    /// sufficient space is available.
+    /// 此方法可以優先於 [`string = string.replacen(..., 1);`][replacen]，
+    /// 因為若有足夠的空間，它可以利用 `String` 的現有容量來避免重新配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(string_replace_in_place)]
@@ -2123,11 +2041,11 @@ impl String {
         self.replace_range(range, to);
     }
 
-    /// Replaces the rightmost occurrence of a pattern with another string, in-place.
+    /// 就地替換最右側出現的模式為另一個字串。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(string_replace_in_place)]
@@ -2152,15 +2070,15 @@ impl String {
         self.replace_range(range, to);
     }
 
-    /// Converts this `String` into a <code>[Box]<[str]></code>.
+    /// 將此 `String` 轉換為 <code>[Box]<[str]></code>。
     ///
-    /// Before doing the conversion, this method discards excess capacity like [`shrink_to_fit`].
-    /// Note that this call may reallocate and copy the bytes of the string.
+    /// 在轉換之前，此方法會像 [`shrink_to_fit`][String::shrink_to_fit] 一樣丟棄多餘的容量。
+    /// 注意此呼叫可能會重新配置並複製字串的位元組。
     ///
     /// [`shrink_to_fit`]: String::shrink_to_fit
     /// [str]: prim@str "str"
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = String::from("hello");
@@ -2176,21 +2094,20 @@ impl String {
         unsafe { from_boxed_utf8_unchecked(slice) }
     }
 
-    /// Consumes and leaks the `String`, returning a mutable reference to the contents,
-    /// `&'a mut str`.
+    /// 消耗並洩漏 `String`，回傳內容的可變參考 `&'a mut str`。
     ///
-    /// The caller has free choice over the returned lifetime, including `'static`. Indeed,
-    /// this function is ideally used for data that lives for the remainder of the program's life,
-    /// as dropping the returned reference will cause a memory leak.
+    /// 呼叫者可以自由選擇回傳的生命週期，包括 `'static`。
+    /// 實際上，此函式最理想的用途是用於程式剩餘生命週期都需要的資料，
+    /// 因為丟棄回傳的參考將導致記憶體洩漏。
     ///
-    /// It does not reallocate or shrink the `String`, so the leaked allocation may include unused
-    /// capacity that is not part of the returned slice. If you want to discard excess capacity,
-    /// call [`into_boxed_str`], and then [`Box::leak`] instead. However, keep in mind that
-    /// trimming the capacity may result in a reallocation and copy.
+    /// 它不會重新配置或縮小 `String`，因此洩漏的配置可能包含不屬於回傳切片的未使用容量。
+    /// 若您想丟棄多餘的容量，請改呼叫 [`into_boxed_str`][Self::into_boxed_str]，
+    /// 然後呼叫 [`Box::leak`]。
+    /// 但請記住，縮小容量可能導致重新配置和複製。
     ///
     /// [`into_boxed_str`]: Self::into_boxed_str
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = String::from("bucket");
@@ -2209,9 +2126,9 @@ impl String {
 }
 
 impl FromUtf8Error {
-    /// Returns a slice of [`u8`]s bytes that were attempted to convert to a `String`.
+    /// 回傳嘗試轉換為 `String` 的 [`u8`] 位元組切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // some invalid bytes, in a vector
@@ -2227,14 +2144,12 @@ impl FromUtf8Error {
         &self.bytes[..]
     }
 
-    /// Converts the bytes into a `String` lossily, substituting invalid UTF-8
-    /// sequences with replacement characters.
+    /// 以有損方式將位元組轉換為 `String`，用替換字元替換無效的 UTF-8 序列。
     ///
-    /// See [`String::from_utf8_lossy`] for more details on replacement of
-    /// invalid sequences, and [`String::from_utf8_lossy_owned`] for the
-    /// `String` function which corresponds to this function.
+    /// 有關無效序列替換的詳情，請參閱 [`String::from_utf8_lossy`]，
+    /// 以及對應此函式的 `String` 函式 [`String::from_utf8_lossy_owned`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(string_from_utf8_lossy_owned)]
@@ -2275,13 +2190,12 @@ impl FromUtf8Error {
         res
     }
 
-    /// Returns the bytes that were attempted to convert to a `String`.
+    /// 回傳嘗試轉換為 `String` 的位元組。
     ///
-    /// This method is carefully constructed to avoid allocation. It will
-    /// consume the error, moving out the bytes, so that a copy of the bytes
-    /// does not need to be made.
+    /// 此方法經過精心設計以避免配置。它會消耗錯誤，移出位元組，
+    /// 從而不需要複製位元組。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // some invalid bytes, in a vector
@@ -2297,17 +2211,16 @@ impl FromUtf8Error {
         self.bytes
     }
 
-    /// Fetch a `Utf8Error` to get more details about the conversion failure.
+    /// 取得 `Utf8Error` 以獲取有關轉換失敗的更多詳情。
     ///
-    /// The [`Utf8Error`] type provided by [`std::str`] represents an error that may
-    /// occur when converting a slice of [`u8`]s to a [`&str`]. In this sense, it's
-    /// an analogue to `FromUtf8Error`. See its documentation for more details
-    /// on using it.
+    /// [`std::str`][core::str] 提供的 [`Utf8Error`] 型別代表將 [`u8`] 切片轉換為 [`&str`][prim@str]
+    /// 時可能發生的錯誤。從這個意義上說，它是 `FromUtf8Error` 的類似物。
+    /// 有關使用方式的更多詳情，請參閱其文件。
     ///
     /// [`std::str`]: core::str "std::str"
     /// [`&str`]: prim@str "&str"
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // some invalid bytes, in a vector
@@ -2352,10 +2265,10 @@ impl Clone for String {
         String { vec: self.vec.clone() }
     }
 
-    /// Clones the contents of `source` into `self`.
+    /// 將 `source` 的內容克隆到 `self` 中。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation if possible.
+    /// 此方法優先於簡單地將 `source.clone()` 賦值給 `self`，
+    /// 因為它會在可能的情況下避免重新配置。
     fn clone_from(&mut self, source: &Self) {
         self.vec.clone_from(&source.vec);
     }
@@ -2602,9 +2515,9 @@ impl<'a> Extend<&'a core::ascii::Char> for String {
     }
 }
 
-/// A convenience impl that delegates to the impl for `&str`.
+/// 一個委派給 `&str` 實作的便利實作。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// assert_eq!(String::from("Hello world").find("world"), Some(6));
@@ -2700,7 +2613,7 @@ impl_eq! { Cow<'a, str>, String }
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl const Default for String {
-    /// Creates an empty `String`.
+    /// 建立一個空的 `String`。
     #[inline]
     fn default() -> String {
         String::new()
@@ -2731,19 +2644,17 @@ impl hash::Hash for String {
     }
 }
 
-/// Implements the `+` operator for concatenating two strings.
+/// 實作 `+` 運算子以串接兩個字串。
 ///
-/// This consumes the `String` on the left-hand side and re-uses its buffer (growing it if
-/// necessary). This is done to avoid allocating a new `String` and copying the entire contents on
-/// every operation, which would lead to *O*(*n*^2) running time when building an *n*-byte string by
-/// repeated concatenation.
+/// 這會消耗左側的 `String` 並重用其緩衝區（必要時擴展）。
+/// 這樣做是為了避免在每次操作時配置新的 `String` 並複製全部內容，
+/// 否則透過重複串接建立 *n* 位元組的字串將導致 *O*(*n*^2) 的執行時間。
 ///
-/// The string on the right-hand side is only borrowed; its contents are copied into the returned
-/// `String`.
+/// 右側的字串只是被借用；其內容被複製到回傳的 `String` 中。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Concatenating two `String`s takes the first by value and borrows the second:
+/// 串接兩個 `String` 時，第一個以值傳遞，第二個被借用：
 ///
 /// ```
 /// let a = String::from("hello");
@@ -2752,7 +2663,7 @@ impl hash::Hash for String {
 /// // `a` is moved and can no longer be used here.
 /// ```
 ///
-/// If you want to keep using the first `String`, you can clone it and append to the clone instead:
+/// 若您想繼續使用第一個 `String`，可以克隆它並附加到克隆上：
 ///
 /// ```
 /// let a = String::from("hello");
@@ -2761,7 +2672,7 @@ impl hash::Hash for String {
 /// // `a` is still valid here.
 /// ```
 ///
-/// Concatenating `&str` slices can be done by converting the first to a `String`:
+/// 串接 `&str` 切片可以透過將第一個轉換為 `String` 來完成：
 ///
 /// ```
 /// let a = "hello";
@@ -2780,9 +2691,9 @@ impl Add<&str> for String {
     }
 }
 
-/// Implements the `+=` operator for appending to a `String`.
+/// 實作 `+=` 運算子以附加到 `String`。
 ///
-/// This has the same behavior as the [`push_str`][String::push_str] method.
+/// 其行為與 [`push_str`][String::push_str] 方法相同。
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "stringaddassign", since = "1.12.0")]
 impl AddAssign<&str> for String {
@@ -2837,9 +2748,9 @@ impl ops::DerefMut for String {
     }
 }
 
-/// A type alias for [`Infallible`].
+/// [`Infallible`][core::convert::Infallible] 的型別別名。
 ///
-/// This alias exists for backwards compatibility, and may be eventually deprecated.
+/// 此別名的存在是為了向後相容性，最終可能會被棄用。
 ///
 /// [`Infallible`]: core::convert::Infallible "convert::Infallible"
 #[stable(feature = "str_parse_error", since = "1.5.0")]
@@ -2855,20 +2766,19 @@ impl FromStr for String {
     }
 }
 
-/// A trait for converting a value to a `String`.
+/// 將值轉換為 `String` 的特徵。
 ///
-/// This trait is automatically implemented for any type which implements the
-/// [`Display`] trait. As such, `ToString` shouldn't be implemented directly:
-/// [`Display`] should be implemented instead, and you get the `ToString`
-/// implementation for free.
+/// 此特徵對任何實作 [`Display`][fmt::Display] 特徵的型別自動實作。
+/// 因此，不應直接實作 `ToString`：
+/// 應改為實作 [`Display`][fmt::Display]，您就能免費獲得 `ToString` 的實作。
 ///
 /// [`Display`]: fmt::Display
 #[rustc_diagnostic_item = "ToString"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait ToString {
-    /// Converts the given value to a `String`.
+    /// 將給定值轉換為 `String`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let i = 5;
@@ -2884,10 +2794,8 @@ pub trait ToString {
 
 /// # Panics
 ///
-/// In this implementation, the `to_string` method panics
-/// if the `Display` implementation returns an error.
-/// This indicates an incorrect `Display` implementation
-/// since `fmt::Write for String` never returns an error itself.
+/// 在此實作中，若 `Display` 實作回傳錯誤，`to_string` 方法將發生 panic。
+/// 這表示 `Display` 實作不正確，因為 `fmt::Write for String` 本身永遠不會回傳錯誤。
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: fmt::Display + ?Sized> ToString for T {
@@ -3108,9 +3016,9 @@ impl AsRef<[u8]> for String {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl From<&str> for String {
-    /// Converts a `&str` into a [`String`].
+    /// 將 `&str` 轉換為 [`String`]。
     ///
-    /// The result is allocated on the heap.
+    /// 結果配置在堆積上。
     #[inline]
     fn from(s: &str) -> String {
         s.to_owned()
@@ -3120,9 +3028,9 @@ impl From<&str> for String {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "from_mut_str_for_string", since = "1.44.0")]
 impl From<&mut str> for String {
-    /// Converts a `&mut str` into a [`String`].
+    /// 將 `&mut str` 轉換為 [`String`]。
     ///
-    /// The result is allocated on the heap.
+    /// 結果配置在堆積上。
     #[inline]
     fn from(s: &mut str) -> String {
         s.to_owned()
@@ -3132,9 +3040,9 @@ impl From<&mut str> for String {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "from_ref_string", since = "1.35.0")]
 impl From<&String> for String {
-    /// Converts a `&String` into a [`String`].
+    /// 將 `&String` 轉換為 [`String`]。
     ///
-    /// This clones `s` and returns the clone.
+    /// 這會克隆 `s` 並回傳克隆結果。
     #[inline]
     fn from(s: &String) -> String {
         s.clone()
@@ -3144,10 +3052,10 @@ impl From<&String> for String {
 // note: test pulls in std, which causes errors here
 #[stable(feature = "string_from_box", since = "1.18.0")]
 impl From<Box<str>> for String {
-    /// Converts the given boxed `str` slice to a [`String`].
-    /// It is notable that the `str` slice is owned.
+    /// 將給定的已裝箱 `str` 切片轉換為 [`String`]。
+    /// 值得注意的是，`str` 切片是被擁有的。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s1: String = String::from("hello world");
@@ -3164,9 +3072,9 @@ impl From<Box<str>> for String {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_str", since = "1.20.0")]
 impl From<String> for Box<str> {
-    /// Converts the given [`String`] to a boxed `str` slice that is owned.
+    /// 將給定的 [`String`] 轉換為被擁有的已裝箱 `str` 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s1: String = String::from("hello world");
@@ -3183,13 +3091,11 @@ impl From<String> for Box<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "string_from_cow_str", since = "1.14.0")]
 impl<'a> From<Cow<'a, str>> for String {
-    /// Converts a clone-on-write string to an owned
-    /// instance of [`String`].
+    /// 將寫時複製字串轉換為 [`String`] 的擁有實例。
     ///
-    /// This extracts the owned string,
-    /// clones the string if it is not already owned.
+    /// 這會提取被擁有的字串，若字串尚未被擁有則克隆它。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::borrow::Cow;
@@ -3207,11 +3113,10 @@ impl<'a> From<Cow<'a, str>> for String {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<'a> From<&'a str> for Cow<'a, str> {
-    /// Converts a string slice into a [`Borrowed`] variant.
-    /// No heap allocation is performed, and the string
-    /// is not copied.
+    /// 將字串切片轉換為 [`Borrowed`][crate::borrow::Cow::Borrowed] 變體。
+    /// 不執行堆積配置，且字串不被複製。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::borrow::Cow;
@@ -3228,11 +3133,10 @@ impl<'a> From<&'a str> for Cow<'a, str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<'a> From<String> for Cow<'a, str> {
-    /// Converts a [`String`] into an [`Owned`] variant.
-    /// No heap allocation is performed, and the string
-    /// is not copied.
+    /// 將 [`String`] 轉換為 [`Owned`][crate::borrow::Cow::Owned] 變體。
+    /// 不執行堆積配置，且字串不被複製。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::borrow::Cow;
@@ -3251,11 +3155,10 @@ impl<'a> From<String> for Cow<'a, str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "cow_from_string_ref", since = "1.28.0")]
 impl<'a> From<&'a String> for Cow<'a, str> {
-    /// Converts a [`String`] reference into a [`Borrowed`] variant.
-    /// No heap allocation is performed, and the string
-    /// is not copied.
+    /// 將 [`String`] 參考轉換為 [`Borrowed`][crate::borrow::Cow::Borrowed] 變體。
+    /// 不執行堆積配置，且字串不被複製。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::borrow::Cow;
@@ -3304,9 +3207,9 @@ impl<'a> FromIterator<core::ascii::Char> for Cow<'a, str> {
 
 #[stable(feature = "from_string_for_vec_u8", since = "1.14.0")]
 impl From<String> for Vec<u8> {
-    /// Converts the given [`String`] to a vector [`Vec`] that holds values of type [`u8`].
+    /// 將給定的 [`String`] 轉換為持有 [`u8`] 型別值的向量 [`Vec`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s1 = String::from("hello world");
@@ -3324,9 +3227,9 @@ impl From<String> for Vec<u8> {
 #[stable(feature = "try_from_vec_u8_for_string", since = "1.87.0")]
 impl TryFrom<Vec<u8>> for String {
     type Error = FromUtf8Error;
-    /// Converts the given [`Vec<u8>`] into a  [`String`] if it contains valid UTF-8 data.
+    /// 若給定的 [`Vec<u8>`] 包含有效的 UTF-8 資料，則將其轉換為 [`String`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s1 = b"hello world".to_vec();
@@ -3355,10 +3258,10 @@ impl fmt::Write for String {
     }
 }
 
-/// An iterator over the [`char`]s of a string.
+/// 字串中 [`char`][prim@char] 的迭代器。
 ///
-/// This struct is created by the [`into_chars`] method on [`String`].
-/// See its documentation for more.
+/// 此結構由 [`String`] 上的 [`into_chars`][String::into_chars] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`char`]: prim@char
 /// [`into_chars`]: String::into_chars
@@ -3377,9 +3280,9 @@ impl fmt::Debug for IntoChars {
 }
 
 impl IntoChars {
-    /// Views the underlying data as a subslice of the original data.
+    /// 將底層資料視為原始資料的子切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(string_into_chars)]
@@ -3401,9 +3304,9 @@ impl IntoChars {
         unsafe { str::from_utf8_unchecked(self.bytes.as_slice()) }
     }
 
-    /// Consumes the `IntoChars`, returning the remaining string.
+    /// 消耗 `IntoChars`，回傳剩餘的字串。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(string_into_chars)]
@@ -3483,21 +3386,21 @@ impl DoubleEndedIterator for IntoChars {
 #[unstable(feature = "string_into_chars", issue = "133125")]
 impl FusedIterator for IntoChars {}
 
-/// A draining iterator for `String`.
+/// `String` 的排出迭代器。
 ///
-/// This struct is created by the [`drain`] method on [`String`]. See its
-/// documentation for more.
+/// 此結構由 [`String`] 上的 [`drain`][String::drain] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`drain`]: String::drain
 #[stable(feature = "drain", since = "1.6.0")]
 pub struct Drain<'a> {
-    /// Will be used as &'a mut String in the destructor
+    /// 將在解構子中用作 &'a mut String
     string: *mut String,
-    /// Start of part to remove
+    /// 要移除的起始位置
     start: usize,
-    /// End of part to remove
+    /// 要移除的結束位置
     end: usize,
-    /// Current remaining range to remove
+    /// 目前剩餘要移除的範圍
     iter: Chars<'a>,
 }
 
@@ -3528,9 +3431,9 @@ impl Drop for Drain<'_> {
 }
 
 impl<'a> Drain<'a> {
-    /// Returns the remaining (sub)string of this iterator as a slice.
+    /// 以切片形式回傳此迭代器的剩餘（子）字串。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("abc");
@@ -3593,9 +3496,9 @@ impl FusedIterator for Drain<'_> {}
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "from_char_for_string", since = "1.46.0")]
 impl From<char> for String {
-    /// Allocates an owned [`String`] from a single character.
+    /// 從單個字元配置一個擁有的 [`String`]。
     ///
-    /// # Example
+    /// # 範例
     /// ```rust
     /// let c: char = 'a';
     /// let s: String = String::from(c);

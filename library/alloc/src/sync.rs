@@ -1,12 +1,11 @@
 #![stable(feature = "rust1", since = "1.0.0")]
 
-//! Thread-safe reference-counting pointers.
+//! 執行緒安全的參考計數指標。
 //!
-//! See the [`Arc<T>`][Arc] documentation for more details.
+//! 詳細資訊請參閱 [`Arc<T>`][Arc] 文件。
 //!
-//! **Note**: This module is only available on platforms that support atomic
-//! loads and stores of pointers. This may be detected at compile time using
-//! `#[cfg(target_has_atomic = "ptr")]`.
+//! **注意**：此模組僅在支援原子載入和存儲指標的平台上可用。
+//! 這可以在編譯時使用 `#[cfg(target_has_atomic = "ptr")]` 來偵測。
 
 use core::any::Any;
 use core::cell::CloneFromCell;
@@ -44,18 +43,17 @@ use crate::string::String;
 #[cfg(not(no_global_oom_handling))]
 use crate::vec::Vec;
 
-/// A soft limit on the amount of references that may be made to an `Arc`.
+/// 對 `Arc` 可建立參考數量的軟性上限。
 ///
-/// Going above this limit will abort your program (although not
-/// necessarily) at _exactly_ `MAX_REFCOUNT + 1` references.
-/// Trying to go above it might call a `panic` (if not actually going above it).
+/// 超過此限制將中止你的程式（雖然不一定）恰好在 `MAX_REFCOUNT + 1` 個參考時。
+/// 嘗試超過它可能會呼叫 `panic`（如果實際上沒有超過的話）。
 ///
-/// This is a global invariant, and also applies when using a compare-exchange loop.
+/// 這是一個全域不變量，在使用比較-交換迴圈時也適用。
 ///
-/// See comment in `Arc::clone`.
+/// 請參閱 `Arc::clone` 中的注解。
 const MAX_REFCOUNT: usize = (isize::MAX) as usize;
 
-/// The error in case either counter reaches above `MAX_REFCOUNT`, and we can `panic` safely.
+/// 當任一計數器超過 `MAX_REFCOUNT` 且我們可以安全地 `panic` 時的錯誤。
 const INTERNAL_OVERFLOW_ERROR: &str = "Arc counter overflow";
 
 #[cfg(not(sanitize = "thread"))]
@@ -75,30 +73,26 @@ macro_rules! acquire {
     };
 }
 
-/// A thread-safe reference-counting pointer. 'Arc' stands for 'Atomically
-/// Reference Counted'.
+/// 執行緒安全的參考計數指標。「Arc」代表「原子參考計數」（Atomically Reference Counted）。
 ///
-/// The type `Arc<T>` provides shared ownership of a value of type `T`,
-/// allocated in the heap. Invoking [`clone`][clone] on `Arc` produces
-/// a new `Arc` instance, which points to the same allocation on the heap as the
-/// source `Arc`, while increasing a reference count. When the last `Arc`
-/// pointer to a given allocation is destroyed, the value stored in that allocation (often
-/// referred to as "inner value") is also dropped.
+/// 型別 `Arc<T>` 提供對堆積中配置的型別 `T` 值的共享擁有權。
+/// 對 `Arc` 呼叫 [`clone`][clone] 會產生一個新的 `Arc` 實例，
+/// 它指向與來源 `Arc` 相同的堆積配置，同時增加參考計數。
+/// 當指向給定配置的最後一個 `Arc` 指標被銷毀時，
+/// 儲存在該配置中的值（通常稱為「內部值」）也會被丟棄。
 ///
-/// Shared references in Rust disallow mutation by default, and `Arc` is no
-/// exception: you cannot generally obtain a mutable reference to something
-/// inside an `Arc`. If you do need to mutate through an `Arc`, you have several options:
+/// Rust 中的共享參考預設不允許修改，`Arc` 也不例外：通常無法獲取
+/// `Arc` 內部某物的可變參考。若你確實需要透過 `Arc` 進行修改，有幾個選擇：
 ///
-/// 1. Use interior mutability with synchronization primitives like [`Mutex`][mutex],
-///    [`RwLock`][rwlock], or one of the [`Atomic`][atomic] types.
+/// 1. 使用內部可變性搭配同步原語，如 [`Mutex`][mutex]、
+///    [`RwLock`][rwlock] 或 [`Atomic`][atomic] 型別之一。
 ///
-/// 2. Use clone-on-write semantics with [`Arc::make_mut`] which provides efficient mutation
-///    without requiring interior mutability. This approach clones the data only when
-///    needed (when there are multiple references) and can be more efficient when mutations
-///    are infrequent.
+/// 2. 使用 [`Arc::make_mut`] 的寫入時克隆（clone-on-write）語義，
+///    它提供了高效的修改而不需要內部可變性。這種方法只在需要時（有多個參考時）
+///    克隆資料，在修改不頻繁時可能更加高效。
 ///
-/// 3. Use [`Arc::get_mut`] when you know your `Arc` is not shared (has a reference count of 1),
-///    which provides direct mutable access to the inner value without any cloning.
+/// 3. 當你知道你的 `Arc` 未被共享（參考計數為 1）時，使用 [`Arc::get_mut`]，
+///    它提供了直接訪問內部值的可變引用而無需任何克隆。
 ///
 /// ```
 /// use std::sync::Arc;
@@ -111,54 +105,45 @@ macro_rules! acquire {
 /// assert_eq!(*data, vec![1, 2, 3, 4]);
 /// ```
 ///
-/// **Note**: This type is only available on platforms that support atomic
-/// loads and stores of pointers, which includes all platforms that support
-/// the `std` crate but not all those which only support [`alloc`](crate).
-/// This may be detected at compile time using `#[cfg(target_has_atomic = "ptr")]`.
+/// **注意**：此型別只在支援原子載入和存儲指標的平台上可用，
+/// 這包括所有支援 `std` crate 的平台，但不包括所有只支援
+/// [`alloc`](crate) 的平台。可以在編譯時使用
+/// `#[cfg(target_has_atomic = "ptr")]` 來偵測。
 ///
-/// ## Thread Safety
+/// ## 執行緒安全
 ///
-/// Unlike [`Rc<T>`], `Arc<T>` uses atomic operations for its reference
-/// counting. This means that it is thread-safe. The disadvantage is that
-/// atomic operations are more expensive than ordinary memory accesses. If you
-/// are not sharing reference-counted allocations between threads, consider using
-/// [`Rc<T>`] for lower overhead. [`Rc<T>`] is a safe default, because the
-/// compiler will catch any attempt to send an [`Rc<T>`] between threads.
-/// However, a library might choose `Arc<T>` in order to give library consumers
-/// more flexibility.
+/// 與 [`Rc<T>`] 不同，`Arc<T>` 使用原子操作進行參考計數，
+/// 這意味著它是執行緒安全的。缺點是原子操作比普通記憶體訪問更昂貴。
+/// 若你不在執行緒之間共享參考計數配置，請考慮使用 [`Rc<T>`] 以降低開銷。
+/// [`Rc<T>`] 是安全的預設選擇，因為編譯器將捕獲任何試圖在執行緒之間
+/// 傳送 [`Rc<T>`] 的嘗試。但是，庫可能選擇 `Arc<T>` 以給庫使用者更多靈活性。
 ///
-/// `Arc<T>` will implement [`Send`] and [`Sync`] as long as the `T` implements
-/// [`Send`] and [`Sync`]. Why can't you put a non-thread-safe type `T` in an
-/// `Arc<T>` to make it thread-safe? This may be a bit counter-intuitive at
-/// first: after all, isn't the point of `Arc<T>` thread safety? The key is
-/// this: `Arc<T>` makes it thread safe to have multiple ownership of the same
-/// data, but it  doesn't add thread safety to its data. Consider
-/// <code>Arc<[RefCell\<T>]></code>. [`RefCell<T>`] isn't [`Sync`], and if `Arc<T>` was always
-/// [`Send`], <code>Arc<[RefCell\<T>]></code> would be as well. But then we'd have a problem:
-/// [`RefCell<T>`] is not thread safe; it keeps track of the borrowing count using
-/// non-atomic operations.
+/// 只要 `T` 實作 [`Send`] 和 [`Sync`]，`Arc<T>` 就會實作 [`Send`] 和 [`Sync`]。
+/// 為什麼你不能將非執行緒安全的型別 `T` 放入 `Arc<T>` 中使其執行緒安全？
+/// 乍一看這可能有些違反直覺：畢竟，`Arc<T>` 不就是為了執行緒安全嗎？
+/// 關鍵在於：`Arc<T>` 使多執行緒擁有相同資料是安全的，但它不會為其資料
+/// 添加執行緒安全性。考慮 <code>Arc<[RefCell\<T>]></code>。[`RefCell<T>`] 不是 [`Sync`]，
+/// 如果 `Arc<T>` 始終是 [`Send`]，那麼 <code>Arc<[RefCell\<T>]></code> 也會如此。
+/// 但這會產生問題：[`RefCell<T>`] 不是執行緒安全的；它使用非原子操作來跟蹤借用計數。
 ///
-/// In the end, this means that you may need to pair `Arc<T>` with some sort of
-/// [`std::sync`] type, usually [`Mutex<T>`][mutex].
+/// 最終，這意味著你可能需要將 `Arc<T>` 與某種 [`std::sync`] 型別搭配使用，
+/// 通常是 [`Mutex<T>`][mutex]。
 ///
-/// ## Breaking cycles with `Weak`
+/// ## 使用 `Weak` 打破循環
 ///
-/// The [`downgrade`][downgrade] method can be used to create a non-owning
-/// [`Weak`] pointer. A [`Weak`] pointer can be [`upgrade`][upgrade]d
-/// to an `Arc`, but this will return [`None`] if the value stored in the allocation has
-/// already been dropped. In other words, `Weak` pointers do not keep the value
-/// inside the allocation alive; however, they *do* keep the allocation
-/// (the backing store for the value) alive.
+/// [`downgrade`][downgrade] 方法可用於創建非擁有的 [`Weak`] 指標。
+/// [`Weak`] 指標可以被 [`upgrade`][upgrade] 為 `Arc`，但如果儲存在
+/// 配置中的值已被丟棄，這將回傳 [`None`]。換句話說，`Weak` 指標不會使
+/// 配置中的值保持存活；但是，它們*確實*使配置（值的後備存儲）保持存活。
 ///
-/// A cycle between `Arc` pointers will never be deallocated. For this reason,
-/// [`Weak`] is used to break cycles. For example, a tree could have
-/// strong `Arc` pointers from parent nodes to children, and [`Weak`]
-/// pointers from children back to their parents.
+/// `Arc` 指標之間的循環永遠不會被釋放。因此，[`Weak`] 用於打破循環。
+/// 例如，一棵樹可以有從父節點到子節點的強 `Arc` 指標，
+/// 以及從子節點回到父節點的 [`Weak`] 指標。
 ///
-/// # Cloning references
+/// # 克隆參考
 ///
-/// Creating a new reference from an existing reference-counted pointer is done using the
-/// `Clone` trait implemented for [`Arc<T>`][Arc] and [`Weak<T>`][Weak].
+/// 從現有的參考計數指標創建新參考是透過為 [`Arc<T>`][Arc] 和 [`Weak<T>`][Weak]
+/// 實作的 `Clone` 特徵來完成的。
 ///
 /// ```
 /// use std::sync::Arc;
@@ -169,12 +154,12 @@ macro_rules! acquire {
 /// // a, b, and foo are all Arcs that point to the same memory location
 /// ```
 ///
-/// ## `Deref` behavior
+/// ## `Deref` 行為
 ///
-/// `Arc<T>` automatically dereferences to `T` (via the [`Deref`] trait),
-/// so you can call `T`'s methods on a value of type `Arc<T>`. To avoid name
-/// clashes with `T`'s methods, the methods of `Arc<T>` itself are associated
-/// functions, called using [fully qualified syntax]:
+/// `Arc<T>` 會自動解參考為 `T`（透過 [`Deref`] 特徵），
+/// 因此你可以在型別為 `Arc<T>` 的值上呼叫 `T` 的方法。
+/// 為避免與 `T` 的方法發生名稱衝突，`Arc<T>` 本身的方法是關聯函式，
+/// 使用[完全限定語法][fully qualified syntax]呼叫：
 ///
 /// ```
 /// use std::sync::Arc;
@@ -183,9 +168,8 @@ macro_rules! acquire {
 /// let my_weak = Arc::downgrade(&my_arc);
 /// ```
 ///
-/// `Arc<T>`'s implementations of traits like `Clone` may also be called using
-/// fully qualified syntax. Some people prefer to use fully qualified syntax,
-/// while others prefer using method-call syntax.
+/// `Arc<T>` 的特徵實作（如 `Clone`）也可以使用完全限定語法呼叫。
+/// 有些人喜歡使用完全限定語法，而另一些人喜歡使用方法呼叫語法。
 ///
 /// ```
 /// use std::sync::Arc;
@@ -197,8 +181,7 @@ macro_rules! acquire {
 /// let arc3 = Arc::clone(&arc);
 /// ```
 ///
-/// [`Weak<T>`][Weak] does not auto-dereference to `T`, because the inner value may have
-/// already been dropped.
+/// [`Weak<T>`][Weak] 不會自動解參考為 `T`，因為內部值可能已被丟棄。
 ///
 /// [`Rc<T>`]: crate::rc::Rc
 /// [clone]: Clone::clone
@@ -213,9 +196,9 @@ macro_rules! acquire {
 /// [`Arc::clone(&from)`]: Arc::clone
 /// [fully qualified syntax]: https://doc.rust-lang.org/book/ch19-03-advanced-traits.html#fully-qualified-syntax-for-disambiguation-calling-methods-with-the-same-name
 ///
-/// # Examples
+/// # 範例
 ///
-/// Sharing some immutable data between threads:
+/// 在執行緒之間共享一些不可變資料：
 ///
 /// ```
 /// use std::sync::Arc;
@@ -232,7 +215,7 @@ macro_rules! acquire {
 /// }
 /// ```
 ///
-/// Sharing a mutable [`AtomicUsize`]:
+/// 共享一個可變的 [`AtomicUsize`][AtomicUsize]：
 ///
 /// [`AtomicUsize`]: core::sync::atomic::AtomicUsize "sync::atomic::AtomicUsize"
 ///
@@ -253,8 +236,7 @@ macro_rules! acquire {
 /// }
 /// ```
 ///
-/// See the [`rc` documentation][rc_examples] for more examples of reference
-/// counting in general.
+/// 關於參考計數的更多範例，請參閱 [`rc` 文件][rc_examples]。
 ///
 /// [rc_examples]: crate::rc#examples
 #[doc(search_unbox)]
@@ -316,26 +298,22 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
     }
 }
 
-/// `Weak` is a version of [`Arc`] that holds a non-owning reference to the
-/// managed allocation.
+/// `Weak` 是 [`Arc`] 的一個版本，持有對受管配置的非擁有參考。
 ///
-/// The allocation is accessed by calling [`upgrade`] on the `Weak`
-/// pointer, which returns an <code>[Option]<[Arc]\<T>></code>.
+/// 透過對 `Weak` 指標呼叫 [`upgrade`] 來訪問配置，
+/// 這將回傳 <code>[Option]<[Arc]\<T>></code>。
 ///
-/// Since a `Weak` reference does not count towards ownership, it will not
-/// prevent the value stored in the allocation from being dropped, and `Weak` itself makes no
-/// guarantees about the value still being present. Thus it may return [`None`]
-/// when [`upgrade`]d. Note however that a `Weak` reference *does* prevent the allocation
-/// itself (the backing store) from being deallocated.
+/// 由於 `Weak` 參考不計入擁有權，它不會阻止儲存在配置中的值被丟棄，
+/// 而且 `Weak` 本身不保證值仍然存在。因此，在 [`upgrade`] 時它可能回傳 [`None`]。
+/// 但請注意，`Weak` 參考*確實*阻止配置本身（後備存儲）被釋放。
 ///
-/// A `Weak` pointer is useful for keeping a temporary reference to the allocation
-/// managed by [`Arc`] without preventing its inner value from being dropped. It is also used to
-/// prevent circular references between [`Arc`] pointers, since mutual owning references
-/// would never allow either [`Arc`] to be dropped. For example, a tree could
-/// have strong [`Arc`] pointers from parent nodes to children, and `Weak`
-/// pointers from children back to their parents.
+/// `Weak` 指標有助於保持對 [`Arc`] 管理的配置的臨時參考，
+/// 而不阻止其內部值被丟棄。它還用於防止 [`Arc`] 指標之間的循環參考，
+/// 因為相互擁有的參考將永遠不允許任何 [`Arc`] 被丟棄。
+/// 例如，一棵樹可以有從父節點到子節點的強 [`Arc`] 指標，
+/// 以及從子節點回到父節點的 `Weak` 指標。
 ///
-/// The typical way to obtain a `Weak` pointer is to call [`Arc::downgrade`].
+/// 獲取 `Weak` 指標的典型方式是呼叫 [`Arc::downgrade`]。
 ///
 /// [`upgrade`]: Weak::upgrade
 #[stable(feature = "arc_weak", since = "1.4.0")]
@@ -404,9 +382,9 @@ unsafe impl<T: ?Sized + Sync + Send> Send for ArcInner<T> {}
 unsafe impl<T: ?Sized + Sync + Send> Sync for ArcInner<T> {}
 
 impl<T> Arc<T> {
-    /// Constructs a new `Arc<T>`.
+    /// 構建一個新的 `Arc<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -427,30 +405,26 @@ impl<T> Arc<T> {
         unsafe { Self::from_inner(Box::leak(x).into()) }
     }
 
-    /// Constructs a new `Arc<T>` while giving you a `Weak<T>` to the allocation,
-    /// to allow you to construct a `T` which holds a weak pointer to itself.
+    /// 構建一個新的 `Arc<T>`，同時給你一個指向該配置的 `Weak<T>`，
+    /// 以便你能構建一個持有指向自身弱指標的 `T`。
     ///
-    /// Generally, a structure circularly referencing itself, either directly or
-    /// indirectly, should not hold a strong reference to itself to prevent a memory leak.
-    /// Using this function, you get access to the weak pointer during the
-    /// initialization of `T`, before the `Arc<T>` is created, such that you can
-    /// clone and store it inside the `T`.
+    /// 通常，一個直接或間接地循環引用自身的結構體，不應持有指向自身的強參考
+    /// 以防止記憶體洩漏。使用此函式，你可以在 `T` 初始化期間、`Arc<T>` 被創建之前
+    /// 訪問弱指標，以便你可以克隆並存儲在 `T` 內。
     ///
-    /// `new_cyclic` first allocates the managed allocation for the `Arc<T>`,
-    /// then calls your closure, giving it a `Weak<T>` to this allocation,
-    /// and only afterwards completes the construction of the `Arc<T>` by placing
-    /// the `T` returned from your closure into the allocation.
+    /// `new_cyclic` 首先為 `Arc<T>` 配置受管配置，
+    /// 然後呼叫你的閉包，給它指向此配置的 `Weak<T>`，
+    /// 之後才透過將閉包回傳的 `T` 放入配置中完成 `Arc<T>` 的構建。
     ///
-    /// Since the new `Arc<T>` is not fully-constructed until `Arc<T>::new_cyclic`
-    /// returns, calling [`upgrade`] on the weak reference inside your closure will
-    /// fail and result in a `None` value.
+    /// 由於新的 `Arc<T>` 在 `Arc<T>::new_cyclic` 回傳之前尚未完全構建，
+    /// 在閉包內對弱參考呼叫 [`upgrade`] 將失敗並回傳 `None` 值。
     ///
     /// # Panics
     ///
-    /// If `data_fn` panics, the panic is propagated to the caller, and the
-    /// temporary [`Weak<T>`] is dropped normally.
+    /// 若 `data_fn` panic，panic 會傳播給呼叫者，
+    /// 而臨時的 [`Weak<T>`] 將正常被丟棄。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # #![allow(dead_code)]
@@ -488,9 +462,9 @@ impl<T> Arc<T> {
         Self::new_cyclic_in(data_fn, Global)
     }
 
-    /// Constructs a new `Arc` with uninitialized contents.
+    /// 構建一個具有未初始化內容的新 `Arc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -518,13 +492,11 @@ impl<T> Arc<T> {
         }
     }
 
-    /// Constructs a new `Arc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes.
+    /// 構建一個具有未初始化內容的新 `Arc`，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -550,8 +522,8 @@ impl<T> Arc<T> {
         }
     }
 
-    /// Constructs a new `Pin<Arc<T>>`. If `T` does not implement `Unpin`, then
-    /// `data` will be pinned in memory and unable to be moved.
+    /// 構建一個新的 `Pin<Arc<T>>`。若 `T` 未實作 `Unpin`，則
+    /// `data` 將被固定在記憶體中而無法移動。
     #[cfg(not(no_global_oom_handling))]
     #[stable(feature = "pin", since = "1.33.0")]
     #[must_use]
@@ -559,16 +531,16 @@ impl<T> Arc<T> {
         unsafe { Pin::new_unchecked(Arc::new(data)) }
     }
 
-    /// Constructs a new `Pin<Arc<T>>`, return an error if allocation fails.
+    /// 構建一個新的 `Pin<Arc<T>>`，若配置失敗則回傳錯誤。
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
     pub fn try_pin(data: T) -> Result<Pin<Arc<T>>, AllocError> {
         unsafe { Ok(Pin::new_unchecked(Arc::try_new(data)?)) }
     }
 
-    /// Constructs a new `Arc<T>`, returning an error if allocation fails.
+    /// 構建一個新的 `Arc<T>`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -590,10 +562,9 @@ impl<T> Arc<T> {
         unsafe { Ok(Self::from_inner(Box::leak(x).into())) }
     }
 
-    /// Constructs a new `Arc` with uninitialized contents, returning an error
-    /// if allocation fails.
+    /// 構建一個具有未初始化內容的新 `Arc`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -621,13 +592,12 @@ impl<T> Arc<T> {
         }
     }
 
-    /// Constructs a new `Arc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes, returning an error if allocation fails.
+    /// 構建一個具有未初始化內容的新 `Arc`，記憶體以 `0` 位元組填充，
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature( allocator_api)]
@@ -653,16 +623,14 @@ impl<T> Arc<T> {
         }
     }
 
-    /// Maps the value in an `Arc`, reusing the allocation if possible.
+    /// 對 `Arc` 中的值進行映射，盡可能重用記憶體配置。
     ///
-    /// `f` is called on a reference to the value in the `Arc`, and the result is returned, also in
-    /// an `Arc`.
+    /// `f` 被呼叫於 `Arc` 中值的參考，結果同樣以 `Arc` 形式回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Arc::map(a, f)` instead of `r.map(a)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Arc::map(a, f)` 而非 `r.map(a)` 的
+    /// 方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -693,16 +661,14 @@ impl<T> Arc<T> {
         }
     }
 
-    /// Attempts to map the value in an `Arc`, reusing the allocation if possible.
+    /// 嘗試對 `Arc` 中的值進行映射，盡可能重用記憶體配置。
     ///
-    /// `f` is called on a reference to the value in the `Arc`, and if the operation succeeds, the
-    /// result is returned, also in an `Arc`.
+    /// `f` 被呼叫於 `Arc` 中值的參考，若操作成功，結果同樣以 `Arc` 形式回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Arc::try_map(a, f)` instead of `a.try_map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Arc::try_map(a, f)` 而非
+    /// `a.try_map(f)` 的方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -742,9 +708,9 @@ impl<T> Arc<T> {
 }
 
 impl<T, A: Allocator> Arc<T, A> {
-    /// Constructs a new `Arc<T>` in the provided allocator.
+    /// 在提供的配置器中構建一個新的 `Arc<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -772,9 +738,9 @@ impl<T, A: Allocator> Arc<T, A> {
         unsafe { Self::from_inner_in(ptr.into(), alloc) }
     }
 
-    /// Constructs a new `Arc` with uninitialized contents in the provided allocator.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 `Arc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(get_mut_unchecked)]
@@ -810,13 +776,12 @@ impl<T, A: Allocator> Arc<T, A> {
         }
     }
 
-    /// Constructs a new `Arc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes, in the provided allocator.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 `Arc`，
+    /// 記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -847,32 +812,28 @@ impl<T, A: Allocator> Arc<T, A> {
         }
     }
 
-    /// Constructs a new `Arc<T, A>` in the given allocator while giving you a `Weak<T, A>` to the allocation,
-    /// to allow you to construct a `T` which holds a weak pointer to itself.
+    /// 在給定的配置器中構建一個新的 `Arc<T, A>`，同時給你一個指向該配置的 `Weak<T, A>`，
+    /// 以便你能構建一個持有指向自身弱指標的 `T`。
     ///
-    /// Generally, a structure circularly referencing itself, either directly or
-    /// indirectly, should not hold a strong reference to itself to prevent a memory leak.
-    /// Using this function, you get access to the weak pointer during the
-    /// initialization of `T`, before the `Arc<T, A>` is created, such that you can
-    /// clone and store it inside the `T`.
+    /// 通常，一個直接或間接地循環引用自身的結構體，不應持有指向自身的強參考
+    /// 以防止記憶體洩漏。使用此函式，你可以在 `T` 初始化期間、`Arc<T, A>` 被創建之前
+    /// 訪問弱指標，以便你可以克隆並存儲在 `T` 內。
     ///
-    /// `new_cyclic_in` first allocates the managed allocation for the `Arc<T, A>`,
-    /// then calls your closure, giving it a `Weak<T, A>` to this allocation,
-    /// and only afterwards completes the construction of the `Arc<T, A>` by placing
-    /// the `T` returned from your closure into the allocation.
+    /// `new_cyclic_in` 首先為 `Arc<T, A>` 配置受管配置，
+    /// 然後呼叫你的閉包，給它指向此配置的 `Weak<T, A>`，
+    /// 之後才透過將閉包回傳的 `T` 放入配置中完成 `Arc<T, A>` 的構建。
     ///
-    /// Since the new `Arc<T, A>` is not fully-constructed until `Arc<T, A>::new_cyclic_in`
-    /// returns, calling [`upgrade`] on the weak reference inside your closure will
-    /// fail and result in a `None` value.
+    /// 由於新的 `Arc<T, A>` 在 `Arc<T, A>::new_cyclic_in` 回傳之前尚未完全構建，
+    /// 在閉包內對弱參考呼叫 [`upgrade`] 將失敗並回傳 `None` 值。
     ///
     /// # Panics
     ///
-    /// If `data_fn` panics, the panic is propagated to the caller, and the
-    /// temporary [`Weak<T>`] is dropped normally.
+    /// 若 `data_fn` panic，panic 會傳播給呼叫者，
+    /// 而臨時的 [`Weak<T>`] 將正常被丟棄。
     ///
-    /// # Example
+    /// # 範例
     ///
-    /// See [`new_cyclic`]
+    /// 請參閱 [`new_cyclic`]。
     ///
     /// [`new_cyclic`]: Arc::new_cyclic
     /// [`upgrade`]: Weak::upgrade
@@ -939,8 +900,8 @@ impl<T, A: Allocator> Arc<T, A> {
         strong
     }
 
-    /// Constructs a new `Pin<Arc<T, A>>` in the provided allocator. If `T` does not implement `Unpin`,
-    /// then `data` will be pinned in memory and unable to be moved.
+    /// 在提供的配置器中構建一個新的 `Pin<Arc<T, A>>`。若 `T` 未實作 `Unpin`，則
+    /// `data` 將被固定在記憶體中而無法移動。
     #[cfg(not(no_global_oom_handling))]
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
@@ -951,8 +912,7 @@ impl<T, A: Allocator> Arc<T, A> {
         unsafe { Pin::new_unchecked(Arc::new_in(data, alloc)) }
     }
 
-    /// Constructs a new `Pin<Arc<T, A>>` in the provided allocator, return an error if allocation
-    /// fails.
+    /// 在提供的配置器中構建一個新的 `Pin<Arc<T, A>>`，若配置失敗則回傳錯誤。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn try_pin_in(data: T, alloc: A) -> Result<Pin<Arc<T, A>>, AllocError>
@@ -962,9 +922,9 @@ impl<T, A: Allocator> Arc<T, A> {
         unsafe { Ok(Pin::new_unchecked(Arc::try_new_in(data, alloc)?)) }
     }
 
-    /// Constructs a new `Arc<T, A>` in the provided allocator, returning an error if allocation fails.
+    /// 在提供的配置器中構建一個新的 `Arc<T, A>`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -992,10 +952,9 @@ impl<T, A: Allocator> Arc<T, A> {
         Ok(unsafe { Self::from_inner_in(ptr.into(), alloc) })
     }
 
-    /// Constructs a new `Arc` with uninitialized contents, in the provided allocator, returning an
-    /// error if allocation fails.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 `Arc`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1031,14 +990,12 @@ impl<T, A: Allocator> Arc<T, A> {
         }
     }
 
-    /// Constructs a new `Arc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes, in the provided allocator, returning an error if allocation
-    /// fails.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 `Arc`，
+    /// 記憶體以 `0` 位元組填充，若配置失敗則回傳錯誤。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1068,28 +1025,21 @@ impl<T, A: Allocator> Arc<T, A> {
             ))
         }
     }
-    /// Returns the inner value, if the `Arc` has exactly one strong reference.
+    /// 若 `Arc` 恰好有一個強參考，則回傳內部值。
     ///
-    /// Otherwise, an [`Err`] is returned with the same `Arc` that was
-    /// passed in.
+    /// 否則，回傳 [`Err`]，其中包含傳入的相同 `Arc`。
     ///
-    /// This will succeed even if there are outstanding weak references.
+    /// 即使存在未完成的弱參考，此操作也會成功。
     ///
-    /// It is strongly recommended to use [`Arc::into_inner`] instead if you don't
-    /// keep the `Arc` in the [`Err`] case.
-    /// Immediately dropping the [`Err`]-value, as the expression
-    /// `Arc::try_unwrap(this).ok()` does, can cause the strong count to
-    /// drop to zero and the inner value of the `Arc` to be dropped.
-    /// For instance, if two threads execute such an expression in parallel,
-    /// there is a race condition without the possibility of unsafety:
-    /// The threads could first both check whether they own the last instance
-    /// in `Arc::try_unwrap`, determine that they both do not, and then both
-    /// discard and drop their instance in the call to [`ok`][`Result::ok`].
-    /// In this scenario, the value inside the `Arc` is safely destroyed
-    /// by exactly one of the threads, but neither thread will ever be able
-    /// to use the value.
+    /// 如果你不打算在 [`Err`] 情況下保留 `Arc`，強烈建議使用 [`Arc::into_inner`]。
+    /// 如表達式 `Arc::try_unwrap(this).ok()` 那樣立即丟棄 [`Err`] 值，可能導致
+    /// 強計數降為零並丟棄 `Arc` 的內部值。例如，若兩個執行緒並行執行這樣的表達式，
+    /// 存在競態條件但不會有不安全行為：執行緒可能首先都在 `Arc::try_unwrap` 中
+    /// 檢查自己是否擁有最後一個實例，確定兩者都不是，然後都在呼叫
+    /// [`ok`][`Result::ok`] 時丟棄各自的實例。在這種情況下，`Arc` 內部的值
+    /// 只被其中一個執行緒安全地銷毀，但兩個執行緒都無法使用該值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1120,27 +1070,26 @@ impl<T, A: Allocator> Arc<T, A> {
         Ok(elem)
     }
 
-    /// Returns the inner value, if the `Arc` has exactly one strong reference.
+    /// 若 `Arc` 恰好只有一個強參考，回傳其內部值。
     ///
-    /// Otherwise, [`None`] is returned and the `Arc` is dropped.
+    /// 否則，回傳 [`None`] 並將 `Arc` 捨棄。
     ///
-    /// This will succeed even if there are outstanding weak references.
+    /// 即使存在未完成的弱參考，此方法也會成功。
     ///
-    /// If `Arc::into_inner` is called on every clone of this `Arc`,
-    /// it is guaranteed that exactly one of the calls returns the inner value.
-    /// This means in particular that the inner value is not dropped.
+    /// 若對此 `Arc` 的每個克隆都呼叫 `Arc::into_inner`，
+    /// 則保證恰好有一次呼叫會回傳內部值。
+    /// 這特別意味著內部值不會被捨棄。
     ///
-    /// [`Arc::try_unwrap`] is conceptually similar to `Arc::into_inner`, but it
-    /// is meant for different use-cases. If used as a direct replacement
-    /// for `Arc::into_inner` anyway, such as with the expression
-    /// <code>[Arc::try_unwrap]\(this).[ok][Result::ok]()</code>, then it does
-    /// **not** give the same guarantee as described in the previous paragraph.
-    /// For more information, see the examples below and read the documentation
-    /// of [`Arc::try_unwrap`].
+    /// [`Arc::try_unwrap`] 在概念上與 `Arc::into_inner` 類似，但
+    /// 設計用於不同的使用情境。若無論如何都將其作為
+    /// `Arc::into_inner` 的直接替代品，例如使用運算式
+    /// <code>[Arc::try_unwrap]\(this).[ok][Result::ok]()</code>，則
+    /// **不**提供前段所述的相同保證。
+    /// 更多資訊請參閱下方的範例，以及 [`Arc::try_unwrap`] 的說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Minimal example demonstrating the guarantee that `Arc::into_inner` gives.
+    /// 示範 `Arc::into_inner` 所提供保證的最小範例。
     /// ```
     /// use std::sync::Arc;
     ///
@@ -1163,7 +1112,7 @@ impl<T, A: Allocator> Arc<T, A> {
     /// // `Arc::try_unwrap(x).ok()` and `Arc::try_unwrap(y).ok()` instead.
     /// ```
     ///
-    /// A more practical example demonstrating the need for `Arc::into_inner`:
+    /// 一個更實用的範例，示範 `Arc::into_inner` 的必要性：
     /// ```
     /// use std::sync::Arc;
     ///
@@ -1247,9 +1196,9 @@ impl<T, A: Allocator> Arc<T, A> {
 }
 
 impl<T> Arc<[T]> {
-    /// Constructs a new atomically reference-counted slice with uninitialized contents.
+    /// 構造一個具有未初始化內容的新原子參考計數切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1274,13 +1223,11 @@ impl<T> Arc<[T]> {
         unsafe { Arc::from_ptr(Arc::allocate_for_slice(len)) }
     }
 
-    /// Constructs a new atomically reference-counted slice with uninitialized contents, with the memory being
-    /// filled with `0` bytes.
+    /// 構造一個具有未初始化內容的新原子參考計數切片，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1309,11 +1256,11 @@ impl<T> Arc<[T]> {
         }
     }
 
-    /// Converts the reference-counted slice into a reference-counted array.
+    /// 將參考計數切片轉換為參考計數陣列。
     ///
-    /// This operation does not reallocate; the underlying array of the slice is simply reinterpreted as an array type.
+    /// 此操作不會重新配置記憶體；切片的底層陣列只是被重新解釋為陣列型別。
     ///
-    /// If `N` is not exactly equal to the length of `self`, then this method returns `None`.
+    /// 若 `N` 與 `self` 的長度不完全相等，則此方法回傳 `None`。
     #[unstable(feature = "alloc_slice_into_array", issue = "148082")]
     #[inline]
     #[must_use]
@@ -1331,10 +1278,9 @@ impl<T> Arc<[T]> {
 }
 
 impl<T, A: Allocator> Arc<[T], A> {
-    /// Constructs a new atomically reference-counted slice with uninitialized contents in the
-    /// provided allocator.
+    /// 在提供的配置器中構造一個具有未初始化內容的新原子參考計數切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(get_mut_unchecked)]
@@ -1363,13 +1309,11 @@ impl<T, A: Allocator> Arc<[T], A> {
         unsafe { Arc::from_ptr_in(Arc::allocate_for_slice_in(len, &alloc), alloc) }
     }
 
-    /// Constructs a new atomically reference-counted slice with uninitialized contents, with the memory being
-    /// filled with `0` bytes, in the provided allocator.
+    /// 在提供的配置器中構造一個具有未初始化內容的新原子參考計數切片，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1405,19 +1349,18 @@ impl<T, A: Allocator> Arc<[T], A> {
 }
 
 impl<T, A: Allocator> Arc<mem::MaybeUninit<T>, A> {
-    /// Converts to `Arc<T>`.
+    /// 轉換為 `Arc<T>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As with [`MaybeUninit::assume_init`],
-    /// it is up to the caller to guarantee that the inner value
-    /// really is in an initialized state.
-    /// Calling this when the content is not yet fully initialized
-    /// causes immediate undefined behavior.
+    /// 與 [`MaybeUninit::assume_init`] 相同，
+    /// 呼叫者必須保證內部值確實處於已初始化狀態。
+    /// 若在內容尚未完全初始化時呼叫此方法，
+    /// 會立即導致未定義行為。
     ///
     /// [`MaybeUninit::assume_init`]: mem::MaybeUninit::assume_init
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1441,9 +1384,9 @@ impl<T, A: Allocator> Arc<mem::MaybeUninit<T>, A> {
 }
 
 impl<T: ?Sized + CloneToUninit> Arc<T> {
-    /// Constructs a new `Arc<T>` with a clone of `value`.
+    /// 構造一個新的 `Arc<T>`，其中包含 `value` 的克隆。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1457,9 +1400,9 @@ impl<T: ?Sized + CloneToUninit> Arc<T> {
         Arc::clone_from_ref_in(value, Global)
     }
 
-    /// Constructs a new `Arc<T>` with a clone of `value`, returning an error if allocation fails
+    /// 構造一個新的 `Arc<T>`，其中包含 `value` 的克隆，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1477,9 +1420,9 @@ impl<T: ?Sized + CloneToUninit> Arc<T> {
 }
 
 impl<T: ?Sized + CloneToUninit, A: Allocator> Arc<T, A> {
-    /// Constructs a new `Arc<T>` with a clone of `value` in the provided allocator.
+    /// 在提供的配置器中構造一個新的 `Arc<T>`，其中包含 `value` 的克隆。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1507,9 +1450,9 @@ impl<T: ?Sized + CloneToUninit, A: Allocator> Arc<T, A> {
         initialized_clone
     }
 
-    /// Constructs a new `Arc<T>` with a clone of `value` in the provided allocator, returning an error if allocation fails
+    /// 在提供的配置器中構造一個新的 `Arc<T>`，其中包含 `value` 的克隆，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1539,19 +1482,18 @@ impl<T: ?Sized + CloneToUninit, A: Allocator> Arc<T, A> {
 }
 
 impl<T, A: Allocator> Arc<[mem::MaybeUninit<T>], A> {
-    /// Converts to `Arc<[T]>`.
+    /// 轉換為 `Arc<[T]>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As with [`MaybeUninit::assume_init`],
-    /// it is up to the caller to guarantee that the inner value
-    /// really is in an initialized state.
-    /// Calling this when the content is not yet fully initialized
-    /// causes immediate undefined behavior.
+    /// 與 [`MaybeUninit::assume_init`] 相同，
+    /// 呼叫者必須保證內部值確實處於已初始化狀態。
+    /// 若在內容尚未完全初始化時呼叫此方法，
+    /// 會立即導致未定義行為。
     ///
     /// [`MaybeUninit::assume_init`]: mem::MaybeUninit::assume_init
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1578,36 +1520,33 @@ impl<T, A: Allocator> Arc<[mem::MaybeUninit<T>], A> {
 }
 
 impl<T: ?Sized> Arc<T> {
-    /// Constructs an `Arc<T>` from a raw pointer.
+    /// 從原始指標構造一個 `Arc<T>`。
     ///
-    /// The raw pointer must have been previously returned by a call to
-    /// [`Arc<U>::into_raw`][into_raw] with the following requirements:
+    /// 原始指標必須先前由以下呼叫回傳，且需符合要求：
+    /// [`Arc<U>::into_raw`][into_raw]：
     ///
-    /// * If `U` is sized, it must have the same size and alignment as `T`. This
-    ///   is trivially true if `U` is `T`.
-    /// * If `U` is unsized, its data pointer must have the same size and
-    ///   alignment as `T`. This is trivially true if `Arc<U>` was constructed
-    ///   through `Arc<T>` and then converted to `Arc<U>` through an [unsized
-    ///   coercion].
+    /// * 若 `U` 是 sized，它必須與 `T` 有相同的大小和對齊。
+    ///   若 `U` 是 `T`，此條件自然滿足。
+    /// * 若 `U` 是 unsized，其資料指標必須與 `T` 有相同的大小和對齊。
+    ///   若 `Arc<U>` 是透過 `Arc<T>` 構造然後透過 [unsized
+    ///   coercion] 轉換為 `Arc<U>` 的，此條件自然滿足。
     ///
-    /// Note that if `U` or `U`'s data pointer is not `T` but has the same size
-    /// and alignment, this is basically like transmuting references of
-    /// different types. See [`mem::transmute`][transmute] for more information
-    /// on what restrictions apply in this case.
+    /// 請注意，若 `U` 或 `U` 的資料指標不是 `T` 但具有相同的大小
+    /// 和對齊，這基本上就像在不同型別的參考之間進行 transmute。
+    /// 關於在此情況下適用的限制，請參閱 [`mem::transmute`][transmute]。
     ///
-    /// The raw pointer must point to a block of memory allocated by the global allocator.
+    /// 原始指標必須指向由全域配置器配置的記憶體塊。
     ///
-    /// The user of `from_raw` has to make sure a specific value of `T` is only
-    /// dropped once.
+    /// `from_raw` 的使用者必須確保特定的 `T` 值只被捨棄一次。
     ///
-    /// This function is unsafe because improper use may lead to memory unsafety,
-    /// even if the returned `Arc<T>` is never accessed.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體不安全，
+    /// 即使從未存取回傳的 `Arc<T>` 也是如此。
     ///
     /// [into_raw]: Arc::into_raw
     /// [transmute]: core::mem::transmute
     /// [unsized coercion]: https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1626,7 +1565,7 @@ impl<T: ?Sized> Arc<T> {
     /// // The memory was freed when `x` went out of scope above, so `x_ptr` is now dangling!
     /// ```
     ///
-    /// Convert a slice back into its original array:
+    /// 將切片轉換回原始陣列：
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1645,12 +1584,11 @@ impl<T: ?Sized> Arc<T> {
         unsafe { Arc::from_raw_in(ptr, Global) }
     }
 
-    /// Consumes the `Arc`, returning the wrapped pointer.
+    /// 消耗 `Arc`，回傳包裝的指標。
     ///
-    /// To avoid a memory leak the pointer must be converted back to an `Arc` using
-    /// [`Arc::from_raw`].
+    /// 為了避免記憶體洩漏，指標必須使用 [`Arc::from_raw`] 轉換回 `Arc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1669,20 +1607,18 @@ impl<T: ?Sized> Arc<T> {
         Self::as_ptr(&*this)
     }
 
-    /// Increments the strong reference count on the `Arc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Arc<T>` 的強參考計數加一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Arc::into_raw` and must satisfy the
-    /// same layout requirements specified in [`Arc::from_raw_in`][from_raw_in].
-    /// The associated `Arc` instance must be valid (i.e. the strong count must be at
-    /// least 1) for the duration of this method, and `ptr` must point to a block of memory
-    /// allocated by the global allocator.
+    /// 指標必須透過 `Arc::into_raw` 取得，且必須滿足
+    /// [`Arc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 在此方法執行期間，關聯的 `Arc` 實例必須有效（即強計數必須至少為 1），
+    /// 且 `ptr` 必須指向由全域配置器配置的記憶體塊。
     ///
     /// [from_raw_in]: Arc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1707,22 +1643,19 @@ impl<T: ?Sized> Arc<T> {
         unsafe { Arc::increment_strong_count_in(ptr, Global) }
     }
 
-    /// Decrements the strong reference count on the `Arc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Arc<T>` 的強參考計數減一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Arc::into_raw` and must satisfy the
-    /// same layout requirements specified in [`Arc::from_raw_in`][from_raw_in].
-    /// The associated `Arc` instance must be valid (i.e. the strong count must be at
-    /// least 1) when invoking this method, and `ptr` must point to a block of memory
-    /// allocated by the global allocator. This method can be used to release the final
-    /// `Arc` and backing storage, but **should not** be called after the final `Arc` has been
-    /// released.
+    /// 指標必須透過 `Arc::into_raw` 取得，且必須滿足
+    /// [`Arc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 呼叫此方法時，關聯的 `Arc` 實例必須有效（即強計數必須至少為 1），
+    /// 且 `ptr` 必須指向由全域配置器配置的記憶體塊。此方法可用於釋放最後一個
+    /// `Arc` 和後備儲存，但**不應**在最後一個 `Arc` 已被釋放後呼叫。
     ///
     /// [from_raw_in]: Arc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1749,23 +1682,22 @@ impl<T: ?Sized> Arc<T> {
 }
 
 impl<T: ?Sized, A: Allocator> Arc<T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Arc::allocator(&a)` instead of `a.allocator()`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須
+    /// 以 `Arc::allocator(&a)` 而非 `a.allocator()` 來呼叫它。
+    /// 這樣做是為了避免與內部型別的方法衝突。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(this: &Self) -> &A {
         &this.alloc
     }
 
-    /// Consumes the `Arc`, returning the wrapped pointer and allocator.
+    /// 消耗 `Arc`，回傳包裝的指標和配置器。
     ///
-    /// To avoid a memory leak the pointer must be converted back to an `Arc` using
-    /// [`Arc::from_raw_in`].
+    /// 為了避免記憶體洩漏，指標必須使用 [`Arc::from_raw_in`] 轉換回 `Arc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1788,12 +1720,11 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         (ptr, alloc)
     }
 
-    /// Provides a raw pointer to the data.
+    /// 提供指向資料的原始指標。
     ///
-    /// The counts are not affected in any way and the `Arc` is not consumed. The pointer is valid for
-    /// as long as there are strong counts in the `Arc`.
+    /// 計數不受任何影響，`Arc` 也不被消耗。指標在 `Arc` 中存在強計數期間有效。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1816,36 +1747,33 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         unsafe { &raw mut (*ptr).data }
     }
 
-    /// Constructs an `Arc<T, A>` from a raw pointer.
+    /// 從原始指標構造一個 `Arc<T, A>`。
     ///
-    /// The raw pointer must have been previously returned by a call to [`Arc<U,
-    /// A>::into_raw`][into_raw] with the following requirements:
+    /// 原始指標必須先前由以下呼叫回傳，且需符合要求：
+    /// [`Arc<U, A>::into_raw`][into_raw]：
     ///
-    /// * If `U` is sized, it must have the same size and alignment as `T`. This
-    ///   is trivially true if `U` is `T`.
-    /// * If `U` is unsized, its data pointer must have the same size and
-    ///   alignment as `T`. This is trivially true if `Arc<U>` was constructed
-    ///   through `Arc<T>` and then converted to `Arc<U>` through an [unsized
-    ///   coercion].
+    /// * 若 `U` 是 sized，它必須與 `T` 有相同的大小和對齊。
+    ///   若 `U` 是 `T`，此條件自然滿足。
+    /// * 若 `U` 是 unsized，其資料指標必須與 `T` 有相同的大小和對齊。
+    ///   若 `Arc<U>` 是透過 `Arc<T>` 構造然後透過 [unsized
+    ///   coercion] 轉換為 `Arc<U>` 的，此條件自然滿足。
     ///
-    /// Note that if `U` or `U`'s data pointer is not `T` but has the same size
-    /// and alignment, this is basically like transmuting references of
-    /// different types. See [`mem::transmute`][transmute] for more information
-    /// on what restrictions apply in this case.
+    /// 請注意，若 `U` 或 `U` 的資料指標不是 `T` 但具有相同的大小
+    /// 和對齊，這基本上就像在不同型別的參考之間進行 transmute。
+    /// 關於在此情況下適用的限制，請參閱 [`mem::transmute`][transmute]。
     ///
-    /// The raw pointer must point to a block of memory allocated by `alloc`
+    /// 原始指標必須指向由 `alloc` 配置的記憶體塊。
     ///
-    /// The user of `from_raw` has to make sure a specific value of `T` is only
-    /// dropped once.
+    /// `from_raw` 的使用者必須確保特定的 `T` 值只被捨棄一次。
     ///
-    /// This function is unsafe because improper use may lead to memory unsafety,
-    /// even if the returned `Arc<T>` is never accessed.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體不安全，
+    /// 即使從未存取回傳的 `Arc<T>` 也是如此。
     ///
     /// [into_raw]: Arc::into_raw
     /// [transmute]: core::mem::transmute
     /// [unsized coercion]: https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1867,7 +1795,7 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
     /// // The memory was freed when `x` went out of scope above, so `x_ptr` is now dangling!
     /// ```
     ///
-    /// Convert a slice back into its original array:
+    /// 將切片轉換回原始陣列：
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1896,9 +1824,11 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         }
     }
 
-    /// Creates a new [`Weak`] pointer to this allocation.
+    /// 建立一個新的指向此配置的 [`Weak`][弱參考] 指標。
     ///
-    /// # Examples
+    /// [弱參考]: Weak
+    ///
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1947,15 +1877,15 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         }
     }
 
-    /// Gets the number of [`Weak`] pointers to this allocation.
+    /// 取得指向此配置的 [`Weak`] 指標數量。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This method by itself is safe, but using it correctly requires extra care.
-    /// Another thread can change the weak count at any time,
-    /// including potentially between calling this method and acting on the result.
+    /// 此方法本身是安全的，但正確使用它需要額外注意。
+    /// 另一個執行緒可以隨時更改弱計數，
+    /// 包括在呼叫此方法和根據結果採取行動之間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -1977,15 +1907,15 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         if cnt == usize::MAX { 0 } else { cnt - 1 }
     }
 
-    /// Gets the number of strong (`Arc`) pointers to this allocation.
+    /// 取得指向此配置的強（`Arc`）指標數量。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This method by itself is safe, but using it correctly requires extra care.
-    /// Another thread can change the strong count at any time,
-    /// including potentially between calling this method and acting on the result.
+    /// 此方法本身是安全的，但正確使用它需要額外注意。
+    /// 另一個執行緒可以隨時更改強計數，
+    /// 包括在呼叫此方法和根據結果採取行動之間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -2004,20 +1934,18 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         this.inner().strong.load(Relaxed)
     }
 
-    /// Increments the strong reference count on the `Arc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Arc<T>` 的強參考計數加一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Arc::into_raw` and must satisfy the
-    /// same layout requirements specified in [`Arc::from_raw_in`][from_raw_in].
-    /// The associated `Arc` instance must be valid (i.e. the strong count must be at
-    /// least 1) for the duration of this method, and `ptr` must point to a block of memory
-    /// allocated by `alloc`.
+    /// 指標必須透過 `Arc::into_raw` 取得，且必須滿足
+    /// [`Arc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 在此方法執行期間，關聯的 `Arc` 實例必須有效（即強計數必須至少為 1），
+    /// 且 `ptr` 必須指向由 `alloc` 配置的記憶體塊。
     ///
     /// [from_raw_in]: Arc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -2051,22 +1979,19 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         let _arc_clone: mem::ManuallyDrop<_> = arc.clone();
     }
 
-    /// Decrements the strong reference count on the `Arc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Arc<T>` 的強參考計數減一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Arc::into_raw` and must satisfy the
-    /// same layout requirements specified in [`Arc::from_raw_in`][from_raw_in].
-    /// The associated `Arc` instance must be valid (i.e. the strong count must be at
-    /// least 1) when invoking this method, and `ptr` must point to a block of memory
-    /// allocated by `alloc`. This method can be used to release the final
-    /// `Arc` and backing storage, but **should not** be called after the final `Arc` has been
-    /// released.
+    /// 指標必須透過 `Arc::into_raw` 取得，且必須滿足
+    /// [`Arc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 呼叫此方法時，關聯的 `Arc` 實例必須有效（即強計數必須至少為 1），
+    /// 且 `ptr` 必須指向由 `alloc` 配置的記憶體塊。此方法可用於釋放最後一個
+    /// `Arc` 和後備儲存，但**不應**在最後一個 `Arc` 已被釋放後呼叫。
     ///
     /// [from_raw_in]: Arc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -2120,8 +2045,8 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         unsafe { ptr::drop_in_place(&mut (*self.ptr.as_ptr()).data) };
     }
 
-    /// Returns `true` if the two `Arc`s point to the same allocation in a vein similar to
-    /// [`ptr::eq`]. This function ignores the metadata of  `dyn Trait` pointers.
+    /// 若兩個 `Arc` 指向相同的配置，類似 [`ptr::eq`]，則回傳 `true`。
+    /// 此函式忽略 `dyn Trait` 指標的中繼資料。
     ///
     /// # Examples
     ///
@@ -2358,12 +2283,11 @@ impl<T: TrivialClone> ArcFromSlice<T> for Arc<[T]> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized, A: Allocator + Clone> Clone for Arc<T, A> {
-    /// Makes a clone of the `Arc` pointer.
+    /// 製作 `Arc` 指標的克隆。
     ///
-    /// This creates another pointer to the same allocation, increasing the
-    /// strong reference count.
+    /// 這建立了另一個指向同一配置的指標，增加強參考計數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -2437,23 +2361,22 @@ impl<T: ?Sized> LegacyReceiver for Arc<T> {}
 
 #[cfg(not(no_global_oom_handling))]
 impl<T: ?Sized + CloneToUninit, A: Allocator + Clone> Arc<T, A> {
-    /// Makes a mutable reference into the given `Arc`.
+    /// 建立指向給定 `Arc` 的可變參考。
     ///
-    /// If there are other `Arc` pointers to the same allocation, then `make_mut` will
-    /// [`clone`] the inner value to a new allocation to ensure unique ownership.  This is also
-    /// referred to as clone-on-write.
+    /// 若存在指向同一配置的其他 `Arc` 指標，則 `make_mut` 將
+    /// [`clone`] 內部值到新配置以確保唯一擁有權。這也
+    /// 稱為寫時克隆（clone-on-write）。
     ///
-    /// However, if there are no other `Arc` pointers to this allocation, but some [`Weak`]
-    /// pointers, then the [`Weak`] pointers will be dissociated and the inner value will not
-    /// be cloned.
+    /// 但是，若沒有指向此配置的其他 `Arc` 指標，但有一些 [`Weak`]
+    /// 指標，則 [`Weak`] 指標將被解除關聯，內部值不會被克隆。
     ///
-    /// See also [`get_mut`], which will fail rather than cloning the inner value
-    /// or dissociating [`Weak`] pointers.
+    /// 另請參閱 [`get_mut`]，它會失敗而不是克隆內部值
+    /// 或解除 [`Weak`] 指標的關聯。
     ///
     /// [`clone`]: Clone::clone
     /// [`get_mut`]: Arc::get_mut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -2471,7 +2394,7 @@ impl<T: ?Sized + CloneToUninit, A: Allocator + Clone> Arc<T, A> {
     /// assert_eq!(*other_data, 12);
     /// ```
     ///
-    /// [`Weak`] pointers will be dissociated:
+    /// [`Weak`] 指標將被解除關聯：
     ///
     /// ```
     /// use std::sync::Arc;
@@ -2551,13 +2474,12 @@ impl<T: ?Sized + CloneToUninit, A: Allocator + Clone> Arc<T, A> {
 }
 
 impl<T: Clone, A: Allocator> Arc<T, A> {
-    /// If we have the only reference to `T` then unwrap it. Otherwise, clone `T` and return the
-    /// clone.
+    /// 若我們只有 `T` 的唯一參考，則解包它。否則，克隆 `T` 並回傳克隆。
     ///
-    /// Assuming `arc_t` is of type `Arc<T>`, this function is functionally equivalent to
-    /// `(*arc_t).clone()`, but will avoid cloning the inner value where possible.
+    /// 假設 `arc_t` 的型別為 `Arc<T>`，此函式在功能上等同於
+    /// `(*arc_t).clone()`，但會在可能的情況下避免克隆內部值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # use std::{ptr, sync::Arc};
@@ -2587,19 +2509,18 @@ impl<T: Clone, A: Allocator> Arc<T, A> {
 }
 
 impl<T: ?Sized, A: Allocator> Arc<T, A> {
-    /// Returns a mutable reference into the given `Arc`, if there are
-    /// no other `Arc` or [`Weak`] pointers to the same allocation.
+    /// 若沒有其他 `Arc` 或 [`Weak`] 指標指向同一配置，
+    /// 則回傳給定 `Arc` 的可變參考。
     ///
-    /// Returns [`None`] otherwise, because it is not safe to
-    /// mutate a shared value.
+    /// 否則回傳 [`None`]，因為對共享值進行變更是不安全的。
     ///
-    /// See also [`make_mut`][make_mut], which will [`clone`][clone]
-    /// the inner value when there are other `Arc` pointers.
+    /// 另請參閱 [`make_mut`][make_mut]，當存在其他 `Arc` 指標時，
+    /// 它會 [`clone`][clone] 內部值。
     ///
     /// [make_mut]: Arc::make_mut
     /// [clone]: Clone::clone
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -2626,22 +2547,20 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         }
     }
 
-    /// Returns a mutable reference into the given `Arc`,
-    /// without any check.
+    /// 不進行任何檢查，回傳給定 `Arc` 的可變參考。
     ///
-    /// See also [`get_mut`], which is safe and does appropriate checks.
+    /// 另請參閱 [`get_mut`]，它是安全的並進行適當的檢查。
     ///
     /// [`get_mut`]: Arc::get_mut
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// If any other `Arc` or [`Weak`] pointers to the same allocation exist, then
-    /// they must not be dereferenced or have active borrows for the duration
-    /// of the returned borrow, and their inner type must be exactly the same as the
-    /// inner type of this Arc (including lifetimes). This is trivially the case if no
-    /// such pointers exist, for example immediately after `Arc::new`.
+    /// 若存在指向同一配置的其他 `Arc` 或 [`Weak`] 指標，則在回傳的借用期間，
+    /// 它們不得被解引用或具有活躍的借用，且其內部型別必須與此 Arc 的內部型別完全相同
+    /// （包括生命週期）。若不存在此類指標，例如在 `Arc::new` 之後立即使用，則此條件
+    /// 自然滿足。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(get_mut_unchecked)]
@@ -2654,7 +2573,7 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
     /// }
     /// assert_eq!(*x, "foo");
     /// ```
-    /// Other `Arc` pointers to the same allocation must be to the same type.
+    /// 指向同一配置的其他 `Arc` 指標必須具有相同的型別。
     /// ```no_run
     /// #![feature(get_mut_unchecked)]
     ///
@@ -2668,7 +2587,7 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
     /// }
     /// println!("{}", &*x); // Invalid UTF-8 in a str
     /// ```
-    /// Other `Arc` pointers to the same allocation must be to the exact same type, including lifetimes.
+    /// 指向同一配置的其他 `Arc` 指標必須具有完全相同的型別，包括生命週期。
     /// ```no_run
     /// #![feature(get_mut_unchecked)]
     ///
@@ -2694,15 +2613,15 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
         unsafe { &mut (*this.ptr.as_ptr()).data }
     }
 
-    /// Determine whether this is the unique reference to the underlying data.
+    /// 判斷這是否是底層資料的唯一參考。
     ///
-    /// Returns `true` if there are no other `Arc` or [`Weak`] pointers to the same allocation;
-    /// returns `false` otherwise.
+    /// 若沒有其他 `Arc` 或 [`Weak`] 指標指向同一配置，則回傳 `true`；
+    /// 否則回傳 `false`。
     ///
-    /// If this function returns `true`, then is guaranteed to be safe to call [`get_mut_unchecked`]
-    /// on this `Arc`, so long as no clones occur in between.
+    /// 若此函式回傳 `true`，則保證在此 `Arc` 上呼叫 [`get_mut_unchecked`] 是安全的，
+    /// 只要中間沒有發生克隆。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(arc_is_unique)]
@@ -2721,12 +2640,12 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
     /// assert!(!Arc::is_unique(&x));
     /// ```
     ///
-    /// # Pointer invalidation
+    /// # 指標失效
     ///
-    /// This function will always return the same value as `Arc::get_mut(arc).is_some()`. However,
-    /// unlike that operation it does not produce any mutable references to the underlying data,
-    /// meaning no pointers to the data inside the `Arc` are invalidated by the call. Thus, the
-    /// following code is valid, even though it would be UB if it used `Arc::get_mut`:
+    /// 此函式的回傳值始終與 `Arc::get_mut(arc).is_some()` 相同。但是，
+    /// 與該操作不同，它不會生成底層資料的可變參考，
+    /// 這意味著呼叫不會使 `Arc` 內部資料的指標失效。因此，
+    /// 以下程式碼是有效的，即使使用 `Arc::get_mut` 的話會是 UB：
     ///
     /// ```
     /// #![feature(arc_is_unique)]
@@ -2739,14 +2658,12 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
     /// assert_eq!(unsafe { *pointer }, 5);
     /// ```
     ///
-    /// # Atomic orderings
+    /// # 原子排序
     ///
-    /// Concurrent drops to other `Arc` pointers to the same allocation will synchronize with this
-    /// call - that is, this call performs an `Acquire` operation on the underlying strong and weak
-    /// ref counts. This ensures that calling `get_mut_unchecked` is safe.
+    /// 對同一配置的其他 `Arc` 指標的並發捨棄將與此呼叫同步——也就是說，
+    /// 此呼叫對底層強弱參考計數執行 `Acquire` 操作。這確保了呼叫 `get_mut_unchecked` 是安全的。
     ///
-    /// Note that this operation requires locking the weak ref count, so concurrent calls to
-    /// `downgrade` may spin-loop for a short period of time.
+    /// 請注意，此操作需要鎖定弱參考計數，因此並發呼叫 `downgrade` 可能會短暫地自旋等待。
     ///
     /// [`get_mut_unchecked`]: Self::get_mut_unchecked
     #[inline]
@@ -2778,13 +2695,12 @@ impl<T: ?Sized, A: Allocator> Arc<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Arc<T, A> {
-    /// Drops the `Arc`.
+    /// 捨棄 `Arc`。
     ///
-    /// This will decrement the strong reference count. If the strong reference
-    /// count reaches zero then the only other references (if any) are
-    /// [`Weak`], so we `drop` the inner value.
+    /// 這將減少強參考計數。若強參考計數降至零，
+    /// 則其他參考（若有）都是 [`Weak`]，因此我們 `drop` 內部值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -2857,9 +2773,9 @@ unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Arc<T, A> {
 }
 
 impl<A: Allocator> Arc<dyn Any + Send + Sync, A> {
-    /// Attempts to downcast the `Arc<dyn Any + Send + Sync>` to a concrete type.
+    /// 嘗試將 `Arc<dyn Any + Send + Sync>` 向下轉型為具體型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::any::Any;
@@ -2891,11 +2807,11 @@ impl<A: Allocator> Arc<dyn Any + Send + Sync, A> {
         }
     }
 
-    /// Downcasts the `Arc<dyn Any + Send + Sync>` to a concrete type.
+    /// 將 `Arc<dyn Any + Send + Sync>` 向下轉型為具體型別。
     ///
-    /// For a safe alternative see [`downcast`].
+    /// 關於安全的替代方案，請參閱 [`downcast`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(downcast_unchecked)]
@@ -2910,10 +2826,10 @@ impl<A: Allocator> Arc<dyn Any + Send + Sync, A> {
     /// }
     /// ```
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 包含的值必須是型別 `T`。使用不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     ///
     ///
     /// [`downcast`]: Self::downcast
@@ -2931,12 +2847,12 @@ impl<A: Allocator> Arc<dyn Any + Send + Sync, A> {
 }
 
 impl<T> Weak<T> {
-    /// Constructs a new `Weak<T>`, without allocating any memory.
-    /// Calling [`upgrade`] on the return value always gives [`None`].
+    /// 構造一個新的 `Weak<T>`，不配置任何記憶體。
+    /// 對回傳值呼叫 [`upgrade`] 始終給出 [`None`]。
     ///
     /// [`upgrade`]: Weak::upgrade
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Weak;
@@ -2954,13 +2870,12 @@ impl<T> Weak<T> {
 }
 
 impl<T, A: Allocator> Weak<T, A> {
-    /// Constructs a new `Weak<T, A>`, without allocating any memory, technically in the provided
-    /// allocator.
-    /// Calling [`upgrade`] on the return value always gives [`None`].
+    /// 在提供的配置器中構造一個新的 `Weak<T, A>`，技術上不配置任何記憶體。
+    /// 對回傳值呼叫 [`upgrade`] 始終給出 [`None`]。
     ///
     /// [`upgrade`]: Weak::upgrade
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -2986,24 +2901,23 @@ struct WeakInner<'a> {
 }
 
 impl<T: ?Sized> Weak<T> {
-    /// Converts a raw pointer previously created by [`into_raw`] back into `Weak<T>`.
+    /// 將先前由 [`into_raw`] 建立的原始指標轉換回 `Weak<T>`。
     ///
-    /// This can be used to safely get a strong reference (by calling [`upgrade`]
-    /// later) or to deallocate the weak count by dropping the `Weak<T>`.
+    /// 這可用於安全地獲取強參考（之後呼叫 [`upgrade`]）
+    /// 或透過捨棄 `Weak<T>` 來釋放弱計數。
     ///
-    /// It takes ownership of one weak reference (with the exception of pointers created by [`new`],
-    /// as these don't own anything; the method still works on them).
+    /// 它取得一個弱參考的擁有權（由 [`new`] 建立的指標除外，
+    /// 因為這些指標不擁有任何東西；此方法仍然可以在它們上運作）。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have originated from the [`into_raw`] and must still own its potential
-    /// weak reference, and must point to a block of memory allocated by global allocator.
+    /// 指標必須源自 [`into_raw`]，且必須仍然擁有其潛在的
+    /// 弱參考，並且必須指向由全域配置器配置的記憶體塊。
     ///
-    /// It is allowed for the strong count to be 0 at the time of calling this. Nevertheless, this
-    /// takes ownership of one weak reference currently represented as a raw pointer (the weak
-    /// count is not modified by this operation) and therefore it must be paired with a previous
-    /// call to [`into_raw`].
-    /// # Examples
+    /// 在呼叫此方法時，強計數可以為 0。儘管如此，這會取得
+    /// 目前以原始指標表示的一個弱參考的擁有權（弱計數不受此操作修改），
+    /// 因此它必須與先前的 [`into_raw`] 呼叫配對。
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Weak};
@@ -3033,16 +2947,14 @@ impl<T: ?Sized> Weak<T> {
         unsafe { Weak::from_raw_in(ptr, Global) }
     }
 
-    /// Consumes the `Weak<T>` and turns it into a raw pointer.
+    /// 消耗 `Weak<T>` 並將其轉換為原始指標。
     ///
-    /// This converts the weak pointer into a raw pointer, while still preserving the ownership of
-    /// one weak reference (the weak count is not modified by this operation). It can be turned
-    /// back into the `Weak<T>` with [`from_raw`].
+    /// 這將弱指標轉換為原始指標，同時仍保留一個弱參考的擁有權
+    /// （弱計數不受此操作修改）。可以使用 [`from_raw`] 將其轉換回 `Weak<T>`。
     ///
-    /// The same restrictions of accessing the target of the pointer as with
-    /// [`as_ptr`] apply.
+    /// 與 [`as_ptr`] 相同的存取指標目標的限制適用於此。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Weak};
@@ -3068,19 +2980,19 @@ impl<T: ?Sized> Weak<T> {
 }
 
 impl<T: ?Sized, A: Allocator> Weak<T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(&self) -> &A {
         &self.alloc
     }
 
-    /// Returns a raw pointer to the object `T` pointed to by this `Weak<T>`.
+    /// 回傳指向此 `Weak<T>` 所指物件 `T` 的原始指標。
     ///
-    /// The pointer is valid only if there are some strong references. The pointer may be dangling,
-    /// unaligned or even [`null`] otherwise.
+    /// 指標僅在存在強參考時有效。否則，指標可能是懸空的、未對齊的，
+    /// 甚至是 [`null`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3117,16 +3029,14 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         }
     }
 
-    /// Consumes the `Weak<T>`, returning the wrapped pointer and allocator.
+    /// 消耗 `Weak<T>`，回傳包裝的指標和配置器。
     ///
-    /// This converts the weak pointer into a raw pointer, while still preserving the ownership of
-    /// one weak reference (the weak count is not modified by this operation). It can be turned
-    /// back into the `Weak<T>` with [`from_raw_in`].
+    /// 這將弱指標轉換為原始指標，同時仍保留一個弱參考的擁有權
+    /// （弱計數不受此操作修改）。可以使用 [`from_raw_in`] 將其轉換回 `Weak<T>`。
     ///
-    /// The same restrictions of accessing the target of the pointer as with
-    /// [`as_ptr`] apply.
+    /// 與 [`as_ptr`] 相同的存取指標目標的限制適用於此。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -3156,25 +3066,23 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         (result, alloc)
     }
 
-    /// Converts a raw pointer previously created by [`into_raw`] back into `Weak<T>` in the provided
-    /// allocator.
+    /// 在提供的配置器中，將先前由 [`into_raw`] 建立的原始指標轉換回 `Weak<T>`。
     ///
-    /// This can be used to safely get a strong reference (by calling [`upgrade`]
-    /// later) or to deallocate the weak count by dropping the `Weak<T>`.
+    /// 這可用於安全地獲取強參考（之後呼叫 [`upgrade`]）
+    /// 或透過捨棄 `Weak<T>` 來釋放弱計數。
     ///
-    /// It takes ownership of one weak reference (with the exception of pointers created by [`new`],
-    /// as these don't own anything; the method still works on them).
+    /// 它取得一個弱參考的擁有權（由 [`new`] 建立的指標除外，
+    /// 因為這些指標不擁有任何東西；此方法仍然可以在它們上運作）。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have originated from the [`into_raw`] and must still own its potential
-    /// weak reference, and must point to a block of memory allocated by `alloc`.
+    /// 指標必須源自 [`into_raw`]，且必須仍然擁有其潛在的
+    /// 弱參考，並且必須指向由 `alloc` 配置的記憶體塊。
     ///
-    /// It is allowed for the strong count to be 0 at the time of calling this. Nevertheless, this
-    /// takes ownership of one weak reference currently represented as a raw pointer (the weak
-    /// count is not modified by this operation) and therefore it must be paired with a previous
-    /// call to [`into_raw`].
-    /// # Examples
+    /// 在呼叫此方法時，強計數可以為 0。儘管如此，這會取得
+    /// 目前以原始指標表示的一個弱參考的擁有權（弱計數不受此操作修改），
+    /// 因此它必須與先前的 [`into_raw`] 呼叫配對。
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Weak};
@@ -3221,12 +3129,11 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
 }
 
 impl<T: ?Sized, A: Allocator> Weak<T, A> {
-    /// Attempts to upgrade the `Weak` pointer to an [`Arc`], delaying
-    /// dropping of the inner value if successful.
+    /// 嘗試將 `Weak` 指標升級為 [`Arc`]，若成功則延遲捨棄內部值。
     ///
-    /// Returns [`None`] if the inner value has since been dropped.
+    /// 若內部值已被捨棄，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3278,26 +3185,23 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         }
     }
 
-    /// Gets the number of strong (`Arc`) pointers pointing to this allocation.
+    /// 取得指向此配置的強（`Arc`）指標數量。
     ///
-    /// If `self` was created using [`Weak::new`], this will return 0.
+    /// 若 `self` 使用 [`Weak::new`] 建立，則回傳 0。
     #[must_use]
     #[stable(feature = "weak_counts", since = "1.41.0")]
     pub fn strong_count(&self) -> usize {
         if let Some(inner) = self.inner() { inner.strong.load(Relaxed) } else { 0 }
     }
 
-    /// Gets an approximation of the number of `Weak` pointers pointing to this
-    /// allocation.
+    /// 取得指向此配置的 `Weak` 指標數量的近似值。
     ///
-    /// If `self` was created using [`Weak::new`], or if there are no remaining
-    /// strong pointers, this will return 0.
+    /// 若 `self` 使用 [`Weak::new`] 建立，或若沒有剩餘的強指標，則回傳 0。
     ///
-    /// # Accuracy
+    /// # 準確性
     ///
-    /// Due to implementation details, the returned value can be off by 1 in
-    /// either direction when other threads are manipulating any `Arc`s or
-    /// `Weak`s pointing to the same allocation.
+    /// 由於實作細節，當其他執行緒操作指向同一配置的 `Arc` 或 `Weak` 時，
+    /// 回傳值可能在任一方向偏差 1。
     #[must_use]
     #[stable(feature = "weak_counts", since = "1.41.0")]
     pub fn weak_count(&self) -> usize {
@@ -3334,16 +3238,16 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         }
     }
 
-    /// Returns `true` if the two `Weak`s point to the same allocation similar to [`ptr::eq`], or if
-    /// both don't point to any allocation (because they were created with `Weak::new()`). However,
-    /// this function ignores the metadata of  `dyn Trait` pointers.
+    /// 若兩個 `Weak` 指向同一配置（類似 [`ptr::eq`]），或若兩者都不指向任何配置
+    /// （因為它們是用 `Weak::new()` 建立的），則回傳 `true`。但是，
+    /// 此函式忽略 `dyn Trait` 指標的中繼資料。
     ///
-    /// # Notes
+    /// # 注意
     ///
-    /// Since this compares pointers it means that `Weak::new()` will equal each
-    /// other, even though they don't point to any allocation.
+    /// 由於這比較的是指標，這意味著 `Weak::new()` 將彼此相等，
+    /// 即使它們不指向任何配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3360,7 +3264,7 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
     /// assert!(!first.ptr_eq(&third));
     /// ```
     ///
-    /// Comparing `Weak::new`.
+    /// 比較 `Weak::new`。
     ///
     /// ```
     /// use std::sync::{Arc, Weak};
@@ -3385,9 +3289,9 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
 
 #[stable(feature = "arc_weak", since = "1.4.0")]
 impl<T: ?Sized, A: Allocator + Clone> Clone for Weak<T, A> {
-    /// Makes a clone of the `Weak` pointer that points to the same allocation.
+    /// 製作一個指向同一配置的 `Weak` 指標的克隆。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Weak};
@@ -3420,13 +3324,13 @@ impl<T: ?Sized, A: Allocator + Clone> UseCloned for Weak<T, A> {}
 
 #[stable(feature = "downgraded_weak", since = "1.10.0")]
 impl<T> Default for Weak<T> {
-    /// Constructs a new `Weak<T>`, without allocating memory.
-    /// Calling [`upgrade`] on the return value always
-    /// gives [`None`].
+    /// 構造一個新的 `Weak<T>`，不配置記憶體。
+    /// 對回傳值呼叫 [`upgrade`] 始終
+    /// 給出 [`None`]。
     ///
     /// [`upgrade`]: Weak::upgrade
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Weak;
@@ -3441,9 +3345,9 @@ impl<T> Default for Weak<T> {
 
 #[stable(feature = "arc_weak", since = "1.4.0")]
 unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Weak<T, A> {
-    /// Drops the `Weak` pointer.
+    /// 捨棄 `Weak` 指標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Weak};
@@ -3534,15 +3438,14 @@ impl<T: ?Sized + crate::rc::MarkerEq, A: Allocator> ArcEqIdent<T, A> for Arc<T, 
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for Arc<T, A> {
-    /// Equality for two `Arc`s.
+    /// 兩個 `Arc` 的相等性。
     ///
-    /// Two `Arc`s are equal if their inner values are equal, even if they are
-    /// stored in different allocation.
+    /// 若兩個 `Arc` 的內部值相等，則它們相等，即使存儲在不同的配置中。
     ///
-    /// If `T` also implements `Eq` (implying reflexivity of equality),
-    /// two `Arc`s that point to the same allocation are always equal.
+    /// 若 `T` 也實作了 `Eq`（暗示相等的自反性），
+    /// 則指向同一配置的兩個 `Arc` 始終相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3556,14 +3459,14 @@ impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for Arc<T, A> {
         ArcEqIdent::eq(self, other)
     }
 
-    /// Inequality for two `Arc`s.
+    /// 兩個 `Arc` 的不相等性。
     ///
-    /// Two `Arc`s are not equal if their inner values are not equal.
+    /// 若兩個 `Arc` 的內部值不相等，則它們不相等。
     ///
-    /// If `T` also implements `Eq` (implying reflexivity of equality),
-    /// two `Arc`s that point to the same value are always equal.
+    /// 若 `T` 也實作了 `Eq`（暗示相等的自反性），
+    /// 則指向同一值的兩個 `Arc` 始終相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3580,11 +3483,11 @@ impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for Arc<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Arc<T, A> {
-    /// Partial comparison for two `Arc`s.
+    /// 兩個 `Arc` 的部分比較。
     ///
-    /// The two are compared by calling `partial_cmp()` on their inner values.
+    /// 透過對其內部值呼叫 `partial_cmp()` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3598,11 +3501,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Arc<T, A> {
         (**self).partial_cmp(&**other)
     }
 
-    /// Less-than comparison for two `Arc`s.
+    /// 兩個 `Arc` 的小於比較。
     ///
-    /// The two are compared by calling `<` on their inner values.
+    /// 透過對其內部值呼叫 `<` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3615,11 +3518,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Arc<T, A> {
         *(*self) < *(*other)
     }
 
-    /// 'Less than or equal to' comparison for two `Arc`s.
+    /// 兩個 `Arc` 的小於等於比較。
     ///
-    /// The two are compared by calling `<=` on their inner values.
+    /// 透過對其內部值呼叫 `<=` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3632,11 +3535,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Arc<T, A> {
         *(*self) <= *(*other)
     }
 
-    /// Greater-than comparison for two `Arc`s.
+    /// 兩個 `Arc` 的大於比較。
     ///
-    /// The two are compared by calling `>` on their inner values.
+    /// 透過對其內部值呼叫 `>` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3649,11 +3552,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Arc<T, A> {
         *(*self) > *(*other)
     }
 
-    /// 'Greater than or equal to' comparison for two `Arc`s.
+    /// 兩個 `Arc` 的大於等於比較。
     ///
-    /// The two are compared by calling `>=` on their inner values.
+    /// 透過對其內部值呼叫 `>=` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3668,11 +3571,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Arc<T, A> {
 }
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + Ord, A: Allocator> Ord for Arc<T, A> {
-    /// Comparison for two `Arc`s.
+    /// 兩個 `Arc` 的比較。
     ///
-    /// The two are compared by calling `cmp()` on their inner values.
+    /// 透過對其內部值呼叫 `cmp()` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3713,9 +3616,9 @@ impl<T: ?Sized, A: Allocator> fmt::Pointer for Arc<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Default> Default for Arc<T> {
-    /// Creates a new `Arc<T>`, with the `Default` value for `T`.
+    /// 建立一個新的 `Arc<T>`，使用 `T` 的 `Default` 值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Arc;
@@ -3765,9 +3668,9 @@ static STATIC_INNER_SLICE: SliceArcInnerForStatic = SliceArcInnerForStatic {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "more_rc_default_impls", since = "1.80.0")]
 impl Default for Arc<str> {
-    /// Creates an empty str inside an Arc
+    /// 在 Arc 內建立一個空的 str
     ///
-    /// This may or may not share an allocation with other Arcs.
+    /// 這可能與其他 Arc 共享配置，也可能不共享。
     #[inline]
     fn default() -> Self {
         let arc: Arc<[u8]> = Default::default();
@@ -3780,9 +3683,9 @@ impl Default for Arc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "more_rc_default_impls", since = "1.80.0")]
 impl Default for Arc<core::ffi::CStr> {
-    /// Creates an empty CStr inside an Arc
+    /// 在 Arc 內建立一個空的 CStr
     ///
-    /// This may or may not share an allocation with other Arcs.
+    /// 這可能與其他 Arc 共享配置，也可能不共享。
     #[inline]
     fn default() -> Self {
         use core::ffi::CStr;
@@ -3799,9 +3702,9 @@ impl Default for Arc<core::ffi::CStr> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "more_rc_default_impls", since = "1.80.0")]
 impl<T> Default for Arc<[T]> {
-    /// Creates an empty `[T]` inside an Arc
+    /// 在 Arc 內建立一個空的 `[T]`
     ///
-    /// This may or may not share an allocation with other Arcs.
+    /// 這可能與其他 Arc 共享配置，也可能不共享。
     #[inline]
     fn default() -> Self {
         if align_of::<T>() <= MAX_STATIC_INNER_SLICE_ALIGNMENT {
@@ -3846,13 +3749,12 @@ impl<T: ?Sized + Hash, A: Allocator> Hash for Arc<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "from_for_ptrs", since = "1.6.0")]
 impl<T> From<T> for Arc<T> {
-    /// Converts a `T` into an `Arc<T>`
+    /// 將 `T` 轉換為 `Arc<T>`
     ///
-    /// The conversion moves the value into a
-    /// newly allocated `Arc`. It is equivalent to
-    /// calling `Arc::new(t)`.
+    /// 轉換會將值移入新配置的 `Arc`。這等同於
+    /// 呼叫 `Arc::new(t)`。
     ///
-    /// # Example
+    /// # 範例
     /// ```rust
     /// # use std::sync::Arc;
     /// let x = 5;
@@ -3868,11 +3770,11 @@ impl<T> From<T> for Arc<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_array", since = "1.74.0")]
 impl<T, const N: usize> From<[T; N]> for Arc<[T]> {
-    /// Converts a [`[T; N]`](prim@array) into an `Arc<[T]>`.
+    /// 將 [`[T; N]`](prim@array) 轉換為 `Arc<[T]>`。
     ///
-    /// The conversion moves the array into a newly allocated `Arc`.
+    /// 轉換會將陣列移入新配置的 `Arc`。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -3889,9 +3791,9 @@ impl<T, const N: usize> From<[T; N]> for Arc<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl<T: Clone> From<&[T]> for Arc<[T]> {
-    /// Allocates a reference-counted slice and fills it by cloning `v`'s items.
+    /// 配置一個參考計數切片並透過克隆 `v` 的元素來填充它。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -3908,9 +3810,9 @@ impl<T: Clone> From<&[T]> for Arc<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl<T: Clone> From<&mut [T]> for Arc<[T]> {
-    /// Allocates a reference-counted slice and fills it by cloning `v`'s items.
+    /// 配置一個參考計數切片並透過克隆 `v` 的元素來填充它。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -3928,9 +3830,9 @@ impl<T: Clone> From<&mut [T]> for Arc<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl From<&str> for Arc<str> {
-    /// Allocates a reference-counted `str` and copies `v` into it.
+    /// 配置一個參考計數的 `str` 並將 `v` 複製到其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -3947,9 +3849,9 @@ impl From<&str> for Arc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut str> for Arc<str> {
-    /// Allocates a reference-counted `str` and copies `v` into it.
+    /// 配置一個參考計數的 `str` 並將 `v` 複製到其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -3967,9 +3869,9 @@ impl From<&mut str> for Arc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl From<String> for Arc<str> {
-    /// Allocates a reference-counted `str` and copies `v` into it.
+    /// 配置一個參考計數的 `str` 並將 `v` 複製到其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -3986,9 +3888,9 @@ impl From<String> for Arc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl<T: ?Sized, A: Allocator> From<Box<T, A>> for Arc<T, A> {
-    /// Move a boxed object to a new, reference-counted allocation.
+    /// 將裝箱的物件移至新的參考計數配置。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -4005,9 +3907,9 @@ impl<T: ?Sized, A: Allocator> From<Box<T, A>> for Arc<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl<T, A: Allocator + Clone> From<Vec<T, A>> for Arc<[T], A> {
-    /// Allocates a reference-counted slice and moves `v`'s items into it.
+    /// 配置一個參考計數切片並將 `v` 的元素移入其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -4038,10 +3940,9 @@ where
     B: ToOwned + ?Sized,
     Arc<B>: From<&'a B> + From<B::Owned>,
 {
-    /// Creates an atomically reference-counted pointer from a clone-on-write
-    /// pointer by copying its content.
+    /// 透過複製寫時克隆指標的內容，從中建立一個原子參考計數指標。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```rust
     /// # use std::sync::Arc;
@@ -4061,9 +3962,9 @@ where
 
 #[stable(feature = "shared_from_str", since = "1.62.0")]
 impl From<Arc<str>> for Arc<[u8]> {
-    /// Converts an atomically reference-counted string slice into a byte slice.
+    /// 將原子參考計數的字串切片轉換為位元組切片。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::sync::Arc;
@@ -4095,14 +3996,14 @@ impl<T, A: Allocator, const N: usize> TryFrom<Arc<[T], A>> for Arc<[T; N], A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_iter", since = "1.37.0")]
 impl<T> FromIterator<T> for Arc<[T]> {
-    /// Takes each element in the `Iterator` and collects it into an `Arc<[T]>`.
+    /// 取得 `Iterator` 中的每個元素並將其收集到 `Arc<[T]>` 中。
     ///
-    /// # Performance characteristics
+    /// # 效能特性
     ///
-    /// ## The general case
+    /// ## 一般情況
     ///
-    /// In the general case, collecting into `Arc<[T]>` is done by first
-    /// collecting into a `Vec<T>`. That is, when writing the following:
+    /// 在一般情況下，收集到 `Arc<[T]>` 是透過先收集到 `Vec<T>` 完成的。
+    /// 也就是說，當寫以下程式碼時：
     ///
     /// ```rust
     /// # use std::sync::Arc;
@@ -4110,7 +4011,7 @@ impl<T> FromIterator<T> for Arc<[T]> {
     /// # assert_eq!(&*evens, &[0, 2, 4, 6, 8]);
     /// ```
     ///
-    /// this behaves as if we wrote:
+    /// 這的行為就像我們寫了：
     ///
     /// ```rust
     /// # use std::sync::Arc;
@@ -4120,13 +4021,13 @@ impl<T> FromIterator<T> for Arc<[T]> {
     /// # assert_eq!(&*evens, &[0, 2, 4, 6, 8]);
     /// ```
     ///
-    /// This will allocate as many times as needed for constructing the `Vec<T>`
-    /// and then it will allocate once for turning the `Vec<T>` into the `Arc<[T]>`.
+    /// 這將根據構造 `Vec<T>` 的需要配置多次，
+    /// 然後再配置一次將 `Vec<T>` 轉換為 `Arc<[T]>`。
     ///
-    /// ## Iterators of known length
+    /// ## 已知長度的迭代器
     ///
-    /// When your `Iterator` implements `TrustedLen` and is of an exact size,
-    /// a single allocation will be made for the `Arc<[T]>`. For example:
+    /// 當你的 `Iterator` 實作 `TrustedLen` 且大小精確時，
+    /// 將為 `Arc<[T]>` 進行一次配置。例如：
     ///
     /// ```rust
     /// # use std::sync::Arc;
@@ -4309,17 +4210,16 @@ impl<T: core::error::Error + ?Sized> core::error::Error for Arc<T> {
     }
 }
 
-/// A uniquely owned [`Arc`].
+/// 唯一擁有的 [`Arc`]。
 ///
-/// This represents an `Arc` that is known to be uniquely owned -- that is, have exactly one strong
-/// reference. Multiple weak pointers can be created, but attempts to upgrade those to strong
-/// references will fail unless the `UniqueArc` they point to has been converted into a regular `Arc`.
+/// 這表示一個已知唯一擁有的 `Arc`——即恰好有一個強參考。
+/// 可以建立多個弱指標，但除非它們指向的 `UniqueArc` 已轉換為一般的 `Arc`，
+/// 否則嘗試將這些弱指標升級為強參考將會失敗。
 ///
-/// Because it is uniquely owned, the contents of a `UniqueArc` can be freely mutated. A common
-/// use case is to have an object be mutable during its initialization phase but then have it become
-/// immutable and converted to a normal `Arc`.
+/// 因為是唯一擁有的，`UniqueArc` 的內容可以自由變更。一個常見的
+/// 使用情境是讓物件在初始化階段是可變的，然後讓它變為不可變並轉換為一般的 `Arc`。
 ///
-/// This can be used as a flexible way to create cyclic data structures, as in the example below.
+/// 這可以用作建立循環資料結構的彈性方式，如下例所示。
 ///
 /// ```
 /// #![feature(unique_rc_arc)]
@@ -4340,10 +4240,10 @@ impl<T: core::error::Error + ?Sized> core::error::Error for Arc<T> {
 /// create_gadget().unwrap();
 /// ```
 ///
-/// An advantage of using `UniqueArc` over [`Arc::new_cyclic`] to build cyclic data structures is that
-/// [`Arc::new_cyclic`]'s `data_fn` parameter cannot be async or return a [`Result`]. As shown in the
-/// previous example, `UniqueArc` allows for more flexibility in the construction of cyclic data,
-/// including fallible or async constructors.
+/// 使用 `UniqueArc` 而非 [`Arc::new_cyclic`] 來建立循環資料結構的優點是，
+/// [`Arc::new_cyclic`] 的 `data_fn` 參數不能是非同步的或回傳 [`Result`]。如前例所示，
+/// `UniqueArc` 在構造循環資料時提供了更多彈性，
+/// 包括可失敗或非同步的建構子。
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 pub struct UniqueArc<
     T: ?Sized,
@@ -4429,11 +4329,11 @@ impl<T: ?Sized, A: Allocator> Unpin for UniqueArc<T, A> {}
 
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for UniqueArc<T, A> {
-    /// Equality for two `UniqueArc`s.
+    /// 兩個 `UniqueArc` 的相等性。
     ///
-    /// Two `UniqueArc`s are equal if their inner values are equal.
+    /// 若兩個 `UniqueArc` 的內部值相等，則它們相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4451,11 +4351,11 @@ impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for UniqueArc<T, A> {
 
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueArc<T, A> {
-    /// Partial comparison for two `UniqueArc`s.
+    /// 兩個 `UniqueArc` 的部分比較。
     ///
-    /// The two are compared by calling `partial_cmp()` on their inner values.
+    /// 透過對其內部值呼叫 `partial_cmp()` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4471,11 +4371,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueArc<T, A> {
         (**self).partial_cmp(&**other)
     }
 
-    /// Less-than comparison for two `UniqueArc`s.
+    /// 兩個 `UniqueArc` 的小於比較。
     ///
-    /// The two are compared by calling `<` on their inner values.
+    /// 透過對其內部值呼叫 `<` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4490,11 +4390,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueArc<T, A> {
         **self < **other
     }
 
-    /// 'Less than or equal to' comparison for two `UniqueArc`s.
+    /// 兩個 `UniqueArc` 的小於等於比較。
     ///
-    /// The two are compared by calling `<=` on their inner values.
+    /// 透過對其內部值呼叫 `<=` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4509,11 +4409,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueArc<T, A> {
         **self <= **other
     }
 
-    /// Greater-than comparison for two `UniqueArc`s.
+    /// 兩個 `UniqueArc` 的大於比較。
     ///
-    /// The two are compared by calling `>` on their inner values.
+    /// 透過對其內部值呼叫 `>` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4528,11 +4428,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueArc<T, A> {
         **self > **other
     }
 
-    /// 'Greater than or equal to' comparison for two `UniqueArc`s.
+    /// 兩個 `UniqueArc` 的大於等於比較。
     ///
-    /// The two are compared by calling `>=` on their inner values.
+    /// 透過對其內部值呼叫 `>=` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4550,11 +4450,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueArc<T, A> {
 
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 impl<T: ?Sized + Ord, A: Allocator> Ord for UniqueArc<T, A> {
-    /// Comparison for two `UniqueArc`s.
+    /// 兩個 `UniqueArc` 的比較。
     ///
-    /// The two are compared by calling `cmp()` on their inner values.
+    /// 透過對其內部值呼叫 `cmp()` 進行比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4582,12 +4482,11 @@ impl<T: ?Sized + Hash, A: Allocator> Hash for UniqueArc<T, A> {
 }
 
 impl<T> UniqueArc<T, Global> {
-    /// Creates a new `UniqueArc`.
+    /// 建立一個新的 `UniqueArc`。
     ///
-    /// Weak references to this `UniqueArc` can be created with [`UniqueArc::downgrade`]. Upgrading
-    /// these weak references will fail before the `UniqueArc` has been converted into an [`Arc`].
-    /// After converting the `UniqueArc` into an [`Arc`], any weak references created beforehand will
-    /// point to the new [`Arc`].
+    /// 可以使用 [`UniqueArc::downgrade`] 建立此 `UniqueArc` 的弱參考。在 `UniqueArc` 轉換為 [`Arc`] 之前，
+    /// 升級這些弱參考將會失敗。將 `UniqueArc` 轉換為 [`Arc`] 後，
+    /// 之前建立的任何弱參考都將指向新的 [`Arc`]。
     #[cfg(not(no_global_oom_handling))]
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     #[must_use]
@@ -4595,16 +4494,15 @@ impl<T> UniqueArc<T, Global> {
         Self::new_in(value, Global)
     }
 
-    /// Maps the value in a `UniqueArc`, reusing the allocation if possible.
+    /// 映射 `UniqueArc` 中的值，盡可能重用配置。
     ///
-    /// `f` is called on a reference to the value in the `UniqueArc`, and the result is returned,
-    /// also in a `UniqueArc`.
+    /// `f` 以 `UniqueArc` 中的值的參考呼叫，結果也在 `UniqueArc` 中回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `UniqueArc::map(u, f)` instead of `u.map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須
+    /// 以 `UniqueArc::map(u, f)` 而非 `u.map(f)` 來呼叫它。
+    /// 這樣做是為了避免與內部型別的方法衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -4636,16 +4534,15 @@ impl<T> UniqueArc<T, Global> {
         }
     }
 
-    /// Attempts to map the value in a `UniqueArc`, reusing the allocation if possible.
+    /// 嘗試映射 `UniqueArc` 中的值，盡可能重用配置。
     ///
-    /// `f` is called on a reference to the value in the `UniqueArc`, and if the operation succeeds,
-    /// the result is returned, also in a `UniqueArc`.
+    /// `f` 以 `UniqueArc` 中的值的參考呼叫，若操作成功，結果也在 `UniqueArc` 中回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `UniqueArc::try_map(u, f)` instead of `u.try_map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須
+    /// 以 `UniqueArc::try_map(u, f)` 而非 `u.try_map(f)` 來呼叫它。
+    /// 這樣做是為了避免與內部型別的方法衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -4719,12 +4616,11 @@ impl<T: ?Sized> UniqueArc<T> {
 }
 
 impl<T, A: Allocator> UniqueArc<T, A> {
-    /// Creates a new `UniqueArc` in the provided allocator.
+    /// 在提供的配置器中建立一個新的 `UniqueArc`。
     ///
-    /// Weak references to this `UniqueArc` can be created with [`UniqueArc::downgrade`]. Upgrading
-    /// these weak references will fail before the `UniqueArc` has been converted into an [`Arc`].
-    /// After converting the `UniqueArc` into an [`Arc`], any weak references created beforehand will
-    /// point to the new [`Arc`].
+    /// 可以使用 [`UniqueArc::downgrade`] 建立此 `UniqueArc` 的弱參考。在 `UniqueArc` 轉換為 [`Arc`] 之前，
+    /// 升級這些弱參考將會失敗。將 `UniqueArc` 轉換為 [`Arc`] 後，
+    /// 之前建立的任何弱參考都將指向新的 [`Arc`]。
     #[cfg(not(no_global_oom_handling))]
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     #[must_use]
@@ -4745,13 +4641,11 @@ impl<T, A: Allocator> UniqueArc<T, A> {
 }
 
 impl<T: ?Sized, A: Allocator> UniqueArc<T, A> {
-    /// Converts the `UniqueArc` into a regular [`Arc`].
+    /// 將 `UniqueArc` 轉換為一般的 [`Arc`]。
     ///
-    /// This consumes the `UniqueArc` and returns a regular [`Arc`] that contains the `value` that
-    /// is passed to `into_arc`.
+    /// 這消耗 `UniqueArc` 並回傳包含傳給 `into_arc` 的 `value` 的一般 [`Arc`]。
     ///
-    /// Any weak references created before this method is called can now be upgraded to strong
-    /// references.
+    /// 在呼叫此方法之前建立的任何弱參考現在都可以升級為強參考。
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     #[must_use]
     pub fn into_arc(this: Self) -> Arc<T, A> {
@@ -4806,10 +4700,10 @@ impl<T: ?Sized, A: Allocator> UniqueArc<T, A> {
 }
 
 impl<T: ?Sized, A: Allocator + Clone> UniqueArc<T, A> {
-    /// Creates a new weak reference to the `UniqueArc`.
+    /// 建立一個新的指向 `UniqueArc` 的弱參考。
     ///
-    /// Attempting to upgrade this weak reference will fail before the `UniqueArc` has been converted
-    /// to a [`Arc`] using [`UniqueArc::into_arc`].
+    /// 在 `UniqueArc` 使用 [`UniqueArc::into_arc`] 轉換為 [`Arc`] 之前，
+    /// 嘗試升級此弱參考將會失敗。
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     #[must_use]
     pub fn downgrade(this: &Self) -> Weak<T, A> {

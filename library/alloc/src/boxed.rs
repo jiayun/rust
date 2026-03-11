@@ -1,27 +1,26 @@
-//! The `Box<T>` type for heap allocation.
+//! `Box<T>` 型別，用於堆積（heap）記憶體配置。
 //!
-//! [`Box<T>`], casually referred to as a 'box', provides the simplest form of
-//! heap allocation in Rust. Boxes provide ownership for this allocation, and
-//! drop their contents when they go out of scope. Boxes also ensure that they
-//! never allocate more than `isize::MAX` bytes.
+//! [`Box<T>`]，通常簡稱為「box」，提供了 Rust 中最簡單的堆積記憶體配置形式。
+//! Box 對其配置的記憶體具有擁有權，並在離開作用域時釋放其內容。
+//! Box 也確保其配置的記憶體不超過 `isize::MAX` 位元組。
 //!
-//! # Examples
+//! # 範例
 //!
-//! Move a value from the stack to the heap by creating a [`Box`]:
+//! 透過建立 [`Box`] 將值從堆疊（stack）移動到堆積：
 //!
 //! ```
 //! let val: u8 = 5;
 //! let boxed: Box<u8> = Box::new(val);
 //! ```
 //!
-//! Move a value from a [`Box`] back to the stack by [dereferencing]:
+//! 透過[解參考][dereferencing]將 [`Box`] 中的值移回堆疊：
 //!
 //! ```
 //! let boxed: Box<u8> = Box::new(5);
 //! let val: u8 = *boxed;
 //! ```
 //!
-//! Creating a recursive data structure:
+//! 建立遞迴資料結構：
 //!
 //! ```
 //! # #[allow(dead_code)]
@@ -35,10 +34,9 @@
 //! println!("{list:?}");
 //! ```
 //!
-//! This will print `Cons(1, Cons(2, Nil))`.
+//! 這將印出 `Cons(1, Cons(2, Nil))`。
 //!
-//! Recursive structures must be boxed, because if the definition of `Cons`
-//! looked like this:
+//! 遞迴結構必須使用 box，因為若 `Cons` 的定義如下：
 //!
 //! ```compile_fail,E0072
 //! # enum List<T> {
@@ -46,36 +44,32 @@
 //! # }
 //! ```
 //!
-//! It wouldn't work. This is because the size of a `List` depends on how many
-//! elements are in the list, and so we don't know how much memory to allocate
-//! for a `Cons`. By introducing a [`Box<T>`], which has a defined size, we know how
-//! big `Cons` needs to be.
+//! 這樣是行不通的。這是因為 `List` 的大小取決於串列中有多少元素，
+//! 所以無法確定要為 `Cons` 配置多少記憶體。透過引入具有確定大小的
+//! [`Box<T>`]，我們就能知道 `Cons` 需要多大的空間。
 //!
-//! # Memory layout
+//! # 記憶體佈局
 //!
-//! For non-zero-sized values, a [`Box`] will use the [`Global`] allocator for its allocation. It is
-//! valid to convert both ways between a [`Box`] and a raw pointer allocated with the [`Global`]
-//! allocator, given that the [`Layout`] used with the allocator is correct for the type and the raw
-//! pointer points to a valid value of the right type. More precisely, a `value: *mut T` that has
-//! been allocated with the [`Global`] allocator with `Layout::for_value(&*value)` may be converted
-//! into a box using [`Box::<T>::from_raw(value)`]. Conversely, the memory backing a `value: *mut T`
-//! obtained from [`Box::<T>::into_raw`] may be deallocated using the [`Global`] allocator with
-//! [`Layout::for_value(&*value)`].
+//! 對於非零大小的值，[`Box`] 將使用 [`Global`] 配置器來配置記憶體。
+//! 在使用 [`Global`] 配置器配置的原始指標和 [`Box`] 之間進行雙向轉換是合法的，
+//! 前提是配置器使用的 [`Layout`] 對於該型別是正確的，且原始指標指向正確型別的有效值。
+//! 更精確地說，使用 `Layout::for_value(&*value)` 透過 [`Global`] 配置器配置的
+//! `value: *mut T` 可以使用 [`Box::<T>::from_raw(value)`] 轉換為 box。
+//! 反之，從 [`Box::<T>::into_raw`] 取得的 `value: *mut T` 所支援的記憶體
+//! 可以使用 [`Global`] 配置器搭配 [`Layout::for_value(&*value)`] 來釋放。
 //!
-//! For zero-sized values, the `Box` pointer has to be non-null and sufficiently aligned. The
-//! recommended way to build a Box to a ZST if `Box::new` cannot be used is to use
-//! [`ptr::NonNull::dangling`].
+//! 對於零大小的值，`Box` 指標必須是非 null 且對齊充足的。
+//! 若無法使用 `Box::new`，建立指向 ZST 的 Box 的推薦方式是使用
+//! [`ptr::NonNull::dangling`]。
 //!
-//! On top of these basic layout requirements, a `Box<T>` must point to a valid value of `T`.
+//! 在這些基本佈局要求之上，`Box<T>` 必須指向 `T` 的有效值。
 //!
-//! So long as `T: Sized`, a `Box<T>` is guaranteed to be represented
-//! as a single pointer and is also ABI-compatible with C pointers
-//! (i.e. the C type `T*`). This means that if you have extern "C"
-//! Rust functions that will be called from C, you can define those
-//! Rust functions using `Box<T>` types, and use `T*` as corresponding
-//! type on the C side. As an example, consider this C header which
-//! declares functions that create and destroy some kind of `Foo`
-//! value:
+//! 只要 `T: Sized`，`Box<T>` 保證被表示為單一指標，
+//! 並且與 C 指標（即 C 型別 `T*`）具有 ABI 相容性。
+//! 這意味著若你有從 C 呼叫的 `extern "C"` Rust 函式，
+//! 可以使用 `Box<T>` 型別定義這些 Rust 函式，
+//! 並在 C 端使用 `T*` 作為對應型別。
+//! 舉例來說，考慮以下宣告建立和銷毀某種 `Foo` 值的函式的 C 標頭：
 //!
 //! ```c
 //! /* C header */
@@ -87,11 +81,9 @@
 //! void foo_delete(struct Foo*);
 //! ```
 //!
-//! These two functions might be implemented in Rust as follows. Here, the
-//! `struct Foo*` type from C is translated to `Box<Foo>`, which captures
-//! the ownership constraints. Note also that the nullable argument to
-//! `foo_delete` is represented in Rust as `Option<Box<Foo>>`, since `Box<Foo>`
-//! cannot be null.
+//! 這兩個函式可能在 Rust 中實作如下。這裡，C 的 `struct Foo*` 型別
+//! 被翻譯為 `Box<Foo>`，捕獲了擁有權約束。另請注意，`foo_delete` 的
+//! 可空參數在 Rust 中表示為 `Option<Box<Foo>>`，因為 `Box<Foo>` 不能為 null。
 //!
 //! ```
 //! #[repr(C)]
@@ -106,42 +98,35 @@
 //! pub extern "C" fn foo_delete(_: Option<Box<Foo>>) {}
 //! ```
 //!
-//! Even though `Box<T>` has the same representation and C ABI as a C pointer,
-//! this does not mean that you can convert an arbitrary `T*` into a `Box<T>`
-//! and expect things to work. `Box<T>` values will always be fully aligned,
-//! non-null pointers. Moreover, the destructor for `Box<T>` will attempt to
-//! free the value with the global allocator. In general, the best practice
-//! is to only use `Box<T>` for pointers that originated from the global
-//! allocator.
+//! 即使 `Box<T>` 與 C 指標具有相同的表示和 C ABI，這並不意味著
+//! 你可以將任意 `T*` 轉換為 `Box<T>` 並期望一切正常工作。
+//! `Box<T>` 值將始終是完全對齊的非 null 指標。此外，`Box<T>` 的解構子
+//! 將嘗試使用全域配置器釋放該值。一般而言，最佳實踐是只對來自全域
+//! 配置器的指標使用 `Box<T>`。
 //!
-//! **Important.** At least at present, you should avoid using
-//! `Box<T>` types for functions that are defined in C but invoked
-//! from Rust. In those cases, you should directly mirror the C types
-//! as closely as possible. Using types like `Box<T>` where the C
-//! definition is just using `T*` can lead to undefined behavior, as
-//! described in [rust-lang/unsafe-code-guidelines#198][ucg#198].
+//! **重要。** 至少在目前，你應該避免對在 C 中定義但從 Rust 呼叫的函式
+//! 使用 `Box<T>` 型別。在這些情況下，你應該儘可能直接鏡像 C 的型別。
+//! 在 C 定義只使用 `T*` 的地方使用 `Box<T>` 等型別可能導致未定義行為，
+//! 如 [rust-lang/unsafe-code-guidelines#198][ucg#198] 所描述的。
 //!
-//! # Considerations for unsafe code
+//! # 不安全程式碼的注意事項
 //!
-//! **Warning: This section is not normative and is subject to change, possibly
-//! being relaxed in the future! It is a simplified summary of the rules
-//! currently implemented in the compiler.**
+//! **警告：本節並非規範性的，可能會有所變更，未來可能會放寬限制！
+//! 這是編譯器目前實作的規則的簡化摘要。**
 //!
-//! The aliasing rules for `Box<T>` are the same as for `&mut T`. `Box<T>`
-//! asserts uniqueness over its content. Using raw pointers derived from a box
-//! after that box has been mutated through, moved or borrowed as `&mut T`
-//! is not allowed. For more guidance on working with box from unsafe code, see
-//! [rust-lang/unsafe-code-guidelines#326][ucg#326].
+//! `Box<T>` 的別名規則與 `&mut T` 相同。`Box<T>` 宣告對其內容的唯一性。
+//! 在 box 透過、移動或借用為 `&mut T` 後，使用從該 box 衍生的原始指標
+//! 是不允許的。關於在不安全程式碼中使用 box 的更多指引，請參閱
+//! [rust-lang/unsafe-code-guidelines#326][ucg#326]。
 //!
-//! # Editions
+//! # 版次
 //!
-//! A special case exists for the implementation of `IntoIterator` for arrays on the Rust 2021
-//! edition, as documented [here][array]. Unfortunately, it was later found that a similar
-//! workaround should be added for boxed slices, and this was applied in the 2024 edition.
+//! 對於 Rust 2021 版次中的陣列 `IntoIterator` 實作存在特殊情況，
+//! 如[此處][array]所記載。不幸的是，後來發現應該為 boxed 切片添加類似的
+//! 解決方法，這在 2024 版次中被應用。
 //!
-//! Specifically, `IntoIterator` is implemented for `Box<[T]>` on all editions, but specific calls
-//! to `into_iter()` for boxed slices will defer to the slice implementation on editions before
-//! 2024:
+//! 具體而言，`IntoIterator` 在所有版次中都為 `Box<[T]>` 實作，但在 2024
+//! 版次之前，對 boxed 切片呼叫 `into_iter()` 的特定呼叫將推遲到切片的實作：
 //!
 //! ```rust,edition2021
 //! // Rust 2015, 2018, and 2021:
@@ -168,9 +153,8 @@
 //! }
 //! ```
 //!
-//! Similar to the array implementation, this may be modified in the future to remove this override,
-//! and it's best to avoid relying on this edition-dependent behavior if you wish to preserve
-//! compatibility with future versions of the compiler.
+//! 與陣列的實作類似，這在未來可能會被修改以移除此覆蓋，
+//! 如果你希望保持與未來版本編譯器的相容性，最好避免依賴這種版次相關的行為。
 //!
 //! [ucg#198]: https://github.com/rust-lang/unsafe-code-guidelines/issues/198
 //! [ucg#326]: https://github.com/rust-lang/unsafe-code-guidelines/issues/326
@@ -211,19 +195,19 @@ use crate::raw_vec::RawVec;
 #[cfg(not(no_global_oom_handling))]
 use crate::str::from_boxed_utf8_unchecked;
 
-/// Conversion related impls for `Box<_>` (`From`, `downcast`, etc)
+/// `Box<_>` 相關的轉換實作（`From`、`downcast` 等）。
 mod convert;
-/// Iterator related impls for `Box<_>`.
+/// `Box<_>` 相關的迭代器實作。
 mod iter;
-/// [`ThinBox`] implementation.
+/// [`ThinBox`] 的實作。
 mod thin;
 
 #[unstable(feature = "thin_box", issue = "92791")]
 pub use thin::ThinBox;
 
-/// A pointer type that uniquely owns a heap allocation of type `T`.
+/// 唯一擁有型別 `T` 的堆積配置的指標型別。
 ///
-/// See the [module-level documentation](../../std/boxed/index.html) for more.
+/// 詳細資訊請參閱[模組層級文件](../../std/boxed/index.html)。
 #[lang = "owned_box"]
 #[fundamental]
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -236,21 +220,21 @@ pub struct Box<
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator = Global,
 >(Unique<T>, A);
 
-/// Constructs a `Box<T>` by calling the `exchange_malloc` lang item and moving the argument into
-/// the newly allocated memory. This is an intrinsic to avoid unnecessary copies.
+/// 透過呼叫 `exchange_malloc` lang 項目並將參數移動到新配置的記憶體中來構建 `Box<T>`。
+/// 這是一個內建函式（intrinsic），用於避免不必要的複製。
 ///
-/// This is the surface syntax for `box <expr>` expressions.
+/// 這是 `box <expr>` 表達式的表面語法。
 #[doc(hidden)]
 #[rustc_intrinsic]
 #[unstable(feature = "liballoc_internals", issue = "none")]
 pub fn box_new<T>(x: T) -> Box<T>;
 
 impl<T> Box<T> {
-    /// Allocates memory on the heap and then places `x` into it.
+    /// 在堆積上配置記憶體，然後將 `x` 放入其中。
     ///
-    /// This doesn't actually allocate if `T` is zero-sized.
+    /// 若 `T` 為零大小，此函式實際上不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let five = Box::new(5);
@@ -265,9 +249,9 @@ impl<T> Box<T> {
         return box_new(x);
     }
 
-    /// Constructs a new box with uninitialized contents.
+    /// 構建一個具有未初始化內容的新 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut five = Box::<u32>::new_uninit();
@@ -285,13 +269,11 @@ impl<T> Box<T> {
         Self::new_uninit_in(Global)
     }
 
-    /// Constructs a new `Box` with uninitialized contents, with the memory
-    /// being filled with `0` bytes.
+    /// 構建一個具有未初始化內容的新 `Box`，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let zero = Box::<u32>::new_zeroed();
@@ -309,13 +291,13 @@ impl<T> Box<T> {
         Self::new_zeroed_in(Global)
     }
 
-    /// Constructs a new `Pin<Box<T>>`. If `T` does not implement [`Unpin`], then
-    /// `x` will be pinned in memory and unable to be moved.
+    /// 構建一個新的 `Pin<Box<T>>`。若 `T` 未實作 [`Unpin`]，則 `x`
+    /// 將被固定在記憶體中而無法移動。
     ///
-    /// Constructing and pinning of the `Box` can also be done in two steps: `Box::pin(x)`
-    /// does the same as <code>[Box::into_pin]\([Box::new]\(x))</code>. Consider using
-    /// [`into_pin`](Box::into_pin) if you already have a `Box<T>`, or if you want to
-    /// construct a (pinned) `Box` in a different way than with [`Box::new`].
+    /// 構建和固定 `Box` 也可以分兩步進行：`Box::pin(x)` 的效果與
+    /// <code>[Box::into_pin]\([Box::new]\(x))</code> 相同。若你已有一個 `Box<T>`，
+    /// 或想以與 [`Box::new`] 不同的方式構建（固定的）`Box`，請考慮使用
+    /// [`into_pin`](Box::into_pin)。
     #[cfg(not(no_global_oom_handling))]
     #[stable(feature = "pin", since = "1.33.0")]
     #[must_use]
@@ -324,12 +306,12 @@ impl<T> Box<T> {
         Box::new(x).into()
     }
 
-    /// Allocates memory on the heap then places `x` into it,
-    /// returning an error if the allocation fails
+    /// 在堆積上配置記憶體，然後將 `x` 放入其中，
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// This doesn't actually allocate if `T` is zero-sized.
+    /// 若 `T` 為零大小，此函式實際上不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -343,10 +325,10 @@ impl<T> Box<T> {
         Self::try_new_in(x, Global)
     }
 
-    /// Constructs a new box with uninitialized contents on the heap,
-    /// returning an error if the allocation fails
+    /// 在堆積上構建一個具有未初始化內容的新 box，
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -365,13 +347,11 @@ impl<T> Box<T> {
         Box::try_new_uninit_in(Global)
     }
 
-    /// Constructs a new `Box` with uninitialized contents, with the memory
-    /// being filled with `0` bytes on the heap
+    /// 在堆積上構建一個具有未初始化內容的新 `Box`，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -390,15 +370,14 @@ impl<T> Box<T> {
         Box::try_new_zeroed_in(Global)
     }
 
-    /// Maps the value in a box, reusing the allocation if possible.
+    /// 對 box 中的值進行映射，盡可能重用記憶體配置。
     ///
-    /// `f` is called on the value in the box, and the result is returned, also boxed.
+    /// `f` 被呼叫於 box 中的值，結果同樣以 box 形式回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::map(b, f)` instead of `b.map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Box::map(b, f)` 而非 `b.map(f)` 的
+    /// 方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -421,16 +400,14 @@ impl<T> Box<T> {
         }
     }
 
-    /// Attempts to map the value in a box, reusing the allocation if possible.
+    /// 嘗試對 box 中的值進行映射，盡可能重用記憶體配置。
     ///
-    /// `f` is called on the value in the box, and if the operation succeeds, the result is
-    /// returned, also boxed.
+    /// `f` 被呼叫於 box 中的值，若操作成功，結果同樣以 box 形式回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::try_map(b, f)` instead of `b.try_map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Box::try_map(b, f)` 而非
+    /// `b.try_map(f)` 的方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -468,11 +445,11 @@ impl<T> Box<T> {
 }
 
 impl<T, A: Allocator> Box<T, A> {
-    /// Allocates memory in the given allocator then places `x` into it.
+    /// 在給定的配置器中配置記憶體，然後將 `x` 放入其中。
     ///
-    /// This doesn't actually allocate if `T` is zero-sized.
+    /// 若 `T` 為零大小，此函式實際上不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -494,10 +471,10 @@ impl<T, A: Allocator> Box<T, A> {
         unsafe { boxed.assume_init() }
     }
 
-    /// Allocates memory in the given allocator then places `x` into it,
-    /// returning an error if the allocation fails
+    /// 在給定的配置器中配置記憶體，然後將 `x` 放入其中，
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// This doesn't actually allocate if `T` is zero-sized.
+    /// 若 `T` 為零大小，此函式實際上不會進行配置。
     ///
     /// # Examples
     ///
@@ -520,9 +497,9 @@ impl<T, A: Allocator> Box<T, A> {
         unsafe { Ok(boxed.assume_init()) }
     }
 
-    /// Constructs a new box with uninitialized contents in the provided allocator.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -552,10 +529,10 @@ impl<T, A: Allocator> Box<T, A> {
         }
     }
 
-    /// Constructs a new box with uninitialized contents in the provided allocator,
-    /// returning an error if the allocation fails
+    /// 在提供的配置器中構建一個具有未初始化內容的新 box，
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -584,13 +561,11 @@ impl<T, A: Allocator> Box<T, A> {
         unsafe { Ok(Box::from_raw_in(ptr.as_ptr(), alloc)) }
     }
 
-    /// Constructs a new `Box` with uninitialized contents, with the memory
-    /// being filled with `0` bytes in the provided allocator.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 `Box`，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -620,14 +595,12 @@ impl<T, A: Allocator> Box<T, A> {
         }
     }
 
-    /// Constructs a new `Box` with uninitialized contents, with the memory
-    /// being filled with `0` bytes in the provided allocator,
-    /// returning an error if the allocation fails,
+    /// 在提供的配置器中構建一個具有未初始化內容的新 `Box`，記憶體以 `0` 位元組填充，
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -656,13 +629,13 @@ impl<T, A: Allocator> Box<T, A> {
         unsafe { Ok(Box::from_raw_in(ptr.as_ptr(), alloc)) }
     }
 
-    /// Constructs a new `Pin<Box<T, A>>`. If `T` does not implement [`Unpin`], then
-    /// `x` will be pinned in memory and unable to be moved.
+    /// 構建一個新的 `Pin<Box<T, A>>`。若 `T` 未實作 [`Unpin`]，則 `x`
+    /// 將被固定在記憶體中而無法移動。
     ///
-    /// Constructing and pinning of the `Box` can also be done in two steps: `Box::pin_in(x, alloc)`
-    /// does the same as <code>[Box::into_pin]\([Box::new_in]\(x, alloc))</code>. Consider using
-    /// [`into_pin`](Box::into_pin) if you already have a `Box<T, A>`, or if you want to
-    /// construct a (pinned) `Box` in a different way than with [`Box::new_in`].
+    /// 構建和固定 `Box` 也可以分兩步進行：`Box::pin_in(x, alloc)` 的效果與
+    /// <code>[Box::into_pin]\([Box::new_in]\(x, alloc))</code> 相同。若你已有一個
+    /// `Box<T, A>`，或想以與 [`Box::new_in`] 不同的方式構建（固定的）`Box`，
+    /// 請考慮使用 [`into_pin`](Box::into_pin)。
     #[cfg(not(no_global_oom_handling))]
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[must_use]
@@ -674,18 +647,18 @@ impl<T, A: Allocator> Box<T, A> {
         Self::into_pin(Self::new_in(x, alloc))
     }
 
-    /// Converts a `Box<T>` into a `Box<[T]>`
+    /// 將 `Box<T>` 轉換為 `Box<[T]>`。
     ///
-    /// This conversion does not allocate on the heap and happens in place.
+    /// 此轉換不會在堆積上進行配置，而是原地發生。
     #[unstable(feature = "box_into_boxed_slice", issue = "71582")]
     pub fn into_boxed_slice(boxed: Self) -> Box<[T], A> {
         let (raw, alloc) = Box::into_raw_with_allocator(boxed);
         unsafe { Box::from_raw_in(raw as *mut [T; 1], alloc) }
     }
 
-    /// Consumes the `Box`, returning the wrapped value.
+    /// 消耗 `Box`，回傳被包裹的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(box_into_inner)]
@@ -700,13 +673,12 @@ impl<T, A: Allocator> Box<T, A> {
         *boxed
     }
 
-    /// Consumes the `Box` without consuming its allocation, returning the wrapped value and a `Box`
-    /// to the uninitialized memory where the wrapped value used to live.
+    /// 消耗 `Box` 但不消耗其配置，回傳被包裹的值和一個指向原值所在
+    /// 未初始化記憶體的 `Box`。
     ///
-    /// This can be used together with [`write`](Box::write) to reuse the allocation for multiple
-    /// boxed values.
+    /// 這可以與 [`write`](Box::write) 一起使用，以便為多個 boxed 值重用配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(box_take)]
@@ -733,11 +705,11 @@ impl<T, A: Allocator> Box<T, A> {
 }
 
 impl<T: ?Sized + CloneToUninit> Box<T> {
-    /// Allocates memory on the heap then clones `src` into it.
+    /// 在堆積上配置記憶體，然後將 `src` 克隆到其中。
     ///
-    /// This doesn't actually allocate if `src` is zero-sized.
+    /// 若 `src` 為零大小，此函式實際上不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -752,11 +724,11 @@ impl<T: ?Sized + CloneToUninit> Box<T> {
         Box::clone_from_ref_in(src, Global)
     }
 
-    /// Allocates memory on the heap then clones `src` into it, returning an error if allocation fails.
+    /// 在堆積上配置記憶體，然後將 `src` 克隆到其中，若配置失敗則回傳錯誤。
     ///
-    /// This doesn't actually allocate if `src` is zero-sized.
+    /// 若 `src` 為零大小，此函式實際上不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -775,11 +747,11 @@ impl<T: ?Sized + CloneToUninit> Box<T> {
 }
 
 impl<T: ?Sized + CloneToUninit, A: Allocator> Box<T, A> {
-    /// Allocates memory in the given allocator then clones `src` into it.
+    /// 在給定的配置器中配置記憶體，然後將 `src` 克隆到其中。
     ///
-    /// This doesn't actually allocate if `src` is zero-sized.
+    /// 若 `src` 為零大小，此函式實際上不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -802,11 +774,11 @@ impl<T: ?Sized + CloneToUninit, A: Allocator> Box<T, A> {
         }
     }
 
-    /// Allocates memory in the given allocator then clones `src` into it, returning an error if allocation fails.
+    /// 在給定的配置器中配置記憶體，然後將 `src` 克隆到其中，若配置失敗則回傳錯誤。
     ///
-    /// This doesn't actually allocate if `src` is zero-sized.
+    /// 若 `src` 為零大小，此函式實際上不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -855,9 +827,9 @@ impl<T: ?Sized + CloneToUninit, A: Allocator> Box<T, A> {
 }
 
 impl<T> Box<[T]> {
-    /// Constructs a new boxed slice with uninitialized contents.
+    /// 構建一個具有未初始化內容的新 boxed 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut values = Box::<[u32]>::new_uninit_slice(3);
@@ -876,13 +848,11 @@ impl<T> Box<[T]> {
         unsafe { RawVec::with_capacity(len).into_box(len) }
     }
 
-    /// Constructs a new boxed slice with uninitialized contents, with the memory
-    /// being filled with `0` bytes.
+    /// 構建一個具有未初始化內容的新 boxed 切片，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let values = Box::<[u32]>::new_zeroed_slice(3);
@@ -899,10 +869,9 @@ impl<T> Box<[T]> {
         unsafe { RawVec::with_capacity_zeroed(len).into_box(len) }
     }
 
-    /// Constructs a new boxed slice with uninitialized contents. Returns an error if
-    /// the allocation fails.
+    /// 構建一個具有未初始化內容的新 boxed 切片。若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -932,13 +901,12 @@ impl<T> Box<[T]> {
         unsafe { Ok(RawVec::from_raw_parts_in(ptr.as_ptr(), len, Global).into_box(len)) }
     }
 
-    /// Constructs a new boxed slice with uninitialized contents, with the memory
-    /// being filled with `0` bytes. Returns an error if the allocation fails.
+    /// 構建一個具有未初始化內容的新 boxed 切片，記憶體以 `0` 位元組填充。
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -966,11 +934,11 @@ impl<T> Box<[T]> {
         unsafe { Ok(RawVec::from_raw_parts_in(ptr.as_ptr(), len, Global).into_box(len)) }
     }
 
-    /// Converts the boxed slice into a boxed array.
+    /// 將 boxed 切片轉換為 boxed 陣列。
     ///
-    /// This operation does not reallocate; the underlying array of the slice is simply reinterpreted as an array type.
+    /// 此操作不會重新配置記憶體；切片的底層陣列只是被重新解釋為陣列型別。
     ///
-    /// If `N` is not exactly equal to the length of `self`, then this method returns `None`.
+    /// 若 `N` 不完全等於 `self` 的長度，此方法回傳 `None`。
     #[unstable(feature = "alloc_slice_into_array", issue = "148082")]
     #[inline]
     #[must_use]
@@ -988,9 +956,9 @@ impl<T> Box<[T]> {
 }
 
 impl<T, A: Allocator> Box<[T], A> {
-    /// Constructs a new boxed slice with uninitialized contents in the provided allocator.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 boxed 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1013,13 +981,12 @@ impl<T, A: Allocator> Box<[T], A> {
         unsafe { RawVec::with_capacity_in(len, alloc).into_box(len) }
     }
 
-    /// Constructs a new boxed slice with uninitialized contents in the provided allocator,
-    /// with the memory being filled with `0` bytes.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 boxed 切片，
+    /// 記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1040,10 +1007,10 @@ impl<T, A: Allocator> Box<[T], A> {
         unsafe { RawVec::with_capacity_zeroed_in(len, alloc).into_box(len) }
     }
 
-    /// Constructs a new boxed slice with uninitialized contents in the provided allocator. Returns an error if
-    /// the allocation fails.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 boxed 切片。
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1078,13 +1045,12 @@ impl<T, A: Allocator> Box<[T], A> {
         unsafe { Ok(RawVec::from_raw_parts_in(ptr.as_ptr(), len, alloc).into_box(len)) }
     }
 
-    /// Constructs a new boxed slice with uninitialized contents in the provided allocator, with the memory
-    /// being filled with `0` bytes. Returns an error if the allocation fails.
+    /// 在提供的配置器中構建一個具有未初始化內容的新 boxed 切片，
+    /// 記憶體以 `0` 位元組填充。若配置失敗則回傳錯誤。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and incorrect usage
-    /// of this method.
+    /// 關於此方法正確和不正確用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1119,19 +1085,18 @@ impl<T, A: Allocator> Box<[T], A> {
 }
 
 impl<T, A: Allocator> Box<mem::MaybeUninit<T>, A> {
-    /// Converts to `Box<T, A>`.
+    /// 轉換為 `Box<T, A>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As with [`MaybeUninit::assume_init`],
-    /// it is up to the caller to guarantee that the value
-    /// really is in an initialized state.
-    /// Calling this when the content is not yet fully initialized
-    /// causes immediate undefined behavior.
+    /// 與 [`MaybeUninit::assume_init`] 一樣，
+    /// 呼叫者需要保證值確實處於已初始化狀態。
+    /// 在內容尚未完全初始化時呼叫此函式
+    /// 會立即導致未定義行為。
     ///
     /// [`MaybeUninit::assume_init`]: mem::MaybeUninit::assume_init
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut five = Box::<u32>::new_uninit();
@@ -1148,14 +1113,13 @@ impl<T, A: Allocator> Box<mem::MaybeUninit<T>, A> {
         unsafe { Box::from_raw_in(raw as *mut T, alloc) }
     }
 
-    /// Writes the value and converts to `Box<T, A>`.
+    /// 寫入值並轉換為 `Box<T, A>`。
     ///
-    /// This method converts the box similarly to [`Box::assume_init`] but
-    /// writes `value` into it before conversion thus guaranteeing safety.
-    /// In some scenarios use of this method may improve performance because
-    /// the compiler may be able to optimize copying from stack.
+    /// 此方法與 [`Box::assume_init`] 類似地轉換 box，但在轉換之前將 `value`
+    /// 寫入其中，從而保證了安全性。在某些情況下，使用此方法可能會提高效能，
+    /// 因為編譯器可能能夠優化從堆疊複製的過程。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let big_box = Box::<[usize; 1024]>::new_uninit();
@@ -1184,19 +1148,18 @@ impl<T, A: Allocator> Box<mem::MaybeUninit<T>, A> {
 }
 
 impl<T, A: Allocator> Box<[mem::MaybeUninit<T>], A> {
-    /// Converts to `Box<[T], A>`.
+    /// 轉換為 `Box<[T], A>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As with [`MaybeUninit::assume_init`],
-    /// it is up to the caller to guarantee that the values
-    /// really are in an initialized state.
-    /// Calling this when the content is not yet fully initialized
-    /// causes immediate undefined behavior.
+    /// 與 [`MaybeUninit::assume_init`] 一樣，
+    /// 呼叫者需要保證所有值確實處於已初始化狀態。
+    /// 在內容尚未完全初始化時呼叫此函式
+    /// 會立即導致未定義行為。
     ///
     /// [`MaybeUninit::assume_init`]: mem::MaybeUninit::assume_init
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut values = Box::<[u32]>::new_uninit_slice(3);
@@ -1217,34 +1180,30 @@ impl<T, A: Allocator> Box<[mem::MaybeUninit<T>], A> {
 }
 
 impl<T: ?Sized> Box<T> {
-    /// Constructs a box from a raw pointer.
+    /// 從原始指標構建一個 box。
     ///
-    /// After calling this function, the raw pointer is owned by the
-    /// resulting `Box`. Specifically, the `Box` destructor will call
-    /// the destructor of `T` and free the allocated memory. For this
-    /// to be safe, the memory must have been allocated in accordance
-    /// with the [memory layout] used by `Box` .
+    /// 呼叫此函式後，原始指標由結果 `Box` 擁有。具體而言，`Box` 的解構子將
+    /// 呼叫 `T` 的解構子並釋放配置的記憶體。為使此操作安全，記憶體必須按照
+    /// `Box` 使用的[記憶體佈局][memory layout]進行配置。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is unsafe because improper use may lead to
-    /// memory problems. For example, a double-free may occur if the
-    /// function is called twice on the same raw pointer.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體問題。例如，若對同一個
+    /// 原始指標呼叫兩次此函式，則可能發生雙重釋放。
     ///
-    /// The raw pointer must point to a block of memory allocated by the global allocator.
+    /// 原始指標必須指向由全域配置器配置的記憶體區塊。
     ///
-    /// The safety conditions are described in the [memory layout] section.
+    /// 安全條件在[記憶體佈局][memory layout]章節中描述。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Recreate a `Box` which was previously converted to a raw pointer
-    /// using [`Box::into_raw`]:
+    /// 重新建立先前使用 [`Box::into_raw`] 轉換為原始指標的 `Box`：
     /// ```
     /// let x = Box::new(5);
     /// let ptr = Box::into_raw(x);
     /// let x = unsafe { Box::from_raw(ptr) };
     /// ```
-    /// Manually create a `Box` from scratch by using the global allocator:
+    /// 使用全域配置器從頭手動建立 `Box`：
     /// ```
     /// use std::alloc::{alloc, Layout};
     ///
@@ -1266,28 +1225,25 @@ impl<T: ?Sized> Box<T> {
         unsafe { Self::from_raw_in(raw, Global) }
     }
 
-    /// Constructs a box from a `NonNull` pointer.
+    /// 從 `NonNull` 指標構建一個 box。
     ///
-    /// After calling this function, the `NonNull` pointer is owned by
-    /// the resulting `Box`. Specifically, the `Box` destructor will call
-    /// the destructor of `T` and free the allocated memory. For this
-    /// to be safe, the memory must have been allocated in accordance
-    /// with the [memory layout] used by `Box` .
+    /// 呼叫此函式後，`NonNull` 指標由結果 `Box` 擁有。具體而言，`Box` 的解構子將
+    /// 呼叫 `T` 的解構子並釋放配置的記憶體。為使此操作安全，記憶體必須按照
+    /// `Box` 使用的[記憶體佈局][memory layout]進行配置。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is unsafe because improper use may lead to
-    /// memory problems. For example, a double-free may occur if the
-    /// function is called twice on the same `NonNull` pointer.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體問題。例如，若對同一個
+    /// `NonNull` 指標呼叫兩次此函式，則可能發生雙重釋放。
     ///
-    /// The non-null pointer must point to a block of memory allocated by the global allocator.
+    /// 非 null 指標必須指向由全域配置器配置的記憶體區塊。
     ///
-    /// The safety conditions are described in the [memory layout] section.
+    /// 安全條件在[記憶體佈局][memory layout]章節中描述。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Recreate a `Box` which was previously converted to a `NonNull`
-    /// pointer using [`Box::into_non_null`]:
+    /// 重新建立先前使用 [`Box::into_non_null`] 轉換為 `NonNull`
+    /// 指標的 `Box`：
     /// ```
     /// #![feature(box_vec_non_null)]
     ///
@@ -1295,7 +1251,7 @@ impl<T: ?Sized> Box<T> {
     /// let non_null = Box::into_non_null(x);
     /// let x = unsafe { Box::from_non_null(non_null) };
     /// ```
-    /// Manually create a `Box` from scratch by using the global allocator:
+    /// 使用全域配置器從頭手動建立 `Box`：
     /// ```
     /// #![feature(box_vec_non_null)]
     ///
@@ -1320,32 +1276,26 @@ impl<T: ?Sized> Box<T> {
         unsafe { Self::from_raw(ptr.as_ptr()) }
     }
 
-    /// Consumes the `Box`, returning a wrapped raw pointer.
+    /// 消耗 `Box`，回傳一個包裝的原始指標。
     ///
-    /// The pointer will be properly aligned and non-null.
+    /// 指標將被正確對齊且非 null。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Box`. In particular, the
-    /// caller should properly destroy `T` and release the memory, taking
-    /// into account the [memory layout] used by `Box`. The easiest way to
-    /// do this is to convert the raw pointer back into a `Box` with the
-    /// [`Box::from_raw`] function, allowing the `Box` destructor to perform
-    /// the cleanup.
+    /// 呼叫此函式後，呼叫者負責管理先前由 `Box` 管理的記憶體。特別地，
+    /// 呼叫者應正確銷毀 `T` 並釋放記憶體，同時考慮 `Box` 使用的
+    /// [記憶體佈局][memory layout]。最簡單的方法是使用 [`Box::from_raw`]
+    /// 函式將原始指標轉換回 `Box`，讓 `Box` 的解構子執行清理工作。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::into_raw(b)` instead of `b.into_raw()`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Box::into_raw(b)` 而非
+    /// `b.into_raw()` 的方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
-    /// Converting the raw pointer back into a `Box` with [`Box::from_raw`]
-    /// for automatic cleanup:
+    /// # 範例
+    /// 使用 [`Box::from_raw`] 將原始指標轉換回 `Box` 以自動清理：
     /// ```
     /// let x = Box::new(String::from("Hello"));
     /// let ptr = Box::into_raw(x);
     /// let x = unsafe { Box::from_raw(ptr) };
     /// ```
-    /// Manual cleanup by explicitly running the destructor and deallocating
-    /// the memory:
+    /// 透過明確執行解構子和釋放記憶體進行手動清理：
     /// ```
     /// use std::alloc::{dealloc, Layout};
     /// use std::ptr;
@@ -1357,7 +1307,7 @@ impl<T: ?Sized> Box<T> {
     ///     dealloc(ptr as *mut u8, Layout::new::<String>());
     /// }
     /// ```
-    /// Note: This is equivalent to the following:
+    /// 注意：這等同於以下程式碼：
     /// ```
     /// let x = Box::new(String::from("Hello"));
     /// let ptr = Box::into_raw(x);
@@ -1378,25 +1328,20 @@ impl<T: ?Sized> Box<T> {
         &raw mut **b
     }
 
-    /// Consumes the `Box`, returning a wrapped `NonNull` pointer.
+    /// 消耗 `Box`，回傳一個包裝的 `NonNull` 指標。
     ///
-    /// The pointer will be properly aligned.
+    /// 指標將被正確對齊。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Box`. In particular, the
-    /// caller should properly destroy `T` and release the memory, taking
-    /// into account the [memory layout] used by `Box`. The easiest way to
-    /// do this is to convert the `NonNull` pointer back into a `Box` with the
-    /// [`Box::from_non_null`] function, allowing the `Box` destructor to
-    /// perform the cleanup.
+    /// 呼叫此函式後，呼叫者負責管理先前由 `Box` 管理的記憶體。特別地，
+    /// 呼叫者應正確銷毀 `T` 並釋放記憶體，同時考慮 `Box` 使用的
+    /// [記憶體佈局][memory layout]。最簡單的方法是使用 [`Box::from_non_null`]
+    /// 函式將 `NonNull` 指標轉換回 `Box`，讓 `Box` 的解構子執行清理工作。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::into_non_null(b)` instead of `b.into_non_null()`.
-    /// This is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Box::into_non_null(b)` 而非
+    /// `b.into_non_null()` 的方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
-    /// Converting the `NonNull` pointer back into a `Box` with [`Box::from_non_null`]
-    /// for automatic cleanup:
+    /// # 範例
+    /// 使用 [`Box::from_non_null`] 將 `NonNull` 指標轉換回 `Box` 以自動清理：
     /// ```
     /// #![feature(box_vec_non_null)]
     ///
@@ -1404,8 +1349,7 @@ impl<T: ?Sized> Box<T> {
     /// let non_null = Box::into_non_null(x);
     /// let x = unsafe { Box::from_non_null(non_null) };
     /// ```
-    /// Manual cleanup by explicitly running the destructor and deallocating
-    /// the memory:
+    /// 透過明確執行解構子和釋放記憶體進行手動清理：
     /// ```
     /// #![feature(box_vec_non_null)]
     ///
@@ -1418,7 +1362,7 @@ impl<T: ?Sized> Box<T> {
     ///     dealloc(non_null.as_ptr().cast::<u8>(), Layout::new::<String>());
     /// }
     /// ```
-    /// Note: This is equivalent to the following:
+    /// 注意：這等同於以下程式碼：
     /// ```
     /// #![feature(box_vec_non_null)]
     ///
@@ -1440,26 +1384,22 @@ impl<T: ?Sized> Box<T> {
 }
 
 impl<T: ?Sized, A: Allocator> Box<T, A> {
-    /// Constructs a box from a raw pointer in the given allocator.
+    /// 從給定配置器中的原始指標構建一個 box。
     ///
-    /// After calling this function, the raw pointer is owned by the
-    /// resulting `Box`. Specifically, the `Box` destructor will call
-    /// the destructor of `T` and free the allocated memory. For this
-    /// to be safe, the memory must have been allocated in accordance
-    /// with the [memory layout] used by `Box` .
+    /// 呼叫此函式後，原始指標由結果 `Box` 擁有。具體而言，`Box` 的解構子將
+    /// 呼叫 `T` 的解構子並釋放配置的記憶體。為使此操作安全，記憶體必須按照
+    /// `Box` 使用的[記憶體佈局][memory layout]進行配置。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is unsafe because improper use may lead to
-    /// memory problems. For example, a double-free may occur if the
-    /// function is called twice on the same raw pointer.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體問題。例如，若對同一個
+    /// 原始指標呼叫兩次此函式，則可能發生雙重釋放。
     ///
-    /// The raw pointer must point to a block of memory allocated by `alloc`.
+    /// 原始指標必須指向由 `alloc` 配置的記憶體區塊。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Recreate a `Box` which was previously converted to a raw pointer
-    /// using [`Box::into_raw_with_allocator`]:
+    /// 重新建立先前使用 [`Box::into_raw_with_allocator`] 轉換為原始指標的 `Box`：
     /// ```
     /// #![feature(allocator_api)]
     ///
@@ -1469,7 +1409,7 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
     /// let (ptr, alloc) = Box::into_raw_with_allocator(x);
     /// let x = unsafe { Box::from_raw_in(ptr, alloc) };
     /// ```
-    /// Manually create a `Box` from scratch by using the system allocator:
+    /// 使用系統配置器從頭手動建立 `Box`：
     /// ```
     /// #![feature(allocator_api, slice_ptr_get)]
     ///
@@ -1493,26 +1433,22 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
         Box(unsafe { Unique::new_unchecked(raw) }, alloc)
     }
 
-    /// Constructs a box from a `NonNull` pointer in the given allocator.
+    /// 從給定配置器中的 `NonNull` 指標構建一個 box。
     ///
-    /// After calling this function, the `NonNull` pointer is owned by
-    /// the resulting `Box`. Specifically, the `Box` destructor will call
-    /// the destructor of `T` and free the allocated memory. For this
-    /// to be safe, the memory must have been allocated in accordance
-    /// with the [memory layout] used by `Box` .
+    /// 呼叫此函式後，`NonNull` 指標由結果 `Box` 擁有。具體而言，`Box` 的解構子將
+    /// 呼叫 `T` 的解構子並釋放配置的記憶體。為使此操作安全，記憶體必須按照
+    /// `Box` 使用的[記憶體佈局][memory layout]進行配置。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is unsafe because improper use may lead to
-    /// memory problems. For example, a double-free may occur if the
-    /// function is called twice on the same raw pointer.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體問題。例如，若對同一個
+    /// 原始指標呼叫兩次此函式，則可能發生雙重釋放。
     ///
-    /// The non-null pointer must point to a block of memory allocated by `alloc`.
+    /// 非 null 指標必須指向由 `alloc` 配置的記憶體區塊。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Recreate a `Box` which was previously converted to a `NonNull` pointer
-    /// using [`Box::into_non_null_with_allocator`]:
+    /// 重新建立先前使用 [`Box::into_non_null_with_allocator`] 轉換為 `NonNull` 指標的 `Box`：
     /// ```
     /// #![feature(allocator_api, box_vec_non_null)]
     ///
@@ -1522,7 +1458,7 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
     /// let (non_null, alloc) = Box::into_non_null_with_allocator(x);
     /// let x = unsafe { Box::from_non_null_in(non_null, alloc) };
     /// ```
-    /// Manually create a `Box` from scratch by using the system allocator:
+    /// 使用系統配置器從頭手動建立 `Box`：
     /// ```
     /// #![feature(allocator_api, box_vec_non_null, slice_ptr_get)]
     ///
@@ -1547,25 +1483,21 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
         unsafe { Box::from_raw_in(raw.as_ptr(), alloc) }
     }
 
-    /// Consumes the `Box`, returning a wrapped raw pointer and the allocator.
+    /// 消耗 `Box`，回傳一個包裝的原始指標和配置器。
     ///
-    /// The pointer will be properly aligned and non-null.
+    /// 指標將被正確對齊且非 null。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Box`. In particular, the
-    /// caller should properly destroy `T` and release the memory, taking
-    /// into account the [memory layout] used by `Box`. The easiest way to
-    /// do this is to convert the raw pointer back into a `Box` with the
-    /// [`Box::from_raw_in`] function, allowing the `Box` destructor to perform
-    /// the cleanup.
+    /// 呼叫此函式後，呼叫者負責管理先前由 `Box` 管理的記憶體。特別地，
+    /// 呼叫者應正確銷毀 `T` 並釋放記憶體，同時考慮 `Box` 使用的
+    /// [記憶體佈局][memory layout]。最簡單的方法是使用 [`Box::from_raw_in`]
+    /// 函式將原始指標轉換回 `Box`，讓 `Box` 的解構子執行清理工作。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::into_raw_with_allocator(b)` instead of `b.into_raw_with_allocator()`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以
+    /// `Box::into_raw_with_allocator(b)` 而非 `b.into_raw_with_allocator()` 的方式
+    /// 呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
-    /// Converting the raw pointer back into a `Box` with [`Box::from_raw_in`]
-    /// for automatic cleanup:
+    /// # 範例
+    /// 使用 [`Box::from_raw_in`] 將原始指標轉換回 `Box` 以自動清理：
     /// ```
     /// #![feature(allocator_api)]
     ///
@@ -1575,8 +1507,7 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
     /// let (ptr, alloc) = Box::into_raw_with_allocator(x);
     /// let x = unsafe { Box::from_raw_in(ptr, alloc) };
     /// ```
-    /// Manual cleanup by explicitly running the destructor and deallocating
-    /// the memory:
+    /// 透過明確執行解構子和釋放記憶體進行手動清理：
     /// ```
     /// #![feature(allocator_api)]
     ///
@@ -1608,26 +1539,22 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
         (ptr, alloc)
     }
 
-    /// Consumes the `Box`, returning a wrapped `NonNull` pointer and the allocator.
+    /// 消耗 `Box`，回傳一個包裝的 `NonNull` 指標和配置器。
     ///
-    /// The pointer will be properly aligned.
+    /// 指標將被正確對齊。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Box`. In particular, the
-    /// caller should properly destroy `T` and release the memory, taking
-    /// into account the [memory layout] used by `Box`. The easiest way to
-    /// do this is to convert the `NonNull` pointer back into a `Box` with the
-    /// [`Box::from_non_null_in`] function, allowing the `Box` destructor to
-    /// perform the cleanup.
+    /// 呼叫此函式後，呼叫者負責管理先前由 `Box` 管理的記憶體。特別地，
+    /// 呼叫者應正確銷毀 `T` 並釋放記憶體，同時考慮 `Box` 使用的
+    /// [記憶體佈局][memory layout]。最簡單的方法是使用 [`Box::from_non_null_in`]
+    /// 函式將 `NonNull` 指標轉換回 `Box`，讓 `Box` 的解構子執行清理工作。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::into_non_null_with_allocator(b)` instead of
-    /// `b.into_non_null_with_allocator()`. This is so that there is no
-    /// conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以
+    /// `Box::into_non_null_with_allocator(b)` 而非
+    /// `b.into_non_null_with_allocator()` 的方式呼叫它。這是為了避免與
+    /// 內部型別的方法發生衝突。
     ///
-    /// # Examples
-    /// Converting the `NonNull` pointer back into a `Box` with
-    /// [`Box::from_non_null_in`] for automatic cleanup:
+    /// # 範例
+    /// 使用 [`Box::from_non_null_in`] 將 `NonNull` 指標轉換回 `Box` 以自動清理：
     /// ```
     /// #![feature(allocator_api, box_vec_non_null)]
     ///
@@ -1637,8 +1564,7 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
     /// let (non_null, alloc) = Box::into_non_null_with_allocator(x);
     /// let x = unsafe { Box::from_non_null_in(non_null, alloc) };
     /// ```
-    /// Manual cleanup by explicitly running the destructor and deallocating
-    /// the memory:
+    /// 透過明確執行解構子和釋放記憶體進行手動清理：
     /// ```
     /// #![feature(allocator_api, box_vec_non_null)]
     ///
@@ -1675,21 +1601,19 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
         unsafe { (Unique::from(&mut *ptr), alloc) }
     }
 
-    /// Returns a raw mutable pointer to the `Box`'s contents.
+    /// 回傳指向 `Box` 內容的原始可變指標。
     ///
-    /// The caller must ensure that the `Box` outlives the pointer this
-    /// function returns, or else it will end up dangling.
+    /// 呼叫者必須確保 `Box` 的生命週期長於此函式回傳的指標，否則指標將懸空。
     ///
-    /// This method guarantees that for the purpose of the aliasing model, this method
-    /// does not materialize a reference to the underlying memory, and thus the returned pointer
-    /// will remain valid when mixed with other calls to [`as_ptr`] and [`as_mut_ptr`].
-    /// Note that calling other methods that materialize references to the memory
-    /// may still invalidate this pointer.
-    /// See the example below for how this guarantee can be used.
+    /// 此方法保證，就別名模型（aliasing model）而言，此方法不會具體化指向
+    /// 底層記憶體的參考，因此回傳的指標在與其他對 [`as_ptr`] 和 [`as_mut_ptr`]
+    /// 的呼叫混合時仍保持有效。請注意，呼叫其他會具體化記憶體參考的方法
+    /// 仍然可能使此指標失效。
+    /// 請參閱下方範例，了解如何利用此保證。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Due to the aliasing guarantee, the following code is legal:
+    /// 由於別名保證，以下程式碼是合法的：
     ///
     /// ```rust
     /// #![feature(box_as_ptr)]
@@ -1717,25 +1641,23 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
         &raw mut **b
     }
 
-    /// Returns a raw pointer to the `Box`'s contents.
+    /// 回傳指向 `Box` 內容的原始指標。
     ///
-    /// The caller must ensure that the `Box` outlives the pointer this
-    /// function returns, or else it will end up dangling.
+    /// 呼叫者必須確保 `Box` 的生命週期長於此函式回傳的指標，否則指標將懸空。
     ///
-    /// The caller must also ensure that the memory the pointer (non-transitively) points to
-    /// is never written to (except inside an `UnsafeCell`) using this pointer or any pointer
-    /// derived from it. If you need to mutate the contents of the `Box`, use [`as_mut_ptr`].
+    /// 呼叫者還必須確保指標（非傳遞性地）指向的記憶體永遠不會被寫入
+    /// （除非在 `UnsafeCell` 內部），無論是通過此指標還是從它衍生的任何指標。
+    /// 若你需要修改 `Box` 的內容，請使用 [`as_mut_ptr`]。
     ///
-    /// This method guarantees that for the purpose of the aliasing model, this method
-    /// does not materialize a reference to the underlying memory, and thus the returned pointer
-    /// will remain valid when mixed with other calls to [`as_ptr`] and [`as_mut_ptr`].
-    /// Note that calling other methods that materialize mutable references to the memory,
-    /// as well as writing to this memory, may still invalidate this pointer.
-    /// See the example below for how this guarantee can be used.
+    /// 此方法保證，就別名模型（aliasing model）而言，此方法不會具體化指向
+    /// 底層記憶體的參考，因此回傳的指標在與其他對 [`as_ptr`] 和 [`as_mut_ptr`]
+    /// 的呼叫混合時仍保持有效。請注意，呼叫其他會具體化記憶體可變參考的方法，
+    /// 以及向此記憶體寫入，仍然可能使此指標失效。
+    /// 請參閱下方範例，了解如何利用此保證。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Due to the aliasing guarantee, the following code is legal:
+    /// 由於別名保證，以下程式碼是合法的：
     ///
     /// ```rust
     /// #![feature(box_as_ptr)]
@@ -1766,38 +1688,31 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
         &raw const **b
     }
 
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::allocator(&b)` instead of `b.allocator()`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Box::allocator(&b)` 而非
+    /// `b.allocator()` 的方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
     pub fn allocator(b: &Self) -> &A {
         &b.1
     }
 
-    /// Consumes and leaks the `Box`, returning a mutable reference,
-    /// `&'a mut T`.
+    /// 消耗並洩漏 `Box`，回傳一個可變參考 `&'a mut T`。
     ///
-    /// Note that the type `T` must outlive the chosen lifetime `'a`. If the type
-    /// has only static references, or none at all, then this may be chosen to be
-    /// `'static`.
+    /// 注意型別 `T` 必須比所選的生命週期 `'a` 存活更久。若該型別只有靜態參考
+    /// 或完全沒有參考，則可以選擇 `'static`。
     ///
-    /// This function is mainly useful for data that lives for the remainder of
-    /// the program's life. Dropping the returned reference will cause a memory
-    /// leak. If this is not acceptable, the reference should first be wrapped
-    /// with the [`Box::from_raw`] function producing a `Box`. This `Box` can
-    /// then be dropped which will properly destroy `T` and release the
-    /// allocated memory.
+    /// 此函式主要用於在程式剩餘生命週期中持續存活的資料。丟棄回傳的參考將導致
+    /// 記憶體洩漏。若這不可接受，參考應先使用 [`Box::from_raw`] 函式包裝成
+    /// `Box`，然後再丟棄此 `Box`，這將正確銷毀 `T` 並釋放配置的記憶體。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Box::leak(b)` instead of `b.leak()`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，這意味著你必須以 `Box::leak(b)` 而非
+    /// `b.leak()` 的方式呼叫它。這是為了避免與內部型別的方法發生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple usage:
+    /// 簡單用法：
     ///
     /// ```
     /// let x = Box::new(41);
@@ -1809,7 +1724,7 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
     /// # drop(unsafe { Box::from_raw(static_ref) });
     /// ```
     ///
-    /// Unsized data:
+    /// 不定大小資料：
     ///
     /// ```
     /// let x = vec![1, 2, 3].into_boxed_slice();
@@ -1831,23 +1746,22 @@ impl<T: ?Sized, A: Allocator> Box<T, A> {
         unsafe { &mut *ptr }
     }
 
-    /// Converts a `Box<T>` into a `Pin<Box<T>>`. If `T` does not implement [`Unpin`], then
-    /// `*boxed` will be pinned in memory and unable to be moved.
+    /// 將 `Box<T>` 轉換為 `Pin<Box<T>>`。若 `T` 未實作 [`Unpin`]，則
+    /// `*boxed` 將被固定在記憶體中而無法移動。
     ///
-    /// This conversion does not allocate on the heap and happens in place.
+    /// 此轉換不會在堆積上進行配置，而是原地發生。
     ///
-    /// This is also available via [`From`].
+    /// 這也可以通過 [`From`] 取得。
     ///
-    /// Constructing and pinning a `Box` with <code>Box::into_pin([Box::new]\(x))</code>
-    /// can also be written more concisely using <code>[Box::pin]\(x)</code>.
-    /// This `into_pin` method is useful if you already have a `Box<T>`, or you are
-    /// constructing a (pinned) `Box` in a different way than with [`Box::new`].
+    /// 使用 <code>Box::into_pin([Box::new]\(x))</code> 構建和固定 `Box`
+    /// 也可以使用 <code>[Box::pin]\(x)</code> 更簡潔地表達。
+    /// 若你已有一個 `Box<T>`，或以與 [`Box::new`] 不同的方式構建（固定的）`Box`，
+    /// 此 `into_pin` 方法非常有用。
     ///
-    /// # Notes
+    /// # 注意事項
     ///
-    /// It's not recommended that crates add an impl like `From<Box<T>> for Pin<T>`,
-    /// as it'll introduce an ambiguity when calling `Pin::from`.
-    /// A demonstration of such a poor impl is shown below.
+    /// 不建議 crate 添加如 `From<Box<T>> for Pin<T>` 的實作，
+    /// 因為在呼叫 `Pin::from` 時會引入歧義。以下示範了這種不良實作。
     ///
     /// ```compile_fail
     /// # use std::pin::Pin;
@@ -1893,7 +1807,7 @@ unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Box<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Default> Default for Box<T> {
-    /// Creates a `Box<T>`, with the `Default` value for `T`.
+    /// 建立一個 `Box<T>`，使用 `T` 的 `Default` 值。
     #[inline]
     fn default() -> Self {
         let mut x: Box<mem::MaybeUninit<T>> = Box::new_uninit();
@@ -1916,7 +1830,7 @@ impl<T: Default> Default for Box<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T> Default for Box<[T]> {
-    /// Creates an empty `[T]` inside a `Box`.
+    /// 在 `Box` 內建立一個空的 `[T]`。
     #[inline]
     fn default() -> Self {
         let ptr: Unique<[T]> = Unique::<[T; 0]>::dangling();
@@ -1954,9 +1868,9 @@ where
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Clone, A: Allocator + Clone> Clone for Box<T, A> {
-    /// Returns a new box with a `clone()` of this box's contents.
+    /// 回傳一個新的 box，包含此 box 內容的 `clone()`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = Box::new(5);
@@ -1978,9 +1892,9 @@ impl<T: Clone, A: Allocator + Clone> Clone for Box<T, A> {
         }
     }
 
-    /// Copies `source`'s contents into `self` without creating a new allocation.
+    /// 將 `source` 的內容複製到 `self`，而不建立新的配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = Box::new(5);
@@ -2009,10 +1923,10 @@ impl<T: Clone, A: Allocator + Clone> Clone for Box<[T], A> {
         self.to_vec_in(alloc).into_boxed_slice()
     }
 
-    /// Copies `source`'s contents into `self` without creating a new allocation,
-    /// so long as the two are of the same length.
+    /// 將 `source` 的內容複製到 `self`，而不建立新的配置，
+    /// 前提是兩者的長度相同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = Box::new([5, 6, 7]);

@@ -1,11 +1,10 @@
-//! A doubly-linked list with owned nodes.
+//! 具有擁有節點的雙向鏈結串列。
 //!
-//! The `LinkedList` allows pushing and popping elements at either end
-//! in constant time.
+//! `LinkedList` 允許在任意一端以常數時間推入和彈出元素。
 //!
-//! NOTE: It is almost always better to use [`Vec`] or [`VecDeque`] because
-//! array-based containers are generally faster,
-//! more memory efficient, and make better use of CPU cache.
+//! 注意：幾乎總是建議使用 [`Vec`] 或 [`VecDeque`]，因為
+//! 基於陣列的容器通常更快、記憶體效率更高，
+//! 並能更好地利用 CPU 快取。
 //!
 //! [`Vec`]: crate::vec::Vec
 //! [`VecDeque`]: super::vec_deque::VecDeque
@@ -26,21 +25,20 @@ use crate::boxed::Box;
 #[cfg(test)]
 mod tests;
 
-/// A doubly-linked list with owned nodes.
+/// 具有擁有節點的雙向鏈結串列。
 ///
-/// The `LinkedList` allows pushing and popping elements at either end
-/// in constant time.
+/// `LinkedList` 允許在任意一端以常數時間推入和彈出元素。
 ///
-/// A `LinkedList` with a known list of items can be initialized from an array:
+/// 已知元素清單的 `LinkedList` 可以從陣列初始化：
 /// ```
 /// use std::collections::LinkedList;
 ///
 /// let list = LinkedList::from([1, 2, 3]);
 /// ```
 ///
-/// NOTE: It is almost always better to use [`Vec`] or [`VecDeque`] because
-/// array-based containers are generally faster,
-/// more memory efficient, and make better use of CPU cache.
+/// 注意：幾乎總是建議使用 [`Vec`] 或 [`VecDeque`]，因為
+/// 基於陣列的容器通常更快、記憶體效率更高，
+/// 並能更好地利用 CPU 快取。
 ///
 /// [`Vec`]: crate::vec::Vec
 /// [`VecDeque`]: super::vec_deque::VecDeque
@@ -64,10 +62,9 @@ struct Node<T> {
     element: T,
 }
 
-/// An iterator over the elements of a `LinkedList`.
+/// `LinkedList` 元素的迭代器。
 ///
-/// This `struct` is created by [`LinkedList::iter()`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`LinkedList::iter()`] 建立。詳見其文件說明。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Iter<'a, T: 'a> {
@@ -101,10 +98,9 @@ impl<T> Clone for Iter<'_, T> {
     }
 }
 
-/// A mutable iterator over the elements of a `LinkedList`.
+/// `LinkedList` 元素的可變迭代器。
 ///
-/// This `struct` is created by [`LinkedList::iter_mut()`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`LinkedList::iter_mut()`] 建立。詳見其文件說明。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct IterMut<'a, T: 'a> {
@@ -130,10 +126,10 @@ impl<T: fmt::Debug> fmt::Debug for IterMut<'_, T> {
     }
 }
 
-/// An owning iterator over the elements of a `LinkedList`.
+/// `LinkedList` 元素的擁有權迭代器。
 ///
-/// This `struct` is created by the [`into_iter`] method on [`LinkedList`]
-/// (provided by the [`IntoIterator`] trait). See its documentation for more.
+/// 此 `struct` 由 [`LinkedList`] 上的 [`into_iter`] 方法
+/// （由 [`IntoIterator`] 特徵提供）建立。詳見其文件說明。
 ///
 /// [`into_iter`]: LinkedList::into_iter
 #[derive(Clone)]
@@ -164,11 +160,11 @@ impl<T> Node<T> {
 
 // private methods
 impl<T, A: Allocator> LinkedList<T, A> {
-    /// Adds the given node to the front of the list.
+    /// 將給定節點加入串列的前端。
     ///
-    /// # Safety
-    /// `node` must point to a valid node in the list's allocator.
-    /// This method takes ownership of the node, so the pointer should not be used again.
+    /// # 安全性
+    /// `node` 必須指向串列配置器中的有效節點。
+    /// 此方法取得節點的擁有權，因此之後不應再使用該指標。
     #[inline]
     unsafe fn push_front_node(&mut self, node: NonNull<Node<T>>) {
         // This method takes care not to create mutable references to whole nodes,
@@ -189,7 +185,7 @@ impl<T, A: Allocator> LinkedList<T, A> {
         }
     }
 
-    /// Removes and returns the node at the front of the list.
+    /// 移除並回傳串列前端的節點。
     #[inline]
     fn pop_front_node(&mut self) -> Option<Box<Node<T>, &A>> {
         // This method takes care not to create mutable references to whole nodes,
@@ -209,11 +205,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         })
     }
 
-    /// Adds the given node to the back of the list.
+    /// 將給定節點加入串列的後端。
     ///
-    /// # Safety
-    /// `node` must point to a valid node in the list's allocator.
-    /// This method takes ownership of the node, so the pointer should not be used again.
+    /// # 安全性
+    /// `node` 必須指向串列配置器中的有效節點。
+    /// 此方法取得節點的擁有權，因此之後不應再使用該指標。
     #[inline]
     unsafe fn push_back_node(&mut self, node: NonNull<Node<T>>) {
         // This method takes care not to create mutable references to whole nodes,
@@ -234,7 +230,7 @@ impl<T, A: Allocator> LinkedList<T, A> {
         }
     }
 
-    /// Removes and returns the node at the back of the list.
+    /// 移除並回傳串列後端的節點。
     #[inline]
     fn pop_back_node(&mut self) -> Option<Box<Node<T>, &A>> {
         // This method takes care not to create mutable references to whole nodes,
@@ -254,12 +250,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         })
     }
 
-    /// Unlinks the specified node from the current list.
+    /// 將指定節點從當前串列中取消鏈結。
     ///
-    /// Warning: this will not check that the provided node belongs to the current list.
+    /// 警告：此方法不會檢查提供的節點是否屬於當前串列。
     ///
-    /// This method takes care not to create mutable references to `element`, to
-    /// maintain validity of aliasing pointers.
+    /// 此方法注意不建立對 `element` 的可變參考，以維護別名指標的有效性。
     #[inline]
     unsafe fn unlink_node(&mut self, mut node: NonNull<Node<T>>) {
         let node = unsafe { node.as_mut() }; // this one is ours now, we can create an &mut.
@@ -280,9 +275,9 @@ impl<T, A: Allocator> LinkedList<T, A> {
         self.len -= 1;
     }
 
-    /// Splices a series of nodes between two existing nodes.
+    /// 在兩個現有節點之間插接一系列節點。
     ///
-    /// Warning: this will not check that the provided node belongs to the two existing lists.
+    /// 警告：此方法不會檢查提供的節點是否屬於兩個現有串列。
     #[inline]
     unsafe fn splice_nodes(
         &mut self,
@@ -316,7 +311,7 @@ impl<T, A: Allocator> LinkedList<T, A> {
         self.len += splice_length;
     }
 
-    /// Detaches all nodes from a linked list as a series of nodes.
+    /// 將鏈結串列的所有節點作為一系列節點分離。
     #[inline]
     fn detach_all_nodes(mut self) -> Option<(NonNull<Node<T>>, NonNull<Node<T>>, usize)> {
         let head = self.head.take();
@@ -423,7 +418,7 @@ impl<T, A: Allocator> LinkedList<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T> Default for LinkedList<T> {
-    /// Creates an empty `LinkedList<T>`.
+    /// 建立一個空的 `LinkedList<T>`。
     #[inline]
     fn default() -> Self {
         Self::new()
@@ -431,9 +426,9 @@ impl<T> Default for LinkedList<T> {
 }
 
 impl<T> LinkedList<T> {
-    /// Creates an empty `LinkedList`.
+    /// 建立一個空的 `LinkedList`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -448,14 +443,14 @@ impl<T> LinkedList<T> {
         LinkedList { head: None, tail: None, len: 0, alloc: Global, marker: PhantomData }
     }
 
-    /// Moves all elements from `other` to the end of the list.
+    /// 將 `other` 的所有元素移至串列末端。
     ///
-    /// This reuses all the nodes from `other` and moves them into `self`. After
-    /// this operation, `other` becomes empty.
+    /// 此操作重複使用 `other` 的所有節點並將其移入 `self`。
+    /// 此操作完成後，`other` 將變為空。
     ///
-    /// This operation should compute in *O*(1) time and *O*(1) memory.
+    /// 此操作的時間複雜度為 *O*(1)，記憶體複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -499,9 +494,9 @@ impl<T> LinkedList<T> {
 }
 
 impl<T, A: Allocator> LinkedList<T, A> {
-    /// Constructs an empty `LinkedList<T, A>`.
+    /// 建構一個空的 `LinkedList<T, A>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -516,9 +511,9 @@ impl<T, A: Allocator> LinkedList<T, A> {
     pub const fn new_in(alloc: A) -> Self {
         LinkedList { head: None, tail: None, len: 0, alloc, marker: PhantomData }
     }
-    /// Provides a forward iterator.
+    /// 提供向前迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -541,9 +536,9 @@ impl<T, A: Allocator> LinkedList<T, A> {
         Iter { head: self.head, tail: self.tail, len: self.len, marker: PhantomData }
     }
 
-    /// Provides a forward iterator with mutable references.
+    /// 提供帶可變參考的向前迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -570,9 +565,9 @@ impl<T, A: Allocator> LinkedList<T, A> {
         IterMut { head: self.head, tail: self.tail, len: self.len, marker: PhantomData }
     }
 
-    /// Provides a cursor at the front element.
+    /// 在前端元素處提供游標。
     ///
-    /// The cursor is pointing to the "ghost" non-element if the list is empty.
+    /// 若串列為空，游標指向「幽靈」非元素。
     #[inline]
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
@@ -580,9 +575,9 @@ impl<T, A: Allocator> LinkedList<T, A> {
         Cursor { index: 0, current: self.head, list: self }
     }
 
-    /// Provides a cursor with editing operations at the front element.
+    /// 在前端元素處提供帶編輯操作的游標。
     ///
-    /// The cursor is pointing to the "ghost" non-element if the list is empty.
+    /// 若串列為空，游標指向「幽靈」非元素。
     #[inline]
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
@@ -590,9 +585,9 @@ impl<T, A: Allocator> LinkedList<T, A> {
         CursorMut { index: 0, current: self.head, list: self }
     }
 
-    /// Provides a cursor at the back element.
+    /// 在後端元素處提供游標。
     ///
-    /// The cursor is pointing to the "ghost" non-element if the list is empty.
+    /// 若串列為空，游標指向「幽靈」非元素。
     #[inline]
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
@@ -600,9 +595,9 @@ impl<T, A: Allocator> LinkedList<T, A> {
         Cursor { index: self.len.saturating_sub(1), current: self.tail, list: self }
     }
 
-    /// Provides a cursor with editing operations at the back element.
+    /// 在後端元素處提供帶編輯操作的游標。
     ///
-    /// The cursor is pointing to the "ghost" non-element if the list is empty.
+    /// 若串列為空，游標指向「幽靈」非元素。
     #[inline]
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
@@ -610,11 +605,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         CursorMut { index: self.len.saturating_sub(1), current: self.tail, list: self }
     }
 
-    /// Returns `true` if the `LinkedList` is empty.
+    /// 若 `LinkedList` 為空，回傳 `true`。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -632,11 +627,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         self.head.is_none()
     }
 
-    /// Returns the length of the `LinkedList`.
+    /// 回傳 `LinkedList` 的長度。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -660,11 +655,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         self.len
     }
 
-    /// Removes all elements from the `LinkedList`.
+    /// 移除 `LinkedList` 中的所有元素。
     ///
-    /// This operation should compute in *O*(*n*) time.
+    /// 此操作的時間複雜度為 *O*(*n*)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -694,12 +689,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         });
     }
 
-    /// Returns `true` if the `LinkedList` contains an element equal to the
-    /// given value.
+    /// 若 `LinkedList` 包含等於給定值的元素，回傳 `true`。
     ///
-    /// This operation should compute linearly in *O*(*n*) time.
+    /// 此操作的時間複雜度為線性 *O*(*n*)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -721,12 +715,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         self.iter().any(|e| e == x)
     }
 
-    /// Provides a reference to the front element, or `None` if the list is
-    /// empty.
+    /// 提供對前端元素的參考，若串列為空則回傳 `None`。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -745,12 +738,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         unsafe { self.head.as_ref().map(|node| &node.as_ref().element) }
     }
 
-    /// Provides a mutable reference to the front element, or `None` if the list
-    /// is empty.
+    /// 提供對前端元素的可變參考，若串列為空則回傳 `None`。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -774,12 +766,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         unsafe { self.head.as_mut().map(|node| &mut node.as_mut().element) }
     }
 
-    /// Provides a reference to the back element, or `None` if the list is
-    /// empty.
+    /// 提供對後端元素的參考，若串列為空則回傳 `None`。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -797,12 +788,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         unsafe { self.tail.as_ref().map(|node| &node.as_ref().element) }
     }
 
-    /// Provides a mutable reference to the back element, or `None` if the list
-    /// is empty.
+    /// 提供對後端元素的可變參考，若串列為空則回傳 `None`。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -825,11 +815,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         unsafe { self.tail.as_mut().map(|node| &mut node.as_mut().element) }
     }
 
-    /// Adds an element to the front of the list.
+    /// 在串列前端新增一個元素。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -847,11 +837,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         let _ = self.push_front_mut(elt);
     }
 
-    /// Adds an element to the front of the list, returning a reference to it.
+    /// 在串列前端新增一個元素，並回傳對它的參考。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(push_mut)]
@@ -875,12 +865,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         }
     }
 
-    /// Removes the first element and returns it, or `None` if the list is
-    /// empty.
+    /// 移除第一個元素並回傳，若串列為空則回傳 `None`。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -899,11 +888,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         self.pop_front_node().map(Node::into_element)
     }
 
-    /// Adds an element to the back of the list.
+    /// 在串列後端新增一個元素。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -919,11 +908,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         let _ = self.push_back_mut(elt);
     }
 
-    /// Adds an element to the back of the list, returning a reference to it.
+    /// 在串列後端新增一個元素，並回傳對它的參考。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(push_mut)]
@@ -947,12 +936,11 @@ impl<T, A: Allocator> LinkedList<T, A> {
         }
     }
 
-    /// Removes the last element from a list and returns it, or `None` if
-    /// it is empty.
+    /// 從串列中移除最後一個元素並回傳，若為空則回傳 `None`。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -968,16 +956,15 @@ impl<T, A: Allocator> LinkedList<T, A> {
         self.pop_back_node().map(Node::into_element)
     }
 
-    /// Splits the list into two at the given index. Returns everything after the given index,
-    /// including the index.
+    /// 在給定索引處將串列分成兩個。回傳給定索引之後的所有內容（包括索引處的元素）。
     ///
-    /// This operation should compute in *O*(*n*) time.
+    /// 此操作的時間複雜度為 *O*(*n*)。
     ///
     /// # Panics
     ///
-    /// Panics if `at > len`.
+    /// 若 `at > len`，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -1028,14 +1015,14 @@ impl<T, A: Allocator> LinkedList<T, A> {
         unsafe { self.split_off_after_node(split_node, at) }
     }
 
-    /// Removes the element at the given index and returns it.
+    /// 移除給定索引處的元素並回傳。
     ///
-    /// This operation should compute in *O*(*n*) time.
+    /// 此操作的時間複雜度為 *O*(*n*)。
     ///
     /// # Panics
-    /// Panics if at >= len
+    /// 若 at >= len，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(linked_list_remove)]
@@ -1075,13 +1062,12 @@ impl<T, A: Allocator> LinkedList<T, A> {
         }
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 只保留謂詞指定的元素。
     ///
-    /// In other words, remove all elements `e` for which `f(&mut e)` returns false.
-    /// This method operates in place, visiting each element exactly once in the
-    /// original order, and preserves the order of the retained elements.
+    /// 換句話說，移除所有使 `f(&mut e)` 回傳 false 的元素 `e`。
+    /// 此方法原地操作，以原始順序依次訪問每個元素一次，並保留已保留元素的順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(linked_list_retain)]
@@ -1099,8 +1085,7 @@ impl<T, A: Allocator> LinkedList<T, A> {
     /// assert_eq!(d.pop_front(), None);
     /// ```
     ///
-    /// Because the elements are visited exactly once in the original order,
-    /// external state may be used to decide which elements to keep.
+    /// 由於元素以原始順序依次被訪問，可使用外部狀態來決定保留哪些元素。
     ///
     /// ```
     /// #![feature(linked_list_retain)]
@@ -1133,22 +1118,19 @@ impl<T, A: Allocator> LinkedList<T, A> {
         }
     }
 
-    /// Creates an iterator which uses a closure to determine if an element should be removed.
+    /// 建立一個使用閉包來決定是否應移除元素的迭代器。
     ///
-    /// If the closure returns `true`, the element is removed from the list and
-    /// yielded. If the closure returns `false`, or panics, the element remains
-    /// in the list and will not be yielded.
+    /// 若閉包回傳 `true`，元素將從串列中移除並產出。
+    /// 若閉包回傳 `false` 或 panic，元素將保留在串列中且不會被產出。
     ///
-    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
-    /// or the iteration short-circuits, then the remaining elements will be retained.
-    /// Use `extract_if().for_each(drop)` if you do not need the returned iterator.
+    /// 若回傳的 `ExtractIf` 未被耗盡，例如因為在迭代前被丟棄或迭代短路，
+    /// 則剩餘元素將被保留。若不需要回傳的迭代器，請使用 `extract_if().for_each(drop)`。
     ///
-    /// The iterator also lets you mutate the value of each element in the
-    /// closure, regardless of whether you choose to keep or remove it.
+    /// 迭代器也允許在閉包中修改每個元素的值，無論您選擇保留還是移除它。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Splitting a list into even and odd values, reusing the original list:
+    /// 將串列分成偶數和奇數值，重複使用原始串列：
     ///
     /// ```
     /// use std::collections::LinkedList;
@@ -1251,7 +1233,7 @@ impl<T> FusedIterator for Iter<'_, T> {}
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<T> Default for Iter<'_, T> {
-    /// Creates an empty `linked_list::Iter`.
+    /// 建立一個空的 `linked_list::Iter`。
     ///
     /// ```
     /// # use std::collections::linked_list;
@@ -1324,15 +1306,14 @@ impl<T> Default for IterMut<'_, T> {
     }
 }
 
-/// A cursor over a `LinkedList`.
+/// `LinkedList` 上的游標。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth.
+/// `Cursor` 類似於迭代器，但它可以自由地向前和向後移動。
 ///
-/// Cursors always rest between two elements in the list, and index in a logically circular way.
-/// To accommodate this, there is a "ghost" non-element that yields `None` between the head and
-/// tail of the list.
+/// 游標始終位於串列中兩個元素之間，並以邏輯循環的方式索引。
+/// 為了適應這一點，在串列的頭部和尾部之間有一個產出 `None` 的「幽靈」非元素。
 ///
-/// When created, cursors start at the front of the list, or the "ghost" non-element if the list is empty.
+/// 建立時，游標從串列的前端開始，若串列為空則從「幽靈」非元素開始。
 #[unstable(feature = "linked_list_cursors", issue = "58533")]
 pub struct Cursor<
     'a,
@@ -1359,16 +1340,14 @@ impl<T: fmt::Debug, A: Allocator> fmt::Debug for Cursor<'_, T, A> {
     }
 }
 
-/// A cursor over a `LinkedList` with editing operations.
+/// 帶有編輯操作的 `LinkedList` 游標。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth, and can
-/// safely mutate the list during iteration. This is because the lifetime of its yielded
-/// references is tied to its own lifetime, instead of just the underlying list. This means
-/// cursors cannot yield multiple elements at once.
+/// `Cursor` 類似於迭代器，但它可以自由地向前和向後移動，
+/// 並且可以在迭代過程中安全地修改串列。這是因為其產出的參考的生命週期
+/// 與自身的生命週期綁定，而不僅僅與底層串列綁定。這意味著游標不能同時產出多個元素。
 ///
-/// Cursors always rest between two elements in the list, and index in a logically circular way.
-/// To accommodate this, there is a "ghost" non-element that yields `None` between the head and
-/// tail of the list.
+/// 游標始終位於串列中兩個元素之間，並以邏輯循環的方式索引。
+/// 為了適應這一點，在串列的頭部和尾部之間有一個產出 `None` 的「幽靈」非元素。
 #[unstable(feature = "linked_list_cursors", issue = "58533")]
 pub struct CursorMut<
     'a,
@@ -1388,10 +1367,9 @@ impl<T: fmt::Debug, A: Allocator> fmt::Debug for CursorMut<'_, T, A> {
 }
 
 impl<'a, T, A: Allocator> Cursor<'a, T, A> {
-    /// Returns the cursor position index within the `LinkedList`.
+    /// 回傳游標在 `LinkedList` 中的位置索引。
     ///
-    /// This returns `None` if the cursor is currently pointing to the
-    /// "ghost" non-element.
+    /// 若游標當前指向「幽靈」非元素，則回傳 `None`。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn index(&self) -> Option<usize> {
@@ -1399,11 +1377,10 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
         Some(self.index)
     }
 
-    /// Moves the cursor to the next element of the `LinkedList`.
+    /// 將游標移動到 `LinkedList` 的下一個元素。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this will move it to
-    /// the first element of the `LinkedList`. If it is pointing to the last
-    /// element of the `LinkedList` then this will move it to the "ghost" non-element.
+    /// 若游標指向「幽靈」非元素，則將其移動到 `LinkedList` 的第一個元素。
+    /// 若它指向 `LinkedList` 的最後一個元素，則將其移動到「幽靈」非元素。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn move_next(&mut self) {
         match self.current.take() {
@@ -1421,11 +1398,10 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
         }
     }
 
-    /// Moves the cursor to the previous element of the `LinkedList`.
+    /// 將游標移動到 `LinkedList` 的上一個元素。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this will move it to
-    /// the last element of the `LinkedList`. If it is pointing to the first
-    /// element of the `LinkedList` then this will move it to the "ghost" non-element.
+    /// 若游標指向「幽靈」非元素，則將其移動到 `LinkedList` 的最後一個元素。
+    /// 若它指向 `LinkedList` 的第一個元素，則將其移動到「幽靈」非元素。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn move_prev(&mut self) {
         match self.current.take() {
@@ -1442,22 +1418,19 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
         }
     }
 
-    /// Returns a reference to the element that the cursor is currently
-    /// pointing to.
+    /// 回傳游標當前指向元素的參考。
     ///
-    /// This returns `None` if the cursor is currently pointing to the
-    /// "ghost" non-element.
+    /// 若游標當前指向「幽靈」非元素，則回傳 `None`。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn current(&self) -> Option<&'a T> {
         unsafe { self.current.map(|current| &(*current.as_ptr()).element) }
     }
 
-    /// Returns a reference to the next element.
+    /// 回傳下一個元素的參考。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this returns
-    /// the first element of the `LinkedList`. If it is pointing to the last
-    /// element of the `LinkedList` then this returns `None`.
+    /// 若游標指向「幽靈」非元素，則回傳 `LinkedList` 的第一個元素。
+    /// 若它指向 `LinkedList` 的最後一個元素，則回傳 `None`。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn peek_next(&self) -> Option<&'a T> {
@@ -1470,11 +1443,10 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
         }
     }
 
-    /// Returns a reference to the previous element.
+    /// 回傳上一個元素的參考。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this returns
-    /// the last element of the `LinkedList`. If it is pointing to the first
-    /// element of the `LinkedList` then this returns `None`.
+    /// 若游標指向「幽靈」非元素，則回傳 `LinkedList` 的最後一個元素。
+    /// 若它指向 `LinkedList` 的第一個元素，則回傳 `None`。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn peek_prev(&self) -> Option<&'a T> {
@@ -1487,8 +1459,7 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
         }
     }
 
-    /// Provides a reference to the front element of the cursor's parent list,
-    /// or None if the list is empty.
+    /// 提供游標父串列前端元素的參考，若串列為空則回傳 None。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     #[rustc_confusables("first")]
@@ -1496,8 +1467,7 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
         self.list.front()
     }
 
-    /// Provides a reference to the back element of the cursor's parent list,
-    /// or None if the list is empty.
+    /// 提供游標父串列後端元素的參考，若串列為空則回傳 None。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     #[rustc_confusables("last")]
@@ -1505,7 +1475,7 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
         self.list.back()
     }
 
-    /// Provides a reference to the cursor's parent list.
+    /// 提供游標父串列的參考。
     #[must_use]
     #[inline(always)]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
@@ -1515,10 +1485,9 @@ impl<'a, T, A: Allocator> Cursor<'a, T, A> {
 }
 
 impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
-    /// Returns the cursor position index within the `LinkedList`.
+    /// 回傳游標在 `LinkedList` 中的位置索引。
     ///
-    /// This returns `None` if the cursor is currently pointing to the
-    /// "ghost" non-element.
+    /// 若游標當前指向「幽靈」非元素，則回傳 `None`。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn index(&self) -> Option<usize> {
@@ -1526,11 +1495,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         Some(self.index)
     }
 
-    /// Moves the cursor to the next element of the `LinkedList`.
+    /// 將游標移動到 `LinkedList` 的下一個元素。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this will move it to
-    /// the first element of the `LinkedList`. If it is pointing to the last
-    /// element of the `LinkedList` then this will move it to the "ghost" non-element.
+    /// 若游標指向「幽靈」非元素，則將其移動到 `LinkedList` 的第一個元素。
+    /// 若它指向 `LinkedList` 的最後一個元素，則將其移動到「幽靈」非元素。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn move_next(&mut self) {
         match self.current.take() {
@@ -1548,11 +1516,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Moves the cursor to the previous element of the `LinkedList`.
+    /// 將游標移動到 `LinkedList` 的上一個元素。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this will move it to
-    /// the last element of the `LinkedList`. If it is pointing to the first
-    /// element of the `LinkedList` then this will move it to the "ghost" non-element.
+    /// 若游標指向「幽靈」非元素，則將其移動到 `LinkedList` 的最後一個元素。
+    /// 若它指向 `LinkedList` 的第一個元素，則將其移動到「幽靈」非元素。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn move_prev(&mut self) {
         match self.current.take() {
@@ -1569,22 +1536,19 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Returns a reference to the element that the cursor is currently
-    /// pointing to.
+    /// 回傳游標當前指向元素的參考。
     ///
-    /// This returns `None` if the cursor is currently pointing to the
-    /// "ghost" non-element.
+    /// 若游標當前指向「幽靈」非元素，則回傳 `None`。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn current(&mut self) -> Option<&mut T> {
         unsafe { self.current.map(|current| &mut (*current.as_ptr()).element) }
     }
 
-    /// Returns a reference to the next element.
+    /// 回傳下一個元素的參考。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this returns
-    /// the first element of the `LinkedList`. If it is pointing to the last
-    /// element of the `LinkedList` then this returns `None`.
+    /// 若游標指向「幽靈」非元素，則回傳 `LinkedList` 的第一個元素。
+    /// 若它指向 `LinkedList` 的最後一個元素，則回傳 `None`。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn peek_next(&mut self) -> Option<&mut T> {
         unsafe {
@@ -1596,11 +1560,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Returns a reference to the previous element.
+    /// 回傳上一個元素的參考。
     ///
-    /// If the cursor is pointing to the "ghost" non-element then this returns
-    /// the last element of the `LinkedList`. If it is pointing to the first
-    /// element of the `LinkedList` then this returns `None`.
+    /// 若游標指向「幽靈」非元素，則回傳 `LinkedList` 的最後一個元素。
+    /// 若它指向 `LinkedList` 的第一個元素，則回傳 `None`。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn peek_prev(&mut self) -> Option<&mut T> {
         unsafe {
@@ -1612,22 +1575,21 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Returns a read-only cursor pointing to the current element.
+    /// 回傳指向當前元素的唯讀游標。
     ///
-    /// The lifetime of the returned `Cursor` is bound to that of the
-    /// `CursorMut`, which means it cannot outlive the `CursorMut` and that the
-    /// `CursorMut` is frozen for the lifetime of the `Cursor`.
+    /// 回傳的 `Cursor` 的生命週期與 `CursorMut` 的生命週期綁定，
+    /// 這意味著它不能比 `CursorMut` 存活更長，且 `CursorMut` 在 `Cursor`
+    /// 的生命週期內被凍結。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn as_cursor(&self) -> Cursor<'_, T, A> {
         Cursor { list: self.list, current: self.current, index: self.index }
     }
 
-    /// Provides a read-only reference to the cursor's parent list.
+    /// 提供游標父串列的唯讀參考。
     ///
-    /// The lifetime of the returned reference is bound to that of the
-    /// `CursorMut`, which means it cannot outlive the `CursorMut` and that the
-    /// `CursorMut` is frozen for the lifetime of the reference.
+    /// 回傳的參考的生命週期與 `CursorMut` 的生命週期綁定，
+    /// 這意味著它不能比 `CursorMut` 存活更長，且 `CursorMut` 在參考的生命週期內被凍結。
     #[must_use]
     #[inline(always)]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
@@ -1639,10 +1601,9 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
 // Now the list editing operations
 
 impl<'a, T> CursorMut<'a, T> {
-    /// Inserts the elements from the given `LinkedList` after the current one.
+    /// 在當前元素之後插入給定 `LinkedList` 的元素。
     ///
-    /// If the cursor is pointing at the "ghost" non-element then the new elements are
-    /// inserted at the start of the `LinkedList`.
+    /// 若游標指向「幽靈」非元素，則新元素插入 `LinkedList` 的開頭。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn splice_after(&mut self, list: LinkedList<T>) {
         unsafe {
@@ -1661,10 +1622,9 @@ impl<'a, T> CursorMut<'a, T> {
         }
     }
 
-    /// Inserts the elements from the given `LinkedList` before the current one.
+    /// 在當前元素之前插入給定 `LinkedList` 的元素。
     ///
-    /// If the cursor is pointing at the "ghost" non-element then the new elements are
-    /// inserted at the end of the `LinkedList`.
+    /// 若游標指向「幽靈」非元素，則新元素插入 `LinkedList` 的末尾。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn splice_before(&mut self, list: LinkedList<T>) {
         unsafe {
@@ -1683,10 +1643,9 @@ impl<'a, T> CursorMut<'a, T> {
 }
 
 impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
-    /// Inserts a new element into the `LinkedList` after the current one.
+    /// 在當前元素之後向 `LinkedList` 插入新元素。
     ///
-    /// If the cursor is pointing at the "ghost" non-element then the new element is
-    /// inserted at the front of the `LinkedList`.
+    /// 若游標指向「幽靈」非元素，則新元素插入 `LinkedList` 的前端。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn insert_after(&mut self, item: T) {
         unsafe {
@@ -1704,10 +1663,9 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Inserts a new element into the `LinkedList` before the current one.
+    /// 在當前元素之前向 `LinkedList` 插入新元素。
     ///
-    /// If the cursor is pointing at the "ghost" non-element then the new element is
-    /// inserted at the end of the `LinkedList`.
+    /// 若游標指向「幽靈」非元素，則新元素插入 `LinkedList` 的末尾。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn insert_before(&mut self, item: T) {
         unsafe {
@@ -1722,13 +1680,11 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Removes the current element from the `LinkedList`.
+    /// 從 `LinkedList` 中移除當前元素。
     ///
-    /// The element that was removed is returned, and the cursor is
-    /// moved to point to the next element in the `LinkedList`.
+    /// 被移除的元素將被回傳，游標將移動到 `LinkedList` 中的下一個元素。
     ///
-    /// If the cursor is currently pointing to the "ghost" non-element then no element
-    /// is removed and `None` is returned.
+    /// 若游標當前指向「幽靈」非元素，則不移除任何元素並回傳 `None`。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn remove_current(&mut self) -> Option<T> {
         let unlinked_node = self.current?;
@@ -1740,13 +1696,12 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Removes the current element from the `LinkedList` without deallocating the list node.
+    /// 從 `LinkedList` 中移除當前元素而不釋放串列節點。
     ///
-    /// The node that was removed is returned as a new `LinkedList` containing only this node.
-    /// The cursor is moved to point to the next element in the current `LinkedList`.
+    /// 被移除的節點作為只包含此節點的新 `LinkedList` 被回傳。
+    /// 游標將移動到當前 `LinkedList` 中的下一個元素。
     ///
-    /// If the cursor is currently pointing to the "ghost" non-element then no element
-    /// is removed and `None` is returned.
+    /// 若游標當前指向「幽靈」非元素，則不移除任何元素並回傳 `None`。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn remove_current_as_list(&mut self) -> Option<LinkedList<T, A>>
     where
@@ -1769,12 +1724,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Splits the list into two after the current element. This will return a
-    /// new list consisting of everything after the cursor, with the original
-    /// list retaining everything before.
+    /// 在當前元素之後將串列分成兩個。這將回傳一個由游標之後所有內容組成的新串列，
+    /// 而原始串列保留游標之前的所有內容。
     ///
-    /// If the cursor is pointing at the "ghost" non-element then the entire contents
-    /// of the `LinkedList` are moved.
+    /// 若游標指向「幽靈」非元素，則 `LinkedList` 的全部內容都將被移動。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn split_after(&mut self) -> LinkedList<T, A>
     where
@@ -1788,12 +1741,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         unsafe { self.list.split_off_after_node(self.current, split_off_idx) }
     }
 
-    /// Splits the list into two before the current element. This will return a
-    /// new list consisting of everything before the cursor, with the original
-    /// list retaining everything after.
+    /// 在當前元素之前將串列分成兩個。這將回傳一個由游標之前所有內容組成的新串列，
+    /// 而原始串列保留游標之後的所有內容。
     ///
-    /// If the cursor is pointing at the "ghost" non-element then the entire contents
-    /// of the `LinkedList` are moved.
+    /// 若游標指向「幽靈」非元素，則 `LinkedList` 的全部內容都將被移動。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn split_before(&mut self) -> LinkedList<T, A>
     where
@@ -1804,10 +1755,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         unsafe { self.list.split_off_before_node(self.current, split_off_idx) }
     }
 
-    /// Appends an element to the front of the cursor's parent list. The node
-    /// that the cursor points to is unchanged, even if it is the "ghost" node.
+    /// 將元素附加到游標父串列的前端。游標所指向的節點保持不變，
+    /// 即使它是「幽靈」節點。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     // `push_front` continues to point to "ghost" when it adds a node to mimic
     // the behavior of `insert_before` on an empty list.
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
@@ -1819,10 +1770,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         self.index += 1;
     }
 
-    /// Appends an element to the back of the cursor's parent list. The node
-    /// that the cursor points to is unchanged, even if it is the "ghost" node.
+    /// 將元素附加到游標父串列的後端。游標所指向的節點保持不變，
+    /// 即使它是「幽靈」節點。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     #[rustc_confusables("push", "append")]
     pub fn push_back(&mut self, elt: T) {
@@ -1837,12 +1788,11 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Removes the first element from the cursor's parent list and returns it,
-    /// or None if the list is empty. The element the cursor points to remains
-    /// unchanged, unless it was pointing to the front element. In that case, it
-    /// points to the new front element.
+    /// 從游標父串列中移除第一個元素並回傳，若串列為空則回傳 None。
+    /// 游標指向的元素保持不變，除非它指向前端元素。在那種情況下，
+    /// 它將指向新的前端元素。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn pop_front(&mut self) -> Option<T> {
         // We can't check if current is empty, we must check the list directly.
@@ -1866,12 +1816,11 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Removes the last element from the cursor's parent list and returns it,
-    /// or None if the list is empty. The element the cursor points to remains
-    /// unchanged, unless it was pointing to the back element. In that case, it
-    /// points to the "ghost" element.
+    /// 從游標父串列中移除最後一個元素並回傳，若串列為空則回傳 None。
+    /// 游標指向的元素保持不變，除非它指向後端元素。在那種情況下，
+    /// 它將指向「幽靈」元素。
     ///
-    /// This operation should compute in *O*(1) time.
+    /// 此操作的時間複雜度為 *O*(1)。
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     #[rustc_confusables("pop")]
     pub fn pop_back(&mut self) -> Option<T> {
@@ -1890,8 +1839,7 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         }
     }
 
-    /// Provides a reference to the front element of the cursor's parent list,
-    /// or None if the list is empty.
+    /// 提供游標父串列前端元素的參考，若串列為空則回傳 None。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     #[rustc_confusables("first")]
@@ -1899,16 +1847,14 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         self.list.front()
     }
 
-    /// Provides a mutable reference to the front element of the cursor's
-    /// parent list, or None if the list is empty.
+    /// 提供游標父串列前端元素的可變參考，若串列為空則回傳 None。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     pub fn front_mut(&mut self) -> Option<&mut T> {
         self.list.front_mut()
     }
 
-    /// Provides a reference to the back element of the cursor's parent list,
-    /// or None if the list is empty.
+    /// 提供游標父串列後端元素的參考，若串列為空則回傳 None。
     #[must_use]
     #[unstable(feature = "linked_list_cursors", issue = "58533")]
     #[rustc_confusables("last")]
@@ -1916,11 +1862,10 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
         self.list.back()
     }
 
-    /// Provides a mutable reference to back element of the cursor's parent
-    /// list, or `None` if the list is empty.
+    /// 提供游標父串列後端元素的可變參考，若串列為空則回傳 `None`。
     ///
-    /// # Examples
-    /// Building and mutating a list with a cursor, then getting the back element:
+    /// # 範例
+    /// 使用游標建立和修改串列，然後取得後端元素：
     /// ```
     /// #![feature(linked_list_cursors)]
     /// use std::collections::LinkedList;
@@ -1944,7 +1889,7 @@ impl<'a, T, A: Allocator> CursorMut<'a, T, A> {
     }
 }
 
-/// An iterator produced by calling `extract_if` on LinkedList.
+/// 呼叫 LinkedList 的 `extract_if` 所產生的迭代器。
 #[stable(feature = "extract_if", since = "1.87.0")]
 #[must_use = "iterators are lazy and do nothing unless consumed; \
     use `extract_if().for_each(drop)` to remove and discard elements"]
@@ -2033,7 +1978,7 @@ impl<T, A: Allocator> FusedIterator for IntoIter<T, A> {}
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<T> Default for IntoIter<T> {
-    /// Creates an empty `linked_list::IntoIter`.
+    /// 建立一個空的 `linked_list::IntoIter`。
     ///
     /// ```
     /// # use std::collections::linked_list;
@@ -2059,7 +2004,7 @@ impl<T, A: Allocator> IntoIterator for LinkedList<T, A> {
     type Item = T;
     type IntoIter = IntoIter<T, A>;
 
-    /// Consumes the list into an iterator yielding elements by value.
+    /// 將串列消耗為按值產出元素的迭代器。
     #[inline]
     fn into_iter(self) -> IntoIter<T, A> {
         IntoIter { list: self }
@@ -2159,12 +2104,11 @@ impl<T: Clone, A: Allocator + Clone> Clone for LinkedList<T, A> {
         list
     }
 
-    /// Overwrites the contents of `self` with a clone of the contents of `source`.
+    /// 以 `source` 內容的複製覆寫 `self` 的內容。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation of the nodes of the linked list. Additionally,
-    /// if the element type `T` overrides `clone_from()`, this will reuse the
-    /// resources of `self`'s elements as well.
+    /// 此方法比直接將 `source.clone()` 指派給 `self` 更佳，
+    /// 因為它避免重新配置鏈結串列的節點。此外，若元素型別 `T` 覆寫了 `clone_from()`，
+    /// 這也將重複使用 `self` 元素的資源。
     fn clone_from(&mut self, source: &Self) {
         let mut source_iter = source.iter();
         if self.len() > source.len() {
@@ -2198,7 +2142,7 @@ impl<T: Hash, A: Allocator> Hash for LinkedList<T, A> {
 
 #[stable(feature = "std_collections_from_array", since = "1.56.0")]
 impl<T, const N: usize> From<[T; N]> for LinkedList<T> {
-    /// Converts a `[T; N]` into a `LinkedList<T>`.
+    /// 將 `[T; N]` 轉換為 `LinkedList<T>`。
     ///
     /// ```
     /// use std::collections::LinkedList;

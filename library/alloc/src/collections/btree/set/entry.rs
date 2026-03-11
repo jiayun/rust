@@ -5,9 +5,9 @@ use Entry::*;
 use super::{SetValZST, map};
 use crate::alloc::{Allocator, Global};
 
-/// A view into a single entry in a set, which may either be vacant or occupied.
+/// 集合中單個條目的視圖，可以是空閒或已佔用。
 ///
-/// This `enum` is constructed from the [`entry`] method on [`BTreeSet`].
+/// 此 `enum` 由 [`BTreeSet`] 上的 [`entry`][super::BTreeSet::entry] 方法建立。
 ///
 /// [`BTreeSet`]: super::BTreeSet
 /// [`entry`]: super::BTreeSet::entry
@@ -44,7 +44,7 @@ pub enum Entry<
     T,
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator + Clone = Global,
 > {
-    /// An occupied entry.
+    /// 已佔用的條目。
     ///
     /// # Examples
     ///
@@ -63,7 +63,7 @@ pub enum Entry<
     #[unstable(feature = "btree_set_entry", issue = "133549")]
     Occupied(OccupiedEntry<'a, T, A>),
 
-    /// A vacant entry.
+    /// 空閒的條目。
     ///
     /// # Examples
     ///
@@ -93,8 +93,8 @@ impl<T: Debug + Ord, A: Allocator + Clone> Debug for Entry<'_, T, A> {
     }
 }
 
-/// A view into an occupied entry in a `BTreeSet`.
-/// It is part of the [`Entry`] enum.
+/// `BTreeSet` 中已佔用條目的視圖。
+/// 它是 [`Entry`] 列舉的一部分。
 ///
 /// # Examples
 ///
@@ -145,8 +145,8 @@ impl<T: Debug + Ord, A: Allocator + Clone> Debug for OccupiedEntry<'_, T, A> {
     }
 }
 
-/// A view into a vacant entry in a `BTreeSet`.
-/// It is part of the [`Entry`] enum.
+/// `BTreeSet` 中空閒條目的視圖。
+/// 它是 [`Entry`] 列舉的一部分。
 ///
 /// # Examples
 ///
@@ -188,7 +188,7 @@ impl<T: Debug + Ord, A: Allocator + Clone> Debug for VacantEntry<'_, T, A> {
 }
 
 impl<'a, T: Ord, A: Allocator + Clone> Entry<'a, T, A> {
-    /// Sets the value of the entry, and returns an `OccupiedEntry`.
+    /// 設定條目的值，並回傳 `OccupiedEntry`。
     ///
     /// # Examples
     ///
@@ -211,7 +211,7 @@ impl<'a, T: Ord, A: Allocator + Clone> Entry<'a, T, A> {
         }
     }
 
-    /// Ensures a value is in the entry by inserting if it was vacant.
+    /// 若條目為空閒則插入，確保條目中有值。
     ///
     /// # Examples
     ///
@@ -239,7 +239,7 @@ impl<'a, T: Ord, A: Allocator + Clone> Entry<'a, T, A> {
         }
     }
 
-    /// Returns a reference to this entry's value.
+    /// 回傳此條目值的參考。
     ///
     /// # Examples
     ///
@@ -267,7 +267,7 @@ impl<'a, T: Ord, A: Allocator + Clone> Entry<'a, T, A> {
 }
 
 impl<'a, T: Ord, A: Allocator + Clone> OccupiedEntry<'a, T, A> {
-    /// Gets a reference to the value in the entry.
+    /// 取得條目中值的參考。
     ///
     /// # Examples
     ///
@@ -290,7 +290,7 @@ impl<'a, T: Ord, A: Allocator + Clone> OccupiedEntry<'a, T, A> {
         self.inner.key()
     }
 
-    /// Takes the value out of the entry, and returns it.
+    /// 從條目中取出值並回傳它。
     ///
     /// # Examples
     ///
@@ -317,8 +317,7 @@ impl<'a, T: Ord, A: Allocator + Clone> OccupiedEntry<'a, T, A> {
 }
 
 impl<'a, T: Ord, A: Allocator + Clone> VacantEntry<'a, T, A> {
-    /// Gets a reference to the value that would be used when inserting
-    /// through the `VacantEntry`.
+    /// 取得透過 `VacantEntry` 插入時將使用的值的參考。
     ///
     /// # Examples
     ///
@@ -336,7 +335,7 @@ impl<'a, T: Ord, A: Allocator + Clone> VacantEntry<'a, T, A> {
         self.inner.key()
     }
 
-    /// Take ownership of the value.
+    /// 取得值的擁有權。
     ///
     /// # Examples
     ///
@@ -358,7 +357,7 @@ impl<'a, T: Ord, A: Allocator + Clone> VacantEntry<'a, T, A> {
         self.inner.into_key()
     }
 
-    /// Sets the value of the entry with the VacantEntry's value.
+    /// 以 VacantEntry 的值設定條目的值。
     ///
     /// # Examples
     ///

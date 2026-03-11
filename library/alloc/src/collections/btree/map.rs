@@ -26,8 +26,8 @@ use Entry::*;
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use entry::{Entry, OccupiedEntry, OccupiedError, VacantEntry};
 
-/// Minimum number of elements in a node that is not a root.
-/// We might temporarily have fewer elements during methods.
+/// 非根節點中的最小元素數。
+/// 在方法執行期間，我們可能暫時有更少的元素。
 pub(super) const MIN_LEN: usize = node::MIN_LEN_AFTER_SPLIT;
 
 // A tree in a `BTreeMap` is a tree in the `node` module with additional invariants:
@@ -38,26 +38,22 @@ pub(super) const MIN_LEN: usize = node::MIN_LEN_AFTER_SPLIT;
 // An empty map is represented either by the absence of a root node or by a
 // root node that is an empty leaf.
 
-/// An ordered map based on a [B-Tree].
+/// 基於 [B 樹][B-Tree] 的有序映射。
 ///
-/// Given a key type with a [total order], an ordered map stores its entries in key order.
-/// That means that keys must be of a type that implements the [`Ord`] trait,
-/// such that two keys can always be compared to determine their [`Ordering`].
-/// Examples of keys with a total order are strings with lexicographical order,
-/// and numbers with their natural order.
+/// 給定具有[全序][total order]的鍵型別，有序映射以鍵順序儲存其條目。
+/// 這意味著鍵必須是實作了 [`Ord`] 特徵的型別，以便兩個鍵可以始終比較以確定其 [`Ordering`]。
+/// 具有全序的鍵的範例包括使用字典序的字串和使用自然順序的數字。
 ///
-/// Iterators obtained from functions such as [`BTreeMap::iter`], [`BTreeMap::into_iter`], [`BTreeMap::values`], or
-/// [`BTreeMap::keys`] produce their items in key order, and take worst-case logarithmic and
-/// amortized constant time per item returned.
+/// 從 [`BTreeMap::iter`]、[`BTreeMap::into_iter`]、[`BTreeMap::values`] 或
+/// [`BTreeMap::keys`] 等函數取得的迭代器以鍵順序產出項目，
+/// 並且每個回傳項目的最壞情況取對數時間和攤銷常數時間。
 ///
-/// It is a logic error for a key to be modified in such a way that the key's ordering relative to
-/// any other key, as determined by the [`Ord`] trait, changes while it is in the map. This is
-/// normally only possible through [`Cell`], [`RefCell`], global state, I/O, or unsafe code.
-/// The behavior resulting from such a logic error is not specified, but will be encapsulated to the
-/// `BTreeMap` that observed the logic error and not result in undefined behavior. This could
-/// include panics, incorrect results, aborts, memory leaks, and non-termination.
+/// 若某個鍵以導致其相對於任何其他鍵（由 [`Ord`] 特徵決定）的排序發生變化的方式被修改，
+/// 這屬於邏輯錯誤。這通常只能透過 [`Cell`]、[`RefCell`]、全域狀態、I/O 或 unsafe 程式碼來實現。
+/// 此類邏輯錯誤所導致的行為未作規範，但會被封裝於觀察到該邏輯錯誤的 `BTreeMap` 中，
+/// 且不會造成未定義行為。這可能包括 panic、不正確的結果、中止、記憶體洩漏和無法終止。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::BTreeMap;
@@ -99,7 +95,7 @@ pub(super) const MIN_LEN: usize = node::MIN_LEN_AFTER_SPLIT;
 /// }
 /// ```
 ///
-/// A `BTreeMap` with a known list of items can be initialized from an array:
+/// 已知元素清單的 `BTreeMap` 可以從陣列初始化：
 ///
 /// ```
 /// use std::collections::BTreeMap;
@@ -114,8 +110,7 @@ pub(super) const MIN_LEN: usize = node::MIN_LEN_AFTER_SPLIT;
 ///
 /// ## `Entry` API
 ///
-/// `BTreeMap` implements an [`Entry API`], which allows for complex
-/// methods of getting, setting, updating and removing keys and their values:
+/// `BTreeMap` 實作了 [`Entry API`]，它允許複雜的方法來取得、設置、更新和移除鍵及其值：
 ///
 /// [`Entry API`]: BTreeMap::entry
 ///
@@ -147,36 +142,29 @@ pub(super) const MIN_LEN: usize = node::MIN_LEN_AFTER_SPLIT;
 /// player_stats.entry("mana").and_modify(|mana| *mana += 200).or_insert(100);
 /// ```
 ///
-/// # Background
+/// # 背景知識
 ///
-/// A B-tree is (like) a [binary search tree], but adapted to the natural granularity that modern
-/// machines like to consume data at. This means that each node contains an entire array of elements,
-/// instead of just a single element.
+/// B 樹（B-tree）類似於[二元搜尋樹][binary search tree]，但適配了現代機器
+/// 喜歡消耗資料的自然粒度。這意味著每個節點包含整個元素陣列，而不僅僅是單個元素。
 ///
-/// B-Trees represent a fundamental compromise between cache-efficiency and actually minimizing
-/// the amount of work performed in a search. In theory, a binary search tree (BST) is the optimal
-/// choice for a sorted map, as a perfectly balanced BST performs the theoretical minimum number of
-/// comparisons necessary to find an element (log<sub>2</sub>n). However, in practice the way this
-/// is done is *very* inefficient for modern computer architectures. In particular, every element
-/// is stored in its own individually heap-allocated node. This means that every single insertion
-/// triggers a heap-allocation, and every comparison is a potential cache-miss due to the indirection.
-/// Since both heap-allocations and cache-misses are notably expensive in practice, we are forced to,
-/// at the very least, reconsider the BST strategy.
+/// B 樹代表了快取效率和實際最小化搜尋工作量之間的根本妥協。
+/// 理論上，二元搜尋樹（BST）是排序映射的最優選擇，因為完美平衡的 BST
+/// 執行找到元素所需的理論最小比較次數（log<sub>2</sub>n）。
+/// 然而，在實踐中，這種方式對現代電腦架構來說*非常*低效。
+/// 特別是，每個元素都儲存在自己個別堆積配置的節點中。這意味著每次插入都會觸發堆積配置，
+/// 每次比較都可能由於間接性而導致快取缺失。
+/// 由於堆積配置和快取缺失在實踐中都非常昂貴，我們至少被迫重新考慮 BST 策略。
 ///
-/// A B-Tree instead makes each node contain B-1 to 2B-1 elements in a contiguous array. By doing
-/// this, we reduce the number of allocations by a factor of B, and improve cache efficiency in
-/// searches. However, this does mean that searches will have to do *more* comparisons on average.
-/// The precise number of comparisons depends on the node search strategy used. For optimal cache
-/// efficiency, one could search the nodes linearly. For optimal comparisons, one could search
-/// the node using binary search. As a compromise, one could also perform a linear search
-/// that initially only checks every i<sup>th</sup> element for some choice of i.
+/// B 樹改為使每個節點包含連續陣列中的 B-1 到 2B-1 個元素。透過這樣做，
+/// 我們將配置次數減少了 B 倍，並提高了搜尋時的快取效率。然而，這確實意味著
+/// 搜尋平均需要進行*更多*比較。精確的比較次數取決於所使用的節點搜尋策略。
+/// 為了最佳快取效率，可以線性搜尋節點。為了最佳比較效率，可以使用二元搜尋搜尋節點。
+/// 作為折衷，也可以執行線性搜尋，最初只對某個選定的 i 每隔第 i<sup>th</sup> 個元素進行檢查。
 ///
-/// Currently, our implementation simply performs naive linear search. This provides excellent
-/// performance on *small* nodes of elements which are cheap to compare. However in the future we
-/// would like to further explore choosing the optimal search strategy based on the choice of B,
-/// and possibly other factors. Using linear search, searching for a random element is expected
-/// to take B * log(n) comparisons, which is generally worse than a BST. In practice,
-/// however, performance is excellent.
+/// 目前，我們的實作簡單地執行樸素線性搜尋。這在比較成本低廉的*小型*元素節點上提供了出色的效能。
+/// 然而在未來，我們希望進一步探索根據 B 的選擇以及可能的其他因素選擇最優搜尋策略。
+/// 使用線性搜尋，搜尋隨機元素預計需要 B * log(n) 次比較，這通常比 BST 更差。
+/// 然而在實踐中，效能表現優異。
 ///
 /// [B-Tree]: https://en.wikipedia.org/wiki/B-tree
 /// [binary search tree]: https://en.wikipedia.org/wiki/Binary_search_tree
@@ -361,10 +349,9 @@ impl<K, A: Allocator + Clone> BTreeMap<K, SetValZST, A> {
     }
 }
 
-/// An iterator over the entries of a `BTreeMap`.
+/// `BTreeMap` 條目的迭代器。
 ///
-/// This `struct` is created by the [`iter`] method on [`BTreeMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`iter`] 方法建立。詳見其文件說明。
 ///
 /// [`iter`]: BTreeMap::iter
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -383,7 +370,7 @@ impl<K: fmt::Debug, V: fmt::Debug> fmt::Debug for Iter<'_, K, V> {
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<'a, K: 'a, V: 'a> Default for Iter<'a, K, V> {
-    /// Creates an empty `btree_map::Iter`.
+    /// 建立一個空的 `btree_map::Iter`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -395,10 +382,9 @@ impl<'a, K: 'a, V: 'a> Default for Iter<'a, K, V> {
     }
 }
 
-/// A mutable iterator over the entries of a `BTreeMap`.
+/// `BTreeMap` 條目的可變迭代器。
 ///
-/// This `struct` is created by the [`iter_mut`] method on [`BTreeMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`iter_mut`] 方法建立。詳見其文件說明。
 ///
 /// [`iter_mut`]: BTreeMap::iter_mut
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -421,7 +407,7 @@ impl<K: fmt::Debug, V: fmt::Debug> fmt::Debug for IterMut<'_, K, V> {
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<'a, K: 'a, V: 'a> Default for IterMut<'a, K, V> {
-    /// Creates an empty `btree_map::IterMut`.
+    /// 建立一個空的 `btree_map::IterMut`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -433,10 +419,10 @@ impl<'a, K: 'a, V: 'a> Default for IterMut<'a, K, V> {
     }
 }
 
-/// An owning iterator over the entries of a `BTreeMap`, sorted by key.
+/// `BTreeMap` 條目的擁有權迭代器，按鍵排序。
 ///
-/// This `struct` is created by the [`into_iter`] method on [`BTreeMap`]
-/// (provided by the [`IntoIterator`] trait). See its documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`into_iter`] 方法
+/// （由 [`IntoIterator`] 特徵提供）建立。詳見其文件說明。
 ///
 /// [`into_iter`]: IntoIterator::into_iter
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -448,12 +434,12 @@ pub struct IntoIter<
 > {
     range: LazyLeafRange<marker::Dying, K, V>,
     length: usize,
-    /// The BTreeMap will outlive this IntoIter so we don't care about drop order for `alloc`.
+    /// BTreeMap 的存活時間比此 IntoIter 更長，所以我們不需要關心 `alloc` 的丟棄順序。
     alloc: A,
 }
 
 impl<K, V, A: Allocator + Clone> IntoIter<K, V, A> {
-    /// Returns an iterator of references over the remaining items.
+    /// 回傳剩餘項目的參考迭代器。
     #[inline]
     pub(super) fn iter(&self) -> Iter<'_, K, V> {
         Iter { range: self.range.reborrow(), length: self.length }
@@ -472,7 +458,7 @@ impl<K, V, A> Default for IntoIter<K, V, A>
 where
     A: Allocator + Default + Clone,
 {
-    /// Creates an empty `btree_map::IntoIter`.
+    /// 建立一個空的 `btree_map::IntoIter`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -484,10 +470,9 @@ where
     }
 }
 
-/// An iterator over the keys of a `BTreeMap`.
+/// `BTreeMap` 鍵的迭代器。
 ///
-/// This `struct` is created by the [`keys`] method on [`BTreeMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`keys`] 方法建立。詳見其文件說明。
 ///
 /// [`keys`]: BTreeMap::keys
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -503,12 +488,9 @@ impl<K: fmt::Debug, V> fmt::Debug for Keys<'_, K, V> {
     }
 }
 
-/// An iterator over the values of a `BTreeMap`.
+/// `BTreeMap` 值的迭代器。
 ///
-/// This `struct` is created by the [`values`] method on [`BTreeMap`]. See its
-/// documentation for more.
-///
-/// [`values`]: BTreeMap::values
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`values`][BTreeMap::values] 方法建立。詳見其文件說明。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Values<'a, K, V> {
@@ -522,10 +504,9 @@ impl<K, V: fmt::Debug> fmt::Debug for Values<'_, K, V> {
     }
 }
 
-/// A mutable iterator over the values of a `BTreeMap`.
+/// `BTreeMap` 值的可變迭代器。
 ///
-/// This `struct` is created by the [`values_mut`] method on [`BTreeMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`values_mut`] 方法建立。詳見其文件說明。
 ///
 /// [`values_mut`]: BTreeMap::values_mut
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -541,10 +522,9 @@ impl<K, V: fmt::Debug> fmt::Debug for ValuesMut<'_, K, V> {
     }
 }
 
-/// An owning iterator over the keys of a `BTreeMap`.
+/// `BTreeMap` 鍵的擁有權迭代器。
 ///
-/// This `struct` is created by the [`into_keys`] method on [`BTreeMap`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`into_keys`] 方法建立。詳見其文件說明。
 ///
 /// [`into_keys`]: BTreeMap::into_keys
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -564,10 +544,9 @@ impl<K: fmt::Debug, V, A: Allocator + Clone> fmt::Debug for IntoKeys<K, V, A> {
     }
 }
 
-/// An owning iterator over the values of a `BTreeMap`.
+/// `BTreeMap` 值的擁有權迭代器。
 ///
-/// This `struct` is created by the [`into_values`] method on [`BTreeMap`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`into_values`] 方法建立。詳見其文件說明。
 ///
 /// [`into_values`]: BTreeMap::into_values
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -587,10 +566,9 @@ impl<K, V: fmt::Debug, A: Allocator + Clone> fmt::Debug for IntoValues<K, V, A> 
     }
 }
 
-/// An iterator over a sub-range of entries in a `BTreeMap`.
+/// `BTreeMap` 中子範圍條目的迭代器。
 ///
-/// This `struct` is created by the [`range`] method on [`BTreeMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`range`] 方法建立。詳見其文件說明。
 ///
 /// [`range`]: BTreeMap::range
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -606,10 +584,9 @@ impl<K: fmt::Debug, V: fmt::Debug> fmt::Debug for Range<'_, K, V> {
     }
 }
 
-/// A mutable iterator over a sub-range of entries in a `BTreeMap`.
+/// `BTreeMap` 中子範圍條目的可變迭代器。
 ///
-/// This `struct` is created by the [`range_mut`] method on [`BTreeMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BTreeMap`] 上的 [`range_mut`] 方法建立。詳見其文件說明。
 ///
 /// [`range_mut`]: BTreeMap::range_mut
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -630,11 +607,11 @@ impl<K: fmt::Debug, V: fmt::Debug> fmt::Debug for RangeMut<'_, K, V> {
 }
 
 impl<K, V> BTreeMap<K, V> {
-    /// Makes a new, empty `BTreeMap`.
+    /// 建立一個新的空 `BTreeMap`。
     ///
-    /// Does not allocate anything on its own.
+    /// 本身不配置任何記憶體。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -654,9 +631,9 @@ impl<K, V> BTreeMap<K, V> {
 }
 
 impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
-    /// Clears the map, removing all elements.
+    /// 清空映射，移除所有元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -677,9 +654,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         });
     }
 
-    /// Makes a new empty BTreeMap with a reasonable choice for B.
+    /// 建立一個新的空 `BTreeMap`，對 B 採用合理的選擇。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # #![feature(allocator_api)]
@@ -699,12 +676,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
 }
 
 impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
-    /// Returns a reference to the value corresponding to the key.
+    /// 回傳對應於鍵的值的參考。
     ///
-    /// The key may be any borrowed form of the map's key type, but the ordering
-    /// on the borrowed form *must* match the ordering on the key type.
+    /// 鍵可以是映射鍵型別的任何借用形式，但借用形式上的排序
+    /// *必須* 與鍵型別上的排序相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -727,16 +704,15 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Returns the key-value pair corresponding to the supplied key. This is
-    /// potentially useful:
-    /// - for key types where non-identical keys can be considered equal;
-    /// - for getting the `&K` stored key value from a borrowed `&Q` lookup key; or
-    /// - for getting a reference to a key with the same lifetime as the collection.
+    /// 回傳對應於提供鍵的鍵值對。以下情況可能有用：
+    /// - 當鍵型別中不完全相同的鍵可被視為相等時；
+    /// - 從借用的 `&Q` 查詢鍵取得儲存的 `&K` 鍵值時；或
+    /// - 取得與集合具有相同生命週期的鍵參考時。
     ///
-    /// The supplied key may be any borrowed form of the map's key type, but the ordering
-    /// on the borrowed form *must* match the ordering on the key type.
+    /// 提供的鍵可以是映射鍵型別的任何借用形式，但借用形式上的排序
+    /// *必須* 與鍵型別上的排序相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cmp::Ordering;
@@ -793,10 +769,10 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Returns the first key-value pair in the map.
-    /// The key in this pair is the minimum key in the map.
+    /// 回傳映射中的第一個鍵值對。
+    /// 此對中的鍵是映射中的最小鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -816,10 +792,10 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         root_node.first_leaf_edge().right_kv().ok().map(Handle::into_kv)
     }
 
-    /// Returns the first entry in the map for in-place manipulation.
-    /// The key of this entry is the minimum key in the map.
+    /// 回傳映射中第一個條目，以便進行就地操作。
+    /// 此條目的鍵是映射中的最小鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -851,12 +827,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         })
     }
 
-    /// Removes and returns the first element in the map.
-    /// The key of this element is the minimum key that was in the map.
+    /// 移除並回傳映射中的第一個元素。
+    /// 此元素的鍵是映射中的最小鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Draining elements in ascending order, while keeping a usable map each iteration.
+    /// 以升序清空元素，同時在每次迭代中保持映射可用。
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -877,10 +853,10 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         self.first_entry().map(|entry| entry.remove_entry())
     }
 
-    /// Returns the last key-value pair in the map.
-    /// The key in this pair is the maximum key in the map.
+    /// 回傳映射中的最後一個鍵值對。
+    /// 此對中的鍵是映射中的最大鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -899,10 +875,10 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         root_node.last_leaf_edge().left_kv().ok().map(Handle::into_kv)
     }
 
-    /// Returns the last entry in the map for in-place manipulation.
-    /// The key of this entry is the maximum key in the map.
+    /// 回傳映射中最後一個條目，以便進行就地操作。
+    /// 此條目的鍵是映射中的最大鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -934,12 +910,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         })
     }
 
-    /// Removes and returns the last element in the map.
-    /// The key of this element is the maximum key that was in the map.
+    /// 移除並回傳映射中的最後一個元素。
+    /// 此元素的鍵是映射中的最大鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Draining elements in descending order, while keeping a usable map each iteration.
+    /// 以降序清空元素，同時在每次迭代中保持映射可用。
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -960,12 +936,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         self.last_entry().map(|entry| entry.remove_entry())
     }
 
-    /// Returns `true` if the map contains a value for the specified key.
+    /// 若映射中包含指定鍵的值，則回傳 `true`。
     ///
-    /// The key may be any borrowed form of the map's key type, but the ordering
-    /// on the borrowed form *must* match the ordering on the key type.
+    /// 鍵可以是映射鍵型別的任何借用形式，但借用形式上的排序
+    /// *必須* 與鍵型別上的排序相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -985,12 +961,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         self.get(key).is_some()
     }
 
-    /// Returns a mutable reference to the value corresponding to the key.
+    /// 回傳對應於鍵的值的可變參考。
     ///
-    /// The key may be any borrowed form of the map's key type, but the ordering
-    /// on the borrowed form *must* match the ordering on the key type.
+    /// 鍵可以是映射鍵型別的任何借用形式，但借用形式上的排序
+    /// *必須* 與鍵型別上的排序相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1016,18 +992,17 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Inserts a key-value pair into the map.
+    /// 將鍵值對插入映射中。
     ///
-    /// If the map did not have this key present, `None` is returned.
+    /// 若映射中之前沒有此鍵，則回傳 `None`。
     ///
-    /// If the map did have this key present, the value is updated, and the old
-    /// value is returned. The key is not updated, though; this matters for
-    /// types that can be `==` without being identical. See the [module-level
-    /// documentation] for more.
+    /// 若映射中之前有此鍵，則更新值並回傳舊值。
+    /// 但鍵不會被更新；對於可以 `==` 但不完全相同的型別，
+    /// 這一點很重要。詳見[模組級文件][module-level documentation]。
     ///
     /// [module-level documentation]: index.html#insert-and-complex-keys
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1056,13 +1031,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Tries to insert a key-value pair into the map, and returns
-    /// a mutable reference to the value in the entry.
+    /// 嘗試將鍵值對插入映射中，並回傳條目中值的可變參考。
     ///
-    /// If the map already had this key present, nothing is updated, and
-    /// an error containing the occupied entry and the value is returned.
+    /// 若映射中已存在此鍵，則不更新任何內容，
+    /// 並回傳包含已佔用條目和值的錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(map_try_insert)]
@@ -1088,13 +1062,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Removes a key from the map, returning the value at the key if the key
-    /// was previously in the map.
+    /// 從映射中移除一個鍵，若鍵之前存在於映射中，則回傳該鍵的值。
     ///
-    /// The key may be any borrowed form of the map's key type, but the ordering
-    /// on the borrowed form *must* match the ordering on the key type.
+    /// 鍵可以是映射鍵型別的任何借用形式，但借用形式上的排序
+    /// *必須* 與鍵型別上的排序相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1114,13 +1087,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         self.remove_entry(key).map(|(_, v)| v)
     }
 
-    /// Removes a key from the map, returning the stored key and value if the key
-    /// was previously in the map.
+    /// 從映射中移除一個鍵，若鍵之前存在於映射中，則回傳儲存的鍵和值。
     ///
-    /// The key may be any borrowed form of the map's key type, but the ordering
-    /// on the borrowed form *must* match the ordering on the key type.
+    /// 鍵可以是映射鍵型別的任何借用形式，但借用形式上的排序
+    /// *必須* 與鍵型別上的排序相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1152,12 +1124,12 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 僅保留謂詞指定的元素。
     ///
-    /// In other words, remove all pairs `(k, v)` for which `f(&k, &mut v)` returns `false`.
-    /// The elements are visited in ascending key order.
+    /// 換言之，移除所有 `f(&k, &mut v)` 回傳 `false` 的配對 `(k, v)`。
+    /// 元素以鍵的升序方式被訪問。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1177,16 +1149,14 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         self.extract_if(.., |k, v| !f(k, v)).for_each(drop);
     }
 
-    /// Moves all elements from `other` into `self`, leaving `other` empty.
+    /// 將 `other` 中的所有元素移入 `self`，並讓 `other` 為空。
     ///
-    /// If a key from `other` is already present in `self`, the respective
-    /// value from `self` will be overwritten with the respective value from `other`.
-    /// Similar to [`insert`], though, the key is not overwritten,
-    /// which matters for types that can be `==` without being identical.
+    /// 若 `other` 中的某個鍵已在 `self` 中存在，則 `self` 中對應的值
+    /// 將被 `other` 中對應的值覆蓋。
+    /// 類似於 [`insert`][BTreeMap::insert]，但鍵不會被覆蓋，
+    /// 對於可以 `==` 但不完全相同的型別，這一點很重要。
     ///
-    /// [`insert`]: BTreeMap::insert
-    ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1240,19 +1210,18 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         )
     }
 
-    /// Constructs a double-ended iterator over a sub-range of elements in the map.
-    /// The simplest way is to use the range syntax `min..max`, thus `range(min..max)` will
-    /// yield elements from min (inclusive) to max (exclusive).
-    /// The range may also be entered as `(Bound<T>, Bound<T>)`, so for example
-    /// `range((Excluded(4), Included(10)))` will yield a left-exclusive, right-inclusive
-    /// range from 4 to 10.
+    /// 在映射中的元素子範圍上構建雙向迭代器。
+    /// 最簡單的方式是使用範圍語法 `min..max`，因此 `range(min..max)` 將
+    /// 產生從 min（含）到 max（不含）的元素。
+    /// 範圍也可以以 `(Bound<T>, Bound<T>)` 形式輸入，例如
+    /// `range((Excluded(4), Included(10)))` 將產生從 4 到 10 的左開右閉範圍。
     ///
     /// # Panics
     ///
-    /// Panics if range `start > end`.
-    /// Panics if range `start == end` and both bounds are `Excluded`.
+    /// 若範圍 `start > end` 則 panic。
+    /// 若範圍 `start == end` 且兩個邊界均為 `Excluded` 則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1281,19 +1250,18 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Constructs a mutable double-ended iterator over a sub-range of elements in the map.
-    /// The simplest way is to use the range syntax `min..max`, thus `range(min..max)` will
-    /// yield elements from min (inclusive) to max (exclusive).
-    /// The range may also be entered as `(Bound<T>, Bound<T>)`, so for example
-    /// `range((Excluded(4), Included(10)))` will yield a left-exclusive, right-inclusive
-    /// range from 4 to 10.
+    /// 在映射中的元素子範圍上構建可變的雙向迭代器。
+    /// 最簡單的方式是使用範圍語法 `min..max`，因此 `range(min..max)` 將
+    /// 產生從 min（含）到 max（不含）的元素。
+    /// 範圍也可以以 `(Bound<T>, Bound<T>)` 形式輸入，例如
+    /// `range((Excluded(4), Included(10)))` 將產生從 4 到 10 的左開右閉範圍。
     ///
     /// # Panics
     ///
-    /// Panics if range `start > end`.
-    /// Panics if range `start == end` and both bounds are `Excluded`.
+    /// 若範圍 `start > end` 則 panic。
+    /// 若範圍 `start == end` 且兩個邊界均為 `Excluded` 則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1321,9 +1289,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Gets the given key's corresponding entry in the map for in-place manipulation.
+    /// 取得映射中給定鍵對應的條目，以便進行就地操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1371,11 +1339,11 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Splits the collection into two at the given key. Returns everything after the given key,
-    /// including the key. If the key is not present, the split will occur at the nearest
-    /// greater key, or return an empty map if no such key exists.
+    /// 在給定鍵處將集合分成兩部分。回傳給定鍵之後的所有內容，
+    /// 包含該鍵本身。若鍵不存在，分割將在最近的更大鍵處發生，
+    /// 若不存在這樣的鍵則回傳空映射。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1425,25 +1393,21 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Creates an iterator that visits elements (key-value pairs) in the specified range in
-    /// ascending key order and uses a closure to determine if an element
-    /// should be removed.
+    /// 建立一個迭代器，以升序鍵的順序訪問指定範圍內的元素（鍵值對），
+    /// 並使用閉包來決定是否移除元素。
     ///
-    /// If the closure returns `true`, the element is removed from the map and
-    /// yielded. If the closure returns `false`, or panics, the element remains
-    /// in the map and will not be yielded.
+    /// 若閉包回傳 `true`，則從映射中移除並產出該元素。
+    /// 若閉包回傳 `false` 或 panic，則元素保留在映射中且不會被產出。
     ///
-    /// The iterator also lets you mutate the value of each element in the
-    /// closure, regardless of whether you choose to keep or remove it.
+    /// 迭代器也允許你在閉包中對每個元素的值進行可變操作，
+    /// 無論你選擇保留還是移除它。
     ///
-    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
-    /// or the iteration short-circuits, then the remaining elements will be retained.
-    /// Use `extract_if().for_each(drop)` if you do not need the returned iterator,
-    /// or [`retain`] with a negated predicate if you also do not need to restrict the range.
+    /// 若回傳的 `ExtractIf` 未被耗盡（例如在未完成迭代前被丟棄，
+    /// 或迭代提前中止），則剩餘元素將被保留。
+    /// 若不需要回傳的迭代器，請使用 `extract_if().for_each(drop)`；
+    /// 若也不需要限制範圍，可使用帶有否定謂詞的 [`retain`][BTreeMap::retain]。
     ///
-    /// [`retain`]: BTreeMap::retain
-    ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1503,11 +1467,11 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Creates a consuming iterator visiting all the keys, in sorted order.
-    /// The map cannot be used after calling this.
-    /// The iterator element type is `K`.
+    /// 建立一個消耗性迭代器，以排序順序訪問所有鍵。
+    /// 呼叫此方法後映射將無法使用。
+    /// 迭代器元素型別為 `K`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1525,11 +1489,11 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         IntoKeys { inner: self.into_iter() }
     }
 
-    /// Creates a consuming iterator visiting all the values, in order by key.
-    /// The map cannot be used after calling this.
-    /// The iterator element type is `V`.
+    /// 建立一個消耗性迭代器，以鍵的順序訪問所有值。
+    /// 呼叫此方法後映射將無法使用。
+    /// 迭代器元素型別為 `V`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -1547,7 +1511,7 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         IntoValues { inner: self.into_iter() }
     }
 
-    /// Makes a `BTreeMap` from a sorted iterator.
+    /// 從排序迭代器建立 `BTreeMap`。
     pub(crate) fn bulk_build_from_sorted_iter<I>(iter: I, alloc: A) -> Self
     where
         K: Ord,
@@ -1710,7 +1674,7 @@ unsafe impl<K, V> TrustedLen for IterMut<'_, K, V> {}
 impl<K, V> FusedIterator for IterMut<'_, K, V> {}
 
 impl<'a, K, V> IterMut<'a, K, V> {
-    /// Returns an iterator of references over the remaining items.
+    /// 回傳剩餘項目的參考迭代器。
     #[inline]
     pub(super) fn iter(&self) -> Iter<'_, K, V> {
         Iter { range: self.range.reborrow(), length: self.length }
@@ -1722,7 +1686,7 @@ impl<K, V, A: Allocator + Clone> IntoIterator for BTreeMap<K, V, A> {
     type Item = (K, V);
     type IntoIter = IntoIter<K, V, A>;
 
-    /// Gets an owning iterator over the entries of the map, sorted by key.
+    /// 取得映射中條目的擁有權迭代器，以鍵排序。
     fn into_iter(self) -> IntoIter<K, V, A> {
         let mut me = ManuallyDrop::new(self);
         if let Some(root) = me.root.take() {
@@ -1769,8 +1733,8 @@ impl<K, V, A: Allocator + Clone> Drop for IntoIter<K, V, A> {
 }
 
 impl<K, V, A: Allocator + Clone> IntoIter<K, V, A> {
-    /// Core of a `next` method returning a dying KV handle,
-    /// invalidated by further calls to this function and some others.
+    /// 回傳 dying KV 句柄的 `next` 方法核心，
+    /// 在後續呼叫此函數及某些其他函數後失效。
     fn dying_next(
         &mut self,
     ) -> Option<Handle<NodeRef<marker::Dying, K, V, marker::LeafOrInternal>, marker::KV>> {
@@ -1783,8 +1747,8 @@ impl<K, V, A: Allocator + Clone> IntoIter<K, V, A> {
         }
     }
 
-    /// Core of a `next_back` method returning a dying KV handle,
-    /// invalidated by further calls to this function and some others.
+    /// 回傳 dying KV 句柄的 `next_back` 方法核心，
+    /// 在後續呼叫此函數及某些其他函數後失效。
     fn dying_next_back(
         &mut self,
     ) -> Option<Handle<NodeRef<marker::Dying, K, V, marker::LeafOrInternal>, marker::KV>> {
@@ -1893,7 +1857,7 @@ impl<K, V> Clone for Keys<'_, K, V> {
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<K, V> Default for Keys<'_, K, V> {
-    /// Creates an empty `btree_map::Keys`.
+    /// 建立一個空的 `btree_map::Keys`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -1951,7 +1915,7 @@ impl<K, V> Clone for Values<'_, K, V> {
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<K, V> Default for Values<'_, K, V> {
-    /// Creates an empty `btree_map::Values`.
+    /// 建立一個空的 `btree_map::Values`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -1963,7 +1927,7 @@ impl<K, V> Default for Values<'_, K, V> {
     }
 }
 
-/// An iterator produced by calling `extract_if` on BTreeMap.
+/// 呼叫 `BTreeMap` 上的 `extract_if` 所產生的迭代器。
 #[stable(feature = "btree_extract_if", since = "1.91.0")]
 #[must_use = "iterators are lazy and do nothing unless consumed; \
     use `retain` or `extract_if().for_each(drop)` to remove and discard elements"]
@@ -1977,24 +1941,21 @@ pub struct ExtractIf<
 > {
     pred: F,
     inner: ExtractIfInner<'a, K, V, R>,
-    /// The BTreeMap will outlive this IntoIter so we don't care about drop order for `alloc`.
+    /// BTreeMap 的存活時間比此 IntoIter 更長，所以我們不需要關心 `alloc` 的丟棄順序。
     alloc: A,
 }
 
-/// Most of the implementation of ExtractIf are generic over the type
-/// of the predicate, thus also serving for BTreeSet::ExtractIf.
+/// ExtractIf 的大部分實作對謂詞型別是泛型的，因此也適用於 BTreeSet::ExtractIf。
 pub(super) struct ExtractIfInner<'a, K, V, R> {
-    /// Reference to the length field in the borrowed map, updated live.
+    /// 指向借用映射中 length 欄位的參考，即時更新。
     length: &'a mut usize,
-    /// Buried reference to the root field in the borrowed map.
-    /// Wrapped in `Option` to allow drop handler to `take` it.
+    /// 指向借用映射中 root 欄位的深藏參考。
+    /// 包裝在 `Option` 中以允許丟棄處理器 `take` 它。
     dormant_root: Option<DormantMutRef<'a, Root<K, V>>>,
-    /// Contains a leaf edge preceding the next element to be returned, or the last leaf edge.
-    /// Empty if the map has no root, if iteration went beyond the last leaf edge,
-    /// or if a panic occurred in the predicate.
+    /// 包含緊接在下一個要回傳的元素之前的葉邊，或最後一個葉邊。
+    /// 若映射沒有 root、若迭代超過了最後一個葉邊，或若謂詞中發生了 panic，則為空。
     cur_leaf_edge: Option<Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, marker::Edge>>,
-    /// Range over which iteration was requested.  We don't need the left side, but we
-    /// can't extract the right side without requiring K: Clone.
+    /// 請求迭代的範圍。我們不需要左側，但是在不要求 K: Clone 的情況下無法提取右側。
     range: R,
 }
 
@@ -2029,13 +1990,13 @@ where
 }
 
 impl<'a, K, V, R> ExtractIfInner<'a, K, V, R> {
-    /// Allow Debug implementations to predict the next element.
+    /// 允許 Debug 實作預測下一個元素。
     pub(super) fn peek(&self) -> Option<(&K, &V)> {
         let edge = self.cur_leaf_edge.as_ref()?;
         edge.reborrow().next_kv().ok().map(Handle::into_kv)
     }
 
-    /// Implementation of a typical `ExtractIf::next` method, given the predicate.
+    /// 給定謂詞後，典型 `ExtractIf::next` 方法的實作。
     pub(super) fn next<F, A: Allocator + Clone>(&mut self, pred: &mut F, alloc: A) -> Option<(K, V)>
     where
         K: PartialOrd,
@@ -2074,7 +2035,7 @@ impl<'a, K, V, R> ExtractIfInner<'a, K, V, R> {
         None
     }
 
-    /// Implementation of a typical `ExtractIf::size_hint` method.
+    /// 典型 `ExtractIf::size_hint` 方法的實作。
     pub(super) fn size_hint(&self) -> (usize, Option<usize>) {
         // In most of the btree iterators, `self.length` is the number of elements
         // yet to be visited. Here, it includes elements that were visited and that
@@ -2122,7 +2083,7 @@ impl<'a, K, V> Iterator for Range<'a, K, V> {
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<K, V> Default for Range<'_, K, V> {
-    /// Creates an empty `btree_map::Range`.
+    /// 建立一個空的 `btree_map::Range`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -2136,7 +2097,7 @@ impl<K, V> Default for Range<'_, K, V> {
 
 #[stable(feature = "default_iters_sequel", since = "1.82.0")]
 impl<K, V> Default for RangeMut<'_, K, V> {
-    /// Creates an empty `btree_map::RangeMut`.
+    /// 建立一個空的 `btree_map::RangeMut`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -2187,7 +2148,7 @@ impl<K, V> FusedIterator for ValuesMut<'_, K, V> {}
 
 #[stable(feature = "default_iters_sequel", since = "1.82.0")]
 impl<K, V> Default for ValuesMut<'_, K, V> {
-    /// Creates an empty `btree_map::ValuesMut`.
+    /// 建立一個空的 `btree_map::ValuesMut`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -2255,7 +2216,7 @@ impl<K, V, A> Default for IntoKeys<K, V, A>
 where
     A: Allocator + Default + Clone,
 {
-    /// Creates an empty `btree_map::IntoKeys`.
+    /// 建立一個空的 `btree_map::IntoKeys`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -2309,7 +2270,7 @@ impl<K, V, A> Default for IntoValues<K, V, A>
 where
     A: Allocator + Default + Clone,
 {
-    /// Creates an empty `btree_map::IntoValues`.
+    /// 建立一個空的 `btree_map::IntoValues`。
     ///
     /// ```
     /// # use std::collections::btree_map;
@@ -2377,10 +2338,9 @@ impl<K, V> FusedIterator for RangeMut<'_, K, V> {}
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<K: Ord, V> FromIterator<(K, V)> for BTreeMap<K, V> {
-    /// Constructs a `BTreeMap<K, V>` from an iterator of key-value pairs.
+    /// 從鍵值對迭代器構建 `BTreeMap<K, V>`。
     ///
-    /// If the iterator produces any pairs with equal keys,
-    /// all but one of the corresponding values will be dropped.
+    /// 若迭代器產生任何具有相等鍵的對，則除一個外的所有對應值都將被丟棄。
     fn from_iter<T: IntoIterator<Item = (K, V)>>(iter: T) -> BTreeMap<K, V> {
         let mut inputs: Vec<_> = iter.into_iter().collect();
 
@@ -2435,7 +2395,7 @@ impl<K: Hash, V: Hash, A: Allocator + Clone> Hash for BTreeMap<K, V, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<K, V> Default for BTreeMap<K, V> {
-    /// Creates an empty `BTreeMap`.
+    /// 建立一個空的 `BTreeMap`。
     fn default() -> BTreeMap<K, V> {
         BTreeMap::new()
     }
@@ -2482,11 +2442,11 @@ where
 {
     type Output = V;
 
-    /// Returns a reference to the value corresponding to the supplied key.
+    /// 回傳對應於提供鍵的值的參考。
     ///
     /// # Panics
     ///
-    /// Panics if the key is not present in the `BTreeMap`.
+    /// 若鍵不在 `BTreeMap` 中則 panic。
     #[inline]
     fn index(&self, key: &Q) -> &V {
         self.get(key).expect("no entry found for key")
@@ -2495,10 +2455,9 @@ where
 
 #[stable(feature = "std_collections_from_array", since = "1.56.0")]
 impl<K: Ord, V, const N: usize> From<[(K, V); N]> for BTreeMap<K, V> {
-    /// Converts a `[(K, V); N]` into a `BTreeMap<K, V>`.
+    /// 將 `[(K, V); N]` 轉換為 `BTreeMap<K, V>`。
     ///
-    /// If any entries in the array have equal keys,
-    /// all but one of the corresponding values will be dropped.
+    /// 若陣列中有任何條目具有相等的鍵，則除一個外的所有對應值都將被丟棄。
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2519,9 +2478,9 @@ impl<K: Ord, V, const N: usize> From<[(K, V); N]> for BTreeMap<K, V> {
 }
 
 impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
-    /// Gets an iterator over the entries of the map, sorted by key.
+    /// 取得映射中條目的迭代器，以鍵排序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2549,9 +2508,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Gets a mutable iterator over the entries of the map, sorted by key.
+    /// 取得映射中條目的可變迭代器，以鍵排序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2580,9 +2539,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Gets an iterator over the keys of the map, in sorted order.
+    /// 取得映射中鍵的迭代器，以排序順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2599,9 +2558,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         Keys { inner: self.iter() }
     }
 
-    /// Gets an iterator over the values of the map, in order by key.
+    /// 取得映射中值的迭代器，以鍵的順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2618,9 +2577,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         Values { inner: self.iter() }
     }
 
-    /// Gets a mutable iterator over the values of the map, in order by key.
+    /// 取得映射中值的可變迭代器，以鍵的順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2642,9 +2601,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         ValuesMut { inner: self.iter_mut() }
     }
 
-    /// Returns the number of elements in the map.
+    /// 回傳映射中的元素數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2666,9 +2625,9 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         self.length
     }
 
-    /// Returns `true` if the map contains no elements.
+    /// 若映射中不包含任何元素，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -2689,19 +2648,15 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         self.len() == 0
     }
 
-    /// Returns a [`Cursor`] pointing at the gap before the smallest key
-    /// greater than the given bound.
+    /// 回傳指向給定邊界之前、最小大於該邊界的鍵前間隙的 [`Cursor`][Cursor]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap before the smallest key greater than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 將回傳指向大於或等於 `x` 的最小鍵之前間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap before the smallest key greater than `x`.
+    /// 傳入 `Bound::Excluded(x)` 將回傳指向大於 `x` 的最小鍵之前間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap before the smallest key in the map.
+    /// 傳入 `Bound::Unbounded` 將回傳指向映射中最小鍵之前間隙的游標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(btree_cursors)]
@@ -2742,19 +2697,15 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         Cursor { current: Some(edge), root: self.root.as_ref() }
     }
 
-    /// Returns a [`CursorMut`] pointing at the gap before the smallest key
-    /// greater than the given bound.
+    /// 回傳指向給定邊界之前、最小大於該邊界的鍵前間隙的 [`CursorMut`][CursorMut]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap before the smallest key greater than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 將回傳指向大於或等於 `x` 的最小鍵之前間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap before the smallest key greater than `x`.
+    /// 傳入 `Bound::Excluded(x)` 將回傳指向大於 `x` 的最小鍵之前間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap before the smallest key in the map.
+    /// 傳入 `Bound::Unbounded` 將回傳指向映射中最小鍵之前間隙的游標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(btree_cursors)]
@@ -2812,19 +2763,15 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         }
     }
 
-    /// Returns a [`Cursor`] pointing at the gap after the greatest key
-    /// smaller than the given bound.
+    /// 回傳指向給定邊界之後、最大小於該邊界的鍵後間隙的 [`Cursor`][Cursor]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap after the greatest key smaller than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 將回傳指向小於或等於 `x` 的最大鍵之後間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap after the greatest key smaller than `x`.
+    /// 傳入 `Bound::Excluded(x)` 將回傳指向小於 `x` 的最大鍵之後間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap after the greatest key in the map.
+    /// 傳入 `Bound::Unbounded` 將回傳指向映射中最大鍵之後間隙的游標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(btree_cursors)]
@@ -2865,19 +2812,15 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
         Cursor { current: Some(edge), root: self.root.as_ref() }
     }
 
-    /// Returns a [`CursorMut`] pointing at the gap after the greatest key
-    /// smaller than the given bound.
+    /// 回傳指向給定邊界之後、最大小於該邊界的鍵後間隙的 [`CursorMut`][CursorMut]。
     ///
-    /// Passing `Bound::Included(x)` will return a cursor pointing to the
-    /// gap after the greatest key smaller than or equal to `x`.
+    /// 傳入 `Bound::Included(x)` 將回傳指向小於或等於 `x` 的最大鍵之後間隙的游標。
     ///
-    /// Passing `Bound::Excluded(x)` will return a cursor pointing to the
-    /// gap after the greatest key smaller than `x`.
+    /// 傳入 `Bound::Excluded(x)` 將回傳指向小於 `x` 的最大鍵之後間隙的游標。
     ///
-    /// Passing `Bound::Unbounded` will return a cursor pointing to the
-    /// gap after the greatest key in the map.
+    /// 傳入 `Bound::Unbounded` 將回傳指向映射中最大鍵之後間隙的游標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(btree_cursors)]
@@ -2936,14 +2879,13 @@ impl<K, V, A: Allocator + Clone> BTreeMap<K, V, A> {
     }
 }
 
-/// A cursor over a `BTreeMap`.
+/// `BTreeMap` 上的游標。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth.
+/// `Cursor` 類似於迭代器，但它可以自由地前後移動。
 ///
-/// Cursors always point to a gap between two elements in the map, and can
-/// operate on the two immediately adjacent elements.
+/// 游標總是指向映射中兩個元素之間的間隙，並可操作緊鄰的兩個元素。
 ///
-/// A `Cursor` is created with the [`BTreeMap::lower_bound`] and [`BTreeMap::upper_bound`] methods.
+/// `Cursor` 通過 [`BTreeMap::lower_bound`] 和 [`BTreeMap::upper_bound`] 方法建立。
 #[unstable(feature = "btree_cursors", issue = "107540")]
 pub struct Cursor<'a, K: 'a, V: 'a> {
     // If current is None then it means the tree has not been allocated yet.
@@ -2966,18 +2908,15 @@ impl<K: Debug, V: Debug> Debug for Cursor<'_, K, V> {
     }
 }
 
-/// A cursor over a `BTreeMap` with editing operations.
+/// 具有編輯操作的 `BTreeMap` 游標。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth, and can
-/// safely mutate the map during iteration. This is because the lifetime of its yielded
-/// references is tied to its own lifetime, instead of just the underlying map. This means
-/// cursors cannot yield multiple elements at once.
+/// `Cursor` 類似於迭代器，但它可以自由地前後移動，並可在迭代期間安全地修改映射。
+/// 這是因為其產出的參考的生命週期與自身生命週期綁定，而非僅與底層映射綁定。
+/// 因此游標無法同時產出多個元素。
 ///
-/// Cursors always point to a gap between two elements in the map, and can
-/// operate on the two immediately adjacent elements.
+/// 游標總是指向映射中兩個元素之間的間隙，並可操作緊鄰的兩個元素。
 ///
-/// A `CursorMut` is created with the [`BTreeMap::lower_bound_mut`] and [`BTreeMap::upper_bound_mut`]
-/// methods.
+/// `CursorMut` 通過 [`BTreeMap::lower_bound_mut`] 和 [`BTreeMap::upper_bound_mut`] 方法建立。
 #[unstable(feature = "btree_cursors", issue = "107540")]
 pub struct CursorMut<
     'a,
@@ -2995,27 +2934,22 @@ impl<K: Debug, V: Debug, A> Debug for CursorMut<'_, K, V, A> {
     }
 }
 
-/// A cursor over a `BTreeMap` with editing operations, and which allows
-/// mutating the key of elements.
+/// 具有編輯操作的 `BTreeMap` 游標，允許修改元素的鍵。
 ///
-/// A `Cursor` is like an iterator, except that it can freely seek back-and-forth, and can
-/// safely mutate the map during iteration. This is because the lifetime of its yielded
-/// references is tied to its own lifetime, instead of just the underlying map. This means
-/// cursors cannot yield multiple elements at once.
+/// `Cursor` 類似於迭代器，但它可以自由地前後移動，並可在迭代期間安全地修改映射。
+/// 這是因為其產出的參考的生命週期與自身生命週期綁定，而非僅與底層映射綁定。
+/// 因此游標無法同時產出多個元素。
 ///
-/// Cursors always point to a gap between two elements in the map, and can
-/// operate on the two immediately adjacent elements.
+/// 游標總是指向映射中兩個元素之間的間隙，並可操作緊鄰的兩個元素。
 ///
-/// A `CursorMutKey` is created from a [`CursorMut`] with the
-/// [`CursorMut::with_mutable_key`] method.
+/// `CursorMutKey` 從 [`CursorMut`] 通過 [`CursorMut::with_mutable_key`] 方法建立。
 ///
 /// # Safety
 ///
-/// Since this cursor allows mutating keys, you must ensure that the `BTreeMap`
-/// invariants are maintained. Specifically:
+/// 由於此游標允許修改鍵，你必須確保維護 `BTreeMap` 的不變性。具體而言：
 ///
-/// * The key of the newly inserted element must be unique in the tree.
-/// * All keys in the tree must remain in sorted order.
+/// * 新插入元素的鍵在樹中必須是唯一的。
+/// * 樹中所有鍵必須保持排序順序。
 #[unstable(feature = "btree_cursors", issue = "107540")]
 pub struct CursorMutKey<
     'a,
@@ -3038,11 +2972,9 @@ impl<K: Debug, V: Debug, A> Debug for CursorMutKey<'_, K, V, A> {
 }
 
 impl<'a, K, V> Cursor<'a, K, V> {
-    /// Advances the cursor to the next gap, returning the key and value of the
-    /// element that it moved over.
+    /// 將游標前進到下一個間隙，回傳它移過的元素的鍵和值。
     ///
-    /// If the cursor is already at the end of the map then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在映射的末尾，則回傳 `None` 且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn next(&mut self) -> Option<(&'a K, &'a V)> {
         let current = self.current.take()?;
@@ -3059,11 +2991,9 @@ impl<'a, K, V> Cursor<'a, K, V> {
         }
     }
 
-    /// Advances the cursor to the previous gap, returning the key and value of
-    /// the element that it moved over.
+    /// 將游標後退到上一個間隙，回傳它移過的元素的鍵和值。
     ///
-    /// If the cursor is already at the start of the map then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在映射的起始處，則回傳 `None` 且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn prev(&mut self) -> Option<(&'a K, &'a V)> {
         let current = self.current.take()?;
@@ -3080,19 +3010,17 @@ impl<'a, K, V> Cursor<'a, K, V> {
         }
     }
 
-    /// Returns a reference to the key and value of the next element without
-    /// moving the cursor.
+    /// 回傳下一個元素的鍵和值的參考，而不移動游標。
     ///
-    /// If the cursor is at the end of the map then `None` is returned.
+    /// 若游標在映射的末尾則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_next(&self) -> Option<(&'a K, &'a V)> {
         self.clone().next()
     }
 
-    /// Returns a reference to the key and value of the previous element
-    /// without moving the cursor.
+    /// 回傳上一個元素的鍵和值的參考，而不移動游標。
     ///
-    /// If the cursor is at the start of the map then `None` is returned.
+    /// 若游標在映射的起始處則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_prev(&self) -> Option<(&'a K, &'a V)> {
         self.clone().prev()
@@ -3100,69 +3028,60 @@ impl<'a, K, V> Cursor<'a, K, V> {
 }
 
 impl<'a, K, V, A> CursorMut<'a, K, V, A> {
-    /// Advances the cursor to the next gap, returning the key and value of the
-    /// element that it moved over.
+    /// 將游標前進到下一個間隙，回傳它移過的元素的鍵和值。
     ///
-    /// If the cursor is already at the end of the map then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在映射的末尾，則回傳 `None` 且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn next(&mut self) -> Option<(&K, &mut V)> {
         let (k, v) = self.inner.next()?;
         Some((&*k, v))
     }
 
-    /// Advances the cursor to the previous gap, returning the key and value of
-    /// the element that it moved over.
+    /// 將游標後退到上一個間隙，回傳它移過的元素的鍵和值。
     ///
-    /// If the cursor is already at the start of the map then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在映射的起始處，則回傳 `None` 且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn prev(&mut self) -> Option<(&K, &mut V)> {
         let (k, v) = self.inner.prev()?;
         Some((&*k, v))
     }
 
-    /// Returns a reference to the key and value of the next element without
-    /// moving the cursor.
+    /// 回傳下一個元素的鍵和值的參考，而不移動游標。
     ///
-    /// If the cursor is at the end of the map then `None` is returned.
+    /// 若游標在映射的末尾則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_next(&mut self) -> Option<(&K, &mut V)> {
         let (k, v) = self.inner.peek_next()?;
         Some((&*k, v))
     }
 
-    /// Returns a reference to the key and value of the previous element
-    /// without moving the cursor.
+    /// 回傳上一個元素的鍵和值的參考，而不移動游標。
     ///
-    /// If the cursor is at the start of the map then `None` is returned.
+    /// 若游標在映射的起始處則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_prev(&mut self) -> Option<(&K, &mut V)> {
         let (k, v) = self.inner.peek_prev()?;
         Some((&*k, v))
     }
 
-    /// Returns a read-only cursor pointing to the same location as the
-    /// `CursorMut`.
+    /// 回傳指向與 `CursorMut` 相同位置的只讀游標。
     ///
-    /// The lifetime of the returned `Cursor` is bound to that of the
-    /// `CursorMut`, which means it cannot outlive the `CursorMut` and that the
-    /// `CursorMut` is frozen for the lifetime of the `Cursor`.
+    /// 回傳的 `Cursor` 的生命週期綁定到 `CursorMut` 的生命週期，
+    /// 這意味著它無法超過 `CursorMut` 的存活時間，
+    /// 且在 `Cursor` 的生命週期內 `CursorMut` 被凍結。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn as_cursor(&self) -> Cursor<'_, K, V> {
         self.inner.as_cursor()
     }
 
-    /// Converts the cursor into a [`CursorMutKey`], which allows mutating
-    /// the key of elements in the tree.
+    /// 將游標轉換為 [`CursorMutKey`]，允許修改樹中元素的鍵。
     ///
     /// # Safety
     ///
-    /// Since this cursor allows mutating keys, you must ensure that the `BTreeMap`
-    /// invariants are maintained. Specifically:
+    /// 由於此游標允許修改鍵，你必須確保維護 `BTreeMap` 的不變性。具體而言：
     ///
-    /// * The key of the newly inserted element must be unique in the tree.
-    /// * All keys in the tree must remain in sorted order.
+    /// * 新插入元素的鍵在樹中必須是唯一的。
+    /// * 樹中所有鍵必須保持排序順序。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn with_mutable_key(self) -> CursorMutKey<'a, K, V, A> {
         self.inner
@@ -3170,11 +3089,9 @@ impl<'a, K, V, A> CursorMut<'a, K, V, A> {
 }
 
 impl<'a, K, V, A> CursorMutKey<'a, K, V, A> {
-    /// Advances the cursor to the next gap, returning the key and value of the
-    /// element that it moved over.
+    /// 將游標前進到下一個間隙，回傳它移過的元素的鍵和值。
     ///
-    /// If the cursor is already at the end of the map then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在映射的末尾，則回傳 `None` 且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn next(&mut self) -> Option<(&mut K, &mut V)> {
         let current = self.current.take()?;
@@ -3195,11 +3112,9 @@ impl<'a, K, V, A> CursorMutKey<'a, K, V, A> {
         }
     }
 
-    /// Advances the cursor to the previous gap, returning the key and value of
-    /// the element that it moved over.
+    /// 將游標後退到上一個間隙，回傳它移過的元素的鍵和值。
     ///
-    /// If the cursor is already at the start of the map then `None` is returned
-    /// and the cursor is not moved.
+    /// 若游標已在映射的起始處，則回傳 `None` 且游標不移動。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn prev(&mut self) -> Option<(&mut K, &mut V)> {
         let current = self.current.take()?;
@@ -3220,10 +3135,9 @@ impl<'a, K, V, A> CursorMutKey<'a, K, V, A> {
         }
     }
 
-    /// Returns a reference to the key and value of the next element without
-    /// moving the cursor.
+    /// 回傳下一個元素的鍵和值的參考，而不移動游標。
     ///
-    /// If the cursor is at the end of the map then `None` is returned.
+    /// 若游標在映射的末尾則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_next(&mut self) -> Option<(&mut K, &mut V)> {
         let current = self.current.as_mut()?;
@@ -3232,10 +3146,9 @@ impl<'a, K, V, A> CursorMutKey<'a, K, V, A> {
         Some(kv)
     }
 
-    /// Returns a reference to the key and value of the previous element
-    /// without moving the cursor.
+    /// 回傳上一個元素的鍵和值的參考，而不移動游標。
     ///
-    /// If the cursor is at the start of the map then `None` is returned.
+    /// 若游標在映射的起始處則回傳 `None`。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn peek_prev(&mut self) -> Option<(&mut K, &mut V)> {
         let current = self.current.as_mut()?;
@@ -3244,12 +3157,11 @@ impl<'a, K, V, A> CursorMutKey<'a, K, V, A> {
         Some(kv)
     }
 
-    /// Returns a read-only cursor pointing to the same location as the
-    /// `CursorMutKey`.
+    /// 回傳指向與 `CursorMutKey` 相同位置的只讀游標。
     ///
-    /// The lifetime of the returned `Cursor` is bound to that of the
-    /// `CursorMutKey`, which means it cannot outlive the `CursorMutKey` and that the
-    /// `CursorMutKey` is frozen for the lifetime of the `Cursor`.
+    /// 回傳的 `Cursor` 的生命週期綁定到 `CursorMutKey` 的生命週期，
+    /// 這意味著它無法超過 `CursorMutKey` 的存活時間，
+    /// 且在 `Cursor` 的生命週期內 `CursorMutKey` 被凍結。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn as_cursor(&self) -> Cursor<'_, K, V> {
         Cursor {
@@ -3262,19 +3174,16 @@ impl<'a, K, V, A> CursorMutKey<'a, K, V, A> {
 
 // Now the tree editing operations
 impl<'a, K: Ord, V, A: Allocator + Clone> CursorMutKey<'a, K, V, A> {
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap before the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之前的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeMap` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeMap` 的不變性。具體而言：
     ///
-    /// * The key of the newly inserted element must be unique in the tree.
-    /// * All keys in the tree must remain in sorted order.
+    /// * 新插入元素的鍵在樹中必須是唯一的。
+    /// * 樹中所有鍵必須保持排序順序。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_after_unchecked(&mut self, key: K, value: V) {
         let edge = match self.current.take() {
@@ -3305,19 +3214,16 @@ impl<'a, K: Ord, V, A: Allocator + Clone> CursorMutKey<'a, K, V, A> {
         *self.length += 1;
     }
 
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之後的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeMap` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeMap` 的不變性。具體而言：
     ///
-    /// * The key of the newly inserted element must be unique in the tree.
-    /// * All keys in the tree must remain in sorted order.
+    /// * 新插入元素的鍵在樹中必須是唯一的。
+    /// * 樹中所有鍵必須保持排序順序。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_before_unchecked(&mut self, key: K, value: V) {
         let edge = match self.current.take() {
@@ -3351,16 +3257,12 @@ impl<'a, K: Ord, V, A: Allocator + Clone> CursorMutKey<'a, K, V, A> {
         *self.length += 1;
     }
 
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap before the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之前的間隙。
     ///
-    /// If the inserted key is not greater than the key before the cursor
-    /// (if any), or if it not less than the key after the cursor (if any),
-    /// then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the keys of the map.
+    /// 若插入的鍵不大於游標之前的鍵（若有），或若它不小於游標之後的鍵（若有），
+    /// 則回傳 [`UnorderedKeyError`]，因為這將違反映射鍵之間的 [`Ord`] 不變性。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_after(&mut self, key: K, value: V) -> Result<(), UnorderedKeyError> {
         if let Some((prev, _)) = self.peek_prev() {
@@ -3379,16 +3281,12 @@ impl<'a, K: Ord, V, A: Allocator + Clone> CursorMutKey<'a, K, V, A> {
         Ok(())
     }
 
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之後的間隙。
     ///
-    /// If the inserted key is not greater than the key before the cursor
-    /// (if any), or if it not less than the key after the cursor (if any),
-    /// then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the keys of the map.
+    /// 若插入的鍵不大於游標之前的鍵（若有），或若它不小於游標之後的鍵（若有），
+    /// 則回傳 [`UnorderedKeyError`]，因為這將違反映射鍵之間的 [`Ord`] 不變性。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_before(&mut self, key: K, value: V) -> Result<(), UnorderedKeyError> {
         if let Some((prev, _)) = self.peek_prev() {
@@ -3407,10 +3305,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> CursorMutKey<'a, K, V, A> {
         Ok(())
     }
 
-    /// Removes the next element from the `BTreeMap`.
+    /// 從 `BTreeMap` 中移除下一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (before the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之前）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_next(&mut self) -> Option<(K, V)> {
         let current = self.current.take()?;
@@ -3436,10 +3333,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> CursorMutKey<'a, K, V, A> {
         Some(kv)
     }
 
-    /// Removes the preceding element from the `BTreeMap`.
+    /// 從 `BTreeMap` 中移除前一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (after the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之後）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_prev(&mut self) -> Option<(K, V)> {
         let current = self.current.take()?;
@@ -3467,94 +3363,77 @@ impl<'a, K: Ord, V, A: Allocator + Clone> CursorMutKey<'a, K, V, A> {
 }
 
 impl<'a, K: Ord, V, A: Allocator + Clone> CursorMut<'a, K, V, A> {
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之後的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeMap` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeMap` 的不變性。具體而言：
     ///
-    /// * The key of the newly inserted element must be unique in the tree.
-    /// * All keys in the tree must remain in sorted order.
+    /// * 新插入元素的鍵在樹中必須是唯一的。
+    /// * 樹中所有鍵必須保持排序順序。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_after_unchecked(&mut self, key: K, value: V) {
         unsafe { self.inner.insert_after_unchecked(key, value) }
     }
 
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之後的間隙。
     ///
     /// # Safety
     ///
-    /// You must ensure that the `BTreeMap` invariants are maintained.
-    /// Specifically:
+    /// 你必須確保維護 `BTreeMap` 的不變性。具體而言：
     ///
-    /// * The key of the newly inserted element must be unique in the tree.
-    /// * All keys in the tree must remain in sorted order.
+    /// * 新插入元素的鍵在樹中必須是唯一的。
+    /// * 樹中所有鍵必須保持排序順序。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub unsafe fn insert_before_unchecked(&mut self, key: K, value: V) {
         unsafe { self.inner.insert_before_unchecked(key, value) }
     }
 
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap before the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之前的間隙。
     ///
-    /// If the inserted key is not greater than the key before the cursor
-    /// (if any), or if it not less than the key after the cursor (if any),
-    /// then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the keys of the map.
+    /// 若插入的鍵不大於游標之前的鍵（若有），或若它不小於游標之後的鍵（若有），
+    /// 則回傳 [`UnorderedKeyError`]，因為這將違反映射鍵之間的 [`Ord`] 不變性。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_after(&mut self, key: K, value: V) -> Result<(), UnorderedKeyError> {
         self.inner.insert_after(key, value)
     }
 
-    /// Inserts a new key-value pair into the map in the gap that the
-    /// cursor is currently pointing to.
+    /// 在游標當前指向的間隙中將新的鍵值對插入映射。
     ///
-    /// After the insertion the cursor will be pointing at the gap after the
-    /// newly inserted element.
+    /// 插入後游標將指向新插入元素之後的間隙。
     ///
-    /// If the inserted key is not greater than the key before the cursor
-    /// (if any), or if it not less than the key after the cursor (if any),
-    /// then an [`UnorderedKeyError`] is returned since this would
-    /// invalidate the [`Ord`] invariant between the keys of the map.
+    /// 若插入的鍵不大於游標之前的鍵（若有），或若它不小於游標之後的鍵（若有），
+    /// 則回傳 [`UnorderedKeyError`]，因為這將違反映射鍵之間的 [`Ord`] 不變性。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn insert_before(&mut self, key: K, value: V) -> Result<(), UnorderedKeyError> {
         self.inner.insert_before(key, value)
     }
 
-    /// Removes the next element from the `BTreeMap`.
+    /// 從 `BTreeMap` 中移除下一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (before the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之前）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_next(&mut self) -> Option<(K, V)> {
         self.inner.remove_next()
     }
 
-    /// Removes the preceding element from the `BTreeMap`.
+    /// 從 `BTreeMap` 中移除前一個元素。
     ///
-    /// The element that was removed is returned. The cursor position is
-    /// unchanged (after the removed element).
+    /// 回傳被移除的元素。游標位置不變（在被移除元素之後）。
     #[unstable(feature = "btree_cursors", issue = "107540")]
     pub fn remove_prev(&mut self) -> Option<(K, V)> {
         self.inner.remove_prev()
     }
 }
 
-/// Error type returned by [`CursorMut::insert_before`] and
-/// [`CursorMut::insert_after`] if the key being inserted is not properly
-/// ordered with regards to adjacent keys.
+/// 若被插入的鍵與相鄰鍵的排序關係不正確，
+/// [`CursorMut::insert_before`] 和 [`CursorMut::insert_after`] 回傳的錯誤型別。
 #[derive(Clone, PartialEq, Eq, Debug)]
 #[unstable(feature = "btree_cursors", issue = "107540")]
 pub struct UnorderedKeyError {}

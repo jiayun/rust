@@ -1,41 +1,31 @@
-//! Single-threaded reference-counting pointers. 'Rc' stands for 'Reference
-//! Counted'.
+//! 單執行緒參考計數指標。'Rc' 代表 'Reference Counted'（參考計數）。
 //!
-//! The type [`Rc<T>`][`Rc`] provides shared ownership of a value of type `T`,
-//! allocated in the heap. Invoking [`clone`][clone] on [`Rc`] produces a new
-//! pointer to the same allocation in the heap. When the last [`Rc`] pointer to a
-//! given allocation is destroyed, the value stored in that allocation (often
-//! referred to as "inner value") is also dropped.
+//! 型別 [`Rc<T>`][`Rc`] 提供對堆積中配置的型別 `T` 的值的共享擁有權。
+//! 在 [`Rc`] 上呼叫 [`clone`][clone] 會產生一個指向堆積中相同配置的新指標。
+//! 當指向給定配置的最後一個 [`Rc`] 指標被銷毀時，存儲在該配置中的值（通常
+//! 稱為「內部值」）也會被捨棄。
 //!
-//! Shared references in Rust disallow mutation by default, and [`Rc`]
-//! is no exception: you cannot generally obtain a mutable reference to
-//! something inside an [`Rc`]. If you need mutability, put a [`Cell`]
-//! or [`RefCell`] inside the [`Rc`]; see [an example of mutability
-//! inside an `Rc`][mutability].
+//! Rust 中的共享參考預設不允許變更，[`Rc`] 也不例外：
+//! 通常無法獲取 [`Rc`] 內部某事物的可變參考。若需要可變性，請將 [`Cell`]
+//! 或 [`RefCell`] 放在 [`Rc`] 內；請參閱 [`Rc` 內部可變性的範例][mutability]。
 //!
-//! [`Rc`] uses non-atomic reference counting. This means that overhead is very
-//! low, but an [`Rc`] cannot be sent between threads, and consequently [`Rc`]
-//! does not implement [`Send`]. As a result, the Rust compiler
-//! will check *at compile time* that you are not sending [`Rc`]s between
-//! threads. If you need multi-threaded, atomic reference counting, use
-//! [`sync::Arc`][arc].
+//! [`Rc`] 使用非原子參考計數。這意味著開銷非常低，但 [`Rc`] 不能在執行緒間發送，
+//! 因此 [`Rc`] 未實作 [`Send`]。因此，Rust 編譯器將在*編譯時*
+//! 檢查你是否在執行緒之間發送 [`Rc`]。若需要多執行緒的原子參考計數，請使用
+//! [`sync::Arc`][arc]。
 //!
-//! The [`downgrade`][downgrade] method can be used to create a non-owning
-//! [`Weak`] pointer. A [`Weak`] pointer can be [`upgrade`][upgrade]d
-//! to an [`Rc`], but this will return [`None`] if the value stored in the allocation has
-//! already been dropped. In other words, `Weak` pointers do not keep the value
-//! inside the allocation alive; however, they *do* keep the allocation
-//! (the backing store for the inner value) alive.
+//! [`downgrade`][downgrade] 方法可用於建立非擁有的 [`Weak`] 指標。
+//! [`Weak`] 指標可以 [`upgrade`][upgrade] 為 [`Rc`]，但若配置中存儲的值
+//! 已被捨棄，則回傳 [`None`]。換句話說，`Weak` 指標不會使配置內的值保持存活；
+//! 但是，它們*確實*保持配置（內部值的後備儲存）的存活。
 //!
-//! A cycle between [`Rc`] pointers will never be deallocated. For this reason,
-//! [`Weak`] is used to break cycles. For example, a tree could have strong
-//! [`Rc`] pointers from parent nodes to children, and [`Weak`] pointers from
-//! children back to their parents.
+//! [`Rc`] 指標之間的循環永遠不會被釋放。因此，[`Weak`] 用於打破循環。例如，
+//! 一棵樹可以有從父節點到子節點的強 [`Rc`] 指標，以及從子節點回到其父節點的
+//! [`Weak`] 指標。
 //!
-//! `Rc<T>` automatically dereferences to `T` (via the [`Deref`] trait),
-//! so you can call `T`'s methods on a value of type [`Rc<T>`][`Rc`]. To avoid name
-//! clashes with `T`'s methods, the methods of [`Rc<T>`][`Rc`] itself are associated
-//! functions, called using [fully qualified syntax]:
+//! `Rc<T>` 自動解引用到 `T`（透過 [`Deref`] 特徵），
+//! 因此你可以在型別 [`Rc<T>`][`Rc`] 的值上呼叫 `T` 的方法。為了避免與 `T` 的方法發生名稱衝突，
+//! [`Rc<T>`][`Rc`] 本身的方法是關聯函式，使用[完全限定語法]呼叫：
 //!
 //! ```
 //! use std::rc::Rc;
@@ -44,9 +34,8 @@
 //! let my_weak = Rc::downgrade(&my_rc);
 //! ```
 //!
-//! `Rc<T>`'s implementations of traits like `Clone` may also be called using
-//! fully qualified syntax. Some people prefer to use fully qualified syntax,
-//! while others prefer using method-call syntax.
+//! `Rc<T>` 對像 `Clone` 這樣的特徵的實作也可以使用完全限定語法呼叫。
+//! 有些人更喜歡使用完全限定語法，而其他人更喜歡使用方法呼叫語法。
 //!
 //! ```
 //! use std::rc::Rc;
@@ -58,13 +47,12 @@
 //! let rc3 = Rc::clone(&rc);
 //! ```
 //!
-//! [`Weak<T>`][`Weak`] does not auto-dereference to `T`, because the inner value may have
-//! already been dropped.
+//! [`Weak<T>`][`Weak`] 不會自動解引用到 `T`，因為內部值可能已被捨棄。
 //!
-//! # Cloning references
+//! # 克隆參考
 //!
-//! Creating a new reference to the same allocation as an existing reference counted pointer
-//! is done using the `Clone` trait implemented for [`Rc<T>`][`Rc`] and [`Weak<T>`][`Weak`].
+//! 建立與現有參考計數指標指向同一配置的新參考，
+//! 是透過為 [`Rc<T>`][`Rc`] 和 [`Weak<T>`][`Weak`] 實作的 `Clone` 特徵完成的。
 //!
 //! ```
 //! use std::rc::Rc;
@@ -76,17 +64,15 @@
 //! // a and b both point to the same memory location as foo.
 //! ```
 //!
-//! The `Rc::clone(&from)` syntax is the most idiomatic because it conveys more explicitly
-//! the meaning of the code. In the example above, this syntax makes it easier to see that
-//! this code is creating a new reference rather than copying the whole content of foo.
+//! `Rc::clone(&from)` 語法是最慣用的，因為它更明確地傳達了程式碼的含義。
+//! 在上面的範例中，這種語法使得更容易看出此程式碼是在建立新參考，而不是複製 foo 的整個內容。
 //!
-//! # Examples
+//! # 範例
 //!
-//! Consider a scenario where a set of `Gadget`s are owned by a given `Owner`.
-//! We want to have our `Gadget`s point to their `Owner`. We can't do this with
-//! unique ownership, because more than one gadget may belong to the same
-//! `Owner`. [`Rc`] allows us to share an `Owner` between multiple `Gadget`s,
-//! and have the `Owner` remain allocated as long as any `Gadget` points at it.
+//! 考慮一個場景，其中一組 `Gadget` 由給定的 `Owner` 擁有。
+//! 我們希望 `Gadget` 指向它們的 `Owner`。我們無法用唯一擁有權做到這一點，
+//! 因為多個 gadget 可能屬於同一個 `Owner`。[`Rc`] 允許我們在多個 `Gadget` 之間
+//! 共享 `Owner`，並且只要任何 `Gadget` 指向它，`Owner` 就保持被配置。
 //!
 //! ```
 //! use std::rc::Rc;
@@ -140,21 +126,16 @@
 //! }
 //! ```
 //!
-//! If our requirements change, and we also need to be able to traverse from
-//! `Owner` to `Gadget`, we will run into problems. An [`Rc`] pointer from `Owner`
-//! to `Gadget` introduces a cycle. This means that their
-//! reference counts can never reach 0, and the allocation will never be destroyed:
-//! a memory leak. In order to get around this, we can use [`Weak`]
-//! pointers.
+//! 若我們的需求改變，我們也需要能夠從 `Owner` 遍歷到 `Gadget`，
+//! 我們將遇到問題。從 `Owner` 到 `Gadget` 的 [`Rc`] 指標引入了一個循環。
+//! 這意味著它們的參考計數永遠無法達到 0，配置永遠不會被銷毀：記憶體洩漏。
+//! 為了解決這個問題，我們可以使用 [`Weak`] 指標。
 //!
-//! Rust actually makes it somewhat difficult to produce this loop in the first
-//! place. In order to end up with two values that point at each other, one of
-//! them needs to be mutable. This is difficult because [`Rc`] enforces
-//! memory safety by only giving out shared references to the value it wraps,
-//! and these don't allow direct mutation. We need to wrap the part of the
-//! value we wish to mutate in a [`RefCell`], which provides *interior
-//! mutability*: a method to achieve mutability through a shared reference.
-//! [`RefCell`] enforces Rust's borrowing rules at runtime.
+//! Rust 實際上使得一開始就產生這個循環變得有些困難。為了使兩個值相互指向，
+//! 其中一個需要是可變的。這很困難，因為 [`Rc`] 透過只提供對其包裝值的共享參考
+//! 來強制記憶體安全，而這些不允許直接變更。我們需要將我們希望變更的值的部分
+//! 包裝在 [`RefCell`] 中，它提供*內部可變性*：透過共享參考實現可變性的方法。
+//! [`RefCell`] 在執行時強制 Rust 的借用規則。
 //!
 //! ```
 //! use std::rc::Rc;
@@ -297,14 +278,13 @@ fn rc_inner_layout_for_value_layout(layout: Layout) -> Layout {
     Layout::new::<RcInner<()>>().extend(layout).unwrap().0.pad_to_align()
 }
 
-/// A single-threaded reference-counting pointer. 'Rc' stands for 'Reference
-/// Counted'.
+/// 單執行緒參考計數指標。'Rc' 代表 'Reference Counted'（參考計數）。
 ///
-/// See the [module-level documentation](./index.html) for more details.
+/// 詳情請參閱[模組級文件](./index.html)。
 ///
-/// The inherent methods of `Rc` are all associated functions, which means
-/// that you have to call them as e.g., [`Rc::get_mut(&mut value)`][get_mut] instead of
-/// `value.get_mut()`. This avoids conflicts with methods of the inner type `T`.
+/// `Rc` 的固有方法都是關聯函式，這意味著你必須以
+/// 例如 [`Rc::get_mut(&mut value)`][get_mut] 而非 `value.get_mut()` 來呼叫它們。
+/// 這避免了與內部型別 `T` 的方法發生衝突。
 ///
 /// [get_mut]: Rc::get_mut
 #[doc(search_unbox)]
@@ -399,9 +379,9 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
 }
 
 impl<T> Rc<T> {
-    /// Constructs a new `Rc<T>`.
+    /// 構造一個新的 `Rc<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -423,30 +403,26 @@ impl<T> Rc<T> {
         }
     }
 
-    /// Constructs a new `Rc<T>` while giving you a `Weak<T>` to the allocation,
-    /// to allow you to construct a `T` which holds a weak pointer to itself.
+    /// 在構造 `Rc<T>` 的同時給你一個指向配置的 `Weak<T>`，
+    /// 讓你能夠構造一個持有指向自身的弱指標的 `T`。
     ///
-    /// Generally, a structure circularly referencing itself, either directly or
-    /// indirectly, should not hold a strong reference to itself to prevent a memory leak.
-    /// Using this function, you get access to the weak pointer during the
-    /// initialization of `T`, before the `Rc<T>` is created, such that you can
-    /// clone and store it inside the `T`.
+    /// 通常，直接或間接地循環參考自身的結構不應持有強參考到自身，以防止記憶體洩漏。
+    /// 使用此函式，你可以在 `Rc<T>` 建立之前、`T` 初始化期間訪問弱指標，
+    /// 這樣你就可以克隆並將其存儲在 `T` 中。
     ///
-    /// `new_cyclic` first allocates the managed allocation for the `Rc<T>`,
-    /// then calls your closure, giving it a `Weak<T>` to this allocation,
-    /// and only afterwards completes the construction of the `Rc<T>` by placing
-    /// the `T` returned from your closure into the allocation.
+    /// `new_cyclic` 首先為 `Rc<T>` 配置受管理的配置，
+    /// 然後呼叫你的閉包，給它一個指向此配置的 `Weak<T>`，
+    /// 只有在此之後才透過將你的閉包回傳的 `T` 放入配置來完成 `Rc<T>` 的構造。
     ///
-    /// Since the new `Rc<T>` is not fully-constructed until `Rc<T>::new_cyclic`
-    /// returns, calling [`upgrade`] on the weak reference inside your closure will
-    /// fail and result in a `None` value.
+    /// 由於新的 `Rc<T>` 在 `Rc<T>::new_cyclic` 回傳之前尚未完全構造，
+    /// 在你的閉包內對弱參考呼叫 [`upgrade`] 將會失敗並導致 `None` 值。
     ///
     /// # Panics
     ///
-    /// If `data_fn` panics, the panic is propagated to the caller, and the
-    /// temporary [`Weak<T>`] is dropped normally.
+    /// 若 `data_fn` 發生 panic，panic 會傳播給呼叫者，
+    /// 臨時 [`Weak<T>`] 正常被捨棄。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # #![allow(dead_code)]
@@ -483,9 +459,9 @@ impl<T> Rc<T> {
         Self::new_cyclic_in(data_fn, Global)
     }
 
-    /// Constructs a new `Rc` with uninitialized contents.
+    /// 構造一個具有未初始化內容的新 `Rc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -512,13 +488,11 @@ impl<T> Rc<T> {
         }
     }
 
-    /// Constructs a new `Rc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes.
+    /// 構造一個具有未初始化內容的新 `Rc`，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -543,9 +517,9 @@ impl<T> Rc<T> {
         }
     }
 
-    /// Constructs a new `Rc<T>`, returning an error if the allocation fails
+    /// 構造一個新的 `Rc<T>`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -572,9 +546,9 @@ impl<T> Rc<T> {
         }
     }
 
-    /// Constructs a new `Rc` with uninitialized contents, returning an error if the allocation fails
+    /// 構造一個具有未初始化內容的新 `Rc`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -602,13 +576,11 @@ impl<T> Rc<T> {
         }
     }
 
-    /// Constructs a new `Rc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes, returning an error if the allocation fails
+    /// 構造一個具有未初始化內容的新 `Rc`，記憶體以 `0` 位元組填充，若配置失敗則回傳錯誤。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -633,8 +605,8 @@ impl<T> Rc<T> {
             )?))
         }
     }
-    /// Constructs a new `Pin<Rc<T>>`. If `T` does not implement `Unpin`, then
-    /// `value` will be pinned in memory and unable to be moved.
+    /// 構造一個新的 `Pin<Rc<T>>`。若 `T` 未實作 `Unpin`，則
+    /// `value` 將被釘選在記憶體中，無法移動。
     #[cfg(not(no_global_oom_handling))]
     #[stable(feature = "pin", since = "1.33.0")]
     #[must_use]
@@ -642,14 +614,13 @@ impl<T> Rc<T> {
         unsafe { Pin::new_unchecked(Rc::new(value)) }
     }
 
-    /// Maps the value in an `Rc`, reusing the allocation if possible.
+    /// 映射 `Rc` 中的值，盡可能重用配置。
     ///
-    /// `f` is called on a reference to the value in the `Rc`, and the result is returned, also in
-    /// an `Rc`.
+    /// `f` 以 `Rc` 中值的參考呼叫，結果也包裝在 `Rc` 中回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Rc::map(r, f)` instead of `r.map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，意味著你必須以
+    /// `Rc::map(r, f)` 而非 `r.map(f)` 的方式呼叫它。
+    /// 這樣做是為了避免與內部型別的方法產生衝突。
     ///
     /// # Examples
     ///
@@ -682,14 +653,14 @@ impl<T> Rc<T> {
         }
     }
 
-    /// Attempts to map the value in an `Rc`, reusing the allocation if possible.
+    /// 嘗試映射 `Rc` 中的值，盡可能重用配置。
     ///
-    /// `f` is called on a reference to the value in the `Rc`, and if the operation succeeds, the
-    /// result is returned, also in an `Rc`.
+    /// `f` 以 `Rc` 中值的參考呼叫，若操作成功，
+    /// 結果也包裝在 `Rc` 中回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Rc::try_map(r, f)` instead of `r.try_map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，意味著你必須以
+    /// `Rc::try_map(r, f)` 而非 `r.try_map(f)` 的方式呼叫它。
+    /// 這樣做是為了避免與內部型別的方法產生衝突。
     ///
     /// # Examples
     ///
@@ -731,9 +702,9 @@ impl<T> Rc<T> {
 }
 
 impl<T, A: Allocator> Rc<T, A> {
-    /// Constructs a new `Rc` in the provided allocator.
+    /// 在提供的配置器中構造一個新的 `Rc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -754,9 +725,9 @@ impl<T, A: Allocator> Rc<T, A> {
         }
     }
 
-    /// Constructs a new `Rc` with uninitialized contents in the provided allocator.
+    /// 在提供的配置器中構造一個具有未初始化內容的新 `Rc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(get_mut_unchecked)]
@@ -792,13 +763,11 @@ impl<T, A: Allocator> Rc<T, A> {
         }
     }
 
-    /// Constructs a new `Rc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes, in the provided allocator.
+    /// 在提供的配置器中構造一個具有未初始化內容的新 `Rc`，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -829,32 +798,28 @@ impl<T, A: Allocator> Rc<T, A> {
         }
     }
 
-    /// Constructs a new `Rc<T, A>` in the given allocator while giving you a `Weak<T, A>` to the allocation,
-    /// to allow you to construct a `T` which holds a weak pointer to itself.
+    /// 在給定的配置器中構造一個新的 `Rc<T, A>`，同時給你一個指向該配置的 `Weak<T, A>`，
+    /// 讓你能夠構造持有指向自身弱指標的 `T`。
     ///
-    /// Generally, a structure circularly referencing itself, either directly or
-    /// indirectly, should not hold a strong reference to itself to prevent a memory leak.
-    /// Using this function, you get access to the weak pointer during the
-    /// initialization of `T`, before the `Rc<T, A>` is created, such that you can
-    /// clone and store it inside the `T`.
+    /// 通常，直接或間接循環參考自身的結構體不應持有指向自身的強參考，以防止記憶體洩漏。
+    /// 使用此函式，你可以在 `Rc<T, A>` 建立之前，在 `T` 的初始化期間獲取弱指標，
+    /// 從而可以複製並將其存儲在 `T` 內部。
     ///
-    /// `new_cyclic_in` first allocates the managed allocation for the `Rc<T, A>`,
-    /// then calls your closure, giving it a `Weak<T, A>` to this allocation,
-    /// and only afterwards completes the construction of the `Rc<T, A>` by placing
-    /// the `T` returned from your closure into the allocation.
+    /// `new_cyclic_in` 首先為 `Rc<T, A>` 配置管理的配置，
+    /// 然後呼叫你的閉包，給它一個指向此配置的 `Weak<T, A>`，
+    /// 之後才通過將閉包回傳的 `T` 放入配置來完成 `Rc<T, A>` 的構造。
     ///
-    /// Since the new `Rc<T, A>` is not fully-constructed until `Rc<T, A>::new_cyclic_in`
-    /// returns, calling [`upgrade`] on the weak reference inside your closure will
-    /// fail and result in a `None` value.
+    /// 由於新的 `Rc<T, A>` 直到 `Rc<T, A>::new_cyclic_in` 回傳前都尚未完全構造，
+    /// 在閉包內對弱參考呼叫 [`upgrade`] 將會失敗並回傳 `None` 值。
     ///
     /// # Panics
     ///
-    /// If `data_fn` panics, the panic is propagated to the caller, and the
-    /// temporary [`Weak<T, A>`] is dropped normally.
+    /// 若 `data_fn` 發生 panic，panic 將傳播給呼叫者，
+    /// 臨時的 [`Weak<T, A>`] 會正常被丟棄。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// See [`new_cyclic`].
+    /// 請參閱 [`new_cyclic`]。
     ///
     /// [`new_cyclic`]: Rc::new_cyclic
     /// [`upgrade`]: Weak::upgrade
@@ -907,10 +872,9 @@ impl<T, A: Allocator> Rc<T, A> {
         strong
     }
 
-    /// Constructs a new `Rc<T>` in the provided allocator, returning an error if the allocation
-    /// fails
+    /// 在提供的配置器中構造一個新的 `Rc<T>`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -934,10 +898,9 @@ impl<T, A: Allocator> Rc<T, A> {
         Ok(unsafe { Self::from_inner_in(ptr.into(), alloc) })
     }
 
-    /// Constructs a new `Rc` with uninitialized contents, in the provided allocator, returning an
-    /// error if the allocation fails
+    /// 在提供的配置器中構造一個具有未初始化內容的新 `Rc`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -973,14 +936,12 @@ impl<T, A: Allocator> Rc<T, A> {
         }
     }
 
-    /// Constructs a new `Rc` with uninitialized contents, with the memory
-    /// being filled with `0` bytes, in the provided allocator, returning an error if the allocation
-    /// fails
+    /// 在提供的配置器中構造一個具有未初始化內容的新 `Rc`，記憶體以 `0` 位元組填充，
+    /// 若配置失敗則回傳錯誤。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1011,8 +972,8 @@ impl<T, A: Allocator> Rc<T, A> {
         }
     }
 
-    /// Constructs a new `Pin<Rc<T>>` in the provided allocator. If `T` does not implement `Unpin`, then
-    /// `value` will be pinned in memory and unable to be moved.
+    /// 在提供的配置器中構造一個新的 `Pin<Rc<T>>`。若 `T` 未實作 `Unpin`，則
+    /// `value` 將被釘選在記憶體中，無法移動。
     #[cfg(not(no_global_oom_handling))]
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
@@ -1023,14 +984,13 @@ impl<T, A: Allocator> Rc<T, A> {
         unsafe { Pin::new_unchecked(Rc::new_in(value, alloc)) }
     }
 
-    /// Returns the inner value, if the `Rc` has exactly one strong reference.
+    /// 若 `Rc` 恰好只有一個強參考，回傳其內部值。
     ///
-    /// Otherwise, an [`Err`] is returned with the same `Rc` that was
-    /// passed in.
+    /// 否則，回傳 [`Err`] 並包含傳入的相同 `Rc`。
     ///
-    /// This will succeed even if there are outstanding weak references.
+    /// 即使存在未解除的弱參考，此方法也會成功。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1063,23 +1023,23 @@ impl<T, A: Allocator> Rc<T, A> {
         }
     }
 
-    /// Returns the inner value, if the `Rc` has exactly one strong reference.
+    /// 若 `Rc` 恰好只有一個強參考，回傳其內部值。
     ///
-    /// Otherwise, [`None`] is returned and the `Rc` is dropped.
+    /// 否則，回傳 [`None`] 並丟棄 `Rc`。
     ///
-    /// This will succeed even if there are outstanding weak references.
+    /// 即使存在未解除的弱參考，此方法也會成功。
     ///
-    /// If `Rc::into_inner` is called on every clone of this `Rc`,
-    /// it is guaranteed that exactly one of the calls returns the inner value.
-    /// This means in particular that the inner value is not dropped.
+    /// 若對此 `Rc` 的每個複製品都呼叫 `Rc::into_inner`，
+    /// 則可保證恰好有一次呼叫回傳內部值。
+    /// 這尤其意味著內部值不會被丟棄。
     ///
-    /// [`Rc::try_unwrap`] is conceptually similar to `Rc::into_inner`.
-    /// And while they are meant for different use-cases, `Rc::into_inner(this)`
-    /// is in fact equivalent to <code>[Rc::try_unwrap]\(this).[ok][Result::ok]()</code>.
-    /// (Note that the same kind of equivalence does **not** hold true for
-    /// [`Arc`](crate::sync::Arc), due to race conditions that do not apply to `Rc`!)
+    /// [`Rc::try_unwrap`] 在概念上與 `Rc::into_inner` 類似。
+    /// 雖然它們適用於不同的使用情境，但 `Rc::into_inner(this)`
+    /// 實際上等同於 <code>[Rc::try_unwrap]\(this).[ok][Result::ok]()</code>。
+    /// （注意，相同的等價關係對
+    /// [`Arc`](crate::sync::Arc) **不** 成立，因為競態條件不適用於 `Rc`！）
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1101,9 +1061,9 @@ impl<T, A: Allocator> Rc<T, A> {
 }
 
 impl<T> Rc<[T]> {
-    /// Constructs a new reference-counted slice with uninitialized contents.
+    /// 構造一個具有未初始化內容的新參考計數切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1127,13 +1087,11 @@ impl<T> Rc<[T]> {
         unsafe { Rc::from_ptr(Rc::allocate_for_slice(len)) }
     }
 
-    /// Constructs a new reference-counted slice with uninitialized contents, with the memory being
-    /// filled with `0` bytes.
+    /// 構造一個具有未初始化內容的新參考計數切片，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1161,11 +1119,11 @@ impl<T> Rc<[T]> {
         }
     }
 
-    /// Converts the reference-counted slice into a reference-counted array.
+    /// 將參考計數切片轉換為參考計數陣列。
     ///
-    /// This operation does not reallocate; the underlying array of the slice is simply reinterpreted as an array type.
+    /// 此操作不會重新配置；切片的底層陣列僅被重新解釋為陣列型別。
     ///
-    /// If `N` is not exactly equal to the length of `self`, then this method returns `None`.
+    /// 若 `N` 不恰好等於 `self` 的長度，此方法回傳 `None`。
     #[unstable(feature = "alloc_slice_into_array", issue = "148082")]
     #[inline]
     #[must_use]
@@ -1183,9 +1141,9 @@ impl<T> Rc<[T]> {
 }
 
 impl<T, A: Allocator> Rc<[T], A> {
-    /// Constructs a new reference-counted slice with uninitialized contents.
+    /// 構造一個具有未初始化內容的新參考計數切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(get_mut_unchecked)]
@@ -1214,13 +1172,11 @@ impl<T, A: Allocator> Rc<[T], A> {
         unsafe { Rc::from_ptr_in(Rc::allocate_for_slice_in(len, &alloc), alloc) }
     }
 
-    /// Constructs a new reference-counted slice with uninitialized contents, with the memory being
-    /// filled with `0` bytes.
+    /// 構造一個具有未初始化內容的新參考計數切片，記憶體以 `0` 位元組填充。
     ///
-    /// See [`MaybeUninit::zeroed`][zeroed] for examples of correct and
-    /// incorrect usage of this method.
+    /// 關於此方法正確和錯誤用法的範例，請參閱 [`MaybeUninit::zeroed`][zeroed]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1256,19 +1212,18 @@ impl<T, A: Allocator> Rc<[T], A> {
 }
 
 impl<T, A: Allocator> Rc<mem::MaybeUninit<T>, A> {
-    /// Converts to `Rc<T>`.
+    /// 轉換為 `Rc<T>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As with [`MaybeUninit::assume_init`],
-    /// it is up to the caller to guarantee that the inner value
-    /// really is in an initialized state.
-    /// Calling this when the content is not yet fully initialized
-    /// causes immediate undefined behavior.
+    /// 如同 [`MaybeUninit::assume_init`] 一樣，
+    /// 呼叫者必須保證內部值確實處於已初始化的狀態。
+    /// 若在內容尚未完全初始化時呼叫此方法，
+    /// 會立即導致未定義行為。
     ///
     /// [`MaybeUninit::assume_init`]: mem::MaybeUninit::assume_init
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1291,9 +1246,9 @@ impl<T, A: Allocator> Rc<mem::MaybeUninit<T>, A> {
 }
 
 impl<T: ?Sized + CloneToUninit> Rc<T> {
-    /// Constructs a new `Rc<T>` with a clone of `value`.
+    /// 以 `value` 的複製品構造一個新的 `Rc<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1307,9 +1262,9 @@ impl<T: ?Sized + CloneToUninit> Rc<T> {
         Rc::clone_from_ref_in(value, Global)
     }
 
-    /// Constructs a new `Rc<T>` with a clone of `value`, returning an error if allocation fails
+    /// 以 `value` 的複製品構造一個新的 `Rc<T>`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1327,9 +1282,9 @@ impl<T: ?Sized + CloneToUninit> Rc<T> {
 }
 
 impl<T: ?Sized + CloneToUninit, A: Allocator> Rc<T, A> {
-    /// Constructs a new `Rc<T>` with a clone of `value` in the provided allocator.
+    /// 以 `value` 的複製品在提供的配置器中構造一個新的 `Rc<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1357,9 +1312,9 @@ impl<T: ?Sized + CloneToUninit, A: Allocator> Rc<T, A> {
         initialized_clone
     }
 
-    /// Constructs a new `Rc<T>` with a clone of `value` in the provided allocator, returning an error if allocation fails
+    /// 以 `value` 的複製品在提供的配置器中構造一個新的 `Rc<T>`，若配置失敗則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clone_from_ref)]
@@ -1389,19 +1344,18 @@ impl<T: ?Sized + CloneToUninit, A: Allocator> Rc<T, A> {
 }
 
 impl<T, A: Allocator> Rc<[mem::MaybeUninit<T>], A> {
-    /// Converts to `Rc<[T]>`.
+    /// 轉換為 `Rc<[T]>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As with [`MaybeUninit::assume_init`],
-    /// it is up to the caller to guarantee that the inner value
-    /// really is in an initialized state.
-    /// Calling this when the content is not yet fully initialized
-    /// causes immediate undefined behavior.
+    /// 如同 [`MaybeUninit::assume_init`] 一樣，
+    /// 呼叫者必須保證內部值確實處於已初始化的狀態。
+    /// 若在內容尚未完全初始化時呼叫此方法，
+    /// 會立即導致未定義行為。
     ///
     /// [`MaybeUninit::assume_init`]: mem::MaybeUninit::assume_init
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1427,36 +1381,32 @@ impl<T, A: Allocator> Rc<[mem::MaybeUninit<T>], A> {
 }
 
 impl<T: ?Sized> Rc<T> {
-    /// Constructs an `Rc<T>` from a raw pointer.
+    /// 從原始指標構造一個 `Rc<T>`。
     ///
-    /// The raw pointer must have been previously returned by a call to
-    /// [`Rc<U>::into_raw`][into_raw] with the following requirements:
+    /// 原始指標必須是先前呼叫 [`Rc<U>::into_raw`][into_raw] 所回傳的，並滿足以下要求：
     ///
-    /// * If `U` is sized, it must have the same size and alignment as `T`. This
-    ///   is trivially true if `U` is `T`.
-    /// * If `U` is unsized, its data pointer must have the same size and
-    ///   alignment as `T`. This is trivially true if `Rc<U>` was constructed
-    ///   through `Rc<T>` and then converted to `Rc<U>` through an [unsized
-    ///   coercion].
+    /// * 若 `U` 是有大小的，它必須與 `T` 有相同的大小和對齊要求。
+    ///   若 `U` 就是 `T`，這顯然成立。
+    /// * 若 `U` 是無大小的，其資料指標必須與 `T` 有相同的大小和對齊要求。
+    ///   若 `Rc<U>` 是通過 `Rc<T>` 構造，然後通過[無大小強制轉換][unsized coercion]
+    ///   轉換為 `Rc<U>` 的，這顯然成立。
     ///
-    /// Note that if `U` or `U`'s data pointer is not `T` but has the same size
-    /// and alignment, this is basically like transmuting references of
-    /// different types. See [`mem::transmute`][transmute] for more information
-    /// on what restrictions apply in this case.
+    /// 請注意，若 `U` 或 `U` 的資料指標不是 `T` 但有相同的大小和對齊要求，
+    /// 這基本上等同於 transmute 不同型別的參考。
+    /// 關於此情況適用的限制，請參閱 [`mem::transmute`][transmute] 的說明。
     ///
-    /// The raw pointer must point to a block of memory allocated by the global allocator
+    /// 原始指標必須指向由全局配置器配置的記憶體區塊。
     ///
-    /// The user of `from_raw` has to make sure a specific value of `T` is only
-    /// dropped once.
+    /// `from_raw` 的使用者必須確保特定的 `T` 值只被丟棄一次。
     ///
-    /// This function is unsafe because improper use may lead to memory unsafety,
-    /// even if the returned `Rc<T>` is never accessed.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體不安全，
+    /// 即使回傳的 `Rc<T>` 從未被存取。
     ///
     /// [into_raw]: Rc::into_raw
     /// [transmute]: core::mem::transmute
     /// [unsized coercion]: https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1475,7 +1425,7 @@ impl<T: ?Sized> Rc<T> {
     /// // The memory was freed when `x` went out of scope above, so `x_ptr` is now dangling!
     /// ```
     ///
-    /// Convert a slice back into its original array:
+    /// 將切片轉換回原始陣列：
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1494,12 +1444,11 @@ impl<T: ?Sized> Rc<T> {
         unsafe { Self::from_raw_in(ptr, Global) }
     }
 
-    /// Consumes the `Rc`, returning the wrapped pointer.
+    /// 消耗 `Rc`，回傳包裝的指標。
     ///
-    /// To avoid a memory leak the pointer must be converted back to an `Rc` using
-    /// [`Rc::from_raw`].
+    /// 為了避免記憶體洩漏，指標必須使用 [`Rc::from_raw`] 轉換回 `Rc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1518,20 +1467,18 @@ impl<T: ?Sized> Rc<T> {
         Self::as_ptr(&*this)
     }
 
-    /// Increments the strong reference count on the `Rc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Rc<T>` 的強參考計數加一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Rc::into_raw` and must satisfy the
-    /// same layout requirements specified in [`Rc::from_raw_in`][from_raw_in].
-    /// The associated `Rc` instance must be valid (i.e. the strong count must be at
-    /// least 1) for the duration of this method, and `ptr` must point to a block of memory
-    /// allocated by the global allocator.
+    /// 指標必須是通過 `Rc::into_raw` 取得的，並且必須滿足
+    /// [`Rc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 關聯的 `Rc` 實例在此方法的持續期間必須是有效的（即強計數至少為 1），
+    /// 且 `ptr` 必須指向由全局配置器配置的記憶體區塊。
     ///
     /// [from_raw_in]: Rc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1554,21 +1501,20 @@ impl<T: ?Sized> Rc<T> {
         unsafe { Self::increment_strong_count_in(ptr, Global) }
     }
 
-    /// Decrements the strong reference count on the `Rc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Rc<T>` 的強參考計數減一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Rc::into_raw`and must satisfy the
-    /// same layout requirements specified in [`Rc::from_raw_in`][from_raw_in].
-    /// The associated `Rc` instance must be valid (i.e. the strong count must be at
-    /// least 1) when invoking this method, and `ptr` must point to a block of memory
-    /// allocated by the global allocator. This method can be used to release the final `Rc` and
-    /// backing storage, but **should not** be called after the final `Rc` has been released.
+    /// 指標必須是通過 `Rc::into_raw` 取得的，並且必須滿足
+    /// [`Rc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 呼叫此方法時，關聯的 `Rc` 實例必須是有效的（即強計數至少為 1），
+    /// 且 `ptr` 必須指向由全局配置器配置的記憶體區塊。
+    /// 此方法可用於釋放最後一個 `Rc` 和後備儲存，
+    /// 但**不應**在最後一個 `Rc` 已被釋放後呼叫。
     ///
     /// [from_raw_in]: Rc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1593,23 +1539,22 @@ impl<T: ?Sized> Rc<T> {
 }
 
 impl<T: ?Sized, A: Allocator> Rc<T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `Rc::allocator(&r)` instead of `r.allocator()`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，意味著你必須以
+    /// `Rc::allocator(&r)` 而非 `r.allocator()` 的方式呼叫它。
+    /// 這樣做是為了避免與內部型別的方法產生衝突。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(this: &Self) -> &A {
         &this.alloc
     }
 
-    /// Consumes the `Rc`, returning the wrapped pointer and allocator.
+    /// 消耗 `Rc`，回傳包裝的指標和配置器。
     ///
-    /// To avoid a memory leak the pointer must be converted back to an `Rc` using
-    /// [`Rc::from_raw_in`].
+    /// 為了避免記憶體洩漏，指標必須使用 [`Rc::from_raw_in`] 轉換回 `Rc`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1632,12 +1577,12 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         (ptr, alloc)
     }
 
-    /// Provides a raw pointer to the data.
+    /// 提供指向資料的原始指標。
     ///
-    /// The counts are not affected in any way and the `Rc` is not consumed. The pointer is valid
-    /// for as long as there are strong counts in the `Rc`.
+    /// 計數不受任何影響，且 `Rc` 不被消耗。
+    /// 只要 `Rc` 中存在強計數，指標就是有效的。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1659,36 +1604,33 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         unsafe { &raw mut (*ptr).value }
     }
 
-    /// Constructs an `Rc<T, A>` from a raw pointer in the provided allocator.
+    /// 從提供的配置器中的原始指標構造一個 `Rc<T, A>`。
     ///
-    /// The raw pointer must have been previously returned by a call to [`Rc<U,
-    /// A>::into_raw`][into_raw] with the following requirements:
+    /// 原始指標必須是先前呼叫 [`Rc<U, A>::into_raw`][into_raw] 所回傳的，
+    /// 並滿足以下要求：
     ///
-    /// * If `U` is sized, it must have the same size and alignment as `T`. This
-    ///   is trivially true if `U` is `T`.
-    /// * If `U` is unsized, its data pointer must have the same size and
-    ///   alignment as `T`. This is trivially true if `Rc<U>` was constructed
-    ///   through `Rc<T>` and then converted to `Rc<U>` through an [unsized
-    ///   coercion].
+    /// * 若 `U` 是有大小的，它必須與 `T` 有相同的大小和對齊要求。
+    ///   若 `U` 就是 `T`，這顯然成立。
+    /// * 若 `U` 是無大小的，其資料指標必須與 `T` 有相同的大小和對齊要求。
+    ///   若 `Rc<U>` 是通過 `Rc<T>` 構造，然後通過[無大小強制轉換][unsized coercion]
+    ///   轉換為 `Rc<U>` 的，這顯然成立。
     ///
-    /// Note that if `U` or `U`'s data pointer is not `T` but has the same size
-    /// and alignment, this is basically like transmuting references of
-    /// different types. See [`mem::transmute`][transmute] for more information
-    /// on what restrictions apply in this case.
+    /// 請注意，若 `U` 或 `U` 的資料指標不是 `T` 但有相同的大小和對齊要求，
+    /// 這基本上等同於 transmute 不同型別的參考。
+    /// 關於此情況適用的限制，請參閱 [`mem::transmute`][transmute] 的說明。
     ///
-    /// The raw pointer must point to a block of memory allocated by `alloc`
+    /// 原始指標必須指向由 `alloc` 配置的記憶體區塊。
     ///
-    /// The user of `from_raw` has to make sure a specific value of `T` is only
-    /// dropped once.
+    /// `from_raw` 的使用者必須確保特定的 `T` 值只被丟棄一次。
     ///
-    /// This function is unsafe because improper use may lead to memory unsafety,
-    /// even if the returned `Rc<T>` is never accessed.
+    /// 此函式是不安全的，因為不當使用可能導致記憶體不安全，
+    /// 即使回傳的 `Rc<T>` 從未被存取。
     ///
     /// [into_raw]: Rc::into_raw
     /// [transmute]: core::mem::transmute
     /// [unsized coercion]: https://doc.rust-lang.org/reference/type-coercions.html#unsized-coercions
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1710,7 +1652,7 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
     /// // The memory was freed when `x` went out of scope above, so `x_ptr` is now dangling!
     /// ```
     ///
-    /// Convert a slice back into its original array:
+    /// 將切片轉換回原始陣列：
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1736,9 +1678,9 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         unsafe { Self::from_ptr_in(rc_ptr, alloc) }
     }
 
-    /// Creates a new [`Weak`] pointer to this allocation.
+    /// 建立一個新的指向此配置的 [`Weak`] 指標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1760,9 +1702,9 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         Weak { ptr: this.ptr, alloc: this.alloc.clone() }
     }
 
-    /// Gets the number of [`Weak`] pointers to this allocation.
+    /// 取得指向此配置的 [`Weak`] 指標數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1778,9 +1720,9 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         this.inner().weak() - 1
     }
 
-    /// Gets the number of strong (`Rc`) pointers to this allocation.
+    /// 取得指向此配置的強 (`Rc`) 指標數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1796,20 +1738,18 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         this.inner().strong()
     }
 
-    /// Increments the strong reference count on the `Rc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Rc<T>` 的強參考計數加一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Rc::into_raw` and must satisfy the
-    /// same layout requirements specified in [`Rc::from_raw_in`][from_raw_in].
-    /// The associated `Rc` instance must be valid (i.e. the strong count must be at
-    /// least 1) for the duration of this method, and `ptr` must point to a block of memory
-    /// allocated by `alloc`.
+    /// 指標必須是通過 `Rc::into_raw` 取得的，並且必須滿足
+    /// [`Rc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 關聯的 `Rc` 實例在此方法的持續期間必須是有效的（即強計數至少為 1），
+    /// 且 `ptr` 必須指向由 `alloc` 配置的記憶體區塊。
     ///
     /// [from_raw_in]: Rc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1841,21 +1781,20 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         let _rc_clone: mem::ManuallyDrop<_> = rc.clone();
     }
 
-    /// Decrements the strong reference count on the `Rc<T>` associated with the
-    /// provided pointer by one.
+    /// 將與提供指標關聯的 `Rc<T>` 的強參考計數減一。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have been obtained through `Rc::into_raw`and must satisfy the
-    /// same layout requirements specified in [`Rc::from_raw_in`][from_raw_in].
-    /// The associated `Rc` instance must be valid (i.e. the strong count must be at
-    /// least 1) when invoking this method, and `ptr` must point to a block of memory
-    /// allocated by `alloc`. This method can be used to release the final `Rc` and
-    /// backing storage, but **should not** be called after the final `Rc` has been released.
+    /// 指標必須是通過 `Rc::into_raw` 取得的，並且必須滿足
+    /// [`Rc::from_raw_in`][from_raw_in] 中指定的相同佈局要求。
+    /// 呼叫此方法時，關聯的 `Rc` 實例必須是有效的（即強計數至少為 1），
+    /// 且 `ptr` 必須指向由 `alloc` 配置的記憶體區塊。
+    /// 此方法可用於釋放最後一個 `Rc` 和後備儲存，
+    /// 但**不應**在最後一個 `Rc` 已被釋放後呼叫。
     ///
     /// [from_raw_in]: Rc::from_raw_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1881,26 +1820,24 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         unsafe { drop(Rc::from_raw_in(ptr, alloc)) };
     }
 
-    /// Returns `true` if there are no other `Rc` or [`Weak`] pointers to
-    /// this allocation.
+    /// 若此配置沒有其他 `Rc` 或 [`Weak`] 指標，回傳 `true`。
     #[inline]
     fn is_unique(this: &Self) -> bool {
         Rc::weak_count(this) == 0 && Rc::strong_count(this) == 1
     }
 
-    /// Returns a mutable reference into the given `Rc`, if there are
-    /// no other `Rc` or [`Weak`] pointers to the same allocation.
+    /// 若沒有其他 `Rc` 或 [`Weak`] 指標指向相同配置，
+    /// 回傳給定 `Rc` 的可變參考。
     ///
-    /// Returns [`None`] otherwise, because it is not safe to
-    /// mutate a shared value.
+    /// 否則回傳 [`None`]，因為修改共享值是不安全的。
     ///
-    /// See also [`make_mut`][make_mut], which will [`clone`][clone]
-    /// the inner value when there are other `Rc` pointers.
+    /// 另請參閱 [`make_mut`][make_mut]，當存在其他 `Rc` 指標時，
+    /// 它會 [`clone`][clone] 內部值。
     ///
     /// [make_mut]: Rc::make_mut
     /// [clone]: Clone::clone
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -1918,22 +1855,20 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
         if Rc::is_unique(this) { unsafe { Some(Rc::get_mut_unchecked(this)) } } else { None }
     }
 
-    /// Returns a mutable reference into the given `Rc`,
-    /// without any check.
+    /// 不進行任何檢查，回傳給定 `Rc` 的可變參考。
     ///
-    /// See also [`get_mut`], which is safe and does appropriate checks.
+    /// 另請參閱 [`get_mut`]，它是安全的並會進行適當的檢查。
     ///
     /// [`get_mut`]: Rc::get_mut
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// If any other `Rc` or [`Weak`] pointers to the same allocation exist, then
-    /// they must not be dereferenced or have active borrows for the duration
-    /// of the returned borrow, and their inner type must be exactly the same as the
-    /// inner type of this Rc (including lifetimes). This is trivially the case if no
-    /// such pointers exist, for example immediately after `Rc::new`.
+    /// 若存在任何其他指向相同配置的 `Rc` 或 [`Weak`] 指標，則在
+    /// 回傳借用的持續期間，它們不得被解引用或有活躍的借用，
+    /// 且它們的內部型別必須與此 Rc 的內部型別完全相同（包括生命週期）。
+    /// 若不存在此類指標（例如在 `Rc::new` 之後立即呼叫），這顯然成立。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(get_mut_unchecked)]
@@ -1946,7 +1881,7 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
     /// }
     /// assert_eq!(*x, "foo");
     /// ```
-    /// Other `Rc` pointers to the same allocation must be to the same type.
+    /// 指向相同配置的其他 `Rc` 指標必須是相同型別。
     /// ```no_run
     /// #![feature(get_mut_unchecked)]
     ///
@@ -1960,7 +1895,7 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
     /// }
     /// println!("{}", &*x); // Invalid UTF-8 in a str
     /// ```
-    /// Other `Rc` pointers to the same allocation must be to the exact same type, including lifetimes.
+    /// 指向相同配置的其他 `Rc` 指標必須是完全相同的型別，包括生命週期。
     /// ```no_run
     /// #![feature(get_mut_unchecked)]
     ///
@@ -1988,8 +1923,8 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
 
     #[inline]
     #[stable(feature = "ptr_eq", since = "1.17.0")]
-    /// Returns `true` if the two `Rc`s point to the same allocation in a vein similar to
-    /// [`ptr::eq`]. This function ignores the metadata of  `dyn Trait` pointers.
+    /// 若兩個 `Rc` 指向相同配置，以類似 [`ptr::eq`] 的方式回傳 `true`。
+    /// 此函式忽略 `dyn Trait` 指標的元資料。
     ///
     /// # Examples
     ///
@@ -2010,23 +1945,21 @@ impl<T: ?Sized, A: Allocator> Rc<T, A> {
 
 #[cfg(not(no_global_oom_handling))]
 impl<T: ?Sized + CloneToUninit, A: Allocator + Clone> Rc<T, A> {
-    /// Makes a mutable reference into the given `Rc`.
+    /// 對給定的 `Rc` 建立可變參考。
     ///
-    /// If there are other `Rc` pointers to the same allocation, then `make_mut` will
-    /// [`clone`] the inner value to a new allocation to ensure unique ownership.  This is also
-    /// referred to as clone-on-write.
+    /// 若有其他 `Rc` 指標指向相同配置，則 `make_mut` 會
+    /// [`clone`] 內部值到新配置以確保唯一擁有權。這也稱為寫時複製。
     ///
-    /// However, if there are no other `Rc` pointers to this allocation, but some [`Weak`]
-    /// pointers, then the [`Weak`] pointers will be disassociated and the inner value will not
-    /// be cloned.
+    /// 但是，若此配置沒有其他 `Rc` 指標，但有一些 [`Weak`] 指標，
+    /// 則 [`Weak`] 指標將被解除關聯，且內部值不會被複製。
     ///
-    /// See also [`get_mut`], which will fail rather than cloning the inner value
-    /// or disassociating [`Weak`] pointers.
+    /// 另請參閱 [`get_mut`]，它在無法取得可變參考時會失敗，
+    /// 而不是複製內部值或解除 [`Weak`] 指標的關聯。
     ///
     /// [`clone`]: Clone::clone
     /// [`get_mut`]: Rc::get_mut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2044,7 +1977,7 @@ impl<T: ?Sized + CloneToUninit, A: Allocator + Clone> Rc<T, A> {
     /// assert_eq!(*other_data, 12);
     /// ```
     ///
-    /// [`Weak`] pointers will be disassociated:
+    /// [`Weak`] 指標將被解除關聯：
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2103,13 +2036,12 @@ impl<T: ?Sized + CloneToUninit, A: Allocator + Clone> Rc<T, A> {
 }
 
 impl<T: Clone, A: Allocator> Rc<T, A> {
-    /// If we have the only reference to `T` then unwrap it. Otherwise, clone `T` and return the
-    /// clone.
+    /// 若我們是 `T` 的唯一參考，則解包它。否則，複製 `T` 並回傳複製品。
     ///
-    /// Assuming `rc_t` is of type `Rc<T>`, this function is functionally equivalent to
-    /// `(*rc_t).clone()`, but will avoid cloning the inner value where possible.
+    /// 假設 `rc_t` 的型別為 `Rc<T>`，此函式在功能上等同於
+    /// `(*rc_t).clone()`，但會盡可能避免複製內部值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # use std::{ptr, rc::Rc};
@@ -2139,9 +2071,9 @@ impl<T: Clone, A: Allocator> Rc<T, A> {
 }
 
 impl<A: Allocator> Rc<dyn Any, A> {
-    /// Attempts to downcast the `Rc<dyn Any>` to a concrete type.
+    /// 嘗試將 `Rc<dyn Any>` 向下轉型為具體型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::any::Any;
@@ -2170,11 +2102,11 @@ impl<A: Allocator> Rc<dyn Any, A> {
         }
     }
 
-    /// Downcasts the `Rc<dyn Any>` to a concrete type.
+    /// 將 `Rc<dyn Any>` 向下轉型為具體型別。
     ///
-    /// For a safe alternative see [`downcast`].
+    /// 若需要安全的替代方案，請參閱 [`downcast`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(downcast_unchecked)]
@@ -2189,10 +2121,10 @@ impl<A: Allocator> Rc<dyn Any, A> {
     /// }
     /// ```
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 包含的值必須是型別 `T`。以錯誤的型別呼叫此方法
+    /// 是*未定義行為*。
     ///
     ///
     /// [`downcast`]: Self::downcast
@@ -2439,13 +2371,12 @@ impl<T: ?Sized> LegacyReceiver for Rc<T> {}
 
 #[stable(feature = "rust1", since = "1.0.0")]
 unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Rc<T, A> {
-    /// Drops the `Rc`.
+    /// 丟棄 `Rc`。
     ///
-    /// This will decrement the strong reference count. If the strong reference
-    /// count reaches zero then the only other references (if any) are
-    /// [`Weak`], so we `drop` the inner value.
+    /// 這會遞減強參考計數。若強參考計數降至零，
+    /// 則其他參考（若有）只剩 [`Weak`]，因此我們 `drop` 內部值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2477,12 +2408,11 @@ unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Rc<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized, A: Allocator + Clone> Clone for Rc<T, A> {
-    /// Makes a clone of the `Rc` pointer.
+    /// 製作 `Rc` 指標的複製品。
     ///
-    /// This creates another pointer to the same allocation, increasing the
-    /// strong reference count.
+    /// 這會建立另一個指向相同配置的指標，並增加強參考計數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2506,9 +2436,9 @@ impl<T: ?Sized, A: Allocator + Clone> UseCloned for Rc<T, A> {}
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Default> Default for Rc<T> {
-    /// Creates a new `Rc<T>`, with the `Default` value for `T`.
+    /// 建立一個新的 `Rc<T>`，其值為 `T` 的 `Default` 值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2533,9 +2463,9 @@ impl<T: Default> Default for Rc<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "more_rc_default_impls", since = "1.80.0")]
 impl Default for Rc<str> {
-    /// Creates an empty `str` inside an `Rc`.
+    /// 在 `Rc` 中建立一個空的 `str`。
     ///
-    /// This may or may not share an allocation with other Rcs on the same thread.
+    /// 這可能與同執行緒上的其他 Rc 共享配置，也可能不共享。
     #[inline]
     fn default() -> Self {
         let rc = Rc::<[u8]>::default();
@@ -2547,9 +2477,9 @@ impl Default for Rc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "more_rc_default_impls", since = "1.80.0")]
 impl<T> Default for Rc<[T]> {
-    /// Creates an empty `[T]` inside an `Rc`.
+    /// 在 `Rc` 中建立一個空的 `[T]`。
     ///
-    /// This may or may not share an allocation with other Rcs on the same thread.
+    /// 這可能與同執行緒上的其他 Rc 共享配置，也可能不共享。
     #[inline]
     fn default() -> Self {
         let arr: [T; 0] = [];
@@ -2617,16 +2547,15 @@ impl<T: ?Sized + MarkerEq, A: Allocator> RcEqIdent<T, A> for Rc<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for Rc<T, A> {
-    /// Equality for two `Rc`s.
+    /// 兩個 `Rc` 的相等性。
     ///
-    /// Two `Rc`s are equal if their inner values are equal, even if they are
-    /// stored in different allocation.
+    /// 若兩個 `Rc` 的內部值相等，則它們相等，即使它們
+    /// 存儲在不同的配置中。
     ///
-    /// If `T` also implements `Eq` (implying reflexivity of equality),
-    /// two `Rc`s that point to the same allocation are
-    /// always equal.
+    /// 若 `T` 也實作了 `Eq`（意味著相等性的自反性），
+    /// 指向相同配置的兩個 `Rc` 始終相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2640,15 +2569,14 @@ impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for Rc<T, A> {
         RcEqIdent::eq(self, other)
     }
 
-    /// Inequality for two `Rc`s.
+    /// 兩個 `Rc` 的不相等性。
     ///
-    /// Two `Rc`s are not equal if their inner values are not equal.
+    /// 若兩個 `Rc` 的內部值不相等，則它們不相等。
     ///
-    /// If `T` also implements `Eq` (implying reflexivity of equality),
-    /// two `Rc`s that point to the same allocation are
-    /// always equal.
+    /// 若 `T` 也實作了 `Eq`（意味著相等性的自反性），
+    /// 指向相同配置的兩個 `Rc` 始終相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2668,11 +2596,11 @@ impl<T: ?Sized + Eq, A: Allocator> Eq for Rc<T, A> {}
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Rc<T, A> {
-    /// Partial comparison for two `Rc`s.
+    /// 兩個 `Rc` 的部分比較。
     ///
-    /// The two are compared by calling `partial_cmp()` on their inner values.
+    /// 兩者通過對其內部值呼叫 `partial_cmp()` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2687,11 +2615,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Rc<T, A> {
         (**self).partial_cmp(&**other)
     }
 
-    /// Less-than comparison for two `Rc`s.
+    /// 兩個 `Rc` 的小於比較。
     ///
-    /// The two are compared by calling `<` on their inner values.
+    /// 兩者通過對其內部值呼叫 `<` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2705,11 +2633,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Rc<T, A> {
         **self < **other
     }
 
-    /// 'Less than or equal to' comparison for two `Rc`s.
+    /// 兩個 `Rc` 的小於或等於比較。
     ///
-    /// The two are compared by calling `<=` on their inner values.
+    /// 兩者通過對其內部值呼叫 `<=` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2723,11 +2651,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Rc<T, A> {
         **self <= **other
     }
 
-    /// Greater-than comparison for two `Rc`s.
+    /// 兩個 `Rc` 的大於比較。
     ///
-    /// The two are compared by calling `>` on their inner values.
+    /// 兩者通過對其內部值呼叫 `>` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2741,11 +2669,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Rc<T, A> {
         **self > **other
     }
 
-    /// 'Greater than or equal to' comparison for two `Rc`s.
+    /// 兩個 `Rc` 的大於或等於比較。
     ///
-    /// The two are compared by calling `>=` on their inner values.
+    /// 兩者通過對其內部值呼叫 `>=` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2762,11 +2690,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for Rc<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + Ord, A: Allocator> Ord for Rc<T, A> {
-    /// Comparison for two `Rc`s.
+    /// 兩個 `Rc` 的比較。
     ///
-    /// The two are compared by calling `cmp()` on their inner values.
+    /// 兩者通過對其內部值呼叫 `cmp()` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -2813,12 +2741,11 @@ impl<T: ?Sized, A: Allocator> fmt::Pointer for Rc<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "from_for_ptrs", since = "1.6.0")]
 impl<T> From<T> for Rc<T> {
-    /// Converts a generic type `T` into an `Rc<T>`
+    /// 將泛型型別 `T` 轉換為 `Rc<T>`。
     ///
-    /// The conversion allocates on the heap and moves `t`
-    /// from the stack into it.
+    /// 轉換在堆積上配置，並將 `t` 從堆疊移動到其中。
     ///
-    /// # Example
+    /// # 範例
     /// ```rust
     /// # use std::rc::Rc;
     /// let x = 5;
@@ -2834,11 +2761,11 @@ impl<T> From<T> for Rc<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_array", since = "1.74.0")]
 impl<T, const N: usize> From<[T; N]> for Rc<[T]> {
-    /// Converts a [`[T; N]`](prim@array) into an `Rc<[T]>`.
+    /// 將 [`[T; N]`](prim@array) 轉換為 `Rc<[T]>`。
     ///
-    /// The conversion moves the array into a newly allocated `Rc`.
+    /// 轉換將陣列移動到新配置的 `Rc` 中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -2855,9 +2782,9 @@ impl<T, const N: usize> From<[T; N]> for Rc<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl<T: Clone> From<&[T]> for Rc<[T]> {
-    /// Allocates a reference-counted slice and fills it by cloning `v`'s items.
+    /// 配置一個參考計數切片，並通過複製 `v` 的元素來填充它。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -2874,9 +2801,9 @@ impl<T: Clone> From<&[T]> for Rc<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl<T: Clone> From<&mut [T]> for Rc<[T]> {
-    /// Allocates a reference-counted slice and fills it by cloning `v`'s items.
+    /// 配置一個參考計數切片，並通過複製 `v` 的元素來填充它。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -2894,9 +2821,9 @@ impl<T: Clone> From<&mut [T]> for Rc<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl From<&str> for Rc<str> {
-    /// Allocates a reference-counted string slice and copies `v` into it.
+    /// 配置一個參考計數字串切片並將 `v` 複製到其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -2913,9 +2840,9 @@ impl From<&str> for Rc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut str> for Rc<str> {
-    /// Allocates a reference-counted string slice and copies `v` into it.
+    /// 配置一個參考計數字串切片並將 `v` 複製到其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -2933,9 +2860,9 @@ impl From<&mut str> for Rc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl From<String> for Rc<str> {
-    /// Allocates a reference-counted string slice and copies `v` into it.
+    /// 配置一個參考計數字串切片並將 `v` 複製到其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -2952,9 +2879,9 @@ impl From<String> for Rc<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl<T: ?Sized, A: Allocator> From<Box<T, A>> for Rc<T, A> {
-    /// Move a boxed object to a new, reference counted, allocation.
+    /// 將 boxed 物件移動到新的參考計數配置中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -2971,9 +2898,9 @@ impl<T: ?Sized, A: Allocator> From<Box<T, A>> for Rc<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_slice", since = "1.21.0")]
 impl<T, A: Allocator> From<Vec<T, A>> for Rc<[T], A> {
-    /// Allocates a reference-counted slice and moves `v`'s items into it.
+    /// 配置一個參考計數切片，並將 `v` 的元素移動到其中。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -3004,10 +2931,9 @@ where
     B: ToOwned + ?Sized,
     Rc<B>: From<&'a B> + From<B::Owned>,
 {
-    /// Creates a reference-counted pointer from a clone-on-write pointer by
-    /// copying its content.
+    /// 通過複製其內容，從寫時複製指標建立一個參考計數指標。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```rust
     /// # use std::rc::Rc;
@@ -3027,9 +2953,9 @@ where
 
 #[stable(feature = "shared_from_str", since = "1.62.0")]
 impl From<Rc<str>> for Rc<[u8]> {
-    /// Converts a reference-counted string slice into a byte slice.
+    /// 將參考計數字串切片轉換為位元組切片。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// # use std::rc::Rc;
@@ -3061,14 +2987,14 @@ impl<T, A: Allocator, const N: usize> TryFrom<Rc<[T], A>> for Rc<[T; N], A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "shared_from_iter", since = "1.37.0")]
 impl<T> FromIterator<T> for Rc<[T]> {
-    /// Takes each element in the `Iterator` and collects it into an `Rc<[T]>`.
+    /// 取得 `Iterator` 中的每個元素並將其收集到 `Rc<[T]>` 中。
     ///
-    /// # Performance characteristics
+    /// # 效能特性
     ///
-    /// ## The general case
+    /// ## 一般情況
     ///
-    /// In the general case, collecting into `Rc<[T]>` is done by first
-    /// collecting into a `Vec<T>`. That is, when writing the following:
+    /// 在一般情況下，收集到 `Rc<[T]>` 是先通過收集到 `Vec<T>` 來完成的。
+    /// 也就是說，當寫以下內容時：
     ///
     /// ```rust
     /// # use std::rc::Rc;
@@ -3076,7 +3002,7 @@ impl<T> FromIterator<T> for Rc<[T]> {
     /// # assert_eq!(&*evens, &[0, 2, 4, 6, 8]);
     /// ```
     ///
-    /// this behaves as if we wrote:
+    /// 其行為就如同我們寫了：
     ///
     /// ```rust
     /// # use std::rc::Rc;
@@ -3086,13 +3012,13 @@ impl<T> FromIterator<T> for Rc<[T]> {
     /// # assert_eq!(&*evens, &[0, 2, 4, 6, 8]);
     /// ```
     ///
-    /// This will allocate as many times as needed for constructing the `Vec<T>`
-    /// and then it will allocate once for turning the `Vec<T>` into the `Rc<[T]>`.
+    /// 這將進行構造 `Vec<T>` 所需的多次配置，
+    /// 然後再進行一次將 `Vec<T>` 轉換為 `Rc<[T]>` 的配置。
     ///
-    /// ## Iterators of known length
+    /// ## 已知長度的迭代器
     ///
-    /// When your `Iterator` implements `TrustedLen` and is of an exact size,
-    /// a single allocation will be made for the `Rc<[T]>`. For example:
+    /// 當你的 `Iterator` 實作了 `TrustedLen` 且大小精確時，
+    /// 將只為 `Rc<[T]>` 進行一次配置。例如：
     ///
     /// ```rust
     /// # use std::rc::Rc;
@@ -3144,26 +3070,22 @@ impl<T, I: iter::TrustedLen<Item = T>> ToRcSlice<T> for I {
     }
 }
 
-/// `Weak` is a version of [`Rc`] that holds a non-owning reference to the
-/// managed allocation.
+/// `Weak` 是 [`Rc`] 的一個版本，持有指向管理配置的非擁有參考。
 ///
-/// The allocation is accessed by calling [`upgrade`] on the `Weak`
-/// pointer, which returns an <code>[Option]<[Rc]\<T>></code>.
+/// 通過對 `Weak` 指標呼叫 [`upgrade`] 來存取配置，
+/// 它會回傳 <code>[Option]<[Rc]\<T>></code>。
 ///
-/// Since a `Weak` reference does not count towards ownership, it will not
-/// prevent the value stored in the allocation from being dropped, and `Weak` itself makes no
-/// guarantees about the value still being present. Thus it may return [`None`]
-/// when [`upgrade`]d. Note however that a `Weak` reference *does* prevent the allocation
-/// itself (the backing store) from being deallocated.
+/// 由於 `Weak` 參考不計入擁有權，它不會阻止配置中儲存的值被丟棄，
+/// 且 `Weak` 本身不保證值仍然存在。因此在 [`upgrade`] 時可能回傳 [`None`]。
+/// 然而請注意，`Weak` 參考*確實*阻止配置本身（後備儲存）被釋放。
 ///
-/// A `Weak` pointer is useful for keeping a temporary reference to the allocation
-/// managed by [`Rc`] without preventing its inner value from being dropped. It is also used to
-/// prevent circular references between [`Rc`] pointers, since mutual owning references
-/// would never allow either [`Rc`] to be dropped. For example, a tree could
-/// have strong [`Rc`] pointers from parent nodes to children, and `Weak`
-/// pointers from children back to their parents.
+/// `Weak` 指標對於保持對 [`Rc`] 管理的配置的臨時參考很有用，
+/// 同時不阻止其內部值被丟棄。它也用於防止 [`Rc`] 指標之間的循環參考，
+/// 因為相互擁有的參考永遠不會允許任何一個 [`Rc`] 被丟棄。
+/// 例如，樹可以有從父節點到子節點的強 [`Rc`] 指標，
+/// 以及從子節點回到其父節點的 `Weak` 指標。
 ///
-/// The typical way to obtain a `Weak` pointer is to call [`Rc::downgrade`].
+/// 取得 `Weak` 指標的典型方式是呼叫 [`Rc::downgrade`]。
 ///
 /// [`upgrade`]: Weak::upgrade
 #[stable(feature = "rc_weak", since = "1.4.0")]
@@ -3197,12 +3119,12 @@ impl<T: ?Sized + Unsize<U>, U: ?Sized> DispatchFromDyn<Weak<U>> for Weak<T> {}
 unsafe impl<T: ?Sized> CloneFromCell for Weak<T> {}
 
 impl<T> Weak<T> {
-    /// Constructs a new `Weak<T>`, without allocating any memory.
-    /// Calling [`upgrade`] on the return value always gives [`None`].
+    /// 構造一個新的 `Weak<T>`，不配置任何記憶體。
+    /// 對回傳值呼叫 [`upgrade`] 始終回傳 [`None`]。
     ///
     /// [`upgrade`]: Weak::upgrade
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Weak;
@@ -3220,13 +3142,12 @@ impl<T> Weak<T> {
 }
 
 impl<T, A: Allocator> Weak<T, A> {
-    /// Constructs a new `Weak<T>`, without allocating any memory, technically in the provided
-    /// allocator.
-    /// Calling [`upgrade`] on the return value always gives [`None`].
+    /// 構造一個新的 `Weak<T>`，在技術上位於提供的配置器中，不配置任何記憶體。
+    /// 對回傳值呼叫 [`upgrade`] 始終回傳 [`None`]。
     ///
     /// [`upgrade`]: Weak::upgrade
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Weak;
@@ -3253,25 +3174,24 @@ struct WeakInner<'a> {
 }
 
 impl<T: ?Sized> Weak<T> {
-    /// Converts a raw pointer previously created by [`into_raw`] back into `Weak<T>`.
+    /// 將先前由 [`into_raw`] 建立的原始指標轉換回 `Weak<T>`。
     ///
-    /// This can be used to safely get a strong reference (by calling [`upgrade`]
-    /// later) or to deallocate the weak count by dropping the `Weak<T>`.
+    /// 這可用於安全地取得強參考（之後呼叫 [`upgrade`]）
+    /// 或通過丟棄 `Weak<T>` 來釋放弱計數。
     ///
-    /// It takes ownership of one weak reference (with the exception of pointers created by [`new`],
-    /// as these don't own anything; the method still works on them).
+    /// 它取得一個弱參考的擁有權（由 [`new`] 建立的指標例外，
+    /// 因為它們不擁有任何東西；此方法仍然適用於它們）。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have originated from the [`into_raw`] and must still own its potential
-    /// weak reference, and `ptr` must point to a block of memory allocated by the global allocator.
+    /// 指標必須源自 [`into_raw`] 且必須仍然擁有其潛在的弱參考，
+    /// 且 `ptr` 必須指向由全局配置器配置的記憶體區塊。
     ///
-    /// It is allowed for the strong count to be 0 at the time of calling this. Nevertheless, this
-    /// takes ownership of one weak reference currently represented as a raw pointer (the weak
-    /// count is not modified by this operation) and therefore it must be paired with a previous
-    /// call to [`into_raw`].
+    /// 呼叫此方法時強計數為 0 是允許的。然而，這會取得
+    /// 目前以原始指標表示的一個弱參考的擁有權（弱計數不受此操作修改），
+    /// 因此它必須與先前的 [`into_raw`] 呼叫配對。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::{Rc, Weak};
@@ -3301,16 +3221,14 @@ impl<T: ?Sized> Weak<T> {
         unsafe { Self::from_raw_in(ptr, Global) }
     }
 
-    /// Consumes the `Weak<T>` and turns it into a raw pointer.
+    /// 消耗 `Weak<T>` 並將其轉換為原始指標。
     ///
-    /// This converts the weak pointer into a raw pointer, while still preserving the ownership of
-    /// one weak reference (the weak count is not modified by this operation). It can be turned
-    /// back into the `Weak<T>` with [`from_raw`].
+    /// 這將弱指標轉換為原始指標，同時仍然保留一個弱參考的擁有權
+    /// （弱計數不受此操作修改）。它可以通過 [`from_raw`] 轉換回 `Weak<T>`。
     ///
-    /// The same restrictions of accessing the target of the pointer as with
-    /// [`as_ptr`] apply.
+    /// 與 [`as_ptr`] 相同的存取指標目標的限制適用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::{Rc, Weak};
@@ -3336,19 +3254,19 @@ impl<T: ?Sized> Weak<T> {
 }
 
 impl<T: ?Sized, A: Allocator> Weak<T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(&self) -> &A {
         &self.alloc
     }
 
-    /// Returns a raw pointer to the object `T` pointed to by this `Weak<T>`.
+    /// 回傳指向此 `Weak<T>` 所指物件 `T` 的原始指標。
     ///
-    /// The pointer is valid only if there are some strong references. The pointer may be dangling,
-    /// unaligned or even [`null`] otherwise.
+    /// 只有在存在一些強參考時，指標才是有效的。否則指標可能是懸空的、
+    /// 未對齊的甚至是 [`null`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -3385,16 +3303,14 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         }
     }
 
-    /// Consumes the `Weak<T>`, returning the wrapped pointer and allocator.
+    /// 消耗 `Weak<T>`，回傳包裝的指標和配置器。
     ///
-    /// This converts the weak pointer into a raw pointer, while still preserving the ownership of
-    /// one weak reference (the weak count is not modified by this operation). It can be turned
-    /// back into the `Weak<T>` with [`from_raw_in`].
+    /// 這將弱指標轉換為原始指標，同時仍然保留一個弱參考的擁有權
+    /// （弱計數不受此操作修改）。它可以通過 [`from_raw_in`] 轉換回 `Weak<T>`。
     ///
-    /// The same restrictions of accessing the target of the pointer as with
-    /// [`as_ptr`] apply.
+    /// 與 [`as_ptr`] 相同的存取指標目標的限制適用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -3425,25 +3341,24 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         (result, alloc)
     }
 
-    /// Converts a raw pointer previously created by [`into_raw`] back into `Weak<T>`.
+    /// 將先前由 [`into_raw`] 建立的原始指標轉換回 `Weak<T>`。
     ///
-    /// This can be used to safely get a strong reference (by calling [`upgrade`]
-    /// later) or to deallocate the weak count by dropping the `Weak<T>`.
+    /// 這可用於安全地取得強參考（之後呼叫 [`upgrade`]）
+    /// 或通過丟棄 `Weak<T>` 來釋放弱計數。
     ///
-    /// It takes ownership of one weak reference (with the exception of pointers created by [`new`],
-    /// as these don't own anything; the method still works on them).
+    /// 它取得一個弱參考的擁有權（由 [`new`] 建立的指標例外，
+    /// 因為它們不擁有任何東西；此方法仍然適用於它們）。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The pointer must have originated from the [`into_raw`] and must still own its potential
-    /// weak reference, and `ptr` must point to a block of memory allocated by `alloc`.
+    /// 指標必須源自 [`into_raw`] 且必須仍然擁有其潛在的弱參考，
+    /// 且 `ptr` 必須指向由 `alloc` 配置的記憶體區塊。
     ///
-    /// It is allowed for the strong count to be 0 at the time of calling this. Nevertheless, this
-    /// takes ownership of one weak reference currently represented as a raw pointer (the weak
-    /// count is not modified by this operation) and therefore it must be paired with a previous
-    /// call to [`into_raw`].
+    /// 呼叫此方法時強計數為 0 是允許的。然而，這會取得
+    /// 目前以原始指標表示的一個弱參考的擁有權（弱計數不受此操作修改），
+    /// 因此它必須與先前的 [`into_raw`] 呼叫配對。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::{Rc, Weak};
@@ -3488,10 +3403,9 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         Weak { ptr: unsafe { NonNull::new_unchecked(ptr) }, alloc }
     }
 
-    /// Attempts to upgrade the `Weak` pointer to an [`Rc`], delaying
-    /// dropping of the inner value if successful.
+    /// 嘗試將 `Weak` 指標升級為 [`Rc`]，若成功則延遲丟棄內部值。
     ///
-    /// Returns [`None`] if the inner value has since been dropped.
+    /// 若內部值已被丟棄，則回傳 [`None`]。
     ///
     /// # Examples
     ///
@@ -3530,18 +3444,18 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         }
     }
 
-    /// Gets the number of strong (`Rc`) pointers pointing to this allocation.
+    /// 取得指向此配置的強 (`Rc`) 指標數量。
     ///
-    /// If `self` was created using [`Weak::new`], this will return 0.
+    /// 若 `self` 是使用 [`Weak::new`] 建立的，這將回傳 0。
     #[must_use]
     #[stable(feature = "weak_counts", since = "1.41.0")]
     pub fn strong_count(&self) -> usize {
         if let Some(inner) = self.inner() { inner.strong() } else { 0 }
     }
 
-    /// Gets the number of `Weak` pointers pointing to this allocation.
+    /// 取得指向此配置的 `Weak` 指標數量。
     ///
-    /// If no strong pointers remain, this will return zero.
+    /// 若沒有強指標存在，這將回傳零。
     #[must_use]
     #[stable(feature = "weak_counts", since = "1.41.0")]
     pub fn weak_count(&self) -> usize {
@@ -3573,16 +3487,16 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
         }
     }
 
-    /// Returns `true` if the two `Weak`s point to the same allocation similar to [`ptr::eq`], or if
-    /// both don't point to any allocation (because they were created with `Weak::new()`). However,
-    /// this function ignores the metadata of  `dyn Trait` pointers.
+    /// 若兩個 `Weak` 指向相同配置（類似 [`ptr::eq`]），或若兩者都不指向任何配置
+    /// （因為它們是用 `Weak::new()` 建立的），則回傳 `true`。
+    /// 但此函式忽略 `dyn Trait` 指標的元資料。
     ///
-    /// # Notes
+    /// # 注意
     ///
-    /// Since this compares pointers it means that `Weak::new()` will equal each
-    /// other, even though they don't point to any allocation.
+    /// 由於這比較指標，這意味著 `Weak::new()` 彼此相等，
+    /// 即使它們不指向任何配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Rc;
@@ -3599,7 +3513,7 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
     /// assert!(!first.ptr_eq(&third));
     /// ```
     ///
-    /// Comparing `Weak::new`.
+    /// 比較 `Weak::new`。
     ///
     /// ```
     /// use std::rc::{Rc, Weak};
@@ -3622,9 +3536,9 @@ impl<T: ?Sized, A: Allocator> Weak<T, A> {
 
 #[stable(feature = "rc_weak", since = "1.4.0")]
 unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Weak<T, A> {
-    /// Drops the `Weak` pointer.
+    /// 丟棄 `Weak` 指標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::{Rc, Weak};
@@ -3662,9 +3576,9 @@ unsafe impl<#[may_dangle] T: ?Sized, A: Allocator> Drop for Weak<T, A> {
 
 #[stable(feature = "rc_weak", since = "1.4.0")]
 impl<T: ?Sized, A: Allocator + Clone> Clone for Weak<T, A> {
-    /// Makes a clone of the `Weak` pointer that points to the same allocation.
+    /// 製作指向相同配置的 `Weak` 指標的複製品。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::{Rc, Weak};
@@ -3694,12 +3608,12 @@ impl<T: ?Sized, A: Allocator> fmt::Debug for Weak<T, A> {
 
 #[stable(feature = "downgraded_weak", since = "1.10.0")]
 impl<T> Default for Weak<T> {
-    /// Constructs a new `Weak<T>`, without allocating any memory.
-    /// Calling [`upgrade`] on the return value always gives [`None`].
+    /// 構造一個新的 `Weak<T>`，不配置任何記憶體。
+    /// 對回傳值呼叫 [`upgrade`] 始終回傳 [`None`]。
     ///
     /// [`upgrade`]: Weak::upgrade
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::rc::Weak;
@@ -3856,17 +3770,17 @@ fn data_offset_align(align: usize) -> usize {
     layout.size() + layout.padding_needed_for(align)
 }
 
-/// A uniquely owned [`Rc`].
+/// 唯一擁有的 [`Rc`]。
 ///
-/// This represents an `Rc` that is known to be uniquely owned -- that is, have exactly one strong
-/// reference. Multiple weak pointers can be created, but attempts to upgrade those to strong
-/// references will fail unless the `UniqueRc` they point to has been converted into a regular `Rc`.
+/// 這表示一個已知為唯一擁有的 `Rc` — 也就是說，恰好只有一個強參考。
+/// 可以建立多個弱指標，但嘗試將它們升級為強參考將會失敗，
+/// 除非它們指向的 `UniqueRc` 已轉換為普通的 `Rc`。
 ///
-/// Because they are uniquely owned, the contents of a `UniqueRc` can be freely mutated. A common
-/// use case is to have an object be mutable during its initialization phase but then have it become
-/// immutable and converted to a normal `Rc`.
+/// 由於它們是唯一擁有的，`UniqueRc` 的內容可以自由修改。
+/// 常見的使用案例是讓物件在初始化階段是可修改的，
+/// 然後使其變為不可修改並轉換為普通的 `Rc`。
 ///
-/// This can be used as a flexible way to create cyclic data structures, as in the example below.
+/// 這可以作為建立循環資料結構的靈活方式，如下例所示。
 ///
 /// ```
 /// #![feature(unique_rc_arc)]
@@ -3888,10 +3802,10 @@ fn data_offset_align(align: usize) -> usize {
 /// create_gadget().unwrap();
 /// ```
 ///
-/// An advantage of using `UniqueRc` over [`Rc::new_cyclic`] to build cyclic data structures is that
-/// [`Rc::new_cyclic`]'s `data_fn` parameter cannot be async or return a [`Result`]. As shown in the
-/// previous example, `UniqueRc` allows for more flexibility in the construction of cyclic data,
-/// including fallible or async constructors.
+/// 使用 `UniqueRc` 而不是 [`Rc::new_cyclic`] 建立循環資料結構的優點是
+/// [`Rc::new_cyclic`] 的 `data_fn` 參數不能是 async 或回傳 [`Result`]。
+/// 如前例所示，`UniqueRc` 允許在構造循環資料時更大的靈活性，
+/// 包括可失敗或 async 的構造函式。
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 pub struct UniqueRc<
     T: ?Sized,
@@ -3982,11 +3896,11 @@ impl<T: ?Sized, A: Allocator> Unpin for UniqueRc<T, A> {}
 
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for UniqueRc<T, A> {
-    /// Equality for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的相等性。
     ///
-    /// Two `UniqueRc`s are equal if their inner values are equal.
+    /// 若兩個 `UniqueRc` 的內部值相等，則它們相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4001,11 +3915,11 @@ impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for UniqueRc<T, A> {
         PartialEq::eq(&**self, &**other)
     }
 
-    /// Inequality for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的不相等性。
     ///
-    /// Two `UniqueRc`s are not equal if their inner values are not equal.
+    /// 若兩個 `UniqueRc` 的內部值不相等，則它們不相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4023,11 +3937,11 @@ impl<T: ?Sized + PartialEq, A: Allocator> PartialEq for UniqueRc<T, A> {
 
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueRc<T, A> {
-    /// Partial comparison for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的部分比較。
     ///
-    /// The two are compared by calling `partial_cmp()` on their inner values.
+    /// 兩者通過對其內部值呼叫 `partial_cmp()` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4043,11 +3957,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueRc<T, A> {
         (**self).partial_cmp(&**other)
     }
 
-    /// Less-than comparison for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的小於比較。
     ///
-    /// The two are compared by calling `<` on their inner values.
+    /// 兩者通過對其內部值呼叫 `<` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4062,11 +3976,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueRc<T, A> {
         **self < **other
     }
 
-    /// 'Less than or equal to' comparison for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的小於或等於比較。
     ///
-    /// The two are compared by calling `<=` on their inner values.
+    /// 兩者通過對其內部值呼叫 `<=` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4081,11 +3995,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueRc<T, A> {
         **self <= **other
     }
 
-    /// Greater-than comparison for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的大於比較。
     ///
-    /// The two are compared by calling `>` on their inner values.
+    /// 兩者通過對其內部值呼叫 `>` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4100,11 +4014,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueRc<T, A> {
         **self > **other
     }
 
-    /// 'Greater than or equal to' comparison for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的大於或等於比較。
     ///
-    /// The two are compared by calling `>=` on their inner values.
+    /// 兩者通過對其內部值呼叫 `>=` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4122,11 +4036,11 @@ impl<T: ?Sized + PartialOrd, A: Allocator> PartialOrd for UniqueRc<T, A> {
 
 #[unstable(feature = "unique_rc_arc", issue = "112566")]
 impl<T: ?Sized + Ord, A: Allocator> Ord for UniqueRc<T, A> {
-    /// Comparison for two `UniqueRc`s.
+    /// 兩個 `UniqueRc` 的比較。
     ///
-    /// The two are compared by calling `cmp()` on their inner values.
+    /// 兩者通過對其內部值呼叫 `cmp()` 來比較。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(unique_rc_arc)]
@@ -4155,28 +4069,26 @@ impl<T: ?Sized + Hash, A: Allocator> Hash for UniqueRc<T, A> {
 
 // Depends on A = Global
 impl<T> UniqueRc<T> {
-    /// Creates a new `UniqueRc`.
+    /// 建立一個新的 `UniqueRc`。
     ///
-    /// Weak references to this `UniqueRc` can be created with [`UniqueRc::downgrade`]. Upgrading
-    /// these weak references will fail before the `UniqueRc` has been converted into an [`Rc`].
-    /// After converting the `UniqueRc` into an [`Rc`], any weak references created beforehand will
-    /// point to the new [`Rc`].
+    /// 可以使用 [`UniqueRc::downgrade`] 建立指向此 `UniqueRc` 的弱參考。
+    /// 在 `UniqueRc` 轉換為 [`Rc`] 之前，升級這些弱參考將會失敗。
+    /// 將 `UniqueRc` 轉換為 [`Rc`] 後，之前建立的任何弱參考都將指向新的 [`Rc`]。
     #[cfg(not(no_global_oom_handling))]
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     pub fn new(value: T) -> Self {
         Self::new_in(value, Global)
     }
 
-    /// Maps the value in a `UniqueRc`, reusing the allocation if possible.
+    /// 映射 `UniqueRc` 中的值，盡可能重用配置。
     ///
-    /// `f` is called on a reference to the value in the `UniqueRc`, and the result is returned,
-    /// also in a `UniqueRc`.
+    /// `f` 以 `UniqueRc` 中值的參考呼叫，結果也包裝在 `UniqueRc` 中回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `UniqueRc::map(u, f)` instead of `u.map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，意味著你必須以
+    /// `UniqueRc::map(u, f)` 而非 `u.map(f)` 的方式呼叫它。
+    /// 這樣做是為了避免與內部型別的方法產生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -4208,16 +4120,16 @@ impl<T> UniqueRc<T> {
         }
     }
 
-    /// Attempts to map the value in a `UniqueRc`, reusing the allocation if possible.
+    /// 嘗試映射 `UniqueRc` 中的值，盡可能重用配置。
     ///
-    /// `f` is called on a reference to the value in the `UniqueRc`, and if the operation succeeds,
-    /// the result is returned, also in a `UniqueRc`.
+    /// `f` 以 `UniqueRc` 中值的參考呼叫，若操作成功，
+    /// 結果也包裝在 `UniqueRc` 中回傳。
     ///
-    /// Note: this is an associated function, which means that you have
-    /// to call it as `UniqueRc::try_map(u, f)` instead of `u.try_map(f)`. This
-    /// is so that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，意味著你必須以
+    /// `UniqueRc::try_map(u, f)` 而非 `u.try_map(f)` 的方式呼叫它。
+    /// 這樣做是為了避免與內部型別的方法產生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(smart_pointer_try_map)]
@@ -4291,12 +4203,11 @@ impl<T: ?Sized> UniqueRc<T> {
 }
 
 impl<T, A: Allocator> UniqueRc<T, A> {
-    /// Creates a new `UniqueRc` in the provided allocator.
+    /// 在提供的配置器中建立一個新的 `UniqueRc`。
     ///
-    /// Weak references to this `UniqueRc` can be created with [`UniqueRc::downgrade`]. Upgrading
-    /// these weak references will fail before the `UniqueRc` has been converted into an [`Rc`].
-    /// After converting the `UniqueRc` into an [`Rc`], any weak references created beforehand will
-    /// point to the new [`Rc`].
+    /// 可以使用 [`UniqueRc::downgrade`] 建立指向此 `UniqueRc` 的弱參考。
+    /// 在 `UniqueRc` 轉換為 [`Rc`] 之前，升級這些弱參考將會失敗。
+    /// 將 `UniqueRc` 轉換為 [`Rc`] 後，之前建立的任何弱參考都將指向新的 [`Rc`]。
     #[cfg(not(no_global_oom_handling))]
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     pub fn new_in(value: T, alloc: A) -> Self {
@@ -4315,13 +4226,11 @@ impl<T, A: Allocator> UniqueRc<T, A> {
 }
 
 impl<T: ?Sized, A: Allocator> UniqueRc<T, A> {
-    /// Converts the `UniqueRc` into a regular [`Rc`].
+    /// 將 `UniqueRc` 轉換為普通的 [`Rc`]。
     ///
-    /// This consumes the `UniqueRc` and returns a regular [`Rc`] that contains the `value` that
-    /// is passed to `into_rc`.
+    /// 這消耗 `UniqueRc` 並回傳一個包含傳遞給 `into_rc` 的 `value` 的普通 [`Rc`]。
     ///
-    /// Any weak references created before this method is called can now be upgraded to strong
-    /// references.
+    /// 在此方法呼叫之前建立的任何弱參考現在都可以升級為強參考。
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     pub fn into_rc(this: Self) -> Rc<T, A> {
         let mut this = ManuallyDrop::new(this);
@@ -4375,10 +4284,10 @@ impl<T: ?Sized, A: Allocator> UniqueRc<T, A> {
 }
 
 impl<T: ?Sized, A: Allocator + Clone> UniqueRc<T, A> {
-    /// Creates a new weak reference to the `UniqueRc`.
+    /// 建立指向 `UniqueRc` 的新弱參考。
     ///
-    /// Attempting to upgrade this weak reference will fail before the `UniqueRc` has been converted
-    /// to a [`Rc`] using [`UniqueRc::into_rc`].
+    /// 在 `UniqueRc` 使用 [`UniqueRc::into_rc`] 轉換為 [`Rc`] 之前，
+    /// 嘗試升級此弱參考將會失敗。
     #[unstable(feature = "unique_rc_arc", issue = "112566")]
     pub fn downgrade(this: &Self) -> Weak<T, A> {
         // SAFETY: This pointer was allocated at creation time and we guarantee that we only have

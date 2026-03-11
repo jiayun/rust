@@ -1,20 +1,18 @@
-//! A contiguous growable array type with heap-allocated contents, written
-//! `Vec<T>`.
+//! 一個具有堆積配置內容的連續可增長陣列型別，寫作 `Vec<T>`。
 //!
-//! Vectors have *O*(1) indexing, amortized *O*(1) push (to the end) and
-//! *O*(1) pop (from the end).
+//! 向量具有 *O*(1) 的索引操作、均攤 *O*(1) 的推入（到尾端）和 *O*(1) 的彈出（從尾端）。
 //!
-//! Vectors ensure they never allocate more than `isize::MAX` bytes.
+//! 向量確保永遠不會配置超過 `isize::MAX` 位元組。
 //!
-//! # Examples
+//! # 範例
 //!
-//! You can explicitly create a [`Vec`] with [`Vec::new`]:
+//! 你可以明確地使用 [`Vec::new`] 建立一個 [`Vec`]：
 //!
 //! ```
 //! let v: Vec<i32> = Vec::new();
 //! ```
 //!
-//! ...or by using the [`vec!`] macro:
+//! ...或者使用 [`vec!`] 巨集：
 //!
 //! ```
 //! let v: Vec<i32> = vec![];
@@ -24,8 +22,7 @@
 //! let v = vec![0; 10]; // ten zeroes
 //! ```
 //!
-//! You can [`push`] values onto the end of a vector (which will grow the vector
-//! as needed):
+//! 你可以使用 [`push`] 將值推入向量的尾端（會在必要時擴展向量）：
 //!
 //! ```
 //! let mut v = vec![1, 2];
@@ -33,7 +30,7 @@
 //! v.push(3);
 //! ```
 //!
-//! Popping values works in much the same way:
+//! 彈出值的方式大致相同：
 //!
 //! ```
 //! let mut v = vec![1, 2];
@@ -41,7 +38,7 @@
 //! let two = v.pop();
 //! ```
 //!
-//! Vectors also support indexing (through the [`Index`] and [`IndexMut`] traits):
+//! 向量也支援索引（透過 [`Index`] 和 [`IndexMut`] 特徵）：
 //!
 //! ```
 //! let mut v = vec![1, 2, 3];
@@ -49,22 +46,19 @@
 //! v[1] = v[1] + 5;
 //! ```
 //!
-//! # Memory layout
+//! # 記憶體佈局
 //!
-//! When the type is non-zero-sized and the capacity is nonzero, [`Vec`] uses the [`Global`]
-//! allocator for its allocation. It is valid to convert both ways between such a [`Vec`] and a raw
-//! pointer allocated with the [`Global`] allocator, provided that the [`Layout`] used with the
-//! allocator is correct for a sequence of `capacity` elements of the type, and the first `len`
-//! values pointed to by the raw pointer are valid. More precisely, a `ptr: *mut T` that has been
-//! allocated with the [`Global`] allocator with [`Layout::array::<T>(capacity)`][Layout::array] may
-//! be converted into a vec using
-//! [`Vec::<T>::from_raw_parts(ptr, len, capacity)`](Vec::from_raw_parts). Conversely, the memory
-//! backing a `value: *mut T` obtained from [`Vec::<T>::as_mut_ptr`] may be deallocated using the
-//! [`Global`] allocator with the same layout.
+//! 當型別為非零大小且容量非零時，[`Vec`] 使用 [`Global`] 配置器進行配置。
+//! 在 [`Global`] 配置器所配置的原始指標與這類 [`Vec`] 之間雙向轉換是合法的，
+//! 前提是使用配置器的 [`Layout`] 對於型別的 `capacity` 個元素的序列是正確的，
+//! 且原始指標指向的前 `len` 個值是有效的。更精確地說，一個使用 [`Global`] 配置器
+//! 以 [`Layout::array::<T>(capacity)`][Layout::array] 配置的 `ptr: *mut T`，
+//! 可以使用 [`Vec::<T>::from_raw_parts(ptr, len, capacity)`](Vec::from_raw_parts)
+//! 轉換成向量。反之，從 [`Vec::<T>::as_mut_ptr`] 取得的 `value: *mut T` 所支援的
+//! 記憶體，可以使用 [`Global`] 配置器以相同佈局進行釋放。
 //!
-//! For zero-sized types (ZSTs), or when the capacity is zero, the `Vec` pointer must be non-null
-//! and sufficiently aligned. The recommended way to build a `Vec` of ZSTs if [`vec!`] cannot be
-//! used is to use [`ptr::NonNull::dangling`].
+//! 對於零大小型別（ZST），或當容量為零時，`Vec` 指標必須非空且對齊充分。
+//! 若無法使用 [`vec!`]，建立 ZST 的 `Vec` 的建議方式是使用 [`ptr::NonNull::dangling`]。
 //!
 //! [`push`]: Vec::push
 //! [`ptr::NonNull::dangling`]: NonNull::dangling
@@ -174,9 +168,9 @@ use self::spec_extend::SpecExtend;
 #[cfg(not(no_global_oom_handling))]
 mod spec_extend;
 
-/// A contiguous growable array type, written as `Vec<T>`, short for 'vector'.
+/// 一個連續可增長的陣列型別，寫作 `Vec<T>`，是 'vector'（向量）的縮寫。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// let mut vec = Vec::new();
@@ -200,7 +194,7 @@ mod spec_extend;
 /// assert_eq!(vec, [7, 1, 2, 3]);
 /// ```
 ///
-/// The [`vec!`] macro is provided for convenient initialization:
+/// [`vec!`] 巨集提供了便捷的初始化方式：
 ///
 /// ```
 /// let mut vec1 = vec![1, 2, 3];
@@ -209,9 +203,8 @@ mod spec_extend;
 /// assert_eq!(vec1, vec2);
 /// ```
 ///
-/// It can also initialize each element of a `Vec<T>` with a given value.
-/// This may be more efficient than performing allocation and initialization
-/// in separate steps, especially when initializing a vector of zeros:
+/// 它也可以使用給定值初始化 `Vec<T>` 的每個元素。
+/// 這可能比分步進行配置和初始化更有效率，尤其是在初始化零值向量時：
 ///
 /// ```
 /// let vec = vec![0; 5];
@@ -223,10 +216,9 @@ mod spec_extend;
 /// assert_eq!(vec, [0, 0, 0, 0, 0]);
 /// ```
 ///
-/// For more information, see
-/// [Capacity and Reallocation](#capacity-and-reallocation).
+/// 詳細資訊請參閱[容量與重新配置](#capacity-and-reallocation)。
 ///
-/// Use a `Vec<T>` as an efficient stack:
+/// 使用 `Vec<T>` 作為高效的堆疊：
 ///
 /// ```
 /// let mut stack = Vec::new();
@@ -241,31 +233,28 @@ mod spec_extend;
 /// }
 /// ```
 ///
-/// # Indexing
+/// # 索引
 ///
-/// The `Vec` type allows access to values by index, because it implements the
-/// [`Index`] trait. An example will be more explicit:
+/// `Vec` 型別允許透過索引存取值，因為它實作了 [`Index`] 特徵。以下範例更為明確：
 ///
 /// ```
 /// let v = vec![0, 2, 4, 6];
 /// println!("{}", v[1]); // it will display '2'
 /// ```
 ///
-/// However be careful: if you try to access an index which isn't in the `Vec`,
-/// your software will panic! You cannot do this:
+/// 但請注意：如果你試圖存取不在 `Vec` 中的索引，程式將會 panic！你不能這樣做：
 ///
 /// ```should_panic
 /// let v = vec![0, 2, 4, 6];
 /// println!("{}", v[6]); // it will panic!
 /// ```
 ///
-/// Use [`get`] and [`get_mut`] if you want to check whether the index is in
-/// the `Vec`.
+/// 如果你想檢查索引是否在 `Vec` 中，請使用 [`get`] 和 [`get_mut`]。
 ///
-/// # Slicing
+/// # 切片
 ///
-/// A `Vec` can be mutable. On the other hand, slices are read-only objects.
-/// To get a [slice][prim@slice], use [`&`]. Example:
+/// `Vec` 可以是可變的。另一方面，切片是唯讀物件。
+/// 要取得[切片][prim@slice]，請使用 [`&`]。範例：
 ///
 /// ```
 /// fn read_slice(slice: &[usize]) {
@@ -282,62 +271,45 @@ mod spec_extend;
 /// let u: &[_] = &v;
 /// ```
 ///
-/// In Rust, it's more common to pass slices as arguments rather than vectors
-/// when you just want to provide read access. The same goes for [`String`] and
-/// [`&str`].
+/// 在 Rust 中，當你只想提供讀取存取時，傳遞切片作為參數比傳遞向量更常見。
+/// 對於 [`String`] 和 [`&str`] 也是如此。
 ///
-/// # Capacity and reallocation
+/// # 容量與重新配置
 ///
-/// The capacity of a vector is the amount of space allocated for any future
-/// elements that will be added onto the vector. This is not to be confused with
-/// the *length* of a vector, which specifies the number of actual elements
-/// within the vector. If a vector's length exceeds its capacity, its capacity
-/// will automatically be increased, but its elements will have to be
-/// reallocated.
+/// 向量的容量是為將來要新增到向量的元素所配置的空間量。不要與向量的*長度*混淆，
+/// 長度指定了向量中實際元素的數量。如果向量的長度超過其容量，其容量將自動增加，
+/// 但其元素必須重新配置。
 ///
-/// For example, a vector with capacity 10 and length 0 would be an empty vector
-/// with space for 10 more elements. Pushing 10 or fewer elements onto the
-/// vector will not change its capacity or cause reallocation to occur. However,
-/// if the vector's length is increased to 11, it will have to reallocate, which
-/// can be slow. For this reason, it is recommended to use [`Vec::with_capacity`]
-/// whenever possible to specify how big the vector is expected to get.
+/// 例如，容量為 10、長度為 0 的向量是一個空向量，有 10 個元素的空間。
+/// 向向量推入 10 個或更少的元素不會改變其容量或導致重新配置。然而，如果向量的長度增加到 11，
+/// 它必須重新配置，這可能很慢。因此，建議盡可能使用 [`Vec::with_capacity`] 指定向量預期的大小。
 ///
-/// # Guarantees
+/// # 保證
 ///
-/// Due to its incredibly fundamental nature, `Vec` makes a lot of guarantees
-/// about its design. This ensures that it's as low-overhead as possible in
-/// the general case, and can be correctly manipulated in primitive ways
-/// by unsafe code. Note that these guarantees refer to an unqualified `Vec<T>`.
-/// If additional type parameters are added (e.g., to support custom allocators),
-/// overriding their defaults may change the behavior.
+/// 由於其極其基礎的性質，`Vec` 對其設計提供了許多保證。這確保它在一般情況下盡可能低開銷，
+/// 並且可以透過 unsafe 程式碼以原始方式正確操作。請注意，這些保證指的是不加限定的 `Vec<T>`。
+/// 如果添加了額外的型別參數（例如，為了支援自訂配置器），覆蓋其預設值可能會改變行為。
 ///
-/// Most fundamentally, `Vec` is and always will be a (pointer, capacity, length)
-/// triplet. No more, no less. The order of these fields is completely
-/// unspecified, and you should use the appropriate methods to modify these.
-/// The pointer will never be null, so this type is null-pointer-optimized.
+/// 最根本的是，`Vec` 永遠是且將永遠是一個（指標、容量、長度）三元組，不多也不少。
+/// 這些欄位的順序完全未指定，你應該使用適當的方法來修改它們。
+/// 指標永遠不會是空的，所以這個型別是空指標最佳化的。
 ///
-/// However, the pointer might not actually point to allocated memory. In particular,
-/// if you construct a `Vec` with capacity 0 via [`Vec::new`], [`vec![]`][`vec!`],
-/// [`Vec::with_capacity(0)`][`Vec::with_capacity`], or by calling [`shrink_to_fit`]
-/// on an empty Vec, it will not allocate memory. Similarly, if you store zero-sized
-/// types inside a `Vec`, it will not allocate space for them. *Note that in this case
-/// the `Vec` might not report a [`capacity`] of 0*. `Vec` will allocate if and only
-/// if <code>[size_of::\<T>]\() * [capacity]\() > 0</code>. In general, `Vec`'s allocation
-/// details are very subtle --- if you intend to allocate memory using a `Vec`
-/// and use it for something else (either to pass to unsafe code, or to build your
-/// own memory-backed collection), be sure to deallocate this memory by using
-/// `from_raw_parts` to recover the `Vec` and then dropping it.
+/// 然而，指標實際上可能不指向已配置的記憶體。特別是，如果你透過 [`Vec::new`]、
+/// [`vec![]`][`vec!`]、[`Vec::with_capacity(0)`][`Vec::with_capacity`] 建立容量為 0 的 `Vec`，
+/// 或在空 Vec 上呼叫 [`shrink_to_fit`]，它不會配置記憶體。類似地，如果你在 `Vec` 中儲存
+/// 零大小型別，它不會為它們配置空間。*注意，在這種情況下，`Vec` 可能不會回報 [`capacity`]
+/// 為 0*。`Vec` 當且僅當 <code>[size_of::\<T>]\() * [capacity]\() > 0</code> 時才會配置。
+/// 一般而言，`Vec` 的配置細節非常微妙——如果你打算使用 `Vec` 配置記憶體並將其用於
+/// 其他用途（無論是傳遞給 unsafe 程式碼，還是建立自己的記憶體支援集合），請確保透過
+/// 使用 `from_raw_parts` 恢復 `Vec` 然後丟棄它來釋放這塊記憶體。
 ///
-/// If a `Vec` *has* allocated memory, then the memory it points to is on the heap
-/// (as defined by the allocator Rust is configured to use by default), and its
-/// pointer points to [`len`] initialized, contiguous elements in order (what
-/// you would see if you coerced it to a slice), followed by <code>[capacity] - [len]</code>
-/// logically uninitialized, contiguous elements.
+/// 如果 `Vec` *已經*配置了記憶體，那麼它指向的記憶體在堆積上（由 Rust 預設配置的配置器
+/// 所定義），其指標指向按順序排列的 [`len`] 個已初始化的連續元素（即強制轉換為切片後你
+/// 看到的），之後是 <code>[capacity] - [len]</code> 個邏輯上未初始化的連續元素。
 ///
-/// A vector containing the elements `'a'` and `'b'` with capacity 4 can be
-/// visualized as below. The top part is the `Vec` struct, it contains a
-/// pointer to the head of the allocation in the heap, length and capacity.
-/// The bottom part is the allocation on the heap, a contiguous memory block.
+/// 一個包含元素 `'a'` 和 `'b'`、容量為 4 的向量可以如下可視化。
+/// 上部是 `Vec` 結構體，它包含一個指向堆積上配置起始位置的指標、長度和容量。
+/// 下部是堆積上的配置，一塊連續的記憶體區塊。
 ///
 /// ```text
 ///             ptr      len  capacity
@@ -351,67 +323,49 @@ mod spec_extend;
 ///        +--------+--------+--------+--------+
 /// ```
 ///
-/// - **uninit** represents memory that is not initialized, see [`MaybeUninit`].
-/// - Note: the ABI is not stable and `Vec` makes no guarantees about its memory
-///   layout (including the order of fields).
+/// - **uninit** 表示未初始化的記憶體，請參閱 [`MaybeUninit`]。
+/// - 注意：ABI 不穩定，`Vec` 對其記憶體佈局（包括欄位的順序）不提供任何保證。
 ///
-/// `Vec` will never perform a "small optimization" where elements are actually
-/// stored on the stack for two reasons:
+/// `Vec` 永遠不會執行「小型最佳化」（即實際上把元素儲存在堆疊上），原因有二：
 ///
-/// * It would make it more difficult for unsafe code to correctly manipulate
-///   a `Vec`. The contents of a `Vec` wouldn't have a stable address if it were
-///   only moved, and it would be more difficult to determine if a `Vec` had
-///   actually allocated memory.
+/// * 這會使 unsafe 程式碼更難以正確操作 `Vec`。如果 `Vec` 的內容只是被移動，
+///   其地址就不穩定，而且更難判斷 `Vec` 是否已實際配置記憶體。
 ///
-/// * It would penalize the general case, incurring an additional branch
-///   on every access.
+/// * 這會對一般情況造成懲罰，在每次存取時引入額外的分支。
 ///
-/// `Vec` will never automatically shrink itself, even if completely empty. This
-/// ensures no unnecessary allocations or deallocations occur. Emptying a `Vec`
-/// and then filling it back up to the same [`len`] should incur no calls to
-/// the allocator. If you wish to free up unused memory, use
-/// [`shrink_to_fit`] or [`shrink_to`].
+/// `Vec` 永遠不會自動收縮，即使完全清空也如此。這確保不會發生不必要的配置或釋放。
+/// 清空 `Vec` 然後再重新填滿到相同的 [`len`] 不應呼叫配置器。
+/// 如果你希望釋放未使用的記憶體，請使用 [`shrink_to_fit`] 或 [`shrink_to`]。
 ///
-/// [`push`] and [`insert`] will never (re)allocate if the reported capacity is
-/// sufficient. [`push`] and [`insert`] *will* (re)allocate if
-/// <code>[len] == [capacity]</code>. That is, the reported capacity is completely
-/// accurate, and can be relied on. It can even be used to manually free the memory
-/// allocated by a `Vec` if desired. Bulk insertion methods *may* reallocate, even
-/// when not necessary.
+/// 如果回報的容量足夠，[`push`] 和 [`insert`] 永遠不會（重新）配置。
+/// 如果 <code>[len] == [capacity]</code>，[`push`] 和 [`insert`] *會*（重新）配置。
+/// 也就是說，回報的容量是完全準確的，可以依賴它。甚至可以用它來手動釋放 `Vec`
+/// 配置的記憶體（如果需要的話）。批次插入方法*可能*會重新配置，即使沒有必要。
 ///
-/// `Vec` does not guarantee any particular growth strategy when reallocating
-/// when full, nor when [`reserve`] is called. The current strategy is basic
-/// and it may prove desirable to use a non-constant growth factor. Whatever
-/// strategy is used will of course guarantee *O*(1) amortized [`push`].
+/// `Vec` 在容量已滿時重新配置或呼叫 [`reserve`] 時，不保證任何特定的增長策略。
+/// 目前的策略是基本的，可能希望使用非常數增長因子。無論使用何種策略，都將保證均攤
+/// *O*(1) 的 [`push`]。
 ///
-/// It is guaranteed, in order to respect the intentions of the programmer, that
-/// all of `vec![e_1, e_2, ..., e_n]`, `vec![x; n]`, and [`Vec::with_capacity(n)`] produce a `Vec`
-/// that requests an allocation of the exact size needed for precisely `n` elements from the allocator,
-/// and no other size (such as, for example: a size rounded up to the nearest power of 2).
-/// The allocator will return an allocation that is at least as large as requested, but it may be larger.
+/// 為了尊重程式設計師的意圖，保證 `vec![e_1, e_2, ..., e_n]`、`vec![x; n]` 和
+/// [`Vec::with_capacity(n)`] 都生成一個 `Vec`，向配置器請求剛好容納 `n` 個元素
+/// 所需的精確大小的配置，而不是其他大小（例如，四捨五入到最近的 2 的冪次）。
+/// 配置器將回傳至少與請求一樣大的配置，但可能更大。
 ///
-/// It is guaranteed that the [`Vec::capacity`] method returns a value that is at least the requested capacity
-/// and not more than the allocated capacity.
+/// 保證 [`Vec::capacity`] 方法回傳的值至少等於請求的容量，且不超過已配置的容量。
 ///
-/// The method [`Vec::shrink_to_fit`] will attempt to discard excess capacity an allocator has given to a `Vec`.
-/// If <code>[len] == [capacity]</code>, then a `Vec<T>` can be converted
-/// to and from a [`Box<[T]>`][owned slice] without reallocating or moving the elements.
-/// `Vec` exploits this fact as much as reasonable when implementing common conversions
-/// such as [`into_boxed_slice`].
+/// [`Vec::shrink_to_fit`] 方法將嘗試捨棄配置器給 `Vec` 的多餘容量。
+/// 如果 <code>[len] == [capacity]</code>，那麼 `Vec<T>` 可以在不重新配置或移動
+/// 元素的情況下與 [`Box<[T]>`][owned slice] 雙向轉換。
+/// `Vec` 在實作常見轉換（如 [`into_boxed_slice`]）時盡可能地利用這一事實。
 ///
-/// `Vec` will not specifically overwrite any data that is removed from it,
-/// but also won't specifically preserve it. Its uninitialized memory is
-/// scratch space that it may use however it wants. It will generally just do
-/// whatever is most efficient or otherwise easy to implement. Do not rely on
-/// removed data to be erased for security purposes. Even if you drop a `Vec`, its
-/// buffer may simply be reused by another allocation. Even if you zero a `Vec`'s memory
-/// first, that might not actually happen because the optimizer does not consider
-/// this a side-effect that must be preserved. There is one case which we will
-/// not break, however: using `unsafe` code to write to the excess capacity,
-/// and then increasing the length to match, is always valid.
+/// `Vec` 不會特意覆蓋從中移除的任何資料，但也不會特意保留它。它的未初始化記憶體是
+/// 臨時空間，可以根據需要使用。一般來說，它只是做最有效率或最容易實作的事情。
+/// 出於安全目的，不要依賴移除的資料被抹除。即使你丟棄 `Vec`，其緩衝區也可能被
+/// 另一個配置重用。即使你先將 `Vec` 的記憶體清零，這也可能不會真正發生，因為
+/// 最佳化器不認為這是必須保留的副作用。然而，有一種情況我們不會打破：使用
+/// `unsafe` 程式碼寫入多餘容量，然後增加長度以匹配，這始終是有效的。
 ///
-/// Currently, `Vec` does not guarantee the order in which elements are dropped.
-/// The order has changed in the past and may change again.
+/// 目前，`Vec` 不保證元素被丟棄的順序。順序過去已經改變，將來可能再次改變。
 ///
 /// [`get`]: slice::get
 /// [`get_mut`]: slice::get_mut
@@ -447,11 +401,11 @@ pub struct Vec<T, #[unstable(feature = "allocator_api", issue = "32838")] A: All
 ////////////////////////////////////////////////////////////////////////////////
 
 impl<T> Vec<T> {
-    /// Constructs a new, empty `Vec<T>`.
+    /// 建構一個新的空 `Vec<T>`。
     ///
-    /// The vector will not allocate until elements are pushed onto it.
+    /// 在元素被推入之前，向量不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # #![allow(unused_mut)]
@@ -466,31 +420,26 @@ impl<T> Vec<T> {
         Vec { buf: RawVec::new(), len: 0 }
     }
 
-    /// Constructs a new, empty `Vec<T>` with at least the specified capacity.
+    /// 建構一個新的空 `Vec<T>`，其容量至少為指定值。
     ///
-    /// The vector will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the vector will not allocate.
+    /// 向量將能夠在不重新配置的情況下容納至少 `capacity` 個元素。
+    /// 此方法允許為比 `capacity` 更多的元素配置。如果 `capacity` 為零，向量不會配置。
     ///
-    /// It is important to note that although the returned vector has the
-    /// minimum *capacity* specified, the vector will have a zero *length*. For
-    /// an explanation of the difference between length and capacity, see
-    /// *[Capacity and reallocation]*.
+    /// 重要的是要注意，雖然回傳的向量具有指定的最小*容量*，但向量的*長度*為零。
+    /// 有關長度和容量之間差異的說明，請參閱*[容量與重新配置]*。
     ///
-    /// If it is important to know the exact allocated capacity of a `Vec`,
-    /// always use the [`capacity`] method after construction.
+    /// 如果知道 `Vec` 確切配置的容量很重要，請務必在建構後使用 [`capacity`] 方法。
     ///
-    /// For `Vec<T>` where `T` is a zero-sized type, there will be no allocation
-    /// and the capacity will always be `usize::MAX`.
+    /// 對於 `T` 是零大小型別的 `Vec<T>`，不會進行配置，容量將始終為 `usize::MAX`。
     ///
-    /// [Capacity and reallocation]: #capacity-and-reallocation
+    /// [容量與重新配置]: #capacity-and-reallocation
     /// [`capacity`]: Vec::capacity
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個*位元組*則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = Vec::with_capacity(10);
@@ -526,76 +475,58 @@ impl<T> Vec<T> {
         Self::with_capacity_in(capacity, Global)
     }
 
-    /// Constructs a new, empty `Vec<T>` with at least the specified capacity.
+    /// 建構一個新的空 `Vec<T>`，其容量至少為指定值。
     ///
-    /// The vector will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the vector will not allocate.
+    /// 向量將能夠在不重新配置的情況下容納至少 `capacity` 個元素。
+    /// 此方法允許為比 `capacity` 更多的元素配置。如果 `capacity` 為零，向量不會配置。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns an error if the capacity exceeds `isize::MAX` _bytes_,
-    /// or if the allocator reports allocation failure.
+    /// 如果容量超過 `isize::MAX` 個*位元組*，或配置器回報配置失敗，則回傳錯誤。
     #[inline]
     #[unstable(feature = "try_with_capacity", issue = "91913")]
     pub fn try_with_capacity(capacity: usize) -> Result<Self, TryReserveError> {
         Self::try_with_capacity_in(capacity, Global)
     }
 
-    /// Creates a `Vec<T>` directly from a pointer, a length, and a capacity.
+    /// 直接從指標、長度和容量建立 `Vec<T>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This is highly unsafe, due to the number of invariants that aren't
-    /// checked:
+    /// 這非常不安全，因為有許多未被檢查的不變量：
     ///
-    /// * If `T` is not a zero-sized type and the capacity is nonzero, `ptr` must have
-    ///   been allocated using the global allocator, such as via the [`alloc::alloc`]
-    ///   function. If `T` is a zero-sized type or the capacity is zero, `ptr` need
-    ///   only be non-null and aligned.
-    /// * `T` needs to have the same alignment as what `ptr` was allocated with,
-    ///   if the pointer is required to be allocated.
-    ///   (`T` having a less strict alignment is not sufficient, the alignment really
-    ///   needs to be equal to satisfy the [`dealloc`] requirement that memory must be
-    ///   allocated and deallocated with the same layout.)
-    /// * The size of `T` times the `capacity` (ie. the allocated size in bytes), if
-    ///   nonzero, needs to be the same size as the pointer was allocated with.
-    ///   (Because similar to alignment, [`dealloc`] must be called with the same
-    ///   layout `size`.)
-    /// * `length` needs to be less than or equal to `capacity`.
-    /// * The first `length` values must be properly initialized values of type `T`.
-    /// * `capacity` needs to be the capacity that the pointer was allocated with,
-    ///   if the pointer is required to be allocated.
-    /// * The allocated size in bytes must be no larger than `isize::MAX`.
-    ///   See the safety documentation of [`pointer::offset`].
+    /// * 如果 `T` 不是零大小型別且容量非零，`ptr` 必須已使用全域配置器配置，
+    ///   例如透過 [`alloc::alloc`] 函式。如果 `T` 是零大小型別或容量為零，
+    ///   `ptr` 只需非空且對齊。
+    /// * `T` 需要與 `ptr` 配置時具有相同的對齊，如果指標需要被配置的話。
+    ///   （`T` 具有較不嚴格的對齊是不夠的，對齊確實需要相等，以滿足 [`dealloc`]
+    ///   要求記憶體必須以相同佈局進行配置和釋放。）
+    /// * `T` 的大小乘以 `capacity`（即配置的位元組大小），如果非零，需要與指標配置時
+    ///   的大小相同。（因為類似於對齊，[`dealloc`] 必須以相同的佈局 `size` 呼叫。）
+    /// * `length` 需要小於或等於 `capacity`。
+    /// * 前 `length` 個值必須是型別 `T` 的正確初始化值。
+    /// * 如果指標需要被配置，`capacity` 需要是指標配置時的容量。
+    /// * 配置的位元組大小不得超過 `isize::MAX`。
+    ///   請參閱 [`pointer::offset`] 的安全文件。
     ///
-    /// These requirements are always upheld by any `ptr` that has been allocated
-    /// via `Vec<T>`. Other allocation sources are allowed if the invariants are
-    /// upheld.
+    /// 這些要求對於任何透過 `Vec<T>` 配置的 `ptr` 始終成立。如果不變量得到維護，
+    /// 也允許其他配置來源。
     ///
-    /// Violating these may cause problems like corrupting the allocator's
-    /// internal data structures. For example it is normally **not** safe
-    /// to build a `Vec<u8>` from a pointer to a C `char` array with length
-    /// `size_t`, doing so is only safe if the array was initially allocated by
-    /// a `Vec` or `String`.
-    /// It's also not safe to build one from a `Vec<u16>` and its length, because
-    /// the allocator cares about the alignment, and these two types have different
-    /// alignments. The buffer was allocated with alignment 2 (for `u16`), but after
-    /// turning it into a `Vec<u8>` it'll be deallocated with alignment 1. To avoid
-    /// these issues, it is often preferable to do casting/transmuting using
-    /// [`slice::from_raw_parts`] instead.
+    /// 違反這些可能會導致問題，例如損壞配置器的內部資料結構。
+    /// 例如，從指向 C `char` 陣列（長度為 `size_t`）的指標建立 `Vec<u8>` 通常**不**安全，
+    /// 只有在陣列最初由 `Vec` 或 `String` 配置時才安全。
+    /// 從 `Vec<u16>` 及其長度建立也不安全，因為配置器關心對齊，而這兩種型別具有不同的對齊。
+    /// 緩衝區以對齊 2（針對 `u16`）配置，但轉換為 `Vec<u8>` 後將以對齊 1 釋放。
+    /// 為了避免這些問題，通常最好改用 [`slice::from_raw_parts`] 進行型別轉換。
     ///
-    /// The ownership of `ptr` is effectively transferred to the
-    /// `Vec<T>` which may then deallocate, reallocate or change the
-    /// contents of memory pointed to by the pointer at will. Ensure
-    /// that nothing else uses the pointer after calling this
-    /// function.
+    /// `ptr` 的擁有權實際上轉移給了 `Vec<T>`，它可以隨意釋放、重新配置或更改指標
+    /// 所指向的記憶體內容。確保呼叫此函式後沒有其他東西使用該指標。
     ///
     /// [`String`]: crate::string::String
     /// [`alloc::alloc`]: crate::alloc::alloc
     /// [`dealloc`]: crate::alloc::GlobalAlloc::dealloc
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ptr;
@@ -617,7 +548,7 @@ impl<T> Vec<T> {
     /// }
     /// ```
     ///
-    /// Using memory that was allocated elsewhere:
+    /// 使用在其他地方配置的記憶體：
     ///
     /// ```rust
     /// use std::alloc::{alloc, Layout};
@@ -647,55 +578,42 @@ impl<T> Vec<T> {
     }
 
     #[doc(alias = "from_non_null_parts")]
-    /// Creates a `Vec<T>` directly from a `NonNull` pointer, a length, and a capacity.
+    /// 直接從 `NonNull` 指標、長度和容量建立 `Vec<T>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This is highly unsafe, due to the number of invariants that aren't
-    /// checked:
+    /// 這非常不安全，因為有許多未被檢查的不變量：
     ///
-    /// * `ptr` must have been allocated using the global allocator, such as via
-    ///   the [`alloc::alloc`] function.
-    /// * `T` needs to have the same alignment as what `ptr` was allocated with.
-    ///   (`T` having a less strict alignment is not sufficient, the alignment really
-    ///   needs to be equal to satisfy the [`dealloc`] requirement that memory must be
-    ///   allocated and deallocated with the same layout.)
-    /// * The size of `T` times the `capacity` (ie. the allocated size in bytes) needs
-    ///   to be the same size as the pointer was allocated with. (Because similar to
-    ///   alignment, [`dealloc`] must be called with the same layout `size`.)
-    /// * `length` needs to be less than or equal to `capacity`.
-    /// * The first `length` values must be properly initialized values of type `T`.
-    /// * `capacity` needs to be the capacity that the pointer was allocated with.
-    /// * The allocated size in bytes must be no larger than `isize::MAX`.
-    ///   See the safety documentation of [`pointer::offset`].
+    /// * `ptr` 必須已使用全域配置器配置，例如透過 [`alloc::alloc`] 函式。
+    /// * `T` 需要與 `ptr` 配置時具有相同的對齊。
+    ///   （`T` 具有較不嚴格的對齊是不夠的，對齊確實需要相等，以滿足 [`dealloc`]
+    ///   要求記憶體必須以相同佈局進行配置和釋放。）
+    /// * `T` 的大小乘以 `capacity`（即配置的位元組大小）需要與指標配置時的大小相同。
+    ///   （因為類似於對齊，[`dealloc`] 必須以相同的佈局 `size` 呼叫。）
+    /// * `length` 需要小於或等於 `capacity`。
+    /// * 前 `length` 個值必須是型別 `T` 的正確初始化值。
+    /// * `capacity` 需要是指標配置時的容量。
+    /// * 配置的位元組大小不得超過 `isize::MAX`。
+    ///   請參閱 [`pointer::offset`] 的安全文件。
     ///
-    /// These requirements are always upheld by any `ptr` that has been allocated
-    /// via `Vec<T>`. Other allocation sources are allowed if the invariants are
-    /// upheld.
+    /// 這些要求對於任何透過 `Vec<T>` 配置的 `ptr` 始終成立。如果不變量得到維護，
+    /// 也允許其他配置來源。
     ///
-    /// Violating these may cause problems like corrupting the allocator's
-    /// internal data structures. For example it is normally **not** safe
-    /// to build a `Vec<u8>` from a pointer to a C `char` array with length
-    /// `size_t`, doing so is only safe if the array was initially allocated by
-    /// a `Vec` or `String`.
-    /// It's also not safe to build one from a `Vec<u16>` and its length, because
-    /// the allocator cares about the alignment, and these two types have different
-    /// alignments. The buffer was allocated with alignment 2 (for `u16`), but after
-    /// turning it into a `Vec<u8>` it'll be deallocated with alignment 1. To avoid
-    /// these issues, it is often preferable to do casting/transmuting using
-    /// [`NonNull::slice_from_raw_parts`] instead.
+    /// 違反這些可能會導致問題，例如損壞配置器的內部資料結構。
+    /// 例如，從指向 C `char` 陣列（長度為 `size_t`）的指標建立 `Vec<u8>` 通常**不**安全，
+    /// 只有在陣列最初由 `Vec` 或 `String` 配置時才安全。
+    /// 從 `Vec<u16>` 及其長度建立也不安全，因為配置器關心對齊，而這兩種型別具有不同的對齊。
+    /// 緩衝區以對齊 2（針對 `u16`）配置，但轉換為 `Vec<u8>` 後將以對齊 1 釋放。
+    /// 為了避免這些問題，通常最好改用 [`NonNull::slice_from_raw_parts`] 進行型別轉換。
     ///
-    /// The ownership of `ptr` is effectively transferred to the
-    /// `Vec<T>` which may then deallocate, reallocate or change the
-    /// contents of memory pointed to by the pointer at will. Ensure
-    /// that nothing else uses the pointer after calling this
-    /// function.
+    /// `ptr` 的擁有權實際上轉移給了 `Vec<T>`，它可以隨意釋放、重新配置或更改指標
+    /// 所指向的記憶體內容。確保呼叫此函式後沒有其他東西使用該指標。
     ///
     /// [`String`]: crate::string::String
     /// [`alloc::alloc`]: crate::alloc::alloc
     /// [`dealloc`]: crate::alloc::GlobalAlloc::dealloc
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(box_vec_non_null)]
@@ -717,7 +635,7 @@ impl<T> Vec<T> {
     /// }
     /// ```
     ///
-    /// Using memory that was allocated elsewhere:
+    /// 使用在其他地方配置的記憶體：
     ///
     /// ```rust
     /// #![feature(box_vec_non_null)]
@@ -748,19 +666,18 @@ impl<T> Vec<T> {
         unsafe { Self::from_parts_in(ptr, length, capacity, Global) }
     }
 
-    /// Creates a `Vec<T>` where each element is produced by calling `f` with
-    /// that element's index while walking forward through the `Vec<T>`.
+    /// 建立一個 `Vec<T>`，其中每個元素是透過在向前遍歷 `Vec<T>` 時以元素索引呼叫 `f` 產生的。
     ///
-    /// This is essentially the same as writing
+    /// 這本質上與以下寫法相同：
     ///
     /// ```text
     /// vec![f(0), f(1), f(2), …, f(length - 2), f(length - 1)]
     /// ```
-    /// and is similar to `(0..i).map(f)`, just for `Vec<T>`s not iterators.
+    /// 類似於 `(0..i).map(f)`，只是針對 `Vec<T>` 而非迭代器。
     ///
-    /// If `length == 0`, this produces an empty `Vec<T>` without ever calling `f`.
+    /// 如果 `length == 0`，這將產生一個空的 `Vec<T>`，永遠不會呼叫 `f`。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(vec_from_fn)]
@@ -781,8 +698,7 @@ impl<T> Vec<T> {
     /// assert_eq!(bool_vec, [true, false, true, false, true]);
     /// ```
     ///
-    /// The `Vec<T>` is generated in ascending index order, starting from the front
-    /// and going towards the back, so you can use closures with mutable state:
+    /// `Vec<T>` 按升序索引順序生成，從前向後，因此你可以使用帶有可變狀態的閉包：
     /// ```
     /// #![feature(vec_from_fn)]
     ///
@@ -801,26 +717,20 @@ impl<T> Vec<T> {
         (0..length).map(f).collect()
     }
 
-    /// Decomposes a `Vec<T>` into its raw components: `(pointer, length, capacity)`.
+    /// 將 `Vec<T>` 分解為其原始元件：`(指標, 長度, 容量)`。
     ///
-    /// Returns the raw pointer to the underlying data, the length of
-    /// the vector (in elements), and the allocated capacity of the
-    /// data (in elements). These are the same arguments in the same
-    /// order as the arguments to [`from_raw_parts`].
+    /// 回傳指向底層資料的原始指標、向量的長度（以元素計）和資料的已配置容量（以元素計）。
+    /// 這些參數的順序與 [`from_raw_parts`] 的參數相同。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Vec`. Most often, one does
-    /// this by converting the raw pointer, length, and capacity back
-    /// into a `Vec` with the [`from_raw_parts`] function; more generally,
-    /// if `T` is non-zero-sized and the capacity is nonzero, one may use
-    /// any method that calls [`dealloc`] with a layout of
-    /// `Layout::array::<T>(capacity)`; if `T` is zero-sized or the
-    /// capacity is zero, nothing needs to be done.
+    /// 呼叫此函式後，呼叫者負責之前由 `Vec` 管理的記憶體。最常見的方式是使用
+    /// [`from_raw_parts`] 函式將原始指標、長度和容量轉換回 `Vec`；更一般地，
+    /// 如果 `T` 是非零大小且容量非零，可以使用任何以 `Layout::array::<T>(capacity)`
+    /// 佈局呼叫 [`dealloc`] 的方法；如果 `T` 是零大小或容量為零，則無需執行任何操作。
     ///
     /// [`from_raw_parts`]: Vec::from_raw_parts
     /// [`dealloc`]: crate::alloc::GlobalAlloc::dealloc
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<i32> = vec![-1, 0, 1];
@@ -844,22 +754,17 @@ impl<T> Vec<T> {
     }
 
     #[doc(alias = "into_non_null_parts")]
-    /// Decomposes a `Vec<T>` into its raw components: `(NonNull pointer, length, capacity)`.
+    /// 將 `Vec<T>` 分解為其原始元件：`(NonNull 指標, 長度, 容量)`。
     ///
-    /// Returns the `NonNull` pointer to the underlying data, the length of
-    /// the vector (in elements), and the allocated capacity of the
-    /// data (in elements). These are the same arguments in the same
-    /// order as the arguments to [`from_parts`].
+    /// 回傳指向底層資料的 `NonNull` 指標、向量的長度（以元素計）和資料的已配置容量（以元素計）。
+    /// 這些參數的順序與 [`from_parts`] 的參數相同。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Vec`. The only way to do
-    /// this is to convert the `NonNull` pointer, length, and capacity back
-    /// into a `Vec` with the [`from_parts`] function, allowing
-    /// the destructor to perform the cleanup.
+    /// 呼叫此函式後，呼叫者負責之前由 `Vec` 管理的記憶體。唯一的方式是使用 [`from_parts`]
+    /// 函式將 `NonNull` 指標、長度和容量轉換回 `Vec`，讓解構子執行清理。
     ///
     /// [`from_parts`]: Vec::from_parts
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(box_vec_non_null)]
@@ -885,11 +790,10 @@ impl<T> Vec<T> {
         (unsafe { NonNull::new_unchecked(ptr) }, len, capacity)
     }
 
-    /// Interns the `Vec<T>`, making the underlying memory read-only. This method should be
-    /// called during compile time. (This is a no-op if called during runtime)
+    /// 將 `Vec<T>` 拘留化，使底層記憶體變為唯讀。此方法應在編譯期呼叫。
+    /// （如果在執行期呼叫則為空操作）
     ///
-    /// This method must be called if the memory used by `Vec` needs to appear in the final
-    /// values of constants.
+    /// 如果 `Vec` 使用的記憶體需要出現在常數的最終值中，則必須呼叫此方法。
     #[unstable(feature = "const_heap", issue = "79597")]
     #[rustc_const_unstable(feature = "const_heap", issue = "79597")]
     pub const fn const_make_global(mut self) -> &'static [T]
@@ -906,32 +810,26 @@ impl<T> Vec<T> {
 #[rustc_const_unstable(feature = "const_heap", issue = "79597")]
 #[rustfmt::skip] // FIXME(fee1-dead): temporary measure before rustfmt is bumped
 const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {
-    /// Constructs a new, empty `Vec<T, A>` with at least the specified capacity
-    /// with the provided allocator.
+    /// 使用提供的配置器，建構一個新的空 `Vec<T, A>`，其容量至少為指定值。
     ///
-    /// The vector will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the vector will not allocate.
+    /// 向量將能夠在不重新配置的情況下容納至少 `capacity` 個元素。
+    /// 此方法允許為比 `capacity` 更多的元素配置。如果 `capacity` 為零，向量不會配置。
     ///
-    /// It is important to note that although the returned vector has the
-    /// minimum *capacity* specified, the vector will have a zero *length*. For
-    /// an explanation of the difference between length and capacity, see
-    /// *[Capacity and reallocation]*.
+    /// 重要的是要注意，雖然回傳的向量具有指定的最小*容量*，但向量的*長度*為零。
+    /// 有關長度和容量之間差異的說明，請參閱*[容量與重新配置]*。
     ///
-    /// If it is important to know the exact allocated capacity of a `Vec`,
-    /// always use the [`capacity`] method after construction.
+    /// 如果知道 `Vec` 確切配置的容量很重要，請務必在建構後使用 [`capacity`] 方法。
     ///
-    /// For `Vec<T, A>` where `T` is a zero-sized type, there will be no allocation
-    /// and the capacity will always be `usize::MAX`.
+    /// 對於 `T` 是零大小型別的 `Vec<T, A>`，不會進行配置，容量將始終為 `usize::MAX`。
     ///
-    /// [Capacity and reallocation]: #capacity-and-reallocation
+    /// [容量與重新配置]: #capacity-and-reallocation
     /// [`capacity`]: Vec::capacity
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個*位元組*則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -967,13 +865,13 @@ const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {
         Vec { buf: RawVec::with_capacity_in(capacity, alloc), len: 0 }
     }
 
-    /// Appends an element to the back of a collection.
+    /// 將元素附加到集合的尾端。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個*位元組*則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2];
@@ -981,12 +879,11 @@ const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {
     /// assert_eq!(vec, [1, 2, 3]);
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// Takes amortized *O*(1) time. If the vector's length would exceed its
-    /// capacity after the push, *O*(*capacity*) time is taken to copy the
-    /// vector's elements to a larger allocation. This expensive operation is
-    /// offset by the *capacity* *O*(1) insertions it allows.
+    /// 需要均攤 *O*(1) 時間。如果推入後向量的長度超過其容量，則需要 *O*(*capacity*)
+    /// 時間將向量的元素複製到更大的配置。這個昂貴的操作由它允許的 *capacity* 個 *O*(1)
+    /// 插入來抵消。
     #[inline]
     #[stable(feature = "rust1", since = "1.0.0")]
     #[rustc_confusables("push_back", "put", "append")]
@@ -994,13 +891,13 @@ const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {
         let _ = self.push_mut(value);
     }
 
-    /// Appends an element to the back of a collection, returning a reference to it.
+    /// 將元素附加到集合的尾端，並回傳對它的參考。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個*位元組*則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(push_mut)]
@@ -1016,12 +913,11 @@ const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {
     /// assert_eq!(vec, [1, 2, 3, 4]);
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// Takes amortized *O*(1) time. If the vector's length would exceed its
-    /// capacity after the push, *O*(*capacity*) time is taken to copy the
-    /// vector's elements to a larger allocation. This expensive operation is
-    /// offset by the *capacity* *O*(1) insertions it allows.
+    /// 需要均攤 *O*(1) 時間。如果推入後向量的長度超過其容量，則需要 *O*(*capacity*)
+    /// 時間將向量的元素複製到更大的配置。這個昂貴的操作由它允許的 *capacity* 個 *O*(1)
+    /// 插入來抵消。
     #[inline]
     #[unstable(feature = "push_mut", issue = "135974")]
     #[must_use = "if you don't need a reference to the value, use `Vec::push` instead"]
@@ -1044,11 +940,11 @@ const impl<T, A: [const] Allocator + [const] Destruct> Vec<T, A> {
 }
 
 impl<T, A: Allocator> Vec<T, A> {
-    /// Constructs a new, empty `Vec<T, A>`.
+    /// 建構一個新的空 `Vec<T, A>`。
     ///
-    /// The vector will not allocate until elements are pushed onto it.
+    /// 在元素被推入之前，向量不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1064,17 +960,14 @@ impl<T, A: Allocator> Vec<T, A> {
         Vec { buf: RawVec::new_in(alloc), len: 0 }
     }
 
-    /// Constructs a new, empty `Vec<T, A>` with at least the specified capacity
-    /// with the provided allocator.
+    /// 使用提供的配置器，建構一個新的空 `Vec<T, A>`，其容量至少為指定值。
     ///
-    /// The vector will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the vector will not allocate.
+    /// 向量將能夠在不重新配置的情況下容納至少 `capacity` 個元素。
+    /// 此方法允許為比 `capacity` 更多的元素配置。如果 `capacity` 為零，向量不會配置。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns an error if the capacity exceeds `isize::MAX` _bytes_,
-    /// or if the allocator reports allocation failure.
+    /// 如果容量超過 `isize::MAX` 個*位元組*，或配置器回報配置失敗，則回傳錯誤。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     // #[unstable(feature = "try_with_capacity", issue = "91913")]
@@ -1082,52 +975,41 @@ impl<T, A: Allocator> Vec<T, A> {
         Ok(Vec { buf: RawVec::try_with_capacity_in(capacity, alloc)?, len: 0 })
     }
 
-    /// Creates a `Vec<T, A>` directly from a pointer, a length, a capacity,
-    /// and an allocator.
+    /// 直接從指標、長度、容量和配置器建立 `Vec<T, A>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This is highly unsafe, due to the number of invariants that aren't
-    /// checked:
+    /// 這非常不安全，因為有許多未被檢查的不變量：
     ///
-    /// * `ptr` must be [*currently allocated*] via the given allocator `alloc`.
-    /// * `T` needs to have the same alignment as what `ptr` was allocated with.
-    ///   (`T` having a less strict alignment is not sufficient, the alignment really
-    ///   needs to be equal to satisfy the [`dealloc`] requirement that memory must be
-    ///   allocated and deallocated with the same layout.)
-    /// * The size of `T` times the `capacity` (ie. the allocated size in bytes) needs
-    ///   to be the same size as the pointer was allocated with. (Because similar to
-    ///   alignment, [`dealloc`] must be called with the same layout `size`.)
-    /// * `length` needs to be less than or equal to `capacity`.
-    /// * The first `length` values must be properly initialized values of type `T`.
-    /// * `capacity` needs to [*fit*] the layout size that the pointer was allocated with.
-    /// * The allocated size in bytes must be no larger than `isize::MAX`.
-    ///   See the safety documentation of [`pointer::offset`].
+    /// * `ptr` 必須透過給定的配置器 `alloc` [*當前已配置*]。
+    /// * `T` 需要與 `ptr` 配置時具有相同的對齊。
+    ///   （`T` 具有較不嚴格的對齊是不夠的，對齊確實需要相等，以滿足 [`dealloc`]
+    ///   要求記憶體必須以相同佈局進行配置和釋放。）
+    /// * `T` 的大小乘以 `capacity`（即配置的位元組大小）需要與指標配置時的大小相同。
+    ///   （因為類似於對齊，[`dealloc`] 必須以相同的佈局 `size` 呼叫。）
+    /// * `length` 需要小於或等於 `capacity`。
+    /// * 前 `length` 個值必須是型別 `T` 的正確初始化值。
+    /// * `capacity` 需要[*符合*]指標配置時的佈局大小。
+    /// * 配置的位元組大小不得超過 `isize::MAX`。
+    ///   請參閱 [`pointer::offset`] 的安全文件。
     ///
-    /// These requirements are always upheld by any `ptr` that has been allocated
-    /// via `Vec<T, A>`. Other allocation sources are allowed if the invariants are
-    /// upheld.
+    /// 這些要求對於任何透過 `Vec<T, A>` 配置的 `ptr` 始終成立。如果不變量得到維護，
+    /// 也允許其他配置來源。
     ///
-    /// Violating these may cause problems like corrupting the allocator's
-    /// internal data structures. For example it is **not** safe
-    /// to build a `Vec<u8>` from a pointer to a C `char` array with length `size_t`.
-    /// It's also not safe to build one from a `Vec<u16>` and its length, because
-    /// the allocator cares about the alignment, and these two types have different
-    /// alignments. The buffer was allocated with alignment 2 (for `u16`), but after
-    /// turning it into a `Vec<u8>` it'll be deallocated with alignment 1.
+    /// 違反這些可能會導致問題，例如損壞配置器的內部資料結構。
+    /// 例如，從指向 C `char` 陣列（長度為 `size_t`）的指標建立 `Vec<u8>` **不**安全。
+    /// 從 `Vec<u16>` 及其長度建立也不安全，因為配置器關心對齊，而這兩種型別具有不同的對齊。
+    /// 緩衝區以對齊 2（針對 `u16`）配置，但轉換為 `Vec<u8>` 後將以對齊 1 釋放。
     ///
-    /// The ownership of `ptr` is effectively transferred to the
-    /// `Vec<T>` which may then deallocate, reallocate or change the
-    /// contents of memory pointed to by the pointer at will. Ensure
-    /// that nothing else uses the pointer after calling this
-    /// function.
+    /// `ptr` 的擁有權實際上轉移給了 `Vec<T>`，它可以隨意釋放、重新配置或更改指標
+    /// 所指向的記憶體內容。確保呼叫此函式後沒有其他東西使用該指標。
     ///
     /// [`String`]: crate::string::String
     /// [`dealloc`]: crate::alloc::GlobalAlloc::dealloc
-    /// [*currently allocated*]: crate::alloc::Allocator#currently-allocated-memory
-    /// [*fit*]: crate::alloc::Allocator#memory-fitting
+    /// [*當前已配置*]: crate::alloc::Allocator#currently-allocated-memory
+    /// [*符合*]: crate::alloc::Allocator#memory-fitting
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1156,7 +1038,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// }
     /// ```
     ///
-    /// Using memory that was allocated elsewhere:
+    /// 使用在其他地方配置的記憶體：
     ///
     /// ```rust
     /// #![feature(allocator_api)]
@@ -1193,52 +1075,44 @@ impl<T, A: Allocator> Vec<T, A> {
     }
 
     #[doc(alias = "from_non_null_parts_in")]
-    /// Creates a `Vec<T, A>` directly from a `NonNull` pointer, a length, a capacity,
-    /// and an allocator.
+    /// 直接從 `NonNull` 指標、長度、容量和配置器建立 `Vec<T, A>`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This is highly unsafe, due to the number of invariants that aren't
-    /// checked:
+    /// 這非常不安全，因為有許多未被檢查的不變量：
     ///
-    /// * `ptr` must be [*currently allocated*] via the given allocator `alloc`.
-    /// * `T` needs to have the same alignment as what `ptr` was allocated with.
-    ///   (`T` having a less strict alignment is not sufficient, the alignment really
-    ///   needs to be equal to satisfy the [`dealloc`] requirement that memory must be
-    ///   allocated and deallocated with the same layout.)
-    /// * The size of `T` times the `capacity` (ie. the allocated size in bytes) needs
-    ///   to be the same size as the pointer was allocated with. (Because similar to
-    ///   alignment, [`dealloc`] must be called with the same layout `size`.)
-    /// * `length` needs to be less than or equal to `capacity`.
-    /// * The first `length` values must be properly initialized values of type `T`.
-    /// * `capacity` needs to [*fit*] the layout size that the pointer was allocated with.
-    /// * The allocated size in bytes must be no larger than `isize::MAX`.
-    ///   See the safety documentation of [`pointer::offset`].
+    /// * `ptr` 必須通過給定的配置器 `alloc` [*當前已配置*]。
+    /// * `T` 需要與 `ptr` 配置時具有相同的對齊方式。
+    ///   （`T` 具有較不嚴格的對齊方式是不夠的，對齊方式真的需要相等，
+    ///   才能滿足記憶體必須以相同佈局配置和釋放的 [`dealloc`] 要求。）
+    /// * `T` 的大小乘以 `capacity`（即配置的位元組大小）需要
+    ///   與指標配置時的大小相同。（因為類似於對齊方式，
+    ///   [`dealloc`] 必須以相同的佈局 `size` 呼叫。）
+    /// * `length` 需要小於或等於 `capacity`。
+    /// * 前 `length` 個值必須是型別 `T` 的正確初始化值。
+    /// * `capacity` 需要[*符合*]指標配置時的佈局大小。
+    /// * 配置的位元組大小不得大於 `isize::MAX`。
+    ///   請參閱 [`pointer::offset`] 的安全性文件。
     ///
-    /// These requirements are always upheld by any `ptr` that has been allocated
-    /// via `Vec<T, A>`. Other allocation sources are allowed if the invariants are
-    /// upheld.
+    /// 通過 `Vec<T, A>` 配置的任何 `ptr` 始終滿足這些要求。
+    /// 如果不變量得到滿足，也允許其他配置來源。
     ///
-    /// Violating these may cause problems like corrupting the allocator's
-    /// internal data structures. For example it is **not** safe
-    /// to build a `Vec<u8>` from a pointer to a C `char` array with length `size_t`.
-    /// It's also not safe to build one from a `Vec<u16>` and its length, because
-    /// the allocator cares about the alignment, and these two types have different
-    /// alignments. The buffer was allocated with alignment 2 (for `u16`), but after
-    /// turning it into a `Vec<u8>` it'll be deallocated with alignment 1.
+    /// 違反這些可能導致問題，例如損壞配置器的內部資料結構。
+    /// 例如，從指向 C `char` 陣列的指標和長度 `size_t` 建立 `Vec<u8>` 是 **不** 安全的。
+    /// 從 `Vec<u16>` 及其長度建立也不安全，因為配置器關心對齊方式，
+    /// 而這兩種型別具有不同的對齊方式。緩衝區以對齊方式 2（針對 `u16`）配置，
+    /// 但將其轉換為 `Vec<u8>` 後，它將以對齊方式 1 被釋放。
     ///
-    /// The ownership of `ptr` is effectively transferred to the
-    /// `Vec<T>` which may then deallocate, reallocate or change the
-    /// contents of memory pointed to by the pointer at will. Ensure
-    /// that nothing else uses the pointer after calling this
-    /// function.
+    /// `ptr` 的擁有權實際上轉移給了 `Vec<T>`，
+    /// 後者可能隨意釋放、重新配置或更改指標指向的記憶體內容。
+    /// 確保呼叫此函式後沒有其他任何東西使用該指標。
     ///
     /// [`String`]: crate::string::String
     /// [`dealloc`]: crate::alloc::GlobalAlloc::dealloc
-    /// [*currently allocated*]: crate::alloc::Allocator#currently-allocated-memory
-    /// [*fit*]: crate::alloc::Allocator#memory-fitting
+    /// [*當前已配置*]: crate::alloc::Allocator#currently-allocated-memory
+    /// [*符合*]: crate::alloc::Allocator#memory-fitting
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api, box_vec_non_null)]
@@ -1265,7 +1139,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// }
     /// ```
     ///
-    /// Using memory that was allocated elsewhere:
+    /// 使用在其他地方配置的記憶體：
     ///
     /// ```rust
     /// #![feature(allocator_api, box_vec_non_null)]
@@ -1302,21 +1176,19 @@ impl<T, A: Allocator> Vec<T, A> {
         unsafe { Vec { buf: RawVec::from_nonnull_in(ptr, capacity, alloc), len: length } }
     }
 
-    /// Decomposes a `Vec<T>` into its raw components: `(pointer, length, capacity, allocator)`.
+    /// 將 `Vec<T>` 分解為其原始組件：`(指標, 長度, 容量, 配置器)`。
     ///
-    /// Returns the raw pointer to the underlying data, the length of the vector (in elements),
-    /// the allocated capacity of the data (in elements), and the allocator. These are the same
-    /// arguments in the same order as the arguments to [`from_raw_parts_in`].
+    /// 回傳底層資料的原始指標、向量的長度（以元素為單位）、
+    /// 資料的已配置容量（以元素為單位）以及配置器。這些參數
+    /// 與 [`from_raw_parts_in`] 的參數順序相同。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Vec`. The only way to do
-    /// this is to convert the raw pointer, length, and capacity back
-    /// into a `Vec` with the [`from_raw_parts_in`] function, allowing
-    /// the destructor to perform the cleanup.
+    /// 呼叫此函式後，呼叫者負責管理先前由 `Vec` 管理的
+    /// 記憶體。唯一的方式是使用 [`from_raw_parts_in`] 函式
+    /// 將原始指標、長度和容量轉換回 `Vec`，以讓解構子執行清理。
     ///
     /// [`from_raw_parts_in`]: Vec::from_raw_parts_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -1351,21 +1223,19 @@ impl<T, A: Allocator> Vec<T, A> {
     }
 
     #[doc(alias = "into_non_null_parts_with_alloc")]
-    /// Decomposes a `Vec<T>` into its raw components: `(NonNull pointer, length, capacity, allocator)`.
+    /// 將 `Vec<T>` 分解為其原始組件：`(NonNull 指標, 長度, 容量, 配置器)`。
     ///
-    /// Returns the `NonNull` pointer to the underlying data, the length of the vector (in elements),
-    /// the allocated capacity of the data (in elements), and the allocator. These are the same
-    /// arguments in the same order as the arguments to [`from_parts_in`].
+    /// 回傳底層資料的 `NonNull` 指標、向量的長度（以元素為單位）、
+    /// 資料的已配置容量（以元素為單位）以及配置器。這些參數
+    /// 與 [`from_parts_in`] 的參數順序相同。
     ///
-    /// After calling this function, the caller is responsible for the
-    /// memory previously managed by the `Vec`. The only way to do
-    /// this is to convert the `NonNull` pointer, length, and capacity back
-    /// into a `Vec` with the [`from_parts_in`] function, allowing
-    /// the destructor to perform the cleanup.
+    /// 呼叫此函式後，呼叫者負責管理先前由 `Vec` 管理的
+    /// 記憶體。唯一的方式是使用 [`from_parts_in`] 函式
+    /// 將 `NonNull` 指標、長度和容量轉換回 `Vec`，以讓解構子執行清理。
     ///
     /// [`from_parts_in`]: Vec::from_parts_in
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api, box_vec_non_null)]
@@ -1397,10 +1267,9 @@ impl<T, A: Allocator> Vec<T, A> {
         (unsafe { NonNull::new_unchecked(ptr) }, len, capacity, alloc)
     }
 
-    /// Returns the total number of elements the vector can hold without
-    /// reallocating.
+    /// 回傳向量在不重新配置記憶體的情況下可以容納的元素總數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec: Vec<i32> = Vec::with_capacity(10);
@@ -1408,7 +1277,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert!(vec.capacity() >= 10);
     /// ```
     ///
-    /// A vector with zero-sized elements will always have a capacity of usize::MAX:
+    /// 含有零大小元素的向量的容量始終為 usize::MAX：
     ///
     /// ```
     /// #[derive(Clone)]
@@ -1427,17 +1296,16 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.capacity()
     }
 
-    /// Reserves capacity for at least `additional` more elements to be inserted
-    /// in the given `Vec<T>`. The collection may reserve more space to
-    /// speculatively avoid frequent reallocations. After calling `reserve`,
-    /// capacity will be greater than or equal to `self.len() + additional`.
-    /// Does nothing if capacity is already sufficient.
+    /// 為給定的 `Vec<T>` 保留至少可容納 `additional` 個更多元素的容量。
+    /// 集合可能保留更多空間，以推測性地避免頻繁的重新配置。呼叫 `reserve` 後，
+    /// 容量將大於或等於 `self.len() + additional`。
+    /// 如果容量已足夠，則不執行任何操作。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1];
@@ -1451,24 +1319,22 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.reserve(self.len, additional);
     }
 
-    /// Reserves the minimum capacity for at least `additional` more elements to
-    /// be inserted in the given `Vec<T>`. Unlike [`reserve`], this will not
-    /// deliberately over-allocate to speculatively avoid frequent allocations.
-    /// After calling `reserve_exact`, capacity will be greater than or equal to
-    /// `self.len() + additional`. Does nothing if the capacity is already
-    /// sufficient.
+    /// 為給定的 `Vec<T>` 保留至少可容納 `additional` 個更多元素的最小容量。
+    /// 與 [`reserve`][Vec::reserve] 不同，此函式不會刻意過度配置以推測性地避免頻繁配置。
+    /// 呼叫 `reserve_exact` 後，容量將大於或等於
+    /// `self.len() + additional`。如果容量已足夠，則不執行任何操作。
     ///
-    /// Note that the allocator may give the collection more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`reserve`] if future insertions are expected.
+    /// 請注意，配置器給予集合的空間可能比請求的更多。
+    /// 因此，無法依賴容量是精確的最小值。如果預期未來會有插入操作，
+    /// 請優先使用 [`reserve`][Vec::reserve]。
     ///
     /// [`reserve`]: Vec::reserve
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1];
@@ -1481,19 +1347,16 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.reserve_exact(self.len, additional);
     }
 
-    /// Tries to reserve capacity for at least `additional` more elements to be inserted
-    /// in the given `Vec<T>`. The collection may reserve more space to speculatively avoid
-    /// frequent reallocations. After calling `try_reserve`, capacity will be
-    /// greater than or equal to `self.len() + additional` if it returns
-    /// `Ok(())`. Does nothing if capacity is already sufficient. This method
-    /// preserves the contents even if an error occurs.
+    /// 嘗試為給定的 `Vec<T>` 保留至少可容納 `additional` 個更多元素的容量。
+    /// 集合可能保留更多空間，以推測性地避免頻繁的重新配置。呼叫 `try_reserve` 後，
+    /// 如果回傳 `Ok(())`，容量將大於或等於 `self.len() + additional`。
+    /// 如果容量已足夠，則不執行任何操作。即使發生錯誤，此方法也會保留內容。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 如果容量溢位，或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::TryReserveError;
@@ -1518,25 +1381,22 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.try_reserve(self.len, additional)
     }
 
-    /// Tries to reserve the minimum capacity for at least `additional`
-    /// elements to be inserted in the given `Vec<T>`. Unlike [`try_reserve`],
-    /// this will not deliberately over-allocate to speculatively avoid frequent
-    /// allocations. After calling `try_reserve_exact`, capacity will be greater
-    /// than or equal to `self.len() + additional` if it returns `Ok(())`.
-    /// Does nothing if the capacity is already sufficient.
+    /// 嘗試為給定的 `Vec<T>` 保留至少可容納 `additional` 個元素的最小容量。
+    /// 與 [`try_reserve`][Vec::try_reserve] 不同，此函式不會刻意過度配置以推測性地避免頻繁配置。
+    /// 呼叫 `try_reserve_exact` 後，如果回傳 `Ok(())`，容量將大於或等於
+    /// `self.len() + additional`。如果容量已足夠，則不執行任何操作。
     ///
-    /// Note that the allocator may give the collection more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`try_reserve`] if future insertions are expected.
+    /// 請注意，配置器給予集合的空間可能比請求的更多。
+    /// 因此，無法依賴容量是精確的最小值。如果預期未來會有插入操作，
+    /// 請優先使用 [`try_reserve`][Vec::try_reserve]。
     ///
     /// [`try_reserve`]: Vec::try_reserve
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 如果容量溢位，或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::TryReserveError;
@@ -1561,15 +1421,15 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.try_reserve_exact(self.len, additional)
     }
 
-    /// Shrinks the capacity of the vector as much as possible.
+    /// 盡可能縮減向量的容量。
     ///
-    /// The behavior of this method depends on the allocator, which may either shrink the vector
-    /// in-place or reallocate. The resulting vector might still have some excess capacity, just as
-    /// is the case for [`with_capacity`]. See [`Allocator::shrink`] for more details.
+    /// 此方法的行為取決於配置器，配置器可能就地縮減向量或重新配置。
+    /// 結果向量可能仍有一些多餘的容量，就像 [`with_capacity`][Vec::with_capacity] 的情況一樣。
+    /// 詳情請參閱 [`Allocator::shrink`]。
     ///
     /// [`with_capacity`]: Vec::with_capacity
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = Vec::with_capacity(10);
@@ -1590,14 +1450,13 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Shrinks the capacity of the vector with a lower bound.
+    /// 以下限縮減向量的容量。
     ///
-    /// The capacity will remain at least as large as both the length
-    /// and the supplied value.
+    /// 容量將至少與長度和提供的值中較大者相同。
     ///
-    /// If the current capacity is less than the lower limit, this is a no-op.
+    /// 如果目前的容量小於下限，則為無操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = Vec::with_capacity(10);
@@ -1616,14 +1475,14 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Converts the vector into [`Box<[T]>`][owned slice].
+    /// 將向量轉換為 [`Box<[T]>`][owned slice]（擁有的切片）。
     ///
-    /// Before doing the conversion, this method discards excess capacity like [`shrink_to_fit`].
+    /// 在轉換前，此方法像 [`shrink_to_fit`][Vec::shrink_to_fit] 一樣捨棄多餘的容量。
     ///
     /// [owned slice]: Box
     /// [`shrink_to_fit`]: Vec::shrink_to_fit
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = vec![1, 2, 3];
@@ -1631,7 +1490,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// let slice = v.into_boxed_slice();
     /// ```
     ///
-    /// Any excess capacity is removed:
+    /// 任何多餘的容量都會被移除：
     ///
     /// ```
     /// let mut vec = Vec::with_capacity(10);
@@ -1653,21 +1512,17 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Shortens the vector, keeping the first `len` elements and dropping
-    /// the rest.
+    /// 縮短向量，保留前 `len` 個元素並捨棄其餘元素。
     ///
-    /// If `len` is greater or equal to the vector's current length, this has
-    /// no effect.
+    /// 如果 `len` 大於或等於向量的目前長度，則此方法無效。
     ///
-    /// The [`drain`] method can emulate `truncate`, but causes the excess
-    /// elements to be returned instead of dropped.
+    /// [`drain`][Vec::drain] 方法可以模擬 `truncate`，但會回傳多餘的元素而非捨棄它們。
     ///
-    /// Note that this method has no effect on the allocated capacity
-    /// of the vector.
+    /// 請注意，此方法對向量的已配置容量沒有影響。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Truncating a five element vector to two elements:
+    /// 將五個元素的向量截短為兩個元素：
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3, 4, 5];
@@ -1675,8 +1530,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(vec, [1, 2]);
     /// ```
     ///
-    /// No truncation occurs when `len` is greater than the vector's current
-    /// length:
+    /// 當 `len` 大於向量目前長度時不會發生截短：
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3];
@@ -1684,8 +1538,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(vec, [1, 2, 3]);
     /// ```
     ///
-    /// Truncating when `len == 0` is equivalent to calling the [`clear`]
-    /// method.
+    /// 當 `len == 0` 時截短等同於呼叫 [`clear`][Vec::clear] 方法。
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3];
@@ -1718,11 +1571,11 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Extracts a slice containing the entire vector.
+    /// 提取包含整個向量的切片。
     ///
-    /// Equivalent to `&s[..]`.
+    /// 等同於 `&s[..]`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{self, Write};
@@ -1754,11 +1607,11 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Extracts a mutable slice of the entire vector.
+    /// 提取整個向量的可變切片。
     ///
-    /// Equivalent to `&mut s[..]`.
+    /// 等同於 `&mut s[..]`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{self, Read};
@@ -1790,29 +1643,26 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Returns a raw pointer to the vector's buffer, or a dangling raw pointer
-    /// valid for zero sized reads if the vector didn't allocate.
+    /// 回傳指向向量緩衝區的原始指標，若向量沒有配置記憶體則回傳
+    /// 對零大小讀取有效的懸空原始指標。
     ///
-    /// The caller must ensure that the vector outlives the pointer this
-    /// function returns, or else it will end up dangling.
-    /// Modifying the vector may cause its buffer to be reallocated,
-    /// which would also make any pointers to it invalid.
+    /// 呼叫者必須確保向量的生命週期比此函式回傳的指標更長，否則指標將會懸空。
+    /// 修改向量可能導致其緩衝區重新配置，這也會使任何指向它的指標無效。
     ///
-    /// The caller must also ensure that the memory the pointer (non-transitively) points to
-    /// is never written to (except inside an `UnsafeCell`) using this pointer or any pointer
-    /// derived from it. If you need to mutate the contents of the slice, use [`as_mut_ptr`].
+    /// 呼叫者還必須確保，使用此指標或從其衍生的任何指標，
+    /// 永遠不會對指標（非遞移性地）指向的記憶體進行寫入（除了在 `UnsafeCell` 內部）。
+    /// 如果需要修改切片的內容，請使用 [`as_mut_ptr`][Vec::as_mut_ptr]。
     ///
-    /// This method guarantees that for the purpose of the aliasing model, this method
-    /// does not materialize a reference to the underlying slice, and thus the returned pointer
-    /// will remain valid when mixed with other calls to [`as_ptr`], [`as_mut_ptr`],
-    /// and [`as_non_null`].
-    /// Note that calling other methods that materialize mutable references to the slice,
-    /// or mutable references to specific elements you are planning on accessing through this pointer,
-    /// as well as writing to those elements, may still invalidate this pointer.
-    /// See the second example below for how this guarantee can be used.
+    /// 此方法保證，就別名模型而言，此方法不會具體化對底層切片的參考，
+    /// 因此回傳的指標在與其他呼叫 [`as_ptr`][Vec::as_ptr]、[`as_mut_ptr`][Vec::as_mut_ptr]
+    /// 和 [`as_non_null`][Vec::as_non_null] 混合使用時仍保持有效。
+    /// 請注意，呼叫其他會具體化對切片的可變參考的方法，
+    /// 或對您計劃通過此指標存取的特定元素的可變參考，
+    /// 以及寫入這些元素，仍可能使此指標無效。
+    /// 請參閱下面的第二個範例，了解如何使用此保證。
     ///
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = vec![1, 2, 4];
@@ -1825,7 +1675,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// }
     /// ```
     ///
-    /// Due to the aliasing guarantee, the following code is legal:
+    /// 由於別名保證，以下程式碼是合法的：
     ///
     /// ```rust
     /// unsafe {
@@ -1854,30 +1704,25 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.ptr()
     }
 
-    /// Returns a raw mutable pointer to the vector's buffer, or a dangling
-    /// raw pointer valid for zero sized reads if the vector didn't allocate.
+    /// 回傳指向向量緩衝區的原始可變指標，若向量沒有配置記憶體則回傳
+    /// 對零大小讀取有效的懸空原始指標。
     ///
-    /// The caller must ensure that the vector outlives the pointer this
-    /// function returns, or else it will end up dangling.
-    /// Modifying the vector may cause its buffer to be reallocated,
-    /// which would also make any pointers to it invalid.
+    /// 呼叫者必須確保向量的生命週期比此函式回傳的指標更長，否則指標將會懸空。
+    /// 修改向量可能導致其緩衝區重新配置，這也會使任何指向它的指標無效。
     ///
-    /// This method guarantees that for the purpose of the aliasing model, this method
-    /// does not materialize a reference to the underlying slice, and thus the returned pointer
-    /// will remain valid when mixed with other calls to [`as_ptr`], [`as_mut_ptr`],
-    /// and [`as_non_null`].
-    /// Note that calling other methods that materialize references to the slice,
-    /// or references to specific elements you are planning on accessing through this pointer,
-    /// may still invalidate this pointer.
-    /// See the second example below for how this guarantee can be used.
+    /// 此方法保證，就別名模型而言，此方法不會具體化對底層切片的參考，
+    /// 因此回傳的指標在與其他呼叫 [`as_ptr`][Vec::as_ptr]、[`as_mut_ptr`][Vec::as_mut_ptr]
+    /// 和 [`as_non_null`][Vec::as_non_null] 混合使用時仍保持有效。
+    /// 請注意，呼叫其他會具體化對切片的參考的方法，
+    /// 或對您計劃通過此指標存取的特定元素的參考，仍可能使此指標無效。
+    /// 請參閱下面的第二個範例，了解如何使用此保證。
     ///
-    /// The method also guarantees that, as long as `T` is not zero-sized and the capacity is
-    /// nonzero, the pointer may be passed into [`dealloc`] with a layout of
-    /// `Layout::array::<T>(capacity)` in order to deallocate the backing memory. If this is done,
-    /// be careful not to run the destructor of the `Vec`, as dropping it will result in
-    /// double-frees. Wrapping the `Vec` in a [`ManuallyDrop`] is the typical way to achieve this.
+    /// 此方法還保證，只要 `T` 不是零大小且容量非零，
+    /// 就可以使用 `Layout::array::<T>(capacity)` 的佈局將指標傳入 [`dealloc`]
+    /// 以釋放後端記憶體。若這樣做，請注意不要執行 `Vec` 的解構子，
+    /// 因為丟棄它會導致雙重釋放。將 `Vec` 包裝在 [`ManuallyDrop`] 中是實現此目的的典型方式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // Allocate vector big enough for 4 elements.
@@ -1895,7 +1740,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(&*x, &[0, 1, 2, 3]);
     /// ```
     ///
-    /// Due to the aliasing guarantee, the following code is legal:
+    /// 由於別名保證，以下程式碼是合法的：
     ///
     /// ```rust
     /// unsafe {
@@ -1909,7 +1754,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// }
     /// ```
     ///
-    /// Deallocating a vector using [`Box`] (which uses [`dealloc`] internally):
+    /// 使用 [`Box`]（內部使用 [`dealloc`]）釋放向量：
     ///
     /// ```
     /// use std::mem::{ManuallyDrop, MaybeUninit};
@@ -1938,24 +1783,20 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.ptr()
     }
 
-    /// Returns a `NonNull` pointer to the vector's buffer, or a dangling
-    /// `NonNull` pointer valid for zero sized reads if the vector didn't allocate.
+    /// 回傳指向向量緩衝區的 `NonNull` 指標，若向量沒有配置記憶體則回傳
+    /// 對零大小讀取有效的懸空 `NonNull` 指標。
     ///
-    /// The caller must ensure that the vector outlives the pointer this
-    /// function returns, or else it will end up dangling.
-    /// Modifying the vector may cause its buffer to be reallocated,
-    /// which would also make any pointers to it invalid.
+    /// 呼叫者必須確保向量的生命週期比此函式回傳的指標更長，否則指標將會懸空。
+    /// 修改向量可能導致其緩衝區重新配置，這也會使任何指向它的指標無效。
     ///
-    /// This method guarantees that for the purpose of the aliasing model, this method
-    /// does not materialize a reference to the underlying slice, and thus the returned pointer
-    /// will remain valid when mixed with other calls to [`as_ptr`], [`as_mut_ptr`],
-    /// and [`as_non_null`].
-    /// Note that calling other methods that materialize references to the slice,
-    /// or references to specific elements you are planning on accessing through this pointer,
-    /// may still invalidate this pointer.
-    /// See the second example below for how this guarantee can be used.
+    /// 此方法保證，就別名模型而言，此方法不會具體化對底層切片的參考，
+    /// 因此回傳的指標在與其他呼叫 [`as_ptr`][Vec::as_ptr]、[`as_mut_ptr`][Vec::as_mut_ptr]
+    /// 和 [`as_non_null`][Vec::as_non_null] 混合使用時仍保持有效。
+    /// 請注意，呼叫其他會具體化對切片的參考的方法，
+    /// 或對您計劃通過此指標存取的特定元素的參考，仍可能使此指標無效。
+    /// 請參閱下面的第二個範例，了解如何使用此保證。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(box_vec_non_null)]
@@ -1975,7 +1816,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(&*x, &[0, 1, 2, 3]);
     /// ```
     ///
-    /// Due to the aliasing guarantee, the following code is legal:
+    /// 由於別名保證，以下程式碼是合法的：
     ///
     /// ```rust
     /// #![feature(box_vec_non_null)]
@@ -2001,39 +1842,37 @@ impl<T, A: Allocator> Vec<T, A> {
         self.buf.non_null()
     }
 
-    /// Returns a reference to the underlying allocator.
+    /// 回傳對底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
     pub fn allocator(&self) -> &A {
         self.buf.allocator()
     }
 
-    /// Forces the length of the vector to `new_len`.
+    /// 強制將向量的長度設為 `new_len`。
     ///
-    /// This is a low-level operation that maintains none of the normal
-    /// invariants of the type. Normally changing the length of a vector
-    /// is done using one of the safe operations instead, such as
-    /// [`truncate`], [`resize`], [`extend`], or [`clear`].
+    /// 這是一個低階操作，不維護型別的任何正常不變量。通常應使用安全操作
+    /// 來更改向量的長度，例如 [`truncate`][Vec::truncate]、[`resize`][Vec::resize]、
+    /// [`extend`][Extend::extend] 或 [`clear`][Vec::clear]。
     ///
     /// [`truncate`]: Vec::truncate
     /// [`resize`]: Vec::resize
     /// [`extend`]: Extend::extend
     /// [`clear`]: Vec::clear
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// - `new_len` must be less than or equal to [`capacity()`].
-    /// - The elements at `old_len..new_len` must be initialized.
+    /// - `new_len` 必須小於或等於 [`capacity()`][Vec::capacity]。
+    /// - `old_len..new_len` 範圍內的元素必須已初始化。
     ///
     /// [`capacity()`]: Vec::capacity
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// See [`spare_capacity_mut()`] for an example with safe
-    /// initialization of capacity elements and use of this method.
+    /// 請參閱 [`spare_capacity_mut()`][Vec::spare_capacity_mut] 以了解安全初始化容量元素
+    /// 並使用此方法的範例。
     ///
-    /// `set_len()` can be useful for situations in which the vector
-    /// is serving as a buffer for other code, particularly over FFI:
+    /// `set_len()` 在向量作為其他程式碼的緩衝區時很有用，尤其是在 FFI 中：
     ///
     /// ```no_run
     /// # #![allow(dead_code)]
@@ -2072,8 +1911,8 @@ impl<T, A: Allocator> Vec<T, A> {
     /// # }
     /// ```
     ///
-    /// While the following example is sound, there is a memory leak since
-    /// the inner vectors were not freed prior to the `set_len` call:
+    /// 雖然以下範例是安全的，但由於在呼叫 `set_len` 之前沒有釋放內部向量，
+    /// 會造成記憶體洩漏：
     ///
     /// ```
     /// let mut vec = vec![vec![1, 0, 0],
@@ -2090,8 +1929,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// }
     /// ```
     ///
-    /// Normally, here, one would use [`clear`] instead to correctly drop
-    /// the contents and thus not leak memory.
+    /// 通常，在這種情況下應使用 [`clear`][Vec::clear] 來正確地丟棄內容，從而避免記憶體洩漏。
     ///
     /// [`spare_capacity_mut()`]: Vec::spare_capacity_mut
     #[inline]
@@ -2106,20 +1944,20 @@ impl<T, A: Allocator> Vec<T, A> {
         self.len = new_len;
     }
 
-    /// Removes an element from the vector and returns it.
+    /// 從向量中移除一個元素並回傳它。
     ///
-    /// The removed element is replaced by the last element of the vector.
+    /// 被移除的元素由向量的最後一個元素替換。
     ///
-    /// This does not preserve ordering of the remaining elements, but is *O*(1).
-    /// If you need to preserve the element order, use [`remove`] instead.
+    /// 這不會保留其餘元素的順序，但是 *O*(1)。
+    /// 如果需要保留元素順序，請改用 [`remove`][Vec::remove]。
     ///
     /// [`remove`]: Vec::remove
     ///
     /// # Panics
     ///
-    /// Panics if `index` is out of bounds.
+    /// 如果 `index` 超出範圍，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = vec!["foo", "bar", "baz", "qux"];
@@ -2156,14 +1994,13 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Inserts an element at position `index` within the vector, shifting all
-    /// elements after it to the right.
+    /// 在向量中的位置 `index` 處插入一個元素，將其後所有元素向右移動。
     ///
     /// # Panics
     ///
-    /// Panics if `index > len`.
+    /// 如果 `index > len`，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec!['a', 'b', 'c'];
@@ -2173,11 +2010,10 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(vec, ['a', 'd', 'b', 'c', 'e']);
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// Takes *O*([`Vec::len`]) time. All items after the insertion index must be
-    /// shifted to the right. In the worst case, all elements are shifted when
-    /// the insertion index is 0.
+    /// 需要 *O*([`Vec::len`]) 時間。插入索引後的所有項目必須向右移動。
+    /// 最壞情況下，當插入索引為 0 時，所有元素都需要移動。
     #[cfg(not(no_global_oom_handling))]
     #[stable(feature = "rust1", since = "1.0.0")]
     #[track_caller]
@@ -2185,15 +2021,14 @@ impl<T, A: Allocator> Vec<T, A> {
         let _ = self.insert_mut(index, element);
     }
 
-    /// Inserts an element at position `index` within the vector, shifting all
-    /// elements after it to the right, and returning a reference to the new
-    /// element.
+    /// 在向量中的位置 `index` 處插入一個元素，將其後所有元素向右移動，
+    /// 並回傳對新元素的參考。
     ///
     /// # Panics
     ///
-    /// Panics if `index > len`.
+    /// 如果 `index > len`，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(push_mut)]
@@ -2203,11 +2038,10 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(vec, [1, 3, 5, 7, 9]);
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// Takes *O*([`Vec::len`]) time. All items after the insertion index must be
-    /// shifted to the right. In the worst case, all elements are shifted when
-    /// the insertion index is 0.
+    /// 需要 *O*([`Vec::len`]) 時間。插入索引後的所有項目必須向右移動。
+    /// 最壞情況下，當插入索引為 0 時，所有元素都需要移動。
     #[cfg(not(no_global_oom_handling))]
     #[inline]
     #[unstable(feature = "push_mut", issue = "135974")]
@@ -2251,23 +2085,21 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Removes and returns the element at position `index` within the vector,
-    /// shifting all elements after it to the left.
+    /// 移除並回傳向量中位置 `index` 處的元素，將其後所有元素向左移動。
     ///
-    /// Note: Because this shifts over the remaining elements, it has a
-    /// worst-case performance of *O*(*n*). If you don't need the order of elements
-    /// to be preserved, use [`swap_remove`] instead. If you'd like to remove
-    /// elements from the beginning of the `Vec`, consider using
-    /// [`VecDeque::pop_front`] instead.
+    /// 注意：由於這會移動其餘元素，最壞情況下的效能為 *O*(*n*)。
+    /// 如果不需要保留元素順序，請改用 [`swap_remove`][Vec::swap_remove]。
+    /// 如果您想從 `Vec` 的開頭移除元素，請考慮改用
+    /// [`VecDeque::pop_front`][crate::collections::VecDeque::pop_front]。
     ///
     /// [`swap_remove`]: Vec::swap_remove
     /// [`VecDeque::pop_front`]: crate::collections::VecDeque::pop_front
     ///
     /// # Panics
     ///
-    /// Panics if `index` is out of bounds.
+    /// 如果 `index` 超出範圍，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = vec!['a', 'b', 'c'];
@@ -2292,18 +2124,16 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Remove and return the element at position `index` within the vector,
-    /// shifting all elements after it to the left, or [`None`] if it does not
-    /// exist.
+    /// 移除並回傳向量中位置 `index` 處的元素，將其後所有元素向左移動，
+    /// 若不存在則回傳 [`None`]。
     ///
-    /// Note: Because this shifts over the remaining elements, it has a
-    /// worst-case performance of *O*(*n*). If you'd like to remove
-    /// elements from the beginning of the `Vec`, consider using
-    /// [`VecDeque::pop_front`] instead.
+    /// 注意：由於這會移動其餘元素，最壞情況下的效能為 *O*(*n*)。
+    /// 如果您想從 `Vec` 的開頭移除元素，請考慮改用
+    /// [`VecDeque::pop_front`][crate::collections::VecDeque::pop_front]。
     ///
     /// [`VecDeque::pop_front`]: crate::collections::VecDeque::pop_front
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(vec_try_remove)]
@@ -2336,13 +2166,13 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 只保留謂詞指定的元素。
     ///
-    /// In other words, remove all elements `e` for which `f(&e)` returns `false`.
-    /// This method operates in place, visiting each element exactly once in the
-    /// original order, and preserves the order of the retained elements.
+    /// 換句話說，移除所有 `f(&e)` 回傳 `false` 的元素 `e`。
+    /// 此方法就地操作，按照原始順序恰好訪問每個元素一次，
+    /// 並保留被保留元素的順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3, 4];
@@ -2350,8 +2180,8 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(vec, [2, 4]);
     /// ```
     ///
-    /// Because the elements are visited exactly once in the original order,
-    /// external state may be used to decide which elements to keep.
+    /// 因為元素按照原始順序恰好被訪問一次，
+    /// 可以使用外部狀態來決定保留哪些元素。
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3, 4, 5];
@@ -2368,13 +2198,13 @@ impl<T, A: Allocator> Vec<T, A> {
         self.retain_mut(|elem| f(elem));
     }
 
-    /// Retains only the elements specified by the predicate, passing a mutable reference to it.
+    /// 只保留謂詞指定的元素，向謂詞傳遞可變參考。
     ///
-    /// In other words, remove all elements `e` such that `f(&mut e)` returns `false`.
-    /// This method operates in place, visiting each element exactly once in the
-    /// original order, and preserves the order of the retained elements.
+    /// 換句話說，移除所有 `f(&mut e)` 回傳 `false` 的元素 `e`。
+    /// 此方法就地操作，按照原始順序恰好訪問每個元素一次，
+    /// 並保留被保留元素的順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3, 4];
@@ -2481,12 +2311,11 @@ impl<T, A: Allocator> Vec<T, A> {
         mem::forget(g);
     }
 
-    /// Removes all but the first of consecutive elements in the vector that resolve to the same
-    /// key.
+    /// 移除向量中解析為相同鍵的連續元素中，除第一個以外的所有元素。
     ///
-    /// If the vector is sorted, this removes all duplicates.
+    /// 如果向量已排序，這將移除所有重複項。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![10, 20, 21, 30, 20];
@@ -2505,16 +2334,14 @@ impl<T, A: Allocator> Vec<T, A> {
         self.dedup_by(|a, b| key(a) == key(b))
     }
 
-    /// Removes all but the first of consecutive elements in the vector satisfying a given equality
-    /// relation.
+    /// 移除向量中滿足給定相等關係的連續元素中，除第一個以外的所有元素。
     ///
-    /// The `same_bucket` function is passed references to two elements from the vector and
-    /// must determine if the elements compare equal. The elements are passed in opposite order
-    /// from their order in the slice, so if `same_bucket(a, b)` returns `true`, `a` is removed.
+    /// `same_bucket` 函式被傳入對向量中兩個元素的參考，必須確定元素是否相等。
+    /// 元素以與切片中相反的順序傳入，因此如果 `same_bucket(a, b)` 回傳 `true`，則移除 `a`。
     ///
-    /// If the vector is sorted, this removes all duplicates.
+    /// 如果向量已排序，這將移除所有重複項。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec!["foo", "bar", "Bar", "baz", "bar"];
@@ -2652,19 +2479,20 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Appends an element and returns a reference to it if there is sufficient spare capacity,
-    /// otherwise an error is returned with the element.
+    /// 若有足夠的剩餘容量，則附加一個元素並回傳對它的參考，
+    /// 否則回傳包含該元素的錯誤。
     ///
-    /// Unlike [`push`] this method will not reallocate when there's insufficient capacity.
-    /// The caller should use [`reserve`] or [`try_reserve`] to ensure that there is enough capacity.
+    /// 與 [`push`][Vec::push] 不同，當容量不足時此方法不會重新配置記憶體。
+    /// 呼叫者應使用 [`reserve`][Vec::reserve] 或 [`try_reserve`][Vec::try_reserve]
+    /// 來確保有足夠的容量。
     ///
     /// [`push`]: Vec::push
     /// [`reserve`]: Vec::reserve
     /// [`try_reserve`]: Vec::try_reserve
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// A manual, panic-free alternative to [`FromIterator`]:
+    /// [`FromIterator`] 的手動、無 panic 替代方案：
     ///
     /// ```
     /// #![feature(vec_push_within_capacity)]
@@ -2684,9 +2512,9 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(from_iter_fallible(0..100), Ok(Vec::from_iter(0..100)));
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// Takes *O*(1) time.
+    /// 需要 *O*(1) 時間。
     #[inline]
     #[unstable(feature = "vec_push_within_capacity", issue = "100486")]
     // #[unstable(feature = "push_mut", issue = "135974")]
@@ -2705,15 +2533,14 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Removes the last element from a vector and returns it, or [`None`] if it
-    /// is empty.
+    /// 從向量中移除最後一個元素並回傳它，若向量為空則回傳 [`None`]。
     ///
-    /// If you'd like to pop the first element, consider using
-    /// [`VecDeque::pop_front`] instead.
+    /// 如果您想彈出第一個元素，請考慮改用
+    /// [`VecDeque::pop_front`][crate::collections::VecDeque::pop_front]。
     ///
     /// [`VecDeque::pop_front`]: crate::collections::VecDeque::pop_front
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3];
@@ -2721,9 +2548,9 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(vec, [1, 2]);
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// Takes *O*(1) time.
+    /// 需要 *O*(1) 時間。
     #[inline]
     #[stable(feature = "rust1", since = "1.0.0")]
     #[rustc_diagnostic_item = "vec_pop"]
@@ -2739,11 +2566,10 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Removes and returns the last element from a vector if the predicate
-    /// returns `true`, or [`None`] if the predicate returns false or the vector
-    /// is empty (the predicate will not be called in that case).
+    /// 若謂詞回傳 `true`，則移除並回傳向量的最後一個元素，
+    /// 若謂詞回傳 `false` 或向量為空（在此情況下謂詞不會被呼叫），則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3, 4];
@@ -2759,12 +2585,11 @@ impl<T, A: Allocator> Vec<T, A> {
         if predicate(last) { self.pop() } else { None }
     }
 
-    /// Returns a mutable reference to the last item in the vector, or
-    /// `None` if it is empty.
+    /// 回傳對向量中最後一個項目的可變參考，若向量為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(vec_peek_mut)]
@@ -2786,13 +2611,13 @@ impl<T, A: Allocator> Vec<T, A> {
         PeekMut::new(self)
     }
 
-    /// Moves all the elements of `other` into `self`, leaving `other` empty.
+    /// 將 `other` 的所有元素移動到 `self` 中，使 `other` 為空。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3];
@@ -2811,7 +2636,7 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Appends elements to `self` from other buffer.
+    /// 從其他緩衝區向 `self` 附加元素。
     #[cfg(not(no_global_oom_handling))]
     #[inline]
     unsafe fn append_elements(&mut self, other: *const [T]) {
@@ -2822,27 +2647,23 @@ impl<T, A: Allocator> Vec<T, A> {
         self.len += count;
     }
 
-    /// Removes the subslice indicated by the given range from the vector,
-    /// returning a double-ended iterator over the removed subslice.
+    /// 從向量中移除給定範圍指示的子切片，
+    /// 回傳被移除子切片的雙向迭代器。
     ///
-    /// If the iterator is dropped before being fully consumed,
-    /// it drops the remaining removed elements.
+    /// 如果迭代器在完全消耗之前被丟棄，它會丟棄剩餘的被移除元素。
     ///
-    /// The returned iterator keeps a mutable borrow on the vector to optimize
-    /// its implementation.
+    /// 回傳的迭代器保持對向量的可變借用以優化其實作。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and past the length of the vector.
+    /// 如果範圍有 `start_bound > end_bound`，或者範圍的任一端有界且超過向量的長度，則 panic。
     ///
-    /// # Leaking
+    /// # 洩漏
     ///
-    /// If the returned iterator goes out of scope without being dropped (due to
-    /// [`mem::forget`], for example), the vector may have lost and leaked
-    /// elements arbitrarily, including elements outside the range.
+    /// 如果回傳的迭代器在沒有被丟棄的情況下超出範圍（例如由於 [`mem::forget`]），
+    /// 向量可能任意地丟失和洩漏元素，包括範圍外的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = vec![1, 2, 3];
@@ -2885,12 +2706,11 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Clears the vector, removing all values.
+    /// 清除向量，移除所有值。
     ///
-    /// Note that this method has no effect on the allocated capacity
-    /// of the vector.
+    /// 請注意，此方法對向量的已配置容量沒有影響。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = vec![1, 2, 3];
@@ -2916,10 +2736,9 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Returns the number of elements in the vector, also referred to
-    /// as its 'length'.
+    /// 回傳向量中的元素數量，也稱為其「長度」。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = vec![1, 2, 3];
@@ -2940,9 +2759,9 @@ impl<T, A: Allocator> Vec<T, A> {
         len
     }
 
-    /// Returns `true` if the vector contains no elements.
+    /// 若向量不包含任何元素，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = Vec::new();
@@ -2958,23 +2777,21 @@ impl<T, A: Allocator> Vec<T, A> {
         self.len() == 0
     }
 
-    /// Splits the collection into two at the given index.
+    /// 在給定索引處將集合分成兩個部分。
     ///
-    /// Returns a newly allocated vector containing the elements in the range
-    /// `[at, len)`. After the call, the original vector will be left containing
-    /// the elements `[0, at)` with its previous capacity unchanged.
+    /// 回傳一個新配置的向量，包含範圍 `[at, len)` 中的元素。
+    /// 呼叫後，原始向量將保留元素 `[0, at)`，其先前的容量不變。
     ///
-    /// - If you want to take ownership of the entire contents and capacity of
-    ///   the vector, see [`mem::take`] or [`mem::replace`].
-    /// - If you don't need the returned vector at all, see [`Vec::truncate`].
-    /// - If you want to take ownership of an arbitrary subslice, or you don't
-    ///   necessarily want to store the removed items in a vector, see [`Vec::drain`].
+    /// - 如果您想取得向量的全部內容和容量的擁有權，請參閱 [`mem::take`] 或 [`mem::replace`]。
+    /// - 如果您根本不需要回傳的向量，請參閱 [`Vec::truncate`]。
+    /// - 如果您想取得任意子切片的擁有權，或不一定要將移除的項目存儲在向量中，
+    ///   請參閱 [`Vec::drain`]。
     ///
     /// # Panics
     ///
-    /// Panics if `at > len`.
+    /// 如果 `at > len`，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec!['a', 'b', 'c'];
@@ -3016,25 +2833,22 @@ impl<T, A: Allocator> Vec<T, A> {
         other
     }
 
-    /// Resizes the `Vec` in-place so that `len` is equal to `new_len`.
+    /// 就地調整 `Vec` 的大小，使 `len` 等於 `new_len`。
     ///
-    /// If `new_len` is greater than `len`, the `Vec` is extended by the
-    /// difference, with each additional slot filled with the result of
-    /// calling the closure `f`. The return values from `f` will end up
-    /// in the `Vec` in the order they have been generated.
+    /// 如果 `new_len` 大於 `len`，`Vec` 擴展差異部分，每個額外的插槽填充呼叫閉包 `f` 的結果。
+    /// `f` 的回傳值將按照生成的順序出現在 `Vec` 中。
     ///
-    /// If `new_len` is less than `len`, the `Vec` is simply truncated.
+    /// 如果 `new_len` 小於 `len`，`Vec` 只是被截短。
     ///
-    /// This method uses a closure to create new values on every push. If
-    /// you'd rather [`Clone`] a given value, use [`Vec::resize`]. If you
-    /// want to use the [`Default`] trait to generate values, you can
-    /// pass [`Default::default`] as the second argument.
+    /// 此方法使用閉包在每次推送時建立新值。如果您寧願 [`Clone`] 某個給定的值，
+    /// 請使用 [`Vec::resize`]。如果您想使用 [`Default`] 特徵來生成值，
+    /// 可以將 [`Default::default`] 作為第二個參數傳入。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2, 3];
@@ -3060,24 +2874,19 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Consumes and leaks the `Vec`, returning a mutable reference to the contents,
-    /// `&'a mut [T]`.
+    /// 消耗並洩漏 `Vec`，回傳對內容的可變參考 `&'a mut [T]`。
     ///
-    /// Note that the type `T` must outlive the chosen lifetime `'a`. If the type
-    /// has only static references, or none at all, then this may be chosen to be
-    /// `'static`.
+    /// 請注意，型別 `T` 必須比選擇的生命週期 `'a` 更長。如果型別只有靜態參考或根本沒有，
+    /// 則可以選擇 `'static`。
     ///
-    /// As of Rust 1.57, this method does not reallocate or shrink the `Vec`,
-    /// so the leaked allocation may include unused capacity that is not part
-    /// of the returned slice.
+    /// 從 Rust 1.57 開始，此方法不會重新配置或縮減 `Vec`，
+    /// 因此洩漏的配置可能包括不屬於回傳切片的未使用容量。
     ///
-    /// This function is mainly useful for data that lives for the remainder of
-    /// the program's life. Dropping the returned reference will cause a memory
-    /// leak.
+    /// 此函式主要用於在程式剩餘生命週期內存活的資料。丟棄回傳的參考將導致記憶體洩漏。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple usage:
+    /// 簡單用法：
     ///
     /// ```
     /// let x = vec![1, 2, 3];
@@ -3098,16 +2907,14 @@ impl<T, A: Allocator> Vec<T, A> {
         unsafe { slice::from_raw_parts_mut(me.as_mut_ptr(), me.len) }
     }
 
-    /// Returns the remaining spare capacity of the vector as a slice of
-    /// `MaybeUninit<T>`.
+    /// 以 `MaybeUninit<T>` 切片的形式回傳向量的剩餘備用容量。
     ///
-    /// The returned slice can be used to fill the vector with data (e.g. by
-    /// reading from a file) before marking the data as initialized using the
-    /// [`set_len`] method.
+    /// 回傳的切片可用於在使用 [`set_len`][Vec::set_len] 方法將資料標記為已初始化之前，
+    /// 向向量填充資料（例如從檔案讀取）。
     ///
     /// [`set_len`]: Vec::set_len
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // Allocate vector big enough for 10 elements.
@@ -3140,20 +2947,18 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Returns vector content as a slice of `T`, along with the remaining spare
-    /// capacity of the vector as a slice of `MaybeUninit<T>`.
+    /// 以 `T` 的切片形式回傳向量內容，以及以 `MaybeUninit<T>` 切片形式回傳向量的剩餘備用容量。
     ///
-    /// The returned spare capacity slice can be used to fill the vector with data
-    /// (e.g. by reading from a file) before marking the data as initialized using
-    /// the [`set_len`] method.
+    /// 回傳的備用容量切片可用於在使用 [`set_len`][Vec::set_len] 方法將資料標記為已初始化之前，
+    /// 向向量填充資料（例如從檔案讀取）。
     ///
     /// [`set_len`]: Vec::set_len
     ///
-    /// Note that this is a low-level API, which should be used with care for
-    /// optimization purposes. If you need to append data to a `Vec`
-    /// you can use [`push`], [`extend`], [`extend_from_slice`],
-    /// [`extend_from_within`], [`insert`], [`append`], [`resize`] or
-    /// [`resize_with`], depending on your exact needs.
+    /// 請注意，這是一個低階 API，應謹慎用於優化目的。如果需要向 `Vec` 追加資料，
+    /// 可以根據確切需求使用 [`push`][Vec::push]、[`extend`][Vec::extend]、
+    /// [`extend_from_slice`][Vec::extend_from_slice]、
+    /// [`extend_from_within`][Vec::extend_from_within]、[`insert`][Vec::insert]、
+    /// [`append`][Vec::append]、[`resize`][Vec::resize] 或 [`resize_with`][Vec::resize_with]。
     ///
     /// [`push`]: Vec::push
     /// [`extend`]: Vec::extend
@@ -3200,9 +3005,9 @@ impl<T, A: Allocator> Vec<T, A> {
         (init, spare)
     }
 
-    /// Safety: changing returned .2 (&mut usize) is considered the same as calling `.set_len(_)`.
+    /// 安全性：更改回傳的 .2 (&mut usize) 被視為等同於呼叫 `.set_len(_)`。
     ///
-    /// This method provides unique access to all vec parts at once in `extend_from_within`.
+    /// 此方法在 `extend_from_within` 中一次提供對所有 vec 部分的唯一存取。
     unsafe fn split_at_spare_mut_with_len(
         &mut self,
     ) -> (&mut [T], &mut [MaybeUninit<T>], &mut usize) {
@@ -3226,15 +3031,14 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Groups every `N` elements in the `Vec<T>` into chunks to produce a `Vec<[T; N]>`, dropping
-    /// elements in the remainder. `N` must be greater than zero.
+    /// 將 `Vec<T>` 中的每 `N` 個元素分組為塊，以產生 `Vec<[T; N]>`，
+    /// 捨棄剩餘部分的元素。`N` 必須大於零。
     ///
-    /// If the capacity is not a multiple of the chunk size, the buffer will shrink down to the
-    /// nearest multiple with a reallocation or deallocation.
+    /// 如果容量不是塊大小的倍數，緩衝區將通過重新配置或釋放縮減到最近的倍數。
     ///
-    /// This function can be used to reverse [`Vec::into_flattened`].
+    /// 此函式可用於反轉 [`Vec::into_flattened`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(vec_into_chunks)]
@@ -3281,11 +3085,10 @@ impl<T, A: Allocator> Vec<T, A> {
         unsafe { Vec::from_raw_parts_in(ptr.cast(), len / N, cap / N, alloc) }
     }
 
-    /// This clears out this `Vec` and recycles the allocation into a new `Vec`.
-    /// The item type of the resulting `Vec` needs to have the same size and
-    /// alignment as the item type of the original `Vec`.
+    /// 清除此 `Vec` 並將配置回收到新的 `Vec` 中。
+    /// 結果 `Vec` 的項目型別需要與原始 `Vec` 的項目型別具有相同的大小和對齊方式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     ///  ```
     /// #![feature(vec_recycle, transmutability)]
@@ -3298,14 +3101,14 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(b.as_ptr().addr(), addr);
     /// ```
     ///
-    /// The `Recyclable` bound prevents this method from being called when `T` and `U` have different sizes; e.g.:
+    /// `Recyclable` 約束阻止當 `T` 和 `U` 有不同大小時呼叫此方法，例如：
     ///
     ///  ```compile_fail,E0277
     /// #![feature(vec_recycle, transmutability)]
     /// let vec: Vec<[u8; 2]> = Vec::new();
     /// let _: Vec<[u8; 1]> = vec.recycle();
     /// ```
-    /// ...or different alignments:
+    /// ...或不同的對齊方式：
     ///
     ///  ```compile_fail,E0277
     /// #![feature(vec_recycle, transmutability)]
@@ -3313,9 +3116,8 @@ impl<T, A: Allocator> Vec<T, A> {
     /// let _: Vec<[u8; 0]> = vec.recycle();
     /// ```
     ///
-    /// However, due to temporary implementation limitations of `Recyclable`,
-    /// this method is not yet callable when `T` or `U` are slices, trait objects,
-    /// or other exotic types; e.g.:
+    /// 然而，由於 `Recyclable` 的臨時實作限制，
+    /// 當 `T` 或 `U` 為切片、特徵物件或其他特殊型別時，此方法目前還不能呼叫；例如：
     ///
     /// ```compile_fail,E0277
     /// #![feature(vec_recycle, transmutability)]
@@ -3352,11 +3154,11 @@ impl<T, A: Allocator> Vec<T, A> {
     }
 }
 
-/// Denotes that an allocation of `From` can be recycled into an allocation of `Self`.
+/// 表示 `From` 的配置可以被回收為 `Self` 的配置。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// `Self` is `Recyclable<From>` if `Layout::new::<Self>() == Layout::new::<From>()`.
+/// 如果 `Layout::new::<Self>() == Layout::new::<From>()`，則 `Self` 是 `Recyclable<From>`。
 unsafe trait Recyclable<From: Sized>: Sized {}
 
 #[unstable_feature_bound(transmutability)]
@@ -3369,23 +3171,21 @@ where
 }
 
 impl<T: Clone, A: Allocator> Vec<T, A> {
-    /// Resizes the `Vec` in-place so that `len` is equal to `new_len`.
+    /// 就地調整 `Vec` 的大小，使 `len` 等於 `new_len`。
     ///
-    /// If `new_len` is greater than `len`, the `Vec` is extended by the
-    /// difference, with each additional slot filled with `value`.
-    /// If `new_len` is less than `len`, the `Vec` is simply truncated.
+    /// 如果 `new_len` 大於 `len`，`Vec` 擴展差異部分，每個額外的插槽填充 `value`。
+    /// 如果 `new_len` 小於 `len`，`Vec` 只是被截短。
     ///
-    /// This method requires `T` to implement [`Clone`],
-    /// in order to be able to clone the passed value.
-    /// If you need more flexibility (or want to rely on [`Default`] instead of
-    /// [`Clone`]), use [`Vec::resize_with`].
-    /// If you only need to resize to a smaller size, use [`Vec::truncate`].
+    /// 此方法需要 `T` 實作 [`Clone`]，以便能夠複製傳入的值。
+    /// 如果您需要更多靈活性（或想依賴 [`Default`] 而不是 [`Clone`]），
+    /// 請使用 [`Vec::resize_with`]。
+    /// 如果您只需要縮小到較小的大小，請使用 [`Vec::truncate`]。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec!["hello"];
@@ -3408,20 +3208,19 @@ impl<T: Clone, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Clones and appends all elements in a slice to the `Vec`.
+    /// 複製並將切片中的所有元素附加到 `Vec`。
     ///
-    /// Iterates over the slice `other`, clones each element, and then appends
-    /// it to this `Vec`. The `other` slice is traversed in-order.
+    /// 迭代切片 `other`，複製每個元素，然後將其附加到此 `Vec`。`other` 切片按順序遍歷。
     ///
-    /// Note that this function is the same as [`extend`],
-    /// except that it also works with slice elements that are Clone but not Copy.
-    /// If Rust gets specialization this function may be deprecated.
+    /// 請注意，此函式與 [`extend`][Vec::extend] 相同，
+    /// 除了它也適用於 Clone 但非 Copy 的切片元素。
+    /// 如果 Rust 獲得特化，此函式可能會被棄用。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` _bytes_.
+    /// 如果新容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1];
@@ -3436,17 +3235,16 @@ impl<T: Clone, A: Allocator> Vec<T, A> {
         self.spec_extend(other.iter())
     }
 
-    /// Given a range `src`, clones a slice of elements in that range and appends it to the end.
+    /// 給定範圍 `src`，複製該範圍中的元素切片並將其附加到末尾。
     ///
-    /// `src` must be a range that can form a valid subslice of the `Vec`.
+    /// `src` 必須是一個可以形成 `Vec` 有效子切片的範圍。
     ///
     /// # Panics
     ///
-    /// Panics if starting index is greater than the end index, if the index is
-    /// greater than the length of the vector, or if the new capacity exceeds
-    /// `isize::MAX` _bytes_.
+    /// 如果起始索引大於結束索引，如果索引大於向量的長度，
+    /// 或者如果新容量超過 `isize::MAX` 個 _位元組_，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut characters = vec!['a', 'b', 'c', 'd', 'e'];
@@ -3479,17 +3277,16 @@ impl<T: Clone, A: Allocator> Vec<T, A> {
 }
 
 impl<T, A: Allocator, const N: usize> Vec<[T; N], A> {
-    /// Takes a `Vec<[T; N]>` and flattens it into a `Vec<T>`.
+    /// 取得一個 `Vec<[T; N]>` 並將其展平為 `Vec<T>`。
     ///
     /// # Panics
     ///
-    /// Panics if the length of the resulting vector would overflow a `usize`.
+    /// 如果結果向量的長度會溢出 `usize`，則 panic。
     ///
-    /// This is only possible when flattening a vector of arrays of zero-sized
-    /// types, and thus tends to be irrelevant in practice. If
-    /// `size_of::<T>() > 0`, this will never panic.
+    /// 這只有在展平零大小型別的陣列向量時才可能發生，因此在實踐中通常不相關。
+    /// 如果 `size_of::<T>() > 0`，此方法永遠不會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![[1, 2, 3], [4, 5, 6], [7, 8, 9]];
@@ -3523,7 +3320,7 @@ impl<T, A: Allocator, const N: usize> Vec<[T; N], A> {
 
 impl<T: Clone, A: Allocator> Vec<T, A> {
     #[cfg(not(no_global_oom_handling))]
-    /// Extend the vector by `n` clones of value.
+    /// 通過 `n` 個值的複製擴展向量。
     fn extend_with(&mut self, n: usize, value: T) {
         self.reserve(n);
 
@@ -3554,12 +3351,11 @@ impl<T: Clone, A: Allocator> Vec<T, A> {
 }
 
 impl<T: PartialEq, A: Allocator> Vec<T, A> {
-    /// Removes consecutive repeated elements in the vector according to the
-    /// [`PartialEq`] trait implementation.
+    /// 根據 [`PartialEq`] 特徵實作，移除向量中連續重複的元素。
     ///
-    /// If the vector is sorted, this removes all duplicates.
+    /// 如果向量已排序，這將移除所有重複項。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut vec = vec![1, 2, 2, 3, 2];
@@ -3685,14 +3481,13 @@ impl<T: Clone, A: Allocator + Clone> Clone for Vec<T, A> {
         <[T]>::to_vec_in(&**self, alloc)
     }
 
-    /// Overwrites the contents of `self` with a clone of the contents of `source`.
+    /// 用 `source` 內容的複製覆寫 `self` 的內容。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation if possible. Additionally, if the element type
-    /// `T` overrides `clone_from()`, this will reuse the resources of `self`'s
-    /// elements as well.
+    /// 此方法優先於簡單地將 `source.clone()` 賦值給 `self`，
+    /// 因為它在可能的情況下避免重新配置。此外，如果元素型別 `T` 覆寫了 `clone_from()`，
+    /// 這也會重複使用 `self` 元素的資源。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = vec![5, 6, 7];
@@ -3712,8 +3507,7 @@ impl<T: Clone, A: Allocator + Clone> Clone for Vec<T, A> {
     }
 }
 
-/// The hash of a vector is the same as that of the corresponding slice,
-/// as required by the `core::borrow::Borrow` implementation.
+/// 如 `core::borrow::Borrow` 實作所要求，向量的雜湊值與對應切片的雜湊值相同。
 ///
 /// ```
 /// use std::hash::BuildHasher;
@@ -3749,34 +3543,28 @@ impl<T, I: SliceIndex<[T]>, A: Allocator> IndexMut<I> for Vec<T, A> {
     }
 }
 
-/// Collects an iterator into a Vec, commonly called via [`Iterator::collect()`]
+/// 將迭代器收集到 Vec 中，通常通過 [`Iterator::collect()`] 呼叫
 ///
-/// # Allocation behavior
+/// # 配置行為
 ///
-/// In general `Vec` does not guarantee any particular growth or allocation strategy.
-/// That also applies to this trait impl.
+/// 一般而言，`Vec` 不保證任何特定的增長或配置策略。這也適用於此特徵實作。
 ///
-/// **Note:** This section covers implementation details and is therefore exempt from
-/// stability guarantees.
+/// **注意：** 本節涵蓋實作細節，因此不受穩定性保證的約束。
 ///
-/// Vec may use any or none of the following strategies,
-/// depending on the supplied iterator:
+/// Vec 可能根據提供的迭代器使用以下策略中的任何一個或都不使用：
 ///
-/// * preallocate based on [`Iterator::size_hint()`]
-///   * and panic if the number of items is outside the provided lower/upper bounds
-/// * use an amortized growth strategy similar to `pushing` one item at a time
-/// * perform the iteration in-place on the original allocation backing the iterator
+/// * 根據 [`Iterator::size_hint()`] 預先配置
+///   * 如果項目數量超出提供的下限/上限，則 panic
+/// * 使用類似一次推送一個項目的攤銷增長策略
+/// * 就地在支撐迭代器的原始配置上執行迭代
 ///
-/// The last case warrants some attention. It is an optimization that in many cases reduces peak memory
-/// consumption and improves cache locality. But when big, short-lived allocations are created,
-/// only a small fraction of their items get collected, no further use is made of the spare capacity
-/// and the resulting `Vec` is moved into a longer-lived structure, then this can lead to the large
-/// allocations having their lifetimes unnecessarily extended which can result in increased memory
-/// footprint.
+/// 最後一種情況值得注意。它是一種優化，在許多情況下可以減少峰值記憶體消耗
+/// 並提高快取局部性。但是當建立大型、短命的配置時，只有一小部分項目被收集，
+/// 備用容量沒有進一步使用，而結果 `Vec` 被移入壽命更長的結構，
+/// 這可能導致大型配置的生命週期被不必要地延長，從而導致增加的記憶體佔用。
 ///
-/// In cases where this is an issue, the excess capacity can be discarded with [`Vec::shrink_to()`],
-/// [`Vec::shrink_to_fit()`] or by collecting into [`Box<[T]>`][owned slice] instead, which additionally reduces
-/// the size of the long-lived struct.
+/// 在這種情況下，可以使用 [`Vec::shrink_to()`]、[`Vec::shrink_to_fit()`]
+/// 或改為收集到 [`Box<[T]>`][owned slice]（這還可以減少長命結構的大小）來丟棄多餘的容量。
 ///
 /// [owned slice]: Box
 ///
@@ -3807,11 +3595,10 @@ impl<T, A: Allocator> IntoIterator for Vec<T, A> {
     type Item = T;
     type IntoIter = IntoIter<T, A>;
 
-    /// Creates a consuming iterator, that is, one that moves each value out of
-    /// the vector (from start to end). The vector cannot be used after calling
-    /// this.
+    /// 建立一個消費型迭代器，即將每個值從向量中移出（從頭到尾）的迭代器。
+    /// 呼叫此方法後，向量無法再使用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = vec!["a".to_string(), "b".to_string()];
@@ -3952,31 +3739,28 @@ impl<T, A: Allocator> Vec<T, A> {
         }
     }
 
-    /// Creates a splicing iterator that replaces the specified range in the vector
-    /// with the given `replace_with` iterator and yields the removed items.
-    /// `replace_with` does not need to be the same length as `range`.
+    /// 建立一個拼接迭代器，用給定的 `replace_with` 迭代器替換向量中指定的範圍，
+    /// 並產生被移除的項目。`replace_with` 不需要與 `range` 的長度相同。
     ///
-    /// `range` is removed even if the `Splice` iterator is not consumed before it is dropped.
+    /// 即使 `Splice` 迭代器在被丟棄前沒有被消耗，`range` 也會被移除。
     ///
-    /// It is unspecified how many elements are removed from the vector
-    /// if the `Splice` value is leaked.
+    /// 如果 `Splice` 值被洩漏，從向量中移除多少元素是未指定的。
     ///
-    /// The input iterator `replace_with` is only consumed when the `Splice` value is dropped.
+    /// 輸入迭代器 `replace_with` 只有在 `Splice` 值被丟棄時才會被消耗。
     ///
-    /// This is optimal if:
+    /// 在以下情況下是最優的：
     ///
-    /// * The tail (elements in the vector after `range`) is empty,
-    /// * or `replace_with` yields fewer or equal elements than `range`'s length
-    /// * or the lower bound of its `size_hint()` is exact.
+    /// * 尾部（向量中 `range` 之後的元素）為空，
+    /// * 或 `replace_with` 產生的元素數量少於或等於 `range` 的長度
+    /// * 或其 `size_hint()` 的下限是精確的。
     ///
-    /// Otherwise, a temporary vector is allocated and the tail is moved twice.
+    /// 否則，會分配一個臨時向量，尾部會被移動兩次。
     ///
     /// # Panics
     ///
-    /// Panics if the range has `start_bound > end_bound`, or, if the range is
-    /// bounded on either end and past the length of the vector.
+    /// 如果範圍有 `start_bound > end_bound`，或者範圍的任一端有界且超過向量的長度，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = vec![1, 2, 3, 4];
@@ -3986,8 +3770,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(u, [2, 3]);
     /// ```
     ///
-    /// Using `splice` to insert new items into a vector efficiently at a specific position
-    /// indicated by an empty range:
+    /// 使用 `splice` 通過空範圍在向量的特定位置高效地插入新項目：
     ///
     /// ```
     /// let mut v = vec![1, 5];
@@ -4006,23 +3789,22 @@ impl<T, A: Allocator> Vec<T, A> {
         Splice { drain: self.drain(range), replace_with: replace_with.into_iter() }
     }
 
-    /// Creates an iterator which uses a closure to determine if an element in the range should be removed.
+    /// 建立一個使用閉包來確定範圍中的元素是否應被移除的迭代器。
     ///
-    /// If the closure returns `true`, the element is removed from the vector
-    /// and yielded. If the closure returns `false`, or panics, the element
-    /// remains in the vector and will not be yielded.
+    /// 如果閉包回傳 `true`，則從向量中移除元素並產生它。
+    /// 如果閉包回傳 `false` 或 panic，元素保留在向量中且不會被產生。
     ///
-    /// Only elements that fall in the provided range are considered for extraction, but any elements
-    /// after the range will still have to be moved if any element has been extracted.
+    /// 只有在提供範圍內的元素才被考慮進行提取，但如果有任何元素被提取，
+    /// 範圍後的任何元素仍然必須被移動。
     ///
-    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
-    /// or the iteration short-circuits, then the remaining elements will be retained.
-    /// Use `extract_if().for_each(drop)` if you do not need the returned iterator,
-    /// or [`retain_mut`] with a negated predicate if you also do not need to restrict the range.
+    /// 如果回傳的 `ExtractIf` 沒有被耗盡，例如因為它在沒有迭代的情況下被丟棄
+    /// 或迭代短路，那麼剩餘的元素將被保留。
+    /// 如果您不需要回傳的迭代器，請使用 `extract_if().for_each(drop)`，
+    /// 或者如果您也不需要限制範圍，請使用帶有否定謂詞的 [`retain_mut`][Vec::retain_mut]。
     ///
     /// [`retain_mut`]: Vec::retain_mut
     ///
-    /// Using this method is equivalent to the following code:
+    /// 使用此方法等同於以下程式碼：
     ///
     /// ```
     /// # let some_predicate = |x: &mut i32| { *x % 2 == 1 };
@@ -4048,19 +3830,18 @@ impl<T, A: Allocator> Vec<T, A> {
     /// # assert_eq!(extracted, extracted2);
     /// ```
     ///
-    /// But `extract_if` is easier to use. `extract_if` is also more efficient,
-    /// because it can backshift the elements of the array in bulk.
+    /// 但 `extract_if` 更易於使用。`extract_if` 也更高效，因為它可以批量反向移動陣列的元素。
     ///
-    /// The iterator also lets you mutate the value of each element in the
-    /// closure, regardless of whether you choose to keep or remove it.
+    /// 迭代器還允許您在閉包中修改每個元素的值，
+    /// 無論您選擇保留還是移除它。
     ///
     /// # Panics
     ///
-    /// If `range` is out of bounds.
+    /// 如果 `range` 超出範圍。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Splitting a vector into even and odd values, reusing the original vector:
+    /// 將向量分成偶數和奇數值，重複使用原始向量：
     ///
     /// ```
     /// let mut numbers = vec![1, 2, 3, 4, 5, 6, 8, 9, 11, 13, 14, 15];
@@ -4072,7 +3853,7 @@ impl<T, A: Allocator> Vec<T, A> {
     /// assert_eq!(odds, vec![1, 3, 5, 9, 11, 13, 15]);
     /// ```
     ///
-    /// Using the range argument to only process a part of the vector:
+    /// 使用範圍參數只處理向量的一部分：
     ///
     /// ```
     /// let mut items = vec![0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 1, 2];
@@ -4090,10 +3871,10 @@ impl<T, A: Allocator> Vec<T, A> {
     }
 }
 
-/// Extend implementation that copies elements out of references before pushing them onto the Vec.
+/// Extend 實作，在將元素推送到 Vec 之前從參考中複製元素。
 ///
-/// This implementation is specialized for slice iterators, where it uses [`copy_from_slice`] to
-/// append the entire slice at once.
+/// 此實作針對切片迭代器進行了特化，使用 [`copy_from_slice`][slice::copy_from_slice]
+/// 一次性附加整個切片。
 ///
 /// [`copy_from_slice`]: slice::copy_from_slice
 #[cfg(not(no_global_oom_handling))]
@@ -4124,7 +3905,7 @@ impl<'a, T: Copy + 'a, A: Allocator> Extend<&'a T> for Vec<T, A> {
     }
 }
 
-/// Implements comparison of vectors, [lexicographically](Ord#lexicographical-comparison).
+/// 實作向量的[按字典序](Ord#lexicographical-comparison)比較。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T, A1, A2> PartialOrd<Vec<T, A2>> for Vec<T, A1>
 where
@@ -4141,7 +3922,7 @@ where
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Eq, A: Allocator> Eq for Vec<T, A> {}
 
-/// Implements ordering of vectors, [lexicographically](Ord#lexicographical-comparison).
+/// 實作向量的[按字典序](Ord#lexicographical-comparison)排序。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Ord, A: Allocator> Ord for Vec<T, A> {
     #[inline]
@@ -4166,9 +3947,9 @@ unsafe impl<#[may_dangle] T, A: Allocator> Drop for Vec<T, A> {
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T> const Default for Vec<T> {
-    /// Creates an empty `Vec<T>`.
+    /// 建立一個空的 `Vec<T>`。
     ///
-    /// The vector will not allocate until elements are pushed onto it.
+    /// 向量在有元素被推入之前不會配置記憶體。
     fn default() -> Vec<T> {
         Vec::new()
     }
@@ -4212,9 +3993,9 @@ impl<T, A: Allocator> AsMut<[T]> for Vec<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Clone> From<&[T]> for Vec<T> {
-    /// Allocates a `Vec<T>` and fills it by cloning `s`'s items.
+    /// 配置一個 `Vec<T>` 並通過複製 `s` 的項目來填充它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(Vec::from(&[1, 2, 3][..]), vec![1, 2, 3]);
@@ -4227,9 +4008,9 @@ impl<T: Clone> From<&[T]> for Vec<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "vec_from_mut", since = "1.19.0")]
 impl<T: Clone> From<&mut [T]> for Vec<T> {
-    /// Allocates a `Vec<T>` and fills it by cloning `s`'s items.
+    /// 配置一個 `Vec<T>` 並通過複製 `s` 的項目來填充它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(Vec::from(&mut [1, 2, 3][..]), vec![1, 2, 3]);
@@ -4242,9 +4023,9 @@ impl<T: Clone> From<&mut [T]> for Vec<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "vec_from_array_ref", since = "1.74.0")]
 impl<T: Clone, const N: usize> From<&[T; N]> for Vec<T> {
-    /// Allocates a `Vec<T>` and fills it by cloning `s`'s items.
+    /// 配置一個 `Vec<T>` 並通過複製 `s` 的項目來填充它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(Vec::from(&[1, 2, 3]), vec![1, 2, 3]);
@@ -4257,9 +4038,9 @@ impl<T: Clone, const N: usize> From<&[T; N]> for Vec<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "vec_from_array_ref", since = "1.74.0")]
 impl<T: Clone, const N: usize> From<&mut [T; N]> for Vec<T> {
-    /// Allocates a `Vec<T>` and fills it by cloning `s`'s items.
+    /// 配置一個 `Vec<T>` 並通過複製 `s` 的項目來填充它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(Vec::from(&mut [1, 2, 3]), vec![1, 2, 3]);
@@ -4272,9 +4053,9 @@ impl<T: Clone, const N: usize> From<&mut [T; N]> for Vec<T> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "vec_from_array", since = "1.44.0")]
 impl<T, const N: usize> From<[T; N]> for Vec<T> {
-    /// Allocates a `Vec<T>` and moves `s`'s items into it.
+    /// 配置一個 `Vec<T>` 並將 `s` 的項目移入其中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(Vec::from([1, 2, 3]), vec![1, 2, 3]);
@@ -4289,13 +4070,12 @@ impl<'a, T> From<Cow<'a, [T]>> for Vec<T>
 where
     [T]: ToOwned<Owned = Vec<T>>,
 {
-    /// Converts a clone-on-write slice into a vector.
+    /// 將寫時複製切片轉換為向量。
     ///
-    /// If `s` already owns a `Vec<T>`, it will be returned directly.
-    /// If `s` is borrowing a slice, a new `Vec<T>` will be allocated and
-    /// filled by cloning `s`'s items into it.
+    /// 如果 `s` 已擁有一個 `Vec<T>`，它將直接被回傳。
+    /// 如果 `s` 在借用一個切片，將配置一個新的 `Vec<T>` 並通過複製 `s` 的項目來填充它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # use std::borrow::Cow;
@@ -4311,10 +4091,9 @@ where
 // note: test pulls in std, which causes errors here
 #[stable(feature = "vec_from_box", since = "1.18.0")]
 impl<T, A: Allocator> From<Box<[T], A>> for Vec<T, A> {
-    /// Converts a boxed slice into a vector by transferring ownership of
-    /// the existing heap allocation.
+    /// 通過轉移現有堆配置的擁有權，將 Box 化的切片轉換為向量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let b: Box<[i32]> = vec![1, 2, 3].into_boxed_slice();
@@ -4329,20 +4108,20 @@ impl<T, A: Allocator> From<Box<[T], A>> for Vec<T, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_vec", since = "1.20.0")]
 impl<T, A: Allocator> From<Vec<T, A>> for Box<[T], A> {
-    /// Converts a vector into a boxed slice.
+    /// 將向量轉換為 Box 化的切片。
     ///
-    /// Before doing the conversion, this method discards excess capacity like [`Vec::shrink_to_fit`].
+    /// 在轉換之前，此方法像 [`Vec::shrink_to_fit`] 一樣丟棄多餘的容量。
     ///
     /// [owned slice]: Box
     /// [`Vec::shrink_to_fit`]: Vec::shrink_to_fit
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(Box::from(vec![1, 2, 3]), vec![1, 2, 3].into_boxed_slice());
     /// ```
     ///
-    /// Any excess capacity is removed:
+    /// 任何多餘的容量都會被移除：
     /// ```
     /// let mut vec = Vec::with_capacity(10);
     /// vec.extend([1, 2, 3]);
@@ -4357,9 +4136,9 @@ impl<T, A: Allocator> From<Vec<T, A>> for Box<[T], A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl From<&str> for Vec<u8> {
-    /// Allocates a `Vec<u8>` and fills it with a UTF-8 string.
+    /// 配置一個 `Vec<u8>` 並用 UTF-8 字串填充它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(Vec::from("123"), vec![b'1', b'2', b'3']);
@@ -4373,24 +4152,23 @@ impl From<&str> for Vec<u8> {
 impl<T, A: Allocator, const N: usize> TryFrom<Vec<T, A>> for [T; N] {
     type Error = Vec<T, A>;
 
-    /// Gets the entire contents of the `Vec<T>` as an array,
-    /// if its size exactly matches that of the requested array.
+    /// 如果 `Vec<T>` 的大小與請求的陣列的大小完全匹配，
+    /// 則以陣列形式獲取 `Vec<T>` 的全部內容。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(vec![1, 2, 3].try_into(), Ok([1, 2, 3]));
     /// assert_eq!(<Vec<i32>>::new().try_into(), Ok([]));
     /// ```
     ///
-    /// If the length doesn't match, the input comes back in `Err`:
+    /// 如果長度不匹配，輸入會在 `Err` 中回來：
     /// ```
     /// let r: Result<[i32; 4], _> = (0..10).collect::<Vec<_>>().try_into();
     /// assert_eq!(r, Err(vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9]));
     /// ```
     ///
-    /// If you're fine with just getting a prefix of the `Vec<T>`,
-    /// you can call [`.truncate(N)`](Vec::truncate) first.
+    /// 如果您只需要獲取 `Vec<T>` 的前綴，可以先呼叫 [`.truncate(N)`](Vec::truncate)。
     /// ```
     /// let mut v = String::from("hello world").into_bytes();
     /// v.sort();

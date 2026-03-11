@@ -1,16 +1,15 @@
-//! A priority queue implemented with a binary heap.
+//! 以二元堆積實作的優先佇列。
 //!
-//! Insertion and popping the largest element have *O*(log(*n*)) time complexity.
-//! Checking the largest element is *O*(1). Converting a vector to a binary heap
-//! can be done in-place, and has *O*(*n*) complexity. A binary heap can also be
-//! converted to a sorted vector in-place, allowing it to be used for an *O*(*n* * log(*n*))
-//! in-place heapsort.
+//! 插入和彈出最大元素的時間複雜度為 *O*(log(*n*))。
+//! 檢查最大元素的時間複雜度為 *O*(1)。向量可以原地轉換為二元堆積，
+//! 時間複雜度為 *O*(*n*)。二元堆積也可以原地轉換為已排序的向量，
+//! 使其可用於 *O*(*n* * log(*n*)) 的原地堆積排序。
 //!
-//! # Examples
+//! # 範例
 //!
-//! This is a larger example that implements [Dijkstra's algorithm][dijkstra]
-//! to solve the [shortest path problem][sssp] on a [directed graph][dir_graph].
-//! It shows how to use [`BinaryHeap`] with custom types.
+//! 以下是一個較大的範例，實作了 [Dijkstra 演算法][dijkstra]
+//! 來解決 [有向圖][dir_graph] 上的 [最短路徑問題][sssp]。
+//! 展示如何將 [`BinaryHeap`] 與自訂型別一起使用。
 //!
 //! [dijkstra]: https://en.wikipedia.org/wiki/Dijkstra%27s_algorithm
 //! [sssp]: https://en.wikipedia.org/wiki/Shortest_path_problem
@@ -157,28 +156,23 @@ use crate::slice;
 use crate::vec::AsVecIntoIter;
 use crate::vec::{self, Vec};
 
-/// A priority queue implemented with a binary heap.
+/// 以二元堆積實作的優先佇列。
 ///
-/// This will be a max-heap.
+/// 這是一個最大堆積（max-heap）。
 ///
-/// It is a logic error for an item to be modified in such a way that the
-/// item's ordering relative to any other item, as determined by the [`Ord`]
-/// trait, changes while it is in the heap. This is normally only possible
-/// through interior mutability, global state, I/O, or unsafe code. The
-/// behavior resulting from such a logic error is not specified, but will
-/// be encapsulated to the `BinaryHeap` that observed the logic error and not
-/// result in undefined behavior. This could include panics, incorrect results,
-/// aborts, memory leaks, and non-termination.
+/// 若某個元素被修改，導致其相對於堆積中任何其他元素的排序（由 [`Ord`] 特徵決定）
+/// 發生變化，這屬於邏輯錯誤。這通常只能透過內部可變性、全域狀態、I/O 或
+/// unsafe 程式碼來實現。此類邏輯錯誤所導致的行為未作規範，但會被封裝於
+/// 觀察到該邏輯錯誤的 `BinaryHeap` 中，且不會造成未定義行為。
+/// 這可能包括 panic、不正確的結果、中止、記憶體洩漏和無法終止。
 ///
-/// As long as no elements change their relative order while being in the heap
-/// as described above, the API of `BinaryHeap` guarantees that the heap
-/// invariant remains intact i.e. its methods all behave as documented. For
-/// example if a method is documented as iterating in sorted order, that's
-/// guaranteed to work as long as elements in the heap have not changed order,
-/// even in the presence of closures getting unwinded out of, iterators getting
-/// leaked, and similar foolishness.
+/// 只要堆積中的元素沒有如上所述地改變其相對順序，`BinaryHeap` 的 API
+/// 就能保證堆積不變式保持完整，即所有方法都依照文件所述的方式運作。
+/// 例如，如果某個方法的文件說明它以已排序的順序進行迭代，
+/// 那麼只要堆積中的元素未改變順序，這就能保證正確運作，
+/// 即使存在閉包展開、迭代器洩漏等情況也是如此。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::BinaryHeap;
@@ -221,7 +215,7 @@ use crate::vec::{self, Vec};
 /// assert!(heap.is_empty())
 /// ```
 ///
-/// A `BinaryHeap` with a known list of items can be initialized from an array:
+/// 已知元素清單的 `BinaryHeap` 可以從陣列初始化：
 ///
 /// ```
 /// use std::collections::BinaryHeap;
@@ -229,11 +223,11 @@ use crate::vec::{self, Vec};
 /// let heap = BinaryHeap::from([1, 5, 2]);
 /// ```
 ///
-/// ## Min-heap
+/// ## 最小堆積
 ///
-/// Either [`core::cmp::Reverse`] or a custom [`Ord`] implementation can be used to
-/// make `BinaryHeap` a min-heap. This makes `heap.pop()` return the smallest
-/// value instead of the greatest one.
+/// 可以使用 [`core::cmp::Reverse`] 或自訂的 [`Ord`] 實作，
+/// 將 `BinaryHeap` 變成最小堆積（min-heap）。這會使 `heap.pop()` 回傳最小值，
+/// 而不是最大值。
 ///
 /// ```
 /// use std::collections::BinaryHeap;
@@ -253,14 +247,13 @@ use crate::vec::{self, Vec};
 /// assert_eq!(heap.pop(), None);
 /// ```
 ///
-/// # Time complexity
+/// # 時間複雜度
 ///
 /// | [push]  | [pop]         | [peek]/[peek\_mut] |
 /// |---------|---------------|--------------------|
 /// | *O*(1)~ | *O*(log(*n*)) | *O*(1)             |
 ///
-/// The value for `push` is an expected cost; the method documentation gives a
-/// more detailed analysis.
+/// `push` 的值是預期成本；方法文件提供了更詳細的分析。
 ///
 /// [`core::cmp::Reverse`]: core::cmp::Reverse
 /// [`Cell`]: core::cell::Cell
@@ -278,11 +271,10 @@ pub struct BinaryHeap<
     data: Vec<T, A>,
 }
 
-/// Structure wrapping a mutable reference to the greatest item on a
-/// `BinaryHeap`.
+/// 包裝 `BinaryHeap` 中最大元素可變參考的結構體。
 ///
-/// This `struct` is created by the [`peek_mut`] method on [`BinaryHeap`]. See
-/// its documentation for more.
+/// 此 `struct` 由 [`BinaryHeap`] 上的 [`peek_mut`] 方法建立。
+/// 詳見其文件說明。
 ///
 /// [`peek_mut`]: BinaryHeap::peek_mut
 #[stable(feature = "binary_heap_peek_mut", since = "1.12.0")]
@@ -361,15 +353,14 @@ impl<T: Ord, A: Allocator> DerefMut for PeekMut<'_, T, A> {
 }
 
 impl<'a, T: Ord, A: Allocator> PeekMut<'a, T, A> {
-    /// Sifts the current element to its new position.
+    /// 將當前元素篩選到其新位置。
     ///
-    /// Afterwards refers to the new element. Returns if the element changed.
+    /// 之後指向新元素。回傳元素是否發生了變化。
     ///
-    /// ## Examples
+    /// ## 範例
     ///
-    /// The condition can be used to upper bound all elements in the heap. When only few elements
-    /// are affected, the heap's sort ensures this is faster than a reconstruction from the raw
-    /// element list and requires no additional allocation.
+    /// 此條件可用於對堆積中所有元素設置上限。當只有少數元素受影響時，
+    /// 堆積的排序確保這比從原始元素列表重建更快，且不需要額外配置。
     ///
     /// ```
     /// #![feature(binary_heap_peek_mut_refresh)]
@@ -390,7 +381,7 @@ impl<'a, T: Ord, A: Allocator> PeekMut<'a, T, A> {
     /// assert!(*peek < 100);
     /// ```
     ///
-    /// When the element remains the maximum after modification, the peek remains unchanged:
+    /// 當元素修改後仍為最大值時，peek 保持不變：
     ///
     /// ```
     /// #![feature(binary_heap_peek_mut_refresh)]
@@ -429,7 +420,7 @@ impl<'a, T: Ord, A: Allocator> PeekMut<'a, T, A> {
         }
     }
 
-    /// Removes the peeked value from the heap and returns it.
+    /// 從堆積中移除已窺視的值並回傳它。
     #[stable(feature = "binary_heap_peek_mut_pop", since = "1.18.0")]
     pub fn pop(mut this: PeekMut<'a, T, A>) -> T {
         if let Some(original_len) = this.original_len.take() {
@@ -454,12 +445,12 @@ impl<T: Clone, A: Allocator + Clone> Clone for BinaryHeap<T, A> {
         BinaryHeap { data: self.data.clone() }
     }
 
-    /// Overwrites the contents of `self` with a clone of the contents of `source`.
+    /// 以 `source` 內容的複製覆寫 `self` 的內容。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation if possible.
+    /// 此方法比直接將 `source.clone()` 指派給 `self` 更佳，
+    /// 因為它盡可能避免重新配置。
     ///
-    /// See [`Vec::clone_from()`] for more details.
+    /// 詳見 [`Vec::clone_from()`]。
     fn clone_from(&mut self, source: &Self) {
         self.data.clone_from(&source.data);
     }
@@ -467,7 +458,7 @@ impl<T: Clone, A: Allocator + Clone> Clone for BinaryHeap<T, A> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T> Default for BinaryHeap<T> {
-    /// Creates an empty `BinaryHeap<T>`.
+    /// 建立一個空的 `BinaryHeap<T>`。
     #[inline]
     fn default() -> BinaryHeap<T> {
         BinaryHeap::new()
@@ -497,11 +488,11 @@ impl<T: Ord, A: Allocator> Drop for RebuildOnDrop<'_, T, A> {
 }
 
 impl<T> BinaryHeap<T> {
-    /// Creates an empty `BinaryHeap` as a max-heap.
+    /// 建立一個空的 `BinaryHeap` 作為最大堆積。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -515,15 +506,15 @@ impl<T> BinaryHeap<T> {
         BinaryHeap { data: vec![] }
     }
 
-    /// Creates an empty `BinaryHeap` with at least the specified capacity.
+    /// 建立一個至少具有指定容量的空 `BinaryHeap`。
     ///
-    /// The binary heap will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the binary heap will not allocate.
+    /// 二元堆積能夠在不重新配置的情況下容納至少 `capacity` 個元素。
+    /// 此方法允許配置比 `capacity` 更多元素的空間。
+    /// 若 `capacity` 為零，二元堆積將不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -538,11 +529,11 @@ impl<T> BinaryHeap<T> {
 }
 
 impl<T, A: Allocator> BinaryHeap<T, A> {
-    /// Creates an empty `BinaryHeap` as a max-heap, using `A` as allocator.
+    /// 建立一個空的 `BinaryHeap` 作為最大堆積，使用 `A` 作為配置器。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -558,15 +549,15 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         BinaryHeap { data: Vec::new_in(alloc) }
     }
 
-    /// Creates an empty `BinaryHeap` with at least the specified capacity, using `A` as allocator.
+    /// 建立一個至少具有指定容量的空 `BinaryHeap`，使用 `A` 作為配置器。
     ///
-    /// The binary heap will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the binary heap will not allocate.
+    /// 二元堆積能夠在不重新配置的情況下容納至少 `capacity` 個元素。
+    /// 此方法允許配置比 `capacity` 更多元素的空間。
+    /// 若 `capacity` 為零，二元堆積將不會進行配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -584,16 +575,14 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
 }
 
 impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
-    /// Returns a mutable reference to the greatest item in the binary heap, or
-    /// `None` if it is empty.
+    /// 回傳二元堆積中最大元素的可變參考，若為空則回傳 `None`。
     ///
-    /// Note: If the `PeekMut` value is leaked, some heap elements might get
-    /// leaked along with it, but the remaining elements will remain a valid
-    /// heap.
+    /// 注意：若 `PeekMut` 值被洩漏，某些堆積元素可能也會隨之洩漏，
+    /// 但剩餘元素仍將保持有效的堆積狀態。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -609,21 +598,20 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
     /// assert_eq!(heap.peek(), Some(&2));
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// If the item is modified then the worst case time complexity is *O*(log(*n*)),
-    /// otherwise it's *O*(1).
+    /// 若元素被修改，最壞情況的時間複雜度為 *O*(log(*n*))，
+    /// 否則為 *O*(1)。
     #[stable(feature = "binary_heap_peek_mut", since = "1.12.0")]
     pub fn peek_mut(&mut self) -> Option<PeekMut<'_, T, A>> {
         if self.is_empty() { None } else { Some(PeekMut { heap: self, original_len: None }) }
     }
 
-    /// Removes the greatest item from the binary heap and returns it, or `None` if it
-    /// is empty.
+    /// 從二元堆積中移除最大元素並回傳，若為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -634,9 +622,9 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
     /// assert_eq!(heap.pop(), None);
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// The worst case cost of `pop` on a heap containing *n* elements is *O*(log(*n*)).
+    /// 對包含 *n* 個元素的堆積執行 `pop` 的最壞情況成本為 *O*(log(*n*))。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn pop(&mut self) -> Option<T> {
         self.data.pop().map(|mut item| {
@@ -649,11 +637,11 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         })
     }
 
-    /// Pushes an item onto the binary heap.
+    /// 將元素推入二元堆積。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -666,21 +654,18 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
     /// assert_eq!(heap.peek(), Some(&5));
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// The expected cost of `push`, averaged over every possible ordering of
-    /// the elements being pushed, and over a sufficiently large number of
-    /// pushes, is *O*(1). This is the most meaningful cost metric when pushing
-    /// elements that are *not* already in any sorted pattern.
+    /// `push` 的預期成本，對所有可能的推入元素排列取平均，
+    /// 且在足夠多次推入的情況下，為 *O*(1)。
+    /// 這是在推入的元素*不*具有任何排序規律時最具意義的成本指標。
     ///
-    /// The time complexity degrades if elements are pushed in predominantly
-    /// ascending order. In the worst case, elements are pushed in ascending
-    /// sorted order and the amortized cost per push is *O*(log(*n*)) against a heap
-    /// containing *n* elements.
+    /// 若元素主要以升序推入，時間複雜度會下降。最壞情況下，
+    /// 元素以升序排序推入，每次推入的攤銷成本為 *O*(log(*n*))，
+    /// 其中 *n* 為堆積中的元素數量。
     ///
-    /// The worst case cost of a *single* call to `push` is *O*(*n*). The worst case
-    /// occurs when capacity is exhausted and needs a resize. The resize cost
-    /// has been amortized in the previous figures.
+    /// 單次呼叫 `push` 的最壞情況成本為 *O*(*n*)。最壞情況發生在
+    /// 容量耗盡需要調整大小時。調整大小的成本已在前述數據中攤銷。
     #[stable(feature = "rust1", since = "1.0.0")]
     #[rustc_confusables("append", "put")]
     pub fn push(&mut self, item: T) {
@@ -691,12 +676,11 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         unsafe { self.sift_up(0, old_len) };
     }
 
-    /// Consumes the `BinaryHeap` and returns a vector in sorted
-    /// (ascending) order.
+    /// 消耗 `BinaryHeap` 並以已排序（升序）的順序回傳向量。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -739,11 +723,11 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
     // Using a hole reduces the constant factor compared to using swaps,
     // which involves twice as many moves.
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must guarantee that `pos < self.len()`.
+    /// 呼叫者必須保證 `pos < self.len()`。
     ///
-    /// Returns the new position of the element.
+    /// 回傳元素的新位置。
     unsafe fn sift_up(&mut self, start: usize, pos: usize) -> usize {
         // Take out the value at `pos` and create a hole.
         // SAFETY: The caller guarantees that pos < self.len()
@@ -767,14 +751,14 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         hole.pos()
     }
 
-    /// Take an element at `pos` and move it down the heap,
-    /// while its children are larger.
+    /// 取出 `pos` 位置的元素並將其向下移動堆積，
+    /// 直到其子節點不再更大為止。
     ///
-    /// Returns the new position of the element.
+    /// 回傳元素的新位置。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must guarantee that `pos < end <= self.len()`.
+    /// 呼叫者必須保證 `pos < end <= self.len()`。
     unsafe fn sift_down_range(&mut self, pos: usize, end: usize) -> usize {
         // SAFETY: The caller guarantees that pos < end <= self.len().
         let mut hole = unsafe { Hole::new(&mut self.data, pos) };
@@ -814,9 +798,9 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         hole.pos()
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must guarantee that `pos < self.len()`.
+    /// 呼叫者必須保證 `pos < self.len()`。
     unsafe fn sift_down(&mut self, pos: usize) -> usize {
         let len = self.len();
         // SAFETY: pos < len is guaranteed by the caller and
@@ -824,15 +808,14 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         unsafe { self.sift_down_range(pos, len) }
     }
 
-    /// Take an element at `pos` and move it all the way down the heap,
-    /// then sift it up to its position.
+    /// 取出 `pos` 位置的元素並將其一路移至堆積底部，
+    /// 然後再將其篩選至正確位置。
     ///
-    /// Note: This is faster when the element is known to be large / should
-    /// be closer to the bottom.
+    /// 注意：當已知元素較大或應較靠近底部時，此方法更快。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must guarantee that `pos < self.len()`.
+    /// 呼叫者必須保證 `pos < self.len()`。
     unsafe fn sift_down_to_bottom(&mut self, mut pos: usize) {
         let end = self.len();
         let start = pos;
@@ -917,11 +900,11 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         }
     }
 
-    /// Moves all the elements of `other` into `self`, leaving `other` empty.
+    /// 將 `other` 的所有元素移入 `self`，並使 `other` 變為空。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -947,20 +930,18 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         self.rebuild_tail(start);
     }
 
-    /// Clears the binary heap, returning an iterator over the removed elements
-    /// in heap order. If the iterator is dropped before being fully consumed,
-    /// it drops the remaining elements in heap order.
+    /// 清空二元堆積，以堆積順序回傳已移除元素的迭代器。
+    /// 若迭代器在完全消耗前被丟棄，它將以堆積順序丟棄剩餘元素。
     ///
-    /// The returned iterator keeps a mutable borrow on the heap to optimize
-    /// its implementation.
+    /// 回傳的迭代器持有堆積的可變借用以優化其實作。
     ///
-    /// Note:
-    /// * `.drain_sorted()` is *O*(*n* \* log(*n*)); much slower than `.drain()`.
-    ///   You should use the latter for most cases.
+    /// 注意：
+    /// * `.drain_sorted()` 的時間複雜度為 *O*(*n* \* log(*n*))；比 `.drain()` 慢得多。
+    ///   大多數情況下應使用後者。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(binary_heap_drain_sorted)]
@@ -978,14 +959,14 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
         DrainSorted { inner: self }
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 只保留謂詞指定的元素。
     ///
-    /// In other words, remove all elements `e` for which `f(&e)` returns
-    /// `false`. The elements are visited in unsorted (and unspecified) order.
+    /// 換句話說，移除所有使 `f(&e)` 回傳 `false` 的元素 `e`。
+    /// 元素以未排序（且未指定）的順序被訪問。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1018,12 +999,11 @@ impl<T: Ord, A: Allocator> BinaryHeap<T, A> {
 }
 
 impl<T, A: Allocator> BinaryHeap<T, A> {
-    /// Returns an iterator visiting all values in the underlying vector, in
-    /// arbitrary order.
+    /// 回傳以任意順序訪問底層向量所有值的迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1040,13 +1020,13 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         Iter { iter: self.data.iter() }
     }
 
-    /// Returns an iterator which retrieves elements in heap order.
+    /// 回傳以堆積順序取得元素的迭代器。
     ///
-    /// This method consumes the original heap.
+    /// 此方法消耗原始堆積。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(binary_heap_into_iter_sorted)]
@@ -1060,11 +1040,11 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         IntoIterSorted { inner: self }
     }
 
-    /// Returns the greatest item in the binary heap, or `None` if it is empty.
+    /// 回傳二元堆積中的最大元素，若為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1078,20 +1058,20 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
     ///
     /// ```
     ///
-    /// # Time complexity
+    /// # 時間複雜度
     ///
-    /// Cost is *O*(1) in the worst case.
+    /// 最壞情況的成本為 *O*(1)。
     #[must_use]
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn peek(&self) -> Option<&T> {
         self.data.get(0)
     }
 
-    /// Returns the number of elements the binary heap can hold without reallocating.
+    /// 回傳二元堆積在不重新配置的情況下能容納的元素數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1105,22 +1085,20 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.capacity()
     }
 
-    /// Reserves the minimum capacity for at least `additional` elements more than
-    /// the current length. Unlike [`reserve`], this will not
-    /// deliberately over-allocate to speculatively avoid frequent allocations.
-    /// After calling `reserve_exact`, capacity will be greater than or equal to
-    /// `self.len() + additional`. Does nothing if the capacity is already
-    /// sufficient.
+    /// 為至少比當前長度多 `additional` 個元素預留最小容量。
+    /// 與 [`reserve`] 不同，此方法不會刻意過度配置以推測性地避免頻繁配置。
+    /// 呼叫 `reserve_exact` 後，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠，則不執行任何操作。
     ///
     /// [`reserve`]: BinaryHeap::reserve
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity overflows [`usize`].
+    /// 若新容量溢出 [`usize`]，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1136,19 +1114,18 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.reserve_exact(additional);
     }
 
-    /// Reserves capacity for at least `additional` elements more than the
-    /// current length. The allocator may reserve more space to speculatively
-    /// avoid frequent allocations. After calling `reserve`,
-    /// capacity will be greater than or equal to `self.len() + additional`.
-    /// Does nothing if capacity is already sufficient.
+    /// 為至少比當前長度多 `additional` 個元素預留容量。
+    /// 配置器可能預留更多空間以推測性地避免頻繁配置。
+    /// 呼叫 `reserve` 後，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠，則不執行任何操作。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity overflows [`usize`].
+    /// 若新容量溢出 [`usize`]，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1162,25 +1139,22 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.reserve(additional);
     }
 
-    /// Tries to reserve the minimum capacity for at least `additional` elements
-    /// more than the current length. Unlike [`try_reserve`], this will not
-    /// deliberately over-allocate to speculatively avoid frequent allocations.
-    /// After calling `try_reserve_exact`, capacity will be greater than or
-    /// equal to `self.len() + additional` if it returns `Ok(())`.
-    /// Does nothing if the capacity is already sufficient.
+    /// 嘗試為至少比當前長度多 `additional` 個元素預留最小容量。
+    /// 與 [`try_reserve`] 不同，此方法不會刻意過度配置以推測性地避免頻繁配置。
+    /// 若回傳 `Ok(())`，呼叫 `try_reserve_exact` 後，
+    /// 容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠，則不執行任何操作。
     ///
-    /// Note that the allocator may give the collection more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`try_reserve`] if future insertions are expected.
+    /// 注意配置器可能給集合比請求更多的空間。因此，不能依賴容量精確地最小化。
+    /// 若預期有未來的插入，建議使用 [`try_reserve`]。
     ///
     /// [`try_reserve`]: BinaryHeap::try_reserve
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢出，或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1204,19 +1178,17 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.try_reserve_exact(additional)
     }
 
-    /// Tries to reserve capacity for at least `additional` elements more than the
-    /// current length. The allocator may reserve more space to speculatively
-    /// avoid frequent allocations. After calling `try_reserve`, capacity will be
-    /// greater than or equal to `self.len() + additional` if it returns
-    /// `Ok(())`. Does nothing if capacity is already sufficient. This method
-    /// preserves the contents even if an error occurs.
+    /// 嘗試為至少比當前長度多 `additional` 個元素預留容量。
+    /// 配置器可能預留更多空間以推測性地避免頻繁配置。
+    /// 若回傳 `Ok(())`，呼叫 `try_reserve` 後，
+    /// 容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠，則不執行任何操作。即使發生錯誤，此方法也會保留內容。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢出，或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1240,11 +1212,11 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.try_reserve(additional)
     }
 
-    /// Discards as much additional capacity as possible.
+    /// 盡可能捨棄多餘的容量。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1259,14 +1231,13 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.shrink_to_fit();
     }
 
-    /// Discards capacity with a lower bound.
+    /// 以下限捨棄容量。
     ///
-    /// The capacity will remain at least as large as both the length
-    /// and the supplied value.
+    /// 容量將至少與長度和提供的值一樣大。
     ///
-    /// If the current capacity is less than the lower limit, this is a no-op.
+    /// 若當前容量小於下限，則此為無操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1282,12 +1253,11 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.shrink_to(min_capacity)
     }
 
-    /// Returns a slice of all values in the underlying vector, in arbitrary
-    /// order.
+    /// 以任意順序回傳底層向量所有值的切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1303,12 +1273,11 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.as_slice()
     }
 
-    /// Consumes the `BinaryHeap` and returns the underlying vector
-    /// in arbitrary order.
+    /// 消耗 `BinaryHeap` 並以任意順序回傳底層向量。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1326,18 +1295,18 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.into()
     }
 
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
     pub fn allocator(&self) -> &A {
         self.data.allocator()
     }
 
-    /// Returns the length of the binary heap.
+    /// 回傳二元堆積的長度。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1352,11 +1321,11 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.data.len()
     }
 
-    /// Checks if the binary heap is empty.
+    /// 檢查二元堆積是否為空。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1376,16 +1345,14 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         self.len() == 0
     }
 
-    /// Clears the binary heap, returning an iterator over the removed elements
-    /// in arbitrary order. If the iterator is dropped before being fully
-    /// consumed, it drops the remaining elements in arbitrary order.
+    /// 清空二元堆積，以任意順序回傳已移除元素的迭代器。
+    /// 若迭代器在完全消耗前被丟棄，它將以任意順序丟棄剩餘元素。
     ///
-    /// The returned iterator keeps a mutable borrow on the heap to optimize
-    /// its implementation.
+    /// 回傳的迭代器持有堆積的可變借用以優化其實作。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1405,11 +1372,11 @@ impl<T, A: Allocator> BinaryHeap<T, A> {
         Drain { iter: self.data.drain(..) }
     }
 
-    /// Drops all items from the binary heap.
+    /// 丟棄二元堆積中的所有元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;
@@ -1498,10 +1465,9 @@ impl<T> Drop for Hole<'_, T> {
     }
 }
 
-/// An iterator over the elements of a `BinaryHeap`.
+/// `BinaryHeap` 元素的迭代器。
 ///
-/// This `struct` is created by [`BinaryHeap::iter()`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BinaryHeap::iter()`] 建立。詳見其文件說明。
 ///
 /// [`iter`]: BinaryHeap::iter
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -1512,7 +1478,7 @@ pub struct Iter<'a, T: 'a> {
 
 #[stable(feature = "default_iters_sequel", since = "1.82.0")]
 impl<T> Default for Iter<'_, T> {
-    /// Creates an empty `binary_heap::Iter`.
+    /// 建立一個空的 `binary_heap::Iter`。
     ///
     /// ```
     /// # use std::collections::binary_heap;
@@ -1577,10 +1543,10 @@ impl<T> ExactSizeIterator for Iter<'_, T> {
 #[stable(feature = "fused", since = "1.26.0")]
 impl<T> FusedIterator for Iter<'_, T> {}
 
-/// An owning iterator over the elements of a `BinaryHeap`.
+/// `BinaryHeap` 元素的擁有權迭代器。
 ///
-/// This `struct` is created by [`BinaryHeap::into_iter()`]
-/// (provided by the [`IntoIterator`] trait). See its documentation for more.
+/// 此 `struct` 由 [`BinaryHeap::into_iter()`]（由 [`IntoIterator`] 特徵提供）建立。
+/// 詳見其文件說明。
 ///
 /// [`into_iter`]: BinaryHeap::into_iter
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -1593,7 +1559,7 @@ pub struct IntoIter<
 }
 
 impl<T, A: Allocator> IntoIter<T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(&self) -> &A {
         self.iter.allocator()
@@ -1646,7 +1612,7 @@ unsafe impl<T, A: Allocator> TrustedFused for IntoIter<T, A> {}
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<T> Default for IntoIter<T> {
-    /// Creates an empty `binary_heap::IntoIter`.
+    /// 建立一個空的 `binary_heap::IntoIter`。
     ///
     /// ```
     /// # use std::collections::binary_heap;
@@ -1698,7 +1664,7 @@ pub struct IntoIterSorted<
 }
 
 impl<T, A: Allocator> IntoIterSorted<T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(&self) -> &A {
         self.inner.allocator()
@@ -1730,10 +1696,9 @@ impl<T: Ord, A: Allocator> FusedIterator for IntoIterSorted<T, A> {}
 #[unstable(feature = "trusted_len", issue = "37572")]
 unsafe impl<T: Ord, A: Allocator> TrustedLen for IntoIterSorted<T, A> {}
 
-/// A draining iterator over the elements of a `BinaryHeap`.
+/// `BinaryHeap` 元素的清空迭代器。
 ///
-/// This `struct` is created by [`BinaryHeap::drain()`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BinaryHeap::drain()`] 建立。詳見其文件說明。
 ///
 /// [`drain`]: BinaryHeap::drain
 #[stable(feature = "drain", since = "1.6.0")]
@@ -1747,7 +1712,7 @@ pub struct Drain<
 }
 
 impl<T, A: Allocator> Drain<'_, T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(&self) -> &A {
         self.iter.allocator()
@@ -1787,10 +1752,9 @@ impl<T, A: Allocator> ExactSizeIterator for Drain<'_, T, A> {
 #[stable(feature = "fused", since = "1.26.0")]
 impl<T, A: Allocator> FusedIterator for Drain<'_, T, A> {}
 
-/// A draining iterator over the elements of a `BinaryHeap`.
+/// `BinaryHeap` 元素的排序清空迭代器。
 ///
-/// This `struct` is created by [`BinaryHeap::drain_sorted()`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`BinaryHeap::drain_sorted()`] 建立。詳見其文件說明。
 ///
 /// [`drain_sorted`]: BinaryHeap::drain_sorted
 #[unstable(feature = "binary_heap_drain_sorted", issue = "59278")]
@@ -1804,7 +1768,7 @@ pub struct DrainSorted<
 }
 
 impl<'a, T: Ord, A: Allocator> DrainSorted<'a, T, A> {
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn allocator(&self) -> &A {
         self.inner.allocator()
@@ -1858,9 +1822,9 @@ unsafe impl<T: Ord, A: Allocator> TrustedLen for DrainSorted<'_, T, A> {}
 
 #[stable(feature = "binary_heap_extras_15", since = "1.5.0")]
 impl<T: Ord, A: Allocator> From<Vec<T, A>> for BinaryHeap<T, A> {
-    /// Converts a `Vec<T>` into a `BinaryHeap<T>`.
+    /// 將 `Vec<T>` 轉換為 `BinaryHeap<T>`。
     ///
-    /// This conversion happens in-place, and has *O*(*n*) time complexity.
+    /// 此轉換為原地進行，時間複雜度為 *O*(*n*)。
     fn from(vec: Vec<T, A>) -> BinaryHeap<T, A> {
         let mut heap = BinaryHeap { data: vec };
         heap.rebuild();
@@ -1886,10 +1850,9 @@ impl<T: Ord, const N: usize> From<[T; N]> for BinaryHeap<T> {
 
 #[stable(feature = "binary_heap_extras_15", since = "1.5.0")]
 impl<T, A: Allocator> From<BinaryHeap<T, A>> for Vec<T, A> {
-    /// Converts a `BinaryHeap<T>` into a `Vec<T>`.
+    /// 將 `BinaryHeap<T>` 轉換為 `Vec<T>`。
     ///
-    /// This conversion requires no data movement or allocation, and has
-    /// constant time complexity.
+    /// 此轉換不需要資料移動或配置，時間複雜度為常數。
     fn from(heap: BinaryHeap<T, A>) -> Vec<T, A> {
         heap.data
     }
@@ -1907,13 +1870,12 @@ impl<T, A: Allocator> IntoIterator for BinaryHeap<T, A> {
     type Item = T;
     type IntoIter = IntoIter<T, A>;
 
-    /// Creates a consuming iterator, that is, one that moves each value out of
-    /// the binary heap in arbitrary order. The binary heap cannot be used
-    /// after calling this.
+    /// 建立一個消耗性迭代器，即以任意順序將每個值從二元堆積中移出的迭代器。
+    /// 呼叫此方法後，二元堆積將無法使用。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::collections::BinaryHeap;

@@ -9,11 +9,9 @@ use super::super::node::{Handle, NodeRef, marker};
 use super::BTreeMap;
 use crate::alloc::{Allocator, Global};
 
-/// A view into a single entry in a map, which may either be vacant or occupied.
+/// 映射中單個條目的視圖，可以是空閒或已佔用。
 ///
-/// This `enum` is constructed from the [`entry`] method on [`BTreeMap`].
-///
-/// [`entry`]: BTreeMap::entry
+/// 此 `enum` 由 [`BTreeMap`] 上的 [`entry`][BTreeMap::entry] 方法構建。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "BTreeEntry")]
 pub enum Entry<
@@ -22,11 +20,11 @@ pub enum Entry<
     V: 'a,
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator + Clone = Global,
 > {
-    /// A vacant entry.
+    /// 空閒條目。
     #[stable(feature = "rust1", since = "1.0.0")]
     Vacant(#[stable(feature = "rust1", since = "1.0.0")] VacantEntry<'a, K, V, A>),
 
-    /// An occupied entry.
+    /// 已佔用條目。
     #[stable(feature = "rust1", since = "1.0.0")]
     Occupied(#[stable(feature = "rust1", since = "1.0.0")] OccupiedEntry<'a, K, V, A>),
 }
@@ -41,8 +39,8 @@ impl<K: Debug + Ord, V: Debug, A: Allocator + Clone> Debug for Entry<'_, K, V, A
     }
 }
 
-/// A view into a vacant entry in a `BTreeMap`.
-/// It is part of the [`Entry`] enum.
+/// `BTreeMap` 中空閒條目的視圖。
+/// 是 [`Entry`] 列舉的一部分。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct VacantEntry<
     'a,
@@ -51,11 +49,11 @@ pub struct VacantEntry<
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator + Clone = Global,
 > {
     pub(super) key: K,
-    /// `None` for a (empty) map without root
+    /// 對於沒有根的（空的）映射為 `None`
     pub(super) handle: Option<Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, marker::Edge>>,
     pub(super) dormant_map: DormantMutRef<'a, BTreeMap<K, V, A>>,
 
-    /// The BTreeMap will outlive this IntoIter so we don't care about drop order for `alloc`.
+    /// BTreeMap 的存活時間比此 IntoIter 更長，所以我們不需要關心 `alloc` 的丟棄順序。
     pub(super) alloc: A,
 
     // Be invariant in `K` and `V`
@@ -69,8 +67,8 @@ impl<K: Debug + Ord, V, A: Allocator + Clone> Debug for VacantEntry<'_, K, V, A>
     }
 }
 
-/// A view into an occupied entry in a `BTreeMap`.
-/// It is part of the [`Entry`] enum.
+/// `BTreeMap` 中已佔用條目的視圖。
+/// 是 [`Entry`] 列舉的一部分。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct OccupiedEntry<
     'a,
@@ -81,7 +79,7 @@ pub struct OccupiedEntry<
     pub(super) handle: Handle<NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal>, marker::KV>,
     pub(super) dormant_map: DormantMutRef<'a, BTreeMap<K, V, A>>,
 
-    /// The BTreeMap will outlive this IntoIter so we don't care about drop order for `alloc`.
+    /// BTreeMap 的存活時間比此 IntoIter 更長，所以我們不需要關心 `alloc` 的丟棄順序。
     pub(super) alloc: A,
 
     // Be invariant in `K` and `V`
@@ -95,9 +93,9 @@ impl<K: Debug + Ord, V: Debug, A: Allocator + Clone> Debug for OccupiedEntry<'_,
     }
 }
 
-/// The error returned by [`try_insert`](BTreeMap::try_insert) when the key already exists.
+/// 當鍵已存在時，[`try_insert`](BTreeMap::try_insert) 回傳的錯誤。
 ///
-/// Contains the occupied entry, and the value that was not inserted.
+/// 包含已佔用的條目和未被插入的值。
 #[unstable(feature = "map_try_insert", issue = "82766")]
 pub struct OccupiedError<
     'a,
@@ -105,9 +103,9 @@ pub struct OccupiedError<
     V: 'a,
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator + Clone = Global,
 > {
-    /// The entry in the map that was already occupied.
+    /// 映射中已被佔用的條目。
     pub entry: OccupiedEntry<'a, K, V, A>,
-    /// The value which was not inserted, because the entry was already occupied.
+    /// 未被插入的值，因為條目已被佔用。
     pub value: V,
 }
 
@@ -144,10 +142,9 @@ impl<'a, K: core::fmt::Debug + Ord, V: core::fmt::Debug> core::error::Error
 }
 
 impl<'a, K: Ord, V, A: Allocator + Clone> Entry<'a, K, V, A> {
-    /// Ensures a value is in the entry by inserting the default if empty, and returns
-    /// a mutable reference to the value in the entry.
+    /// 若條目為空則插入預設值，確保條目中有值，並回傳條目值的可變參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -165,10 +162,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> Entry<'a, K, V, A> {
         }
     }
 
-    /// Ensures a value is in the entry by inserting the result of the default function if empty,
-    /// and returns a mutable reference to the value in the entry.
+    /// 若條目為空則插入預設函數的結果，確保條目中有值，並回傳條目值的可變參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -188,15 +184,14 @@ impl<'a, K: Ord, V, A: Allocator + Clone> Entry<'a, K, V, A> {
         }
     }
 
-    /// Ensures a value is in the entry by inserting, if empty, the result of the default function.
+    /// 若條目為空則插入預設函數的結果，確保條目中有值。
     ///
-    /// This method allows for generating key-derived values for insertion by providing the default
-    /// function a reference to the key that was moved during the `.entry(key)` method call.
+    /// 此方法透過向預設函數提供在 `.entry(key)` 方法呼叫期間被移動的鍵的參考，
+    /// 允許生成基於鍵的值進行插入。
     ///
-    /// The reference to the moved key is provided so that cloning or copying the key is
-    /// unnecessary, unlike with `.or_insert_with(|| ... )`.
+    /// 提供對移動鍵的參考，以避免像 `.or_insert_with(|| ... )` 那樣需要克隆或複製鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -219,9 +214,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> Entry<'a, K, V, A> {
         }
     }
 
-    /// Returns a reference to this entry's key.
+    /// 回傳此條目的鍵的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -237,10 +232,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> Entry<'a, K, V, A> {
         }
     }
 
-    /// Provides in-place mutable access to an occupied entry before any
-    /// potential inserts into the map.
+    /// 在潛在的映射插入之前，對已佔用條目提供就地可變訪問。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -271,9 +265,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> Entry<'a, K, V, A> {
         }
     }
 
-    /// Sets the value of the entry, and returns an `OccupiedEntry`.
+    /// 設置條目的值，並回傳 `OccupiedEntry`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -298,10 +292,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> Entry<'a, K, V, A> {
 
 impl<'a, K: Ord, V: Default, A: Allocator + Clone> Entry<'a, K, V, A> {
     #[stable(feature = "entry_or_default", since = "1.28.0")]
-    /// Ensures a value is in the entry by inserting the default value if empty,
-    /// and returns a mutable reference to the value in the entry.
+    /// 若條目為空則插入預設值，確保條目中有值，並回傳條目值的可變參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -320,10 +313,9 @@ impl<'a, K: Ord, V: Default, A: Allocator + Clone> Entry<'a, K, V, A> {
 }
 
 impl<'a, K: Ord, V, A: Allocator + Clone> VacantEntry<'a, K, V, A> {
-    /// Gets a reference to the key that would be used when inserting a value
-    /// through the VacantEntry.
+    /// 取得透過 VacantEntry 插入值時將使用的鍵的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -336,9 +328,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> VacantEntry<'a, K, V, A> {
         &self.key
     }
 
-    /// Take ownership of the key.
+    /// 取得鍵的擁有權。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -355,10 +347,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> VacantEntry<'a, K, V, A> {
         self.key
     }
 
-    /// Sets the value of the entry with the `VacantEntry`'s key,
-    /// and returns a mutable reference to it.
+    /// 用 `VacantEntry` 的鍵設置條目的值，並回傳其可變參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -377,10 +368,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> VacantEntry<'a, K, V, A> {
         self.insert_entry(value).into_mut()
     }
 
-    /// Sets the value of the entry with the `VacantEntry`'s key,
-    /// and returns an `OccupiedEntry`.
+    /// 用 `VacantEntry` 的鍵設置條目的值，並回傳 `OccupiedEntry`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -431,9 +421,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> VacantEntry<'a, K, V, A> {
 }
 
 impl<'a, K: Ord, V, A: Allocator + Clone> OccupiedEntry<'a, K, V, A> {
-    /// Gets a reference to the key in the entry.
+    /// 取得條目中鍵的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -448,14 +438,14 @@ impl<'a, K: Ord, V, A: Allocator + Clone> OccupiedEntry<'a, K, V, A> {
         self.handle.reborrow().into_kv().0
     }
 
-    /// Converts the entry into a reference to its key.
+    /// 將條目轉換為其鍵的參考。
     pub(crate) fn into_key(self) -> &'a K {
         self.handle.into_kv_mut().0
     }
 
-    /// Take ownership of the key and value from the map.
+    /// 從映射中取得鍵和值的擁有權。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -477,9 +467,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> OccupiedEntry<'a, K, V, A> {
         self.remove_kv()
     }
 
-    /// Gets a reference to the value in the entry.
+    /// 取得條目中值的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -498,14 +488,11 @@ impl<'a, K: Ord, V, A: Allocator + Clone> OccupiedEntry<'a, K, V, A> {
         self.handle.reborrow().into_kv().1
     }
 
-    /// Gets a mutable reference to the value in the entry.
+    /// 取得條目中值的可變參考。
     ///
-    /// If you need a reference to the `OccupiedEntry` that may outlive the
-    /// destruction of the `Entry` value, see [`into_mut`].
+    /// 若你需要可能超過 `Entry` 值析構的 `OccupiedEntry` 參考，請參見 [`into_mut`][OccupiedEntry::into_mut]。
     ///
-    /// [`into_mut`]: OccupiedEntry::into_mut
-    ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -529,13 +516,11 @@ impl<'a, K: Ord, V, A: Allocator + Clone> OccupiedEntry<'a, K, V, A> {
         self.handle.kv_mut().1
     }
 
-    /// Converts the entry into a mutable reference to its value.
+    /// 將條目轉換為其值的可變參考。
     ///
-    /// If you need multiple references to the `OccupiedEntry`, see [`get_mut`].
+    /// 若你需要多個 `OccupiedEntry` 的參考，請參見 [`get_mut`][OccupiedEntry::get_mut]。
     ///
-    /// [`get_mut`]: OccupiedEntry::get_mut
-    ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -556,10 +541,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> OccupiedEntry<'a, K, V, A> {
         self.handle.into_val_mut()
     }
 
-    /// Sets the value of the entry with the `OccupiedEntry`'s key,
-    /// and returns the entry's old value.
+    /// 用 `OccupiedEntry` 的鍵設置條目的值，並回傳條目的舊值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
@@ -579,9 +563,9 @@ impl<'a, K: Ord, V, A: Allocator + Clone> OccupiedEntry<'a, K, V, A> {
         mem::replace(self.get_mut(), value)
     }
 
-    /// Takes the value of the entry out of the map, and returns it.
+    /// 從映射中取出條目的值並回傳它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::BTreeMap;
