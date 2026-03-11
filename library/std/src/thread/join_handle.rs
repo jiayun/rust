@@ -4,21 +4,20 @@ use super::thread::Thread;
 use crate::fmt;
 use crate::sys::{AsInner, IntoInner, thread as imp};
 
-/// An owned permission to join on a thread (block on its termination).
+/// 等待執行緒完成（阻塞直到其終止）的擁有權。
 ///
-/// A `JoinHandle` *detaches* the associated thread when it is dropped, which
-/// means that there is no longer any handle to the thread and no way to `join`
-/// on it.
+/// 當 `JoinHandle` 被丟棄時，關聯的執行緒會被*分離*，
+/// 這意味著不再有任何執行緒 handle，也無法對其執行 `join`。
 ///
-/// Due to platform restrictions, it is not possible to [`Clone`] this
-/// handle: the ability to join a thread is a uniquely-owned permission.
+/// 由於平台限制，無法對此 handle 進行 [`Clone`]：
+/// join 執行緒的能力是唯一擁有的權限。
 ///
-/// This `struct` is created by the [`thread::spawn`] function and the
-/// [`thread::Builder::spawn`] method.
+/// 這個 `struct` 由 [`thread::spawn`] 函式和
+/// [`thread::Builder::spawn`] 方法建立。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Creation from [`thread::spawn`]:
+/// 從 [`thread::spawn`] 建立：
 ///
 /// ```
 /// use std::thread;
@@ -28,7 +27,7 @@ use crate::sys::{AsInner, IntoInner, thread as imp};
 /// });
 /// ```
 ///
-/// Creation from [`thread::Builder::spawn`]:
+/// 從 [`thread::Builder::spawn`] 建立：
 ///
 /// ```
 /// use std::thread;
@@ -40,7 +39,7 @@ use crate::sys::{AsInner, IntoInner, thread as imp};
 /// }).unwrap();
 /// ```
 ///
-/// A thread being detached and outliving the thread that spawned it:
+/// 執行緒被分離並比建立它的執行緒存活更久：
 ///
 /// ```no_run
 /// use std::thread;
@@ -76,9 +75,9 @@ unsafe impl<T> Send for JoinHandle<T> {}
 unsafe impl<T> Sync for JoinHandle<T> {}
 
 impl<T> JoinHandle<T> {
-    /// Extracts a handle to the underlying thread.
+    /// 提取底層執行緒的 handle。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -98,28 +97,27 @@ impl<T> JoinHandle<T> {
         self.0.thread()
     }
 
-    /// Waits for the associated thread to finish.
+    /// 等待關聯的執行緒完成。
     ///
-    /// This function will return immediately if the associated thread has already finished.
+    /// 如果關聯的執行緒已完成，此函式將立即回傳。
     ///
-    /// In terms of [atomic memory orderings],  the completion of the associated
-    /// thread synchronizes with this function returning. In other words, all
-    /// operations performed by that thread [happen
-    /// before](https://doc.rust-lang.org/nomicon/atomics.html#data-accesses) all
-    /// operations that happen after `join` returns.
+    /// 以[原子記憶體排序]術語來說，關聯執行緒的完成
+    /// 與此函式的回傳同步。換句話說，該執行緒執行的所有操作
+    /// [發生在](https://doc.rust-lang.org/nomicon/atomics.html#data-accesses)
+    /// `join` 回傳後發生的所有操作之前。
     ///
-    /// If the associated thread panics, [`Err`] is returned with the parameter given
-    /// to [`panic!`] (though see the Notes below).
+    /// 如果關聯的執行緒 panic，則回傳包含傳遞給
+    /// [`panic!`] 的參數的 [`Err`]（不過請參閱下面的備註）。
     ///
     /// [`Err`]: crate::result::Result::Err
-    /// [atomic memory orderings]: crate::sync::atomic
+    /// [原子記憶體排序]: crate::sync::atomic
     ///
     /// # Panics
     ///
-    /// This function may panic on some platforms if a thread attempts to join
-    /// itself or otherwise may create a deadlock with joining threads.
+    /// 在某些平台上，如果執行緒嘗試 join 自身，此函式可能 panic，
+    /// 或者可能以其他方式與 join 執行緒產生死鎖。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -134,12 +132,10 @@ impl<T> JoinHandle<T> {
     ///
     /// # Notes
     ///
-    /// If a "foreign" unwinding operation (e.g. an exception thrown from C++
-    /// code, or a `panic!` in Rust code compiled or linked with a different
-    /// runtime) unwinds all the way to the thread root, the process may be
-    /// aborted; see the Notes on [`thread::spawn`]. If the process is not
-    /// aborted, this function will return a `Result::Err` containing an opaque
-    /// type.
+    /// 如果「外部」展開操作（例如從 C++ 程式碼拋出的例外，
+    /// 或在以不同執行環境編譯或連結的 Rust 程式碼中的 `panic!`）
+    /// 展開到執行緒根部，行程可能會中止；請參閱 [`thread::spawn`] 上的 Notes。
+    /// 如果行程未中止，此函式將回傳包含不透明型別的 `Result::Err`。
     ///
     /// [`catch_unwind`]: ../../std/panic/fn.catch_unwind.html
     /// [`thread::spawn`]: super::spawn
@@ -148,16 +144,16 @@ impl<T> JoinHandle<T> {
         self.0.join()
     }
 
-    /// Checks if the associated thread has finished running its main function.
+    /// 檢查關聯的執行緒是否已完成執行其主函式。
     ///
-    /// `is_finished` supports implementing a non-blocking join operation, by checking
-    /// `is_finished`, and calling `join` if it returns `true`. This function does not block. To
-    /// block while waiting on the thread to finish, use [`join`][Self::join].
+    /// `is_finished` 支援實作非阻塞的 join 操作，透過檢查
+    /// `is_finished`，並在其回傳 `true` 時呼叫 `join`。此函式不阻塞。若要
+    /// 阻塞等待執行緒完成，請使用 [`join`][Self::join]。
     ///
-    /// This might return `true` for a brief moment after the thread's main
-    /// function has returned, but before the thread itself has stopped running.
-    /// However, once this returns `true`, [`join`][Self::join] can be expected
-    /// to return quickly, without blocking for any significant amount of time.
+    /// 在執行緒的主函式回傳後、但執行緒本身停止執行之前，
+    /// 這可能在短暫的時間內回傳 `true`。
+    /// 但是，一旦回傳 `true`，可以預期 [`join`][Self::join]
+    /// 會快速回傳，而不會長時間阻塞。
     #[stable(feature = "thread_is_running", since = "1.61.0")]
     pub fn is_finished(&self) -> bool {
         self.0.is_finished()

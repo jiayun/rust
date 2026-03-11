@@ -7,14 +7,13 @@ use crate::ptr::NonNull;
 use crate::sync::nonpoison::{TryLockResult, WouldBlock};
 use crate::sys::sync as sys;
 
-/// A reader-writer lock that does not keep track of lock poisoning.
+/// 不追蹤鎖定中毒情況的讀寫鎖。
 ///
-/// For more information about reader-writer locks, check out the documentation for the poisoning
-/// variant of this lock (which can be found at [`poison::RwLock`]).
+/// 關於讀寫鎖的更多資訊，請參閱此鎖的中毒變體文件（位於 [`poison::RwLock`]）。
 ///
 /// [`poison::RwLock`]: crate::sync::poison::RwLock
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(nonpoison_rwlock)]
@@ -41,9 +40,9 @@ use crate::sys::sync as sys;
 #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "NonPoisonRwLock")]
 pub struct RwLock<T: ?Sized> {
-    /// The inner [`sys::RwLock`] that synchronizes thread access to the protected data.
+    /// 同步執行緒存取受保護資料的內部 [`sys::RwLock`]。
     inner: sys::RwLock,
-    /// The lock-protected data.
+    /// 受鎖定保護的資料。
     data: UnsafeCell<T>,
 }
 
@@ -57,11 +56,9 @@ unsafe impl<T: ?Sized + Send + Sync> Sync for RwLock<T> {}
 // Guards
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/// RAII structure used to release the shared read access of a lock when
-/// dropped.
+/// 當鎖被丟棄時用於釋放共享讀取存取的 RAII 結構。
 ///
-/// This structure is created by the [`read`] and [`try_read`] methods on
-/// [`RwLock`].
+/// 此結構由 [`RwLock`] 上的 [`read`] 和 [`try_read`] 方法建立。
 ///
 /// [`read`]: RwLock::read
 /// [`try_read`]: RwLock::try_read
@@ -73,13 +70,12 @@ unsafe impl<T: ?Sized + Send + Sync> Sync for RwLock<T> {}
 #[clippy::has_significant_drop]
 #[cfg_attr(not(test), rustc_diagnostic_item = "NonPoisonRwLockReadGuard")]
 pub struct RwLockReadGuard<'rwlock, T: ?Sized + 'rwlock> {
-    /// A pointer to the data protected by the `RwLock`. Note that we use a pointer here instead of
-    /// `&'rwlock T` to avoid `noalias` violations, because a `RwLockReadGuard` instance only holds
-    /// immutability until it drops, not for its whole scope.
-    /// `NonNull` is preferable over `*const T` to allow for niche optimizations. `NonNull` is also
-    /// covariant over `T`, just like we would have with `&T`.
+    /// 指向 `RwLock` 保護資料的指標。請注意，這裡使用指標而非 `&'rwlock T` 以避免 `noalias` 違規，
+    /// 因為 `RwLockReadGuard` 實例只在丟棄前維持不可變性，而非整個作用域。
+    /// `NonNull` 優於 `*const T` 以允許利基最佳化。`NonNull` 對 `T` 也是協變的，
+    /// 就像我們使用 `&T` 一樣。
     data: NonNull<T>,
-    /// A reference to the internal [`sys::RwLock`] that we have read-locked.
+    /// 我們已讀取鎖定的內部 [`sys::RwLock`] 的參照。
     inner_lock: &'rwlock sys::RwLock,
 }
 
@@ -89,11 +85,9 @@ impl<T: ?Sized> !Send for RwLockReadGuard<'_, T> {}
 #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 unsafe impl<T: ?Sized + Sync> Sync for RwLockReadGuard<'_, T> {}
 
-/// RAII structure used to release the exclusive write access of a lock when
-/// dropped.
+/// 當鎖被丟棄時用於釋放獨占寫入存取的 RAII 結構。
 ///
-/// This structure is created by the [`write`] and [`try_write`] methods
-/// on [`RwLock`].
+/// 此結構由 [`RwLock`] 上的 [`write`] 和 [`try_write`] 方法建立。
 ///
 /// [`write`]: RwLock::write
 /// [`try_write`]: RwLock::try_write
@@ -105,7 +99,7 @@ unsafe impl<T: ?Sized + Sync> Sync for RwLockReadGuard<'_, T> {}
 #[clippy::has_significant_drop]
 #[cfg_attr(not(test), rustc_diagnostic_item = "NonPoisonRwLockWriteGuard")]
 pub struct RwLockWriteGuard<'rwlock, T: ?Sized + 'rwlock> {
-    /// A reference to the [`RwLock`] that we have write-locked.
+    /// 我們已寫入鎖定的 [`RwLock`] 的參照。
     lock: &'rwlock RwLock<T>,
 }
 
@@ -115,11 +109,9 @@ impl<T: ?Sized> !Send for RwLockWriteGuard<'_, T> {}
 #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 unsafe impl<T: ?Sized + Sync> Sync for RwLockWriteGuard<'_, T> {}
 
-/// RAII structure used to release the shared read access of a lock when
-/// dropped, which can point to a subfield of the protected data.
+/// 當鎖被丟棄時用於釋放共享讀取存取的 RAII 結構，可以指向受保護資料的子欄位。
 ///
-/// This structure is created by the [`map`] and [`filter_map`] methods
-/// on [`RwLockReadGuard`].
+/// 此結構由 [`RwLockReadGuard`] 上的 [`map`] 和 [`filter_map`] 方法建立。
 ///
 /// [`map`]: RwLockReadGuard::map
 /// [`filter_map`]: RwLockReadGuard::filter_map
@@ -131,13 +123,12 @@ unsafe impl<T: ?Sized + Sync> Sync for RwLockWriteGuard<'_, T> {}
 // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 #[clippy::has_significant_drop]
 pub struct MappedRwLockReadGuard<'rwlock, T: ?Sized + 'rwlock> {
-    /// A pointer to the data protected by the `RwLock`. Note that we use a pointer here instead of
-    /// `&'rwlock T` to avoid `noalias` violations, because a `MappedRwLockReadGuard` instance only
-    /// holds immutability until it drops, not for its whole scope.
-    /// `NonNull` is preferable over `*const T` to allow for niche optimizations. `NonNull` is also
-    /// covariant over `T`, just like we would have with `&T`.
+    /// 指向 `RwLock` 保護資料的指標。請注意，這裡使用指標而非 `&'rwlock T` 以避免 `noalias` 違規，
+    /// 因為 `MappedRwLockReadGuard` 實例只在丟棄前維持不可變性，而非整個作用域。
+    /// `NonNull` 優於 `*const T` 以允許利基最佳化。`NonNull` 對 `T` 也是協變的，
+    /// 就像我們使用 `&T` 一樣。
     data: NonNull<T>,
-    /// A reference to the internal [`sys::RwLock`] that we have read-locked.
+    /// 我們已讀取鎖定的內部 [`sys::RwLock`] 的參照。
     inner_lock: &'rwlock sys::RwLock,
 }
 
@@ -149,11 +140,9 @@ impl<T: ?Sized> !Send for MappedRwLockReadGuard<'_, T> {}
 // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 unsafe impl<T: ?Sized + Sync> Sync for MappedRwLockReadGuard<'_, T> {}
 
-/// RAII structure used to release the exclusive write access of a lock when
-/// dropped, which can point to a subfield of the protected data.
+/// 當鎖被丟棄時用於釋放獨占寫入存取的 RAII 結構，可以指向受保護資料的子欄位。
 ///
-/// This structure is created by the [`map`] and [`filter_map`] methods
-/// on [`RwLockWriteGuard`].
+/// 此結構由 [`RwLockWriteGuard`] 上的 [`map`] 和 [`filter_map`] 方法建立。
 ///
 /// [`map`]: RwLockWriteGuard::map
 /// [`filter_map`]: RwLockWriteGuard::filter_map
@@ -165,15 +154,14 @@ unsafe impl<T: ?Sized + Sync> Sync for MappedRwLockReadGuard<'_, T> {}
 // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 #[clippy::has_significant_drop]
 pub struct MappedRwLockWriteGuard<'rwlock, T: ?Sized + 'rwlock> {
-    /// A pointer to the data protected by the `RwLock`. Note that we use a pointer here instead of
-    /// `&'rwlock T` to avoid `noalias` violations, because a `MappedRwLockWriteGuard` instance only
-    /// holds uniquneness until it drops, not for its whole scope.
-    /// `NonNull` is preferable over `*const T` to allow for niche optimizations.
+    /// 指向 `RwLock` 保護資料的指標。請注意，這裡使用指標而非 `&'rwlock T` 以避免 `noalias` 違規，
+    /// 因為 `MappedRwLockWriteGuard` 實例只在丟棄前維持唯一性，而非整個作用域。
+    /// `NonNull` 優於 `*const T` 以允許利基最佳化。
     data: NonNull<T>,
-    /// `NonNull` is covariant over `T`, so we add a `PhantomData<&'rwlock mut T>` field here to
-    /// enforce the correct invariance over `T`.
+    /// `NonNull` 對 `T` 是協變的，因此我們在此加入 `PhantomData<&'rwlock mut T>` 欄位
+    /// 以強制對 `T` 的正確不變性。
     _variance: PhantomData<&'rwlock mut T>,
-    /// A reference to the internal [`sys::RwLock`] that we have write-locked.
+    /// 我們已寫入鎖定的內部 [`sys::RwLock`] 的參照。
     inner_lock: &'rwlock sys::RwLock,
 }
 
@@ -190,9 +178,9 @@ unsafe impl<T: ?Sized + Sync> Sync for MappedRwLockWriteGuard<'_, T> {}
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
 impl<T> RwLock<T> {
-    /// Creates a new instance of an `RwLock<T>` which is unlocked.
+    /// 建立一個未鎖定的 `RwLock<T>` 新實例。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -207,9 +195,9 @@ impl<T> RwLock<T> {
         RwLock { inner: sys::RwLock::new(), data: UnsafeCell::new(t) }
     }
 
-    /// Returns the contained value by cloning it.
+    /// 透過克隆回傳所含的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -230,9 +218,9 @@ impl<T> RwLock<T> {
         self.read().clone()
     }
 
-    /// Sets the contained value.
+    /// 設定所含的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -258,9 +246,9 @@ impl<T> RwLock<T> {
         }
     }
 
-    /// Replaces the contained value with `value`, and returns the old contained value.
+    /// 將所含的值替換為 `value`，並回傳舊的所含值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -282,23 +270,18 @@ impl<T> RwLock<T> {
 }
 
 impl<T: ?Sized> RwLock<T> {
-    /// Locks this `RwLock` with shared read access, blocking the current thread
-    /// until it can be acquired.
+    /// 以共享讀取存取鎖定此 `RwLock`，阻塞目前執行緒直到可以取得為止。
     ///
-    /// The calling thread will be blocked until there are no more writers which
-    /// hold the lock. There may be other readers currently inside the lock when
-    /// this method returns. This method does not provide any guarantees with
-    /// respect to the ordering of whether contentious readers or writers will
-    /// acquire the lock first.
+    /// 呼叫執行緒將被阻塞，直到沒有更多持有鎖的寫入者。此方法回傳時，鎖內可能有其他讀取者。
+    /// 此方法不提供任何關於有競爭的讀取者或寫入者哪個會先取得鎖的保證。
     ///
-    /// Returns an RAII guard which will release this thread's shared access
-    /// once it is dropped.
+    /// 回傳一個 RAII 守衛，丟棄後將釋放此執行緒的共享存取。
     ///
     /// # Panics
     ///
-    /// This function might panic when called if the lock is already held by the current thread.
+    /// 如果目前執行緒已持有鎖，呼叫此函式可能會發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -326,23 +309,19 @@ impl<T: ?Sized> RwLock<T> {
         }
     }
 
-    /// Attempts to acquire this `RwLock` with shared read access.
+    /// 嘗試以共享讀取存取取得此 `RwLock`。
     ///
-    /// If the access could not be granted at this time, then `Err` is returned.
-    /// Otherwise, an RAII guard is returned which will release the shared access
-    /// when it is dropped.
+    /// 如果此時無法授予存取，則回傳 `Err`。否則回傳一個 RAII 守衛，丟棄後將釋放共享存取。
     ///
-    /// This function does not block.
+    /// 此函式不會阻塞。
     ///
-    /// This function does not provide any guarantees with respect to the ordering
-    /// of whether contentious readers or writers will acquire the lock first.
+    /// 此函式不提供任何關於有競爭的讀取者或寫入者哪個會先取得鎖的保證。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return the [`WouldBlock`] error if the `RwLock` could
-    /// not be acquired because it was already locked exclusively.
+    /// 如果 `RwLock` 因已被獨占鎖定而無法取得，此函式將回傳 [`WouldBlock`] 錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -364,20 +343,17 @@ impl<T: ?Sized> RwLock<T> {
         }
     }
 
-    /// Locks this `RwLock` with exclusive write access, blocking the current
-    /// thread until it can be acquired.
+    /// 以獨占寫入存取鎖定此 `RwLock`，阻塞目前執行緒直到可以取得為止。
     ///
-    /// This function will not return while other writers or other readers
-    /// currently have access to the lock.
+    /// 當其他寫入者或讀取者目前持有鎖時，此函式不會回傳。
     ///
-    /// Returns an RAII guard which will drop the write access of this `RwLock`
-    /// when dropped.
+    /// 回傳一個 RAII 守衛，丟棄後將釋放此 `RwLock` 的寫入存取。
     ///
     /// # Panics
     ///
-    /// This function might panic when called if the lock is already held by the current thread.
+    /// 如果目前執行緒已持有鎖，呼叫此函式可能會發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -400,25 +376,21 @@ impl<T: ?Sized> RwLock<T> {
         }
     }
 
-    /// Attempts to lock this `RwLock` with exclusive write access.
+    /// 嘗試以獨占寫入存取鎖定此 `RwLock`。
     ///
-    /// If the lock could not be acquired at this time, then `Err` is returned.
-    /// Otherwise, an RAII guard is returned which will release the lock when
-    /// it is dropped.
+    /// 如果此時無法取得鎖定，則回傳 `Err`。否則回傳一個 RAII 守衛，丟棄後將釋放鎖定。
     ///
-    /// This function does not block.
+    /// 此函式不會阻塞。
     ///
-    /// This function does not provide any guarantees with respect to the ordering
-    /// of whether contentious readers or writers will acquire the lock first.
+    /// 此函式不提供任何關於有競爭的讀取者或寫入者哪個會先取得鎖的保證。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return the [`WouldBlock`] error if the `RwLock` could
-    /// not be acquired because it was already locked.
+    /// 如果 `RwLock` 因已被鎖定而無法取得，此函式將回傳 [`WouldBlock`] 錯誤。
     ///
     /// [`WouldBlock`]: WouldBlock
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -440,9 +412,9 @@ impl<T: ?Sized> RwLock<T> {
         }
     }
 
-    /// Consumes this `RwLock`, returning the underlying data.
+    /// 消耗此 `RwLock`，回傳底層資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -464,14 +436,14 @@ impl<T: ?Sized> RwLock<T> {
         self.data.into_inner()
     }
 
-    /// Returns a mutable reference to the underlying data.
+    /// 回傳底層資料的可變參照。
     ///
-    /// Since this call borrows the `RwLock` mutably, no actual locking needs to
-    /// take place -- the mutable borrow statically guarantees no new locks can be acquired
-    /// while this reference exists. Note that this method does not clear any previously abandoned
-    /// locks (e.g., via [`forget()`] on a [`RwLockReadGuard`] or [`RwLockWriteGuard`]).
+    /// 由於此呼叫以可變方式借用 `RwLock`，實際上不需要進行任何鎖定——
+    /// 可變借用在靜態上保證在此參照存在時不能取得新的鎖定。
+    /// 請注意，此方法不會清除任何先前被放棄的鎖定（例如透過 [`forget()`] 丟棄
+    /// [`RwLockReadGuard`] 或 [`RwLockWriteGuard`]）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -487,26 +459,22 @@ impl<T: ?Sized> RwLock<T> {
         self.data.get_mut()
     }
 
-    /// Returns a raw pointer to the underlying data.
+    /// 回傳底層資料的原始指標。
     ///
-    /// The returned pointer is always non-null and properly aligned, but it is
-    /// the user's responsibility to ensure that any reads and writes through it
-    /// are properly synchronized to avoid data races, and that it is not read
-    /// or written through after the lock is dropped.
+    /// 回傳的指標始終非空且對齊正確，但使用者有責任確保透過它進行的任何讀寫
+    /// 都經過適當同步以避免資料競爭，且在鎖被丟棄後不會透過它進行讀寫。
     #[unstable(feature = "rwlock_data_ptr", issue = "140368")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub const fn data_ptr(&self) -> *mut T {
         self.data.get()
     }
 
-    /// Locks this `RwLock` with shared read access to the underlying data by passing
-    /// a reference to the given closure.
+    /// 以共享讀取存取鎖定此 `RwLock`，並透過將參照傳遞給指定閉包來存取底層資料。
     ///
-    /// This method acquires the lock, calls the provided closure with a reference
-    /// to the data, and returns the result of the closure. The lock is released after
-    /// the closure completes, even if it panics.
+    /// 此方法取得鎖定，以資料的參照呼叫提供的閉包，並回傳閉包的結果。
+    /// 鎖定在閉包完成後釋放，即使閉包發生恐慌也是如此。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(lock_value_accessors, nonpoison_rwlock)]
@@ -527,14 +495,12 @@ impl<T: ?Sized> RwLock<T> {
         f(&self.read())
     }
 
-    /// Locks this `RwLock` with exclusive write access to the underlying data by passing
-    /// a mutable reference to the given closure.
+    /// 以獨占寫入存取鎖定此 `RwLock`，並透過將可變參照傳遞給指定閉包來存取底層資料。
     ///
-    /// This method acquires the lock, calls the provided closure with a mutable reference
-    /// to the data, and returns the result of the closure. The lock is released after
-    /// the closure completes, even if it panics.
+    /// 此方法取得鎖定，以資料的可變參照呼叫提供的閉包，並回傳閉包的結果。
+    /// 鎖定在閉包完成後釋放，即使閉包發生恐慌也是如此。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(lock_value_accessors, nonpoison_rwlock)]
@@ -580,7 +546,7 @@ impl<T: ?Sized + fmt::Debug> fmt::Debug for RwLock<T> {
 
 #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 impl<T: Default> Default for RwLock<T> {
-    /// Creates a new `RwLock<T>`, with the `Default` value for T.
+    /// 建立一個新的 `RwLock<T>`，使用 T 的 `Default` 值。
     fn default() -> RwLock<T> {
         RwLock::new(Default::default())
     }
@@ -588,21 +554,21 @@ impl<T: Default> Default for RwLock<T> {
 
 #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
 impl<T> From<T> for RwLock<T> {
-    /// Creates a new instance of an `RwLock<T>` which is unlocked.
-    /// This is equivalent to [`RwLock::new`].
+    /// 建立一個未鎖定的 `RwLock<T>` 新實例。
+    /// 這等同於 [`RwLock::new`]。
     fn from(t: T) -> Self {
         RwLock::new(t)
     }
 }
 
 impl<'rwlock, T: ?Sized> RwLockReadGuard<'rwlock, T> {
-    /// Creates a new instance of `RwLockReadGuard<T>` from a `RwLock<T>`.
+    /// 從 `RwLock<T>` 建立 `RwLockReadGuard<T>` 的新實例。
     ///
     /// # Safety
     ///
-    /// This function is safe if and only if the same thread has successfully and safely called
-    /// `lock.inner.read()`, `lock.inner.try_read()`, or `lock.inner.downgrade()` before
-    /// instantiating this object.
+    /// 只有在同一執行緒在實例化此物件之前已成功且安全地呼叫
+    /// `lock.inner.read()`、`lock.inner.try_read()` 或 `lock.inner.downgrade()` 時，
+    /// 此函式才是安全的。
     unsafe fn new(lock: &'rwlock RwLock<T>) -> RwLockReadGuard<'rwlock, T> {
         RwLockReadGuard {
             data: unsafe { NonNull::new_unchecked(lock.data.get()) },
@@ -610,19 +576,16 @@ impl<'rwlock, T: ?Sized> RwLockReadGuard<'rwlock, T> {
         }
     }
 
-    /// Makes a [`MappedRwLockReadGuard`] for a component of the borrowed data, e.g.
-    /// an enum variant.
+    /// 為借用資料的某個組件（例如列舉變體）建立一個 [`MappedRwLockReadGuard`]。
     ///
-    /// The `RwLock` is already locked for reading, so this cannot fail.
+    /// `RwLock` 已被讀取鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RwLockReadGuard::map(...)`. A method would interfere with methods of
-    /// the same name on the contents of the `RwLockReadGuard` used through
-    /// `Deref`.
+    /// 這是一個關聯函式，需要以 `RwLockReadGuard::map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `RwLockReadGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn map<U, F>(orig: Self, f: F) -> MappedRwLockReadGuard<'rwlock, U>
@@ -639,20 +602,17 @@ impl<'rwlock, T: ?Sized> RwLockReadGuard<'rwlock, T> {
         MappedRwLockReadGuard { data, inner_lock: &orig.inner_lock }
     }
 
-    /// Makes a [`MappedRwLockReadGuard`] for a component of the borrowed data. The
-    /// original guard is returned as an `Err(...)` if the closure returns
-    /// `None`.
+    /// 為借用資料的某個組件建立一個 [`MappedRwLockReadGuard`]。
+    /// 如果閉包回傳 `None`，原始守衛將以 `Err(...)` 的形式回傳。
     ///
-    /// The `RwLock` is already locked for reading, so this cannot fail.
+    /// `RwLock` 已被讀取鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RwLockReadGuard::filter_map(...)`. A method would interfere with methods
-    /// of the same name on the contents of the `RwLockReadGuard` used through
-    /// `Deref`.
+    /// 這是一個關聯函式，需要以 `RwLockReadGuard::filter_map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `RwLockReadGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn filter_map<U, F>(orig: Self, f: F) -> Result<MappedRwLockReadGuard<'rwlock, U>, Self>
@@ -676,27 +636,27 @@ impl<'rwlock, T: ?Sized> RwLockReadGuard<'rwlock, T> {
 }
 
 impl<'rwlock, T: ?Sized> RwLockWriteGuard<'rwlock, T> {
-    /// Creates a new instance of `RwLockWriteGuard<T>` from a `RwLock<T>`.
+    /// 從 `RwLock<T>` 建立 `RwLockWriteGuard<T>` 的新實例。
     ///
     /// # Safety
     ///
-    /// This function is safe if and only if the same thread has successfully and safely called
-    /// `lock.inner.write()`, `lock.inner.try_write()`, or `lock.inner.try_upgrade` before
-    /// instantiating this object.
+    /// 只有在同一執行緒在實例化此物件之前已成功且安全地呼叫
+    /// `lock.inner.write()`、`lock.inner.try_write()` 或 `lock.inner.try_upgrade` 時，
+    /// 此函式才是安全的。
     unsafe fn new(lock: &'rwlock RwLock<T>) -> RwLockWriteGuard<'rwlock, T> {
         RwLockWriteGuard { lock }
     }
 
-    /// Downgrades a write-locked `RwLockWriteGuard` into a read-locked [`RwLockReadGuard`].
+    /// 將寫入鎖定的 `RwLockWriteGuard` 降級為讀取鎖定的 [`RwLockReadGuard`]。
     ///
-    /// Since we have the `RwLockWriteGuard`, the [`RwLock`] must already be locked for writing, so
-    /// this method cannot fail.
+    /// 由於我們擁有 `RwLockWriteGuard`，[`RwLock`] 必定已處於寫入鎖定狀態，
+    /// 因此此方法不會失敗。
     ///
-    /// After downgrading, other readers will be allowed to read the protected data.
+    /// 降級後，其他讀取者將被允許讀取受保護的資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// `downgrade` takes ownership of the `RwLockWriteGuard` and returns a [`RwLockReadGuard`].
+    /// `downgrade` 取得 `RwLockWriteGuard` 的所有權並回傳 [`RwLockReadGuard`]。
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -712,9 +672,9 @@ impl<'rwlock, T: ?Sized> RwLockWriteGuard<'rwlock, T> {
     /// assert_eq!(42, *read_guard);
     /// ```
     ///
-    /// `downgrade` will _atomically_ change the state of the [`RwLock`] from exclusive mode into
-    /// shared mode. This means that it is impossible for another writing thread to get in between a
-    /// thread calling `downgrade` and any reads it performs after downgrading.
+    /// `downgrade` 將_原子性地_將 [`RwLock`] 的狀態從獨占模式變更為共享模式。
+    /// 這意味著在執行緒呼叫 `downgrade` 和降級後執行的任何讀取之間，
+    /// 不可能有其他寫入執行緒介入。
     ///
     /// ```
     /// #![feature(nonpoison_rwlock)]
@@ -765,19 +725,16 @@ impl<'rwlock, T: ?Sized> RwLockWriteGuard<'rwlock, T> {
         unsafe { RwLockReadGuard::new(lock) }
     }
 
-    /// Makes a [`MappedRwLockWriteGuard`] for a component of the borrowed data, e.g.
-    /// an enum variant.
+    /// 為借用資料的某個組件（例如列舉變體）建立一個 [`MappedRwLockWriteGuard`]。
     ///
-    /// The `RwLock` is already locked for writing, so this cannot fail.
+    /// `RwLock` 已被寫入鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RwLockWriteGuard::map(...)`. A method would interfere with methods of
-    /// the same name on the contents of the `RwLockWriteGuard` used through
-    /// `Deref`.
+    /// 這是一個關聯函式，需要以 `RwLockWriteGuard::map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `RwLockWriteGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn map<U, F>(orig: Self, f: F) -> MappedRwLockWriteGuard<'rwlock, U>
@@ -794,20 +751,17 @@ impl<'rwlock, T: ?Sized> RwLockWriteGuard<'rwlock, T> {
         MappedRwLockWriteGuard { data, inner_lock: &orig.lock.inner, _variance: PhantomData }
     }
 
-    /// Makes a [`MappedRwLockWriteGuard`] for a component of the borrowed data. The
-    /// original guard is returned as an `Err(...)` if the closure returns
-    /// `None`.
+    /// 為借用資料的某個組件建立一個 [`MappedRwLockWriteGuard`]。
+    /// 如果閉包回傳 `None`，原始守衛將以 `Err(...)` 的形式回傳。
     ///
-    /// The `RwLock` is already locked for writing, so this cannot fail.
+    /// `RwLock` 已被寫入鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RwLockWriteGuard::filter_map(...)`. A method would interfere with methods
-    /// of the same name on the contents of the `RwLockWriteGuard` used through
-    /// `Deref`.
+    /// 這是一個關聯函式，需要以 `RwLockWriteGuard::filter_map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `RwLockWriteGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn filter_map<U, F>(orig: Self, f: F) -> Result<MappedRwLockWriteGuard<'rwlock, U>, Self>
@@ -835,19 +789,16 @@ impl<'rwlock, T: ?Sized> RwLockWriteGuard<'rwlock, T> {
 }
 
 impl<'rwlock, T: ?Sized> MappedRwLockReadGuard<'rwlock, T> {
-    /// Makes a [`MappedRwLockReadGuard`] for a component of the borrowed data,
-    /// e.g. an enum variant.
+    /// 為借用資料的某個組件（例如列舉變體）建立一個 [`MappedRwLockReadGuard`]。
     ///
-    /// The `RwLock` is already locked for reading, so this cannot fail.
+    /// `RwLock` 已被讀取鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MappedRwLockReadGuard::map(...)`. A method would interfere with
-    /// methods of the same name on the contents of the `MappedRwLockReadGuard`
-    /// used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MappedRwLockReadGuard::map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MappedRwLockReadGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn map<U, F>(orig: Self, f: F) -> MappedRwLockReadGuard<'rwlock, U>
@@ -864,20 +815,17 @@ impl<'rwlock, T: ?Sized> MappedRwLockReadGuard<'rwlock, T> {
         MappedRwLockReadGuard { data, inner_lock: &orig.inner_lock }
     }
 
-    /// Makes a [`MappedRwLockReadGuard`] for a component of the borrowed data.
-    /// The original guard is returned as an `Err(...)` if the closure returns
-    /// `None`.
+    /// 為借用資料的某個組件建立一個 [`MappedRwLockReadGuard`]。
+    /// 如果閉包回傳 `None`，原始守衛將以 `Err(...)` 的形式回傳。
     ///
-    /// The `RwLock` is already locked for reading, so this cannot fail.
+    /// `RwLock` 已被讀取鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MappedRwLockReadGuard::filter_map(...)`. A method would interfere with
-    /// methods of the same name on the contents of the `MappedRwLockReadGuard`
-    /// used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MappedRwLockReadGuard::filter_map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MappedRwLockReadGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn filter_map<U, F>(orig: Self, f: F) -> Result<MappedRwLockReadGuard<'rwlock, U>, Self>
@@ -901,19 +849,16 @@ impl<'rwlock, T: ?Sized> MappedRwLockReadGuard<'rwlock, T> {
 }
 
 impl<'rwlock, T: ?Sized> MappedRwLockWriteGuard<'rwlock, T> {
-    /// Makes a [`MappedRwLockWriteGuard`] for a component of the borrowed data,
-    /// e.g. an enum variant.
+    /// 為借用資料的某個組件（例如列舉變體）建立一個 [`MappedRwLockWriteGuard`]。
     ///
-    /// The `RwLock` is already locked for writing, so this cannot fail.
+    /// `RwLock` 已被寫入鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MappedRwLockWriteGuard::map(...)`. A method would interfere with
-    /// methods of the same name on the contents of the `MappedRwLockWriteGuard`
-    /// used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MappedRwLockWriteGuard::map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MappedRwLockWriteGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn map<U, F>(mut orig: Self, f: F) -> MappedRwLockWriteGuard<'rwlock, U>
@@ -930,20 +875,17 @@ impl<'rwlock, T: ?Sized> MappedRwLockWriteGuard<'rwlock, T> {
         MappedRwLockWriteGuard { data, inner_lock: orig.inner_lock, _variance: PhantomData }
     }
 
-    /// Makes a [`MappedRwLockWriteGuard`] for a component of the borrowed data.
-    /// The original guard is returned as an `Err(...)` if the closure returns
-    /// `None`.
+    /// 為借用資料的某個組件建立一個 [`MappedRwLockWriteGuard`]。
+    /// 如果閉包回傳 `None`，原始守衛將以 `Err(...)` 的形式回傳。
     ///
-    /// The `RwLock` is already locked for writing, so this cannot fail.
+    /// `RwLock` 已被寫入鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MappedRwLockWriteGuard::filter_map(...)`. A method would interfere with
-    /// methods of the same name on the contents of the `MappedRwLockWriteGuard`
-    /// used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MappedRwLockWriteGuard::filter_map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MappedRwLockWriteGuard` 內容中同名的方法。
     ///
     /// # Panics
     ///
-    /// If the closure panics, the guard will be dropped (unlocked).
+    /// 如果閉包發生恐慌，守衛將被丟棄（解鎖）。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_rwlock", issue = "134645")]
     pub fn filter_map<U, F>(

@@ -1,23 +1,22 @@
-//! A "once initialization" primitive
+//! 「一次性初始化」原語
 //!
-//! This primitive is meant to be used to run one-time initialization. An
-//! example use case would be for initializing an FFI library.
+//! 此原語用於執行一次性初始化。一個典型的使用案例是初始化 FFI 函式庫。
 
 use crate::fmt;
 use crate::panic::{RefUnwindSafe, UnwindSafe};
 use crate::sys::sync as sys;
 
-/// A low-level synchronization primitive for one-time global execution.
+/// 用於一次性全域執行的低階同步原語。
 ///
-/// Previously this was the only "execute once" synchronization in `std`.
-/// Other libraries implemented novel synchronizing types with `Once`, like
-/// [`OnceLock<T>`] or [`LazyLock<T, F>`], before those were added to `std`.
-/// `OnceLock<T>` in particular supersedes `Once` in functionality and should
-/// be preferred for the common case where the `Once` is associated with data.
+/// 過去，這是 `std` 中唯一的「執行一次」同步機制。
+/// 其他函式庫在 [`OnceLock<T>`] 或 [`LazyLock<T, F>`] 被加入 `std` 之前，
+/// 就已使用 `Once` 實作了新穎的同步型別。
+/// 特別是 `OnceLock<T>` 在功能上已取代 `Once`，
+/// 當 `Once` 與資料相關聯時，應優先使用 `OnceLock<T>`。
 ///
-/// This type can only be constructed with [`Once::new()`].
+/// 此型別只能透過 [`Once::new()`] 建構。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::Once;
@@ -42,24 +41,24 @@ impl UnwindSafe for Once {}
 #[stable(feature = "sync_once_unwind_safe", since = "1.59.0")]
 impl RefUnwindSafe for Once {}
 
-/// State yielded to [`Once::call_once_force()`]’s closure parameter. The state
-/// can be used to query the poison status of the [`Once`].
+/// 傳遞給 [`Once::call_once_force()`] 閉包參數的狀態。
+/// 此狀態可用於查詢 [`Once`] 的中毒（poison）狀態。
 #[stable(feature = "once_poison", since = "1.51.0")]
 pub struct OnceState {
     pub(crate) inner: sys::OnceState,
 }
 
-/// Used for the internal implementation of `sys::sync::once` on different platforms and the
-/// [`LazyLock`](crate::sync::LazyLock) implementation.
+/// 用於不同平台上 `sys::sync::once` 的內部實作以及
+/// [`LazyLock`](crate::sync::LazyLock) 實作。
 pub(crate) enum OnceExclusiveState {
     Incomplete,
     Poisoned,
     Complete,
 }
 
-/// Initialization value for static [`Once`] values.
+/// 靜態 [`Once`] 值的初始化值。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::{Once, ONCE_INIT};
@@ -75,7 +74,7 @@ pub(crate) enum OnceExclusiveState {
 pub const ONCE_INIT: Once = Once::new();
 
 impl Once {
-    /// Creates a new `Once` value.
+    /// 建立一個新的 `Once` 值。
     #[inline]
     #[stable(feature = "once_new", since = "1.2.0")]
     #[rustc_const_stable(feature = "const_once_new", since = "1.32.0")]
@@ -84,25 +83,20 @@ impl Once {
         Once { inner: sys::Once::new() }
     }
 
-    /// Performs an initialization routine once and only once. The given closure
-    /// will be executed if this is the first time `call_once` has been called,
-    /// and otherwise the routine will *not* be invoked.
+    /// 執行一次且僅執行一次初始化程序。若這是 `call_once` 第一次被呼叫，
+    /// 將執行給定的閉包，否則該程序將*不*被呼叫。
     ///
-    /// This method will block the calling thread if another initialization
-    /// routine is currently running.
+    /// 若另一個初始化程序正在執行中，此方法將阻塞呼叫的執行緒。
     ///
-    /// When this function returns, it is guaranteed that some initialization
-    /// has run and completed (it might not be the closure specified). It is also
-    /// guaranteed that any memory writes performed by the executed closure can
-    /// be reliably observed by other threads at this point (there is a
-    /// happens-before relation between the closure and code executing after the
-    /// return).
+    /// 當此函式回傳時，保證某些初始化已執行且完成
+    /// （不一定是指定的閉包）。同時也保證，
+    /// 在此時間點，其他執行緒可以可靠地觀察到由已執行閉包所進行的任何記憶體寫入
+    /// （閉包與回傳後執行的程式碼之間存在 happens-before 關係）。
     ///
-    /// If the given closure recursively invokes `call_once` on the same [`Once`]
-    /// instance, the exact behavior is not specified: allowed outcomes are
-    /// a panic or a deadlock.
+    /// 若給定的閉包遞迴地在同一個 [`Once`] 實例上呼叫 `call_once`，
+    /// 確切行為未有規範：允許的結果是 panic 或死鎖。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Once;
@@ -133,13 +127,11 @@ impl Once {
     ///
     /// # Panics
     ///
-    /// The closure `f` will only be executed once even if this is called
-    /// concurrently amongst many threads. If that closure panics, however, then
-    /// it will *poison* this [`Once`] instance, causing all future invocations of
-    /// `call_once` to also panic.
+    /// 即使在許多執行緒中並發呼叫，閉包 `f` 也只會執行一次。
+    /// 但如果該閉包發生 panic，則會*中毒*（poison）此 [`Once`] 實例，
+    /// 導致所有未來對 `call_once` 的呼叫也會 panic。
     ///
-    /// This is similar to [poisoning with mutexes][poison], but this mechanism
-    /// is guaranteed to never skip panics within `f`.
+    /// 這類似於[互斥鎖中毒][poison]，但此機制保證絕不會跳過 `f` 中的 panic。
     ///
     /// [poison]: struct.Mutex.html#poisoning
     #[inline]
@@ -159,23 +151,21 @@ impl Once {
         self.inner.call(false, &mut |_| f.take().unwrap()());
     }
 
-    /// Performs the same function as [`call_once()`] except ignores poisoning.
+    /// 執行與 [`call_once()`] 相同的功能，但忽略中毒狀態。
     ///
-    /// Unlike [`call_once()`], if this [`Once`] has been poisoned (i.e., a previous
-    /// call to [`call_once()`] or [`call_once_force()`] caused a panic), calling
-    /// [`call_once_force()`] will still invoke the closure `f` and will _not_
-    /// result in an immediate panic. If `f` panics, the [`Once`] will remain
-    /// in a poison state. If `f` does _not_ panic, the [`Once`] will no
-    /// longer be in a poison state and all future calls to [`call_once()`] or
-    /// [`call_once_force()`] will be no-ops.
+    /// 與 [`call_once()`] 不同，若此 [`Once`] 已被中毒
+    /// （即先前對 [`call_once()`] 或 [`call_once_force()`] 的呼叫導致 panic），
+    /// 呼叫 [`call_once_force()`] 仍會呼叫閉包 `f` 且_不會_立即 panic。
+    /// 若 `f` 發生 panic，[`Once`] 將保持中毒狀態。
+    /// 若 `f` _未_ panic，[`Once`] 將不再處於中毒狀態，
+    /// 且所有未來對 [`call_once()`] 或 [`call_once_force()`] 的呼叫都將成為無操作。
     ///
-    /// The closure `f` is yielded a [`OnceState`] structure which can be used
-    /// to query the poison status of the [`Once`].
+    /// 閉包 `f` 會收到一個 [`OnceState`] 結構，可用於查詢 [`Once`] 的中毒狀態。
     ///
     /// [`call_once()`]: Once::call_once
     /// [`call_once_force()`]: Once::call_once_force
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Once;
@@ -219,21 +209,19 @@ impl Once {
         self.inner.call(true, &mut |p| f.take().unwrap()(p));
     }
 
-    /// Returns `true` if some [`call_once()`] call has completed
-    /// successfully. Specifically, `is_completed` will return false in
-    /// the following situations:
-    ///   * [`call_once()`] was not called at all,
-    ///   * [`call_once()`] was called, but has not yet completed,
-    ///   * the [`Once`] instance is poisoned
+    /// 若某次 [`call_once()`] 呼叫已成功完成，則回傳 `true`。
+    /// 具體而言，在下列情況下 `is_completed` 將回傳 false：
+    ///   * [`call_once()`] 從未被呼叫，
+    ///   * [`call_once()`] 已被呼叫，但尚未完成，
+    ///   * 此 [`Once`] 實例已被中毒
     ///
-    /// This function returning `false` does not mean that [`Once`] has not been
-    /// executed. For example, it may have been executed in the time between
-    /// when `is_completed` starts executing and when it returns, in which case
-    /// the `false` return value would be stale (but still permissible).
+    /// 此函式回傳 `false` 不代表 [`Once`] 尚未被執行。例如，
+    /// 它可能在 `is_completed` 開始執行和回傳之間的時間內被執行，
+    /// 在這種情況下 `false` 的回傳值將是過時的（但仍然允許）。
     ///
     /// [`call_once()`]: Once::call_once
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Once;
@@ -266,7 +254,7 @@ impl Once {
         self.inner.is_completed()
     }
 
-    /// Blocks the current thread until initialization has completed.
+    /// 阻塞當前執行緒直到初始化完成。
     ///
     /// # Example
     ///
@@ -286,9 +274,8 @@ impl Once {
     ///
     /// # Panics
     ///
-    /// If this [`Once`] has been poisoned because an initialization closure has
-    /// panicked, this method will also panic. Use [`wait_force`](Self::wait_force)
-    /// if this behavior is not desired.
+    /// 若此 [`Once`] 因初始化閉包 panic 而被中毒，此方法也會 panic。
+    /// 若不需要此行為，請使用 [`wait_force`](Self::wait_force)。
     #[stable(feature = "once_wait", since = "1.86.0")]
     #[rustc_should_not_be_called_on_const_items]
     pub fn wait(&self) {
@@ -297,11 +284,10 @@ impl Once {
         }
     }
 
-    /// Blocks the current thread until initialization has completed, ignoring
-    /// poisoning.
+    /// 阻塞當前執行緒直到初始化完成，忽略中毒狀態。
     ///
-    /// If this [`Once`] has been poisoned, this function blocks until it
-    /// becomes completed, unlike [`Once::wait()`], which panics in this case.
+    /// 若此 [`Once`] 已被中毒，此函式將阻塞直到它完成，
+    /// 不同於 [`Once::wait()`] 在此情況下會 panic。
     #[stable(feature = "once_wait", since = "1.86.0")]
     #[rustc_should_not_be_called_on_const_items]
     pub fn wait_force(&self) {
@@ -310,21 +296,19 @@ impl Once {
         }
     }
 
-    /// Returns the current state of the `Once` instance.
+    /// 回傳 `Once` 實例的當前狀態。
     ///
-    /// Since this takes a mutable reference, no initialization can currently
-    /// be running, so the state must be either "incomplete", "poisoned" or
-    /// "complete".
+    /// 由於此方法接受可變參照，因此當前不可能有初始化正在進行，
+    /// 所以狀態必定是「未完成」、「已中毒」或「已完成」之一。
     #[inline]
     pub(crate) fn state(&mut self) -> OnceExclusiveState {
         self.inner.state()
     }
 
-    /// Sets current state of the `Once` instance.
+    /// 設定 `Once` 實例的當前狀態。
     ///
-    /// Since this takes a mutable reference, no initialization can currently
-    /// be running, so the state must be either "incomplete", "poisoned" or
-    /// "complete".
+    /// 由於此方法接受可變參照，因此當前不可能有初始化正在進行，
+    /// 所以狀態必定是「未完成」、「已中毒」或「已完成」之一。
     #[inline]
     pub(crate) fn set_state(&mut self, new_state: OnceExclusiveState) {
         self.inner.set_state(new_state);
@@ -339,12 +323,12 @@ impl fmt::Debug for Once {
 }
 
 impl OnceState {
-    /// Returns `true` if the associated [`Once`] was poisoned prior to the
-    /// invocation of the closure passed to [`Once::call_once_force()`].
+    /// 若在傳遞給 [`Once::call_once_force()`] 的閉包被呼叫之前，
+    /// 相關聯的 [`Once`] 已被中毒，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// A poisoned [`Once`]:
+    /// 已中毒的 [`Once`]：
     ///
     /// ```
     /// use std::sync::Once;
@@ -363,7 +347,7 @@ impl OnceState {
     /// });
     /// ```
     ///
-    /// An unpoisoned [`Once`]:
+    /// 未中毒的 [`Once`]：
     ///
     /// ```
     /// use std::sync::Once;
@@ -379,7 +363,7 @@ impl OnceState {
         self.inner.is_poisoned()
     }
 
-    /// Poison the associated [`Once`] without explicitly panicking.
+    /// 在不明確 panic 的情況下中毒相關聯的 [`Once`]。
     // NOTE: This is currently only exposed for `OnceLock`.
     #[inline]
     pub(crate) fn poison(&self) {

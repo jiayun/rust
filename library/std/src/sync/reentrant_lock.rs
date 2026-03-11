@@ -5,17 +5,15 @@ use crate::panic::{RefUnwindSafe, UnwindSafe};
 use crate::sys::sync as sys;
 use crate::thread::{ThreadId, current_id};
 
-/// A re-entrant mutual exclusion lock
+/// 可重入互斥鎖
 ///
-/// This lock will block *other* threads waiting for the lock to become
-/// available. The thread which has already locked the mutex can lock it
-/// multiple times without blocking, preventing a common source of deadlocks.
+/// 此鎖將阻塞*其他*執行緒等待鎖變為可用。
+/// 已鎖定互斥鎖的執行緒可以多次鎖定而不會阻塞，從而避免了常見的死鎖來源。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Allow recursively calling a function needing synchronization from within
-/// a callback (this is how [`StdoutLock`](crate::io::StdoutLock) is currently
-/// implemented):
+/// 允許從回呼中遞迴呼叫需要同步的函式
+/// （這是 [`StdoutLock`](crate::io::StdoutLock) 目前的實作方式）：
 ///
 /// ```
 /// #![feature(reentrant_lock)]
@@ -110,8 +108,7 @@ cfg_select!(
         }
     }
     _ => {
-        /// Returns the address of a TLS variable. This is guaranteed to
-        /// be unique across all currently alive threads.
+        /// 回傳 TLS 變數的位址。保證在所有當前存活的執行緒中是唯一的。
         fn tls_addr() -> usize {
             thread_local! { static X: u8 = const { 0u8 } };
 
@@ -189,22 +186,17 @@ impl<T: UnwindSafe + ?Sized> UnwindSafe for ReentrantLock<T> {}
 #[unstable(feature = "reentrant_lock", issue = "121440")]
 impl<T: RefUnwindSafe + ?Sized> RefUnwindSafe for ReentrantLock<T> {}
 
-/// An RAII implementation of a "scoped lock" of a re-entrant lock. When this
-/// structure is dropped (falls out of scope), the lock will be unlocked.
+/// 可重入鎖「範疇鎖定」的 RAII 實作。當此結構被丟棄（超出範疇）時，鎖將被解鎖。
 ///
-/// The data protected by the mutex can be accessed through this guard via its
-/// [`Deref`] implementation.
+/// 互斥鎖保護的資料可透過此守衛的 [`Deref`] 實作存取。
 ///
-/// This structure is created by the [`lock`](ReentrantLock::lock) method on
-/// [`ReentrantLock`].
+/// 此結構由 [`ReentrantLock`] 的 [`lock`](ReentrantLock::lock) 方法建立。
 ///
-/// # Mutability
+/// # 可變性
 ///
-/// Unlike [`MutexGuard`](super::MutexGuard), `ReentrantLockGuard` does not
-/// implement [`DerefMut`](crate::ops::DerefMut), because implementation of
-/// the trait would violate Rust’s reference aliasing rules. Use interior
-/// mutability (usually [`RefCell`](crate::cell::RefCell)) in order to mutate
-/// the guarded data.
+/// 與 [`MutexGuard`](super::MutexGuard) 不同，`ReentrantLockGuard` 未實作
+/// [`DerefMut`](crate::ops::DerefMut)，因為實作該 trait 會違反 Rust 的參照別名規則。
+/// 請使用內部可變性（通常是 [`RefCell`](crate::cell::RefCell)）來修改被守衛的資料。
 #[must_use = "if unused the ReentrantLock will immediately unlock"]
 #[unstable(feature = "reentrant_lock", issue = "121440")]
 pub struct ReentrantLockGuard<'a, T: ?Sized + 'a> {
@@ -219,9 +211,9 @@ unsafe impl<T: ?Sized + Sync> Sync for ReentrantLockGuard<'_, T> {}
 
 #[unstable(feature = "reentrant_lock", issue = "121440")]
 impl<T> ReentrantLock<T> {
-    /// Creates a new re-entrant lock in an unlocked state ready for use.
+    /// 建立一個處於未鎖定狀態、可供使用的新可重入鎖。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(reentrant_lock)]
@@ -238,9 +230,9 @@ impl<T> ReentrantLock<T> {
         }
     }
 
-    /// Consumes this lock, returning the underlying data.
+    /// 消耗此鎖，回傳底層資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(reentrant_lock)]
@@ -257,15 +249,12 @@ impl<T> ReentrantLock<T> {
 
 #[unstable(feature = "reentrant_lock", issue = "121440")]
 impl<T: ?Sized> ReentrantLock<T> {
-    /// Acquires the lock, blocking the current thread until it is able to do
-    /// so.
+    /// 取得鎖，阻塞當前執行緒直到能夠取得為止。
     ///
-    /// This function will block the caller until it is available to acquire
-    /// the lock. Upon returning, the thread is the only thread with the lock
-    /// held. When the thread calling this method already holds the lock, the
-    /// call succeeds without blocking.
+    /// 此函式將阻塞呼叫者，直到能夠取得鎖。回傳後，執行緒是唯一持有鎖的執行緒。
+    /// 當呼叫此方法的執行緒已持有鎖時，呼叫成功而不阻塞。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(reentrant_lock)]
@@ -299,13 +288,12 @@ impl<T: ?Sized> ReentrantLock<T> {
         ReentrantLockGuard { lock: self }
     }
 
-    /// Returns a mutable reference to the underlying data.
+    /// 回傳底層資料的可變參照。
     ///
-    /// Since this call borrows the `ReentrantLock` mutably, no actual locking
-    /// needs to take place -- the mutable borrow statically guarantees no locks
-    /// exist.
+    /// 由於此呼叫以可變方式借用 `ReentrantLock`，實際上不需要進行任何鎖定——
+    /// 可變借用靜態保證不存在任何鎖定。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(reentrant_lock)]
@@ -319,12 +307,11 @@ impl<T: ?Sized> ReentrantLock<T> {
         &mut self.data
     }
 
-    /// Attempts to acquire this lock.
+    /// 嘗試取得此鎖。
     ///
-    /// If the lock could not be acquired at this time, then `None` is returned.
-    /// Otherwise, an RAII guard is returned.
+    /// 若當前無法取得鎖，則回傳 `None`。否則，回傳一個 RAII 守衛。
     ///
-    /// This function does not block.
+    /// 此函式不會阻塞。
     // FIXME maybe make it a public part of the API?
     #[unstable(issue = "none", feature = "std_internals")]
     #[doc(hidden)]
@@ -348,12 +335,10 @@ impl<T: ?Sized> ReentrantLock<T> {
         }
     }
 
-    /// Returns a raw pointer to the underlying data.
+    /// 回傳底層資料的原始指標。
     ///
-    /// The returned pointer is always non-null and properly aligned, but it is
-    /// the user's responsibility to ensure that any reads through it are
-    /// properly synchronized to avoid data races, and that it is not read
-    /// through after the lock is dropped.
+    /// 回傳的指標始終非空且對齊正確，但使用者有責任確保透過它進行的任何讀取
+    /// 都已正確同步以避免資料競爭，且在鎖被丟棄後不會透過它進行讀取。
     #[unstable(feature = "reentrant_lock_data_ptr", issue = "140368")]
     pub const fn data_ptr(&self) -> *const T {
         &raw const self.data

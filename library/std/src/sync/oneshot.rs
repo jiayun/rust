@@ -1,15 +1,15 @@
-//! A single-producer, single-consumer (oneshot) channel.
+//! 單生產者、單消費者（oneshot）通道。
 //!
-//! This is an experimental module, so the API will likely change.
+//! 這是一個實驗性模組，API 可能會變更。
 
 use crate::sync::mpmc;
 use crate::sync::mpsc::{RecvError, SendError};
 use crate::time::{Duration, Instant};
 use crate::{error, fmt};
 
-/// Creates a new oneshot channel, returning the sender/receiver halves.
+/// 建立一個新的 oneshot 通道，回傳傳送者/接收者兩端。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(oneshot_channel)]
@@ -45,9 +45,9 @@ pub fn channel<T>() -> (Sender<T>, Receiver<T>) {
 // Sender
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/// The sending half of a oneshot channel.
+/// oneshot 通道的傳送半端。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(oneshot_channel)]
@@ -63,7 +63,7 @@ pub fn channel<T>() -> (Sender<T>, Receiver<T>) {
 /// assert_eq!(receiver.recv().unwrap(), "Hello from thread!");
 /// ```
 ///
-/// `Sender` cannot be sent between threads if it is sending non-`Send` types.
+/// 如果 `Sender` 正在傳送非 `Send` 型別，則無法在執行緒間傳送。
 ///
 /// ```compile_fail
 /// #![feature(oneshot_channel)]
@@ -82,7 +82,7 @@ pub fn channel<T>() -> (Sender<T>, Receiver<T>) {
 /// ```
 #[unstable(feature = "oneshot_channel", issue = "143674")]
 pub struct Sender<T> {
-    /// The `oneshot` channel is simply a wrapper around a `mpmc` channel.
+    /// `oneshot` 通道只是 `mpmc` 通道的包裝器。
     inner: mpmc::Sender<T>,
 }
 
@@ -93,12 +93,11 @@ pub struct Sender<T> {
 unsafe impl<T> Sync for Sender<T> {}
 
 impl<T> Sender<T> {
-    /// Attempts to send a value through this channel. This can only fail if the corresponding
-    /// [`Receiver<T>`] has been dropped.
+    /// 嘗試透過此通道傳送一個值。只有在對應的 [`Receiver<T>`] 已被丟棄時才會失敗。
     ///
-    /// This method is non-blocking (wait-free).
+    /// 此方法是非阻塞的（免等待）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(oneshot_channel)]
@@ -132,9 +131,9 @@ impl<T> fmt::Debug for Sender<T> {
 // Receiver
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/// The receiving half of a oneshot channel.
+/// oneshot 通道的接收半端。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(oneshot_channel)]
@@ -153,7 +152,7 @@ impl<T> fmt::Debug for Sender<T> {
 /// println!("{}", receiver.recv().unwrap());
 /// ```
 ///
-/// `Receiver` cannot be sent between threads if it is receiving non-`Send` types.
+/// 如果 `Receiver` 正在接收非 `Send` 型別，則無法在執行緒間傳送。
 ///
 /// ```compile_fail
 /// # #![feature(oneshot_channel)]
@@ -172,7 +171,7 @@ impl<T> fmt::Debug for Sender<T> {
 /// ```
 #[unstable(feature = "oneshot_channel", issue = "143674")]
 pub struct Receiver<T> {
-    /// The `oneshot` channel is simply a wrapper around a `mpmc` channel.
+    /// `oneshot` 通道只是 `mpmc` 通道的包裝器。
     inner: mpmc::Receiver<T>,
 }
 
@@ -183,11 +182,11 @@ pub struct Receiver<T> {
 unsafe impl<T> Sync for Receiver<T> {}
 
 impl<T> Receiver<T> {
-    /// Receives the value from the sending end, blocking the calling thread until it gets it.
+    /// 從傳送端接收值，阻塞呼叫執行緒直到取得值。
     ///
-    /// Can only fail if the corresponding [`Sender<T>`] has been dropped.
+    /// 只有在對應的 [`Sender<T>`] 已被丟棄時才會失敗。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(oneshot_channel)]
@@ -212,9 +211,9 @@ impl<T> Receiver<T> {
 
     // Fallible methods.
 
-    /// Attempts to return a pending value on this receiver without blocking.
+    /// 嘗試在不阻塞的情況下回傳此接收者的待處理值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(oneshot_channel)]
@@ -254,10 +253,10 @@ impl<T> Receiver<T> {
         })
     }
 
-    /// Attempts to wait for a value on this receiver, returning an error if the corresponding
-    /// [`Sender`] half of this channel has been dropped, or if it waits more than `timeout`.
+    /// 嘗試等待此接收者的值，如果此通道對應的 [`Sender`] 半端已被丟棄，
+    /// 或等待超過 `timeout` 則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(oneshot_channel)]
@@ -287,10 +286,10 @@ impl<T> Receiver<T> {
         })
     }
 
-    /// Attempts to wait for a value on this receiver, returning an error if the corresponding
-    /// [`Sender`] half of this channel has been dropped, or if `deadline` is reached.
+    /// 嘗試等待此接收者的值，如果此通道對應的 [`Sender`] 半端已被丟棄，
+    /// 或到達 `deadline` 則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(oneshot_channel)]
@@ -332,28 +331,26 @@ impl<T> fmt::Debug for Receiver<T> {
 // Receiver Errors
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/// An error returned from the [`try_recv`](Receiver::try_recv) method.
+/// 從 [`try_recv`](Receiver::try_recv) 方法回傳的錯誤。
 ///
-/// See the documentation for [`try_recv`] for more information on how to use this error.
+/// 有關如何使用此錯誤的更多資訊，請參閱 [`try_recv`] 的文件。
 ///
 /// [`try_recv`]: Receiver::try_recv
 #[unstable(feature = "oneshot_channel", issue = "143674")]
 pub enum TryRecvError<T> {
-    /// The [`Sender`] has not sent a message yet, but it might in the future (as it has not yet
-    /// disconnected). This variant contains the [`Receiver`] that [`try_recv`](Receiver::try_recv)
-    /// took ownership over.
+    /// [`Sender`] 尚未傳送訊息，但未來可能會（因為它尚未斷線）。
+    /// 此變體包含 [`try_recv`](Receiver::try_recv) 取得所有權的 [`Receiver`]。
     Empty(Receiver<T>),
-    /// The corresponding [`Sender`] half of this channel has become disconnected, and there will
-    /// never be any more data sent over the channel.
+    /// 此通道對應的 [`Sender`] 半端已斷線，此後通道上將不再有任何資料傳送。
     Disconnected,
 }
 
-/// An error returned from the [`recv_timeout`](Receiver::recv_timeout) or
-/// [`recv_deadline`](Receiver::recv_deadline) methods.
+/// 從 [`recv_timeout`](Receiver::recv_timeout) 或
+/// [`recv_deadline`](Receiver::recv_deadline) 方法回傳的錯誤。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Usage of this error is similar to [`TryRecvError`].
+/// 此錯誤的用法與 [`TryRecvError`] 類似。
 ///
 /// ```
 /// #![feature(oneshot_channel)]
@@ -387,13 +384,11 @@ pub enum TryRecvError<T> {
 /// ```
 #[unstable(feature = "oneshot_channel", issue = "143674")]
 pub enum RecvTimeoutError<T> {
-    /// The [`Sender`] has not sent a message yet, but it might in the future (as it has not yet
-    /// disconnected). This variant contains the [`Receiver`] that either
-    /// [`recv_timeout`](Receiver::recv_timeout) or [`recv_deadline`](Receiver::recv_deadline) took
-    /// ownership over.
+    /// [`Sender`] 尚未傳送訊息，但未來可能會（因為它尚未斷線）。
+    /// 此變體包含 [`recv_timeout`](Receiver::recv_timeout) 或
+    /// [`recv_deadline`](Receiver::recv_deadline) 取得所有權的 [`Receiver`]。
     Timeout(Receiver<T>),
-    /// The corresponding [`Sender`] half of this channel has become disconnected, and there will
-    /// never be any more data sent over the channel.
+    /// 此通道對應的 [`Sender`] 半端已斷線，此後通道上將不再有任何資料傳送。
     Disconnected,
 }
 
@@ -419,11 +414,11 @@ impl<T> error::Error for TryRecvError<T> {}
 
 #[unstable(feature = "oneshot_channel", issue = "143674")]
 impl<T> From<RecvError> for TryRecvError<T> {
-    /// Converts a `RecvError` into a `TryRecvError`.
+    /// 將 `RecvError` 轉換為 `TryRecvError`。
     ///
-    /// This conversion always returns `TryRecvError::Disconnected`.
+    /// 此轉換始終回傳 `TryRecvError::Disconnected`。
     ///
-    /// No data is allocated on the heap.
+    /// 不會在堆積上分配任何資料。
     fn from(err: RecvError) -> TryRecvError<T> {
         match err {
             RecvError => TryRecvError::Disconnected,
@@ -453,11 +448,11 @@ impl<T> error::Error for RecvTimeoutError<T> {}
 
 #[unstable(feature = "oneshot_channel", issue = "143674")]
 impl<T> From<RecvError> for RecvTimeoutError<T> {
-    /// Converts a `RecvError` into a `RecvTimeoutError`.
+    /// 將 `RecvError` 轉換為 `RecvTimeoutError`。
     ///
-    /// This conversion always returns `RecvTimeoutError::Disconnected`.
+    /// 此轉換始終回傳 `RecvTimeoutError::Disconnected`。
     ///
-    /// No data is allocated on the heap.
+    /// 不會在堆積上分配任何資料。
     fn from(err: RecvError) -> RecvTimeoutError<T> {
         match err {
             RecvError => RecvTimeoutError::Disconnected,

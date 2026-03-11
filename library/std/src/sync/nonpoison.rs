@@ -1,17 +1,17 @@
-//! Non-poisoning synchronous locks.
+//! 非中毒的同步鎖。
 //!
-//! The difference from the locks in the [`poison`] module is that the locks in this module will not
-//! become poisoned when a thread panics while holding a guard.
+//! 與 [`poison`] 模組中的鎖的差異在於，此模組中的鎖在執行緒持有守衛時發生恐慌，
+//! 不會變成中毒狀態。
 //!
 //! [`poison`]: super::poison
 
 use crate::fmt;
 
-/// A type alias for the result of a nonblocking locking method.
+/// 非阻塞鎖定方法結果的型別別名。
 #[unstable(feature = "sync_nonpoison", issue = "134645")]
 pub type TryLockResult<Guard> = Result<Guard, WouldBlock>;
 
-/// A lock could not be acquired at this time because the operation would otherwise block.
+/// 此時無法取得鎖定，因為該操作否則會阻塞。
 #[unstable(feature = "sync_nonpoison", issue = "134645")]
 pub struct WouldBlock;
 

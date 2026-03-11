@@ -7,18 +7,16 @@ use crate::ptr::NonNull;
 use crate::sync::nonpoison::{TryLockResult, WouldBlock};
 use crate::sys::sync as sys;
 
-/// A mutual exclusion primitive useful for protecting shared data that does not keep track of
-/// lock poisoning.
+/// 一種用於保護共享資料的互斥原語，不追蹤鎖定中毒情況。
 ///
-/// For more information about mutexes, check out the documentation for the poisoning variant of
-/// this lock at [`poison::Mutex`].
+/// 關於互斥鎖的更多資訊，請參閱此鎖的中毒變體文件，位於 [`poison::Mutex`]。
 ///
 /// [`poison::Mutex`]: crate::sync::poison::Mutex
 ///
-/// # Examples
+/// # 範例
 ///
-/// Note that this `Mutex` does **not** propagate threads that panic while holding the lock via
-/// poisoning. If you need this functionality, see [`poison::Mutex`].
+/// 請注意，此 `Mutex` **不**透過中毒機制傳播在持有鎖時發生恐慌的執行緒資訊。
+/// 如果您需要此功能，請參閱 [`poison::Mutex`]。
 ///
 /// ```
 /// #![feature(nonpoison_mutex)]
@@ -52,40 +50,37 @@ pub struct Mutex<T: ?Sized> {
     data: UnsafeCell<T>,
 }
 
-/// `T` must be `Send` for a [`Mutex`] to be `Send` because it is possible to acquire
-/// the owned `T` from the `Mutex` via [`into_inner`].
+/// `T` 必須是 `Send`，[`Mutex`] 才能是 `Send`，因為可以透過 [`into_inner`]
+/// 從 `Mutex` 取得擁有權的 `T`。
 ///
 /// [`into_inner`]: Mutex::into_inner
 #[unstable(feature = "nonpoison_mutex", issue = "134645")]
 unsafe impl<T: ?Sized + Send> Send for Mutex<T> {}
 
-/// `T` must be `Send` for [`Mutex`] to be `Sync`.
-/// This ensures that the protected data can be accessed safely from multiple threads
-/// without causing data races or other unsafe behavior.
+/// `T` 必須是 `Send`，[`Mutex`] 才能是 `Sync`。
+/// 這確保受保護的資料可以從多個執行緒安全存取，
+/// 而不會造成資料競爭或其他不安全行為。
 ///
-/// [`Mutex<T>`] provides mutable access to `T` to one thread at a time. However, it's essential
-/// for `T` to be `Send` because it's not safe for non-`Send` structures to be accessed in
-/// this manner. For instance, consider [`Rc`], a non-atomic reference counted smart pointer,
-/// which is not `Send`. With `Rc`, we can have multiple copies pointing to the same heap
-/// allocation with a non-atomic reference count. If we were to use `Mutex<Rc<_>>`, it would
-/// only protect one instance of `Rc` from shared access, leaving other copies vulnerable
-/// to potential data races.
+/// [`Mutex<T>`] 一次只提供一個執行緒對 `T` 的可變存取。然而，`T` 必須是 `Send`
+/// 是必要的，因為讓非 `Send` 的結構以這種方式被存取並不安全。
+/// 例如，考慮 [`Rc`]，一種非原子參照計數的智慧指標，它不是 `Send`。
+/// 使用 `Rc` 時，我們可以有多個副本指向相同的堆積配置，且參照計數不是原子的。
+/// 如果我們使用 `Mutex<Rc<_>>`，它只會保護一個 `Rc` 實例不被共享存取，
+/// 而其他副本則容易受到潛在資料競爭的影響。
 ///
-/// Also note that it is not necessary for `T` to be `Sync` as `&T` is only made available
-/// to one thread at a time if `T` is not `Sync`.
+/// 另請注意，`T` 不需要是 `Sync`，因為如果 `T` 不是 `Sync`，
+/// `&T` 一次只會提供給一個執行緒。
 ///
 /// [`Rc`]: crate::rc::Rc
 #[unstable(feature = "nonpoison_mutex", issue = "134645")]
 unsafe impl<T: ?Sized + Send> Sync for Mutex<T> {}
 
-/// An RAII implementation of a "scoped lock" of a mutex. When this structure is
-/// dropped (falls out of scope), the lock will be unlocked.
+/// 互斥鎖的「範圍鎖定」RAII 實作。當此結構被丟棄（離開作用域）時，
+/// 鎖定將被解除。
 ///
-/// The data protected by the mutex can be accessed through this guard via its
-/// [`Deref`] and [`DerefMut`] implementations.
+/// 受互斥鎖保護的資料可透過此守衛的 [`Deref`] 和 [`DerefMut`] 實作來存取。
 ///
-/// This structure is created by the [`lock`] and [`try_lock`] methods on
-/// [`Mutex`].
+/// 此結構由 [`Mutex`] 上的 [`lock`] 和 [`try_lock`] 方法建立。
 ///
 /// [`lock`]: Mutex::lock
 /// [`try_lock`]: Mutex::try_lock
@@ -100,33 +95,28 @@ pub struct MutexGuard<'a, T: ?Sized + 'a> {
     lock: &'a Mutex<T>,
 }
 
-/// A [`MutexGuard`] is not `Send` to maximize platform portability.
+/// [`MutexGuard`] 不是 `Send` 以最大化平台可移植性。
 ///
-/// On platforms that use POSIX threads (commonly referred to as pthreads) there is a requirement to
-/// release mutex locks on the same thread they were acquired.
-/// For this reason, [`MutexGuard`] must not implement `Send` to prevent it being dropped from
-/// another thread.
+/// 在使用 POSIX 執行緒（通常稱為 pthreads）的平台上，有一個要求：
+/// 必須在取得互斥鎖的同一執行緒上釋放它。
+/// 因此，[`MutexGuard`] 不得實作 `Send`，以防止它從另一個執行緒被丟棄。
 #[unstable(feature = "nonpoison_mutex", issue = "134645")]
 impl<T: ?Sized> !Send for MutexGuard<'_, T> {}
 
-/// `T` must be `Sync` for a [`MutexGuard<T>`] to be `Sync`
-/// because it is possible to get a `&T` from `&MutexGuard` (via `Deref`).
+/// `T` 必須是 `Sync`，[`MutexGuard<T>`] 才能是 `Sync`，
+/// 因為可以從 `&MutexGuard`（透過 `Deref`）取得 `&T`。
 #[unstable(feature = "nonpoison_mutex", issue = "134645")]
 unsafe impl<T: ?Sized + Sync> Sync for MutexGuard<'_, T> {}
 
-/// An RAII mutex guard returned by `MutexGuard::map`, which can point to a
-/// subfield of the protected data. When this structure is dropped (falls out
-/// of scope), the lock will be unlocked.
+/// 由 `MutexGuard::map` 回傳的 RAII 互斥鎖守衛，可以指向受保護資料的子欄位。
+/// 當此結構被丟棄（離開作用域）時，鎖定將被解除。
 ///
-/// The main difference between `MappedMutexGuard` and [`MutexGuard`] is that the
-/// former cannot be used with [`Condvar`], since that could introduce soundness issues if the
-/// locked object is modified by another thread while the `Mutex` is unlocked.
+/// `MappedMutexGuard` 和 [`MutexGuard`] 的主要差異在於，前者不能與 [`Condvar`] 一起使用，
+/// 因為如果 `Mutex` 解鎖時另一個執行緒修改了鎖定的物件，這可能會引入健全性問題。
 ///
-/// The data protected by the mutex can be accessed through this guard via its
-/// [`Deref`] and [`DerefMut`] implementations.
+/// 受互斥鎖保護的資料可透過此守衛的 [`Deref`] 和 [`DerefMut`] 實作來存取。
 ///
-/// This structure is created by the [`map`] and [`filter_map`] methods on
-/// [`MutexGuard`].
+/// 此結構由 [`MutexGuard`] 上的 [`map`] 和 [`filter_map`] 方法建立。
 ///
 /// [`map`]: MutexGuard::map
 /// [`filter_map`]: MutexGuard::filter_map
@@ -156,9 +146,9 @@ impl<T: ?Sized> !Send for MappedMutexGuard<'_, T> {}
 unsafe impl<T: ?Sized + Sync> Sync for MappedMutexGuard<'_, T> {}
 
 impl<T> Mutex<T> {
-    /// Creates a new mutex in an unlocked state ready for use.
+    /// 建立一個處於未鎖定狀態、可供使用的新互斥鎖。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_mutex)]
@@ -173,9 +163,9 @@ impl<T> Mutex<T> {
         Mutex { inner: sys::Mutex::new(), data: UnsafeCell::new(t) }
     }
 
-    /// Returns the contained value by cloning it.
+    /// 透過克隆回傳所含的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_mutex)]
@@ -196,9 +186,9 @@ impl<T> Mutex<T> {
         self.lock().clone()
     }
 
-    /// Sets the contained value.
+    /// 設定所含的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_mutex)]
@@ -224,9 +214,9 @@ impl<T> Mutex<T> {
         }
     }
 
-    /// Replaces the contained value with `value`, and returns the old contained value.
+    /// 將所含的值替換為 `value`，並回傳舊的所含值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_mutex)]
@@ -248,23 +238,19 @@ impl<T> Mutex<T> {
 }
 
 impl<T: ?Sized> Mutex<T> {
-    /// Acquires a mutex, blocking the current thread until it is able to do so.
+    /// 取得互斥鎖，阻塞目前執行緒直到能夠取得為止。
     ///
-    /// This function will block the local thread until it is available to acquire
-    /// the mutex. Upon returning, the thread is the only thread with the lock
-    /// held. An RAII guard is returned to allow scoped unlock of the lock. When
-    /// the guard goes out of scope, the mutex will be unlocked.
+    /// 此函式將阻塞本地執行緒，直到它可以取得互斥鎖。回傳時，該執行緒是唯一持有鎖定的執行緒。
+    /// 回傳一個 RAII 守衛以允許範圍內解除鎖定。當守衛離開作用域時，互斥鎖將被解鎖。
     ///
-    /// The exact behavior on locking a mutex in the thread which already holds
-    /// the lock is left unspecified. However, this function will not return on
-    /// the second call (it might panic or deadlock, for example).
+    /// 在已持有鎖的執行緒上再次鎖定互斥鎖的確切行為未指定。
+    /// 然而，此函式不會在第二次呼叫時回傳（例如可能會發生恐慌或死結）。
     ///
     /// # Panics
     ///
-    /// This function might panic when called if the lock is already held by
-    /// the current thread.
+    /// 如果目前執行緒已持有鎖，呼叫此函式可能會發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_mutex)]
@@ -288,19 +274,17 @@ impl<T: ?Sized> Mutex<T> {
         }
     }
 
-    /// Attempts to acquire this lock.
+    /// 嘗試取得此鎖定。
     ///
-    /// This function does not block. If the lock could not be acquired at this time, then
-    /// [`WouldBlock`] is returned. Otherwise, an RAII guard is returned.
+    /// 此函式不會阻塞。如果此時無法取得鎖定，則回傳 [`WouldBlock`]。否則回傳一個 RAII 守衛。
     ///
-    /// The lock will be unlocked when the guard is dropped.
+    /// 當守衛被丟棄時，鎖定將被解除。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the mutex could not be acquired because it is already locked, then this call will return
-    /// the [`WouldBlock`] error.
+    /// 如果互斥鎖因為已被鎖定而無法取得，則此呼叫將回傳 [`WouldBlock`] 錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex};
@@ -324,9 +308,9 @@ impl<T: ?Sized> Mutex<T> {
         unsafe { if self.inner.try_lock() { Ok(MutexGuard::new(self)) } else { Err(WouldBlock) } }
     }
 
-    /// Consumes this mutex, returning the underlying data.
+    /// 消耗此互斥鎖，回傳底層資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_mutex)]
@@ -344,12 +328,12 @@ impl<T: ?Sized> Mutex<T> {
         self.data.into_inner()
     }
 
-    /// Returns a mutable reference to the underlying data.
+    /// 回傳底層資料的可變參照。
     ///
-    /// Since this call borrows the `Mutex` mutably, no actual locking needs to
-    /// take place -- the mutable borrow statically guarantees no locks exist.
+    /// 由於此呼叫以可變方式借用 `Mutex`，實際上不需要進行任何鎖定——
+    /// 可變借用在靜態上保證不存在任何鎖定。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(nonpoison_mutex)]
@@ -365,26 +349,22 @@ impl<T: ?Sized> Mutex<T> {
         self.data.get_mut()
     }
 
-    /// Returns a raw pointer to the underlying data.
+    /// 回傳底層資料的原始指標。
     ///
-    /// The returned pointer is always non-null and properly aligned, but it is
-    /// the user's responsibility to ensure that any reads and writes through it
-    /// are properly synchronized to avoid data races, and that it is not read
-    /// or written through after the mutex is dropped.
+    /// 回傳的指標始終非空且對齊正確，但使用者有責任確保透過它進行的任何讀寫
+    /// 都經過適當同步以避免資料競爭，且在互斥鎖被丟棄後不會透過它進行讀寫。
     #[unstable(feature = "mutex_data_ptr", issue = "140368")]
     // #[unstable(feature = "nonpoison_mutex", issue = "134645")]
     pub const fn data_ptr(&self) -> *mut T {
         self.data.get()
     }
 
-    /// Acquires the mutex and provides mutable access to the underlying data by passing
-    /// a mutable reference to the given closure.
+    /// 取得互斥鎖，並透過將可變參照傳遞給指定閉包來提供對底層資料的可變存取。
     ///
-    /// This method acquires the lock, calls the provided closure with a mutable reference
-    /// to the data, and returns the result of the closure. The lock is released after
-    /// the closure completes, even if it panics.
+    /// 此方法取得鎖定，以資料的可變參照呼叫提供的閉包，並回傳閉包的結果。
+    /// 鎖定在閉包完成後釋放，即使閉包發生恐慌也是如此。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(lock_value_accessors, nonpoison_mutex)]
@@ -414,8 +394,8 @@ impl<T: ?Sized> Mutex<T> {
 
 #[unstable(feature = "nonpoison_mutex", issue = "134645")]
 impl<T> From<T> for Mutex<T> {
-    /// Creates a new mutex in an unlocked state ready for use.
-    /// This is equivalent to [`Mutex::new`].
+    /// 建立一個處於未鎖定狀態、可供使用的新互斥鎖。
+    /// 這等同於 [`Mutex::new`]。
     fn from(t: T) -> Self {
         Mutex::new(t)
     }
@@ -423,7 +403,7 @@ impl<T> From<T> for Mutex<T> {
 
 #[unstable(feature = "nonpoison_mutex", issue = "134645")]
 impl<T: Default> Default for Mutex<T> {
-    /// Creates a `Mutex<T>`, with the `Default` value for T.
+    /// 建立一個 `Mutex<T>`，使用 T 的 `Default` 值。
     fn default() -> Mutex<T> {
         Mutex::new(Default::default())
     }
@@ -497,14 +477,12 @@ pub(super) fn guard_lock<'a, T: ?Sized>(guard: &MutexGuard<'a, T>) -> &'a sys::M
 }
 
 impl<'a, T: ?Sized> MutexGuard<'a, T> {
-    /// Makes a [`MappedMutexGuard`] for a component of the borrowed data, e.g.
-    /// an enum variant.
+    /// 為借用資料的某個組件（例如列舉變體）建立一個 [`MappedMutexGuard`]。
     ///
-    /// The `Mutex` is already locked, so this cannot fail.
+    /// `Mutex` 已被鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MutexGuard::map(...)`. A method would interfere with methods of the
-    /// same name on the contents of the `MutexGuard` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MutexGuard::map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MutexGuard` 內容中同名的方法。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_mutex", issue = "134645")]
     pub fn map<U, F>(orig: Self, f: F) -> MappedMutexGuard<'a, U>
@@ -521,15 +499,13 @@ impl<'a, T: ?Sized> MutexGuard<'a, T> {
         MappedMutexGuard { data, inner: &orig.lock.inner, _variance: PhantomData }
     }
 
-    /// Makes a [`MappedMutexGuard`] for a component of the borrowed data. The
-    /// original guard is returned as an `Err(...)` if the closure returns
-    /// `None`.
+    /// 為借用資料的某個組件建立一個 [`MappedMutexGuard`]。
+    /// 如果閉包回傳 `None`，原始守衛將以 `Err(...)` 的形式回傳。
     ///
-    /// The `Mutex` is already locked, so this cannot fail.
+    /// `Mutex` 已被鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MutexGuard::filter_map(...)`. A method would interfere with methods of the
-    /// same name on the contents of the `MutexGuard` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MutexGuard::filter_map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MutexGuard` 內容中同名的方法。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_mutex", issue = "134645")]
     pub fn filter_map<U, F>(orig: Self, f: F) -> Result<MappedMutexGuard<'a, U>, Self>
@@ -593,14 +569,12 @@ impl<T: ?Sized + fmt::Display> fmt::Display for MappedMutexGuard<'_, T> {
 }
 
 impl<'a, T: ?Sized> MappedMutexGuard<'a, T> {
-    /// Makes a [`MappedMutexGuard`] for a component of the borrowed data, e.g.
-    /// an enum variant.
+    /// 為借用資料的某個組件（例如列舉變體）建立一個 [`MappedMutexGuard`]。
     ///
-    /// The `Mutex` is already locked, so this cannot fail.
+    /// `Mutex` 已被鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MappedMutexGuard::map(...)`. A method would interfere with methods of the
-    /// same name on the contents of the `MutexGuard` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MappedMutexGuard::map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MutexGuard` 內容中同名的方法。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_mutex", issue = "134645")]
     pub fn map<U, F>(mut orig: Self, f: F) -> MappedMutexGuard<'a, U>
@@ -617,15 +591,13 @@ impl<'a, T: ?Sized> MappedMutexGuard<'a, T> {
         MappedMutexGuard { data, inner: orig.inner, _variance: PhantomData }
     }
 
-    /// Makes a [`MappedMutexGuard`] for a component of the borrowed data. The
-    /// original guard is returned as an `Err(...)` if the closure returns
-    /// `None`.
+    /// 為借用資料的某個組件建立一個 [`MappedMutexGuard`]。
+    /// 如果閉包回傳 `None`，原始守衛將以 `Err(...)` 的形式回傳。
     ///
-    /// The `Mutex` is already locked, so this cannot fail.
+    /// `Mutex` 已被鎖定，因此此操作不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `MappedMutexGuard::filter_map(...)`. A method would interfere with methods of the
-    /// same name on the contents of the `MutexGuard` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `MappedMutexGuard::filter_map(...)` 的方式使用。
+    /// 若作為方法，會干擾透過 `Deref` 使用的 `MutexGuard` 內容中同名的方法。
     #[unstable(feature = "mapped_lock_guards", issue = "117108")]
     // #[unstable(feature = "nonpoison_mutex", issue = "134645")]
     pub fn filter_map<U, F>(mut orig: Self, f: F) -> Result<MappedMutexGuard<'a, U>, Self>

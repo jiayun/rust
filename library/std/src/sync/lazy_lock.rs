@@ -16,34 +16,32 @@ union Data<T, F> {
     f: ManuallyDrop<F>,
 }
 
-/// A value which is initialized on the first access.
+/// 在首次存取時進行初始化的值。
 ///
-/// This type is a thread-safe [`LazyCell`], and can be used in statics.
-/// Since initialization may be called from multiple threads, any
-/// dereferencing call will block the calling thread if another
-/// initialization routine is currently running.
+/// 此型別是執行緒安全的 [`LazyCell`]，可用於靜態變數。
+/// 由於初始化可能從多個執行緒呼叫，任何解參照呼叫將在另一個初始化程序正在執行時
+/// 阻塞呼叫的執行緒。
 ///
 /// [`LazyCell`]: crate::cell::LazyCell
 ///
-/// # Poisoning
+/// # 中毒（Poisoning）
 ///
-/// If the initialization closure passed to [`LazyLock::new`] panics, the lock will be poisoned.
-/// Once the lock is poisoned, any threads that attempt to access this lock (via a dereference
-/// or via an explicit call to [`force()`]) will panic.
+/// 若傳遞給 [`LazyLock::new`] 的初始化閉包發生 panic，鎖將被中毒。
+/// 一旦鎖被中毒，任何嘗試存取此鎖的執行緒（透過解參照或明確呼叫 [`force()`]）都將 panic。
 ///
-/// This concept is similar to that of poisoning in the [`std::sync::poison`] module. A key
-/// difference, however, is that poisoning in `LazyLock` is _unrecoverable_. All future accesses of
-/// the lock from other threads will panic, whereas a type in [`std::sync::poison`] like
-/// [`std::sync::poison::Mutex`] allows recovery via [`PoisonError::into_inner()`].
+/// 此概念類似於 [`std::sync::poison`] 模組中的中毒機制。
+/// 然而，一個關鍵差異是 `LazyLock` 中的中毒是*無法恢復的*。
+/// 來自其他執行緒的所有未來存取都將 panic，而 [`std::sync::poison`] 中的型別
+/// 如 [`std::sync::poison::Mutex`] 允許透過 [`PoisonError::into_inner()`] 恢復。
 ///
 /// [`force()`]: LazyLock::force
 /// [`std::sync::poison`]: crate::sync::poison
 /// [`std::sync::poison::Mutex`]: crate::sync::poison::Mutex
 /// [`PoisonError::into_inner()`]: crate::sync::poison::PoisonError::into_inner
 ///
-/// # Examples
+/// # 範例
 ///
-/// Initialize static variables with `LazyLock`.
+/// 使用 `LazyLock` 初始化靜態變數。
 /// ```
 /// use std::sync::LazyLock;
 ///
@@ -62,7 +60,7 @@ union Data<T, F> {
 /// let _ = &*DEEP_THOUGHT;
 /// ```
 ///
-/// Initialize fields with `LazyLock`.
+/// 使用 `LazyLock` 初始化欄位。
 /// ```
 /// use std::sync::LazyLock;
 ///
@@ -85,9 +83,9 @@ pub struct LazyLock<T, F = fn() -> T> {
 }
 
 impl<T, F: FnOnce() -> T> LazyLock<T, F> {
-    /// Creates a new lazy value with the given initializing function.
+    /// 使用給定的初始化函式建立一個新的惰性值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::LazyLock;
@@ -105,7 +103,7 @@ impl<T, F: FnOnce() -> T> LazyLock<T, F> {
         LazyLock { once: Once::new(), data: UnsafeCell::new(Data { f: ManuallyDrop::new(f) }) }
     }
 
-    /// Creates a new lazy value that is already initialized.
+    /// 建立一個已初始化的新惰性值。
     #[inline]
     #[cfg(test)]
     pub(crate) fn preinit(value: T) -> LazyLock<T, F> {
@@ -114,15 +112,15 @@ impl<T, F: FnOnce() -> T> LazyLock<T, F> {
         LazyLock { once, data: UnsafeCell::new(Data { value: ManuallyDrop::new(value) }) }
     }
 
-    /// Consumes this `LazyLock` returning the stored value.
+    /// 消耗此 `LazyLock`，回傳儲存的值。
     ///
-    /// Returns `Ok(value)` if `Lazy` is initialized and `Err(f)` otherwise.
+    /// 若 `Lazy` 已初始化，回傳 `Ok(value)`；否則回傳 `Err(f)`。
     ///
     /// # Panics
     ///
-    /// Panics if the lock is poisoned.
+    /// 若鎖已被中毒，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(lazy_cell_into_inner)]
@@ -157,19 +155,18 @@ impl<T, F: FnOnce() -> T> LazyLock<T, F> {
         }
     }
 
-    /// Forces the evaluation of this lazy value and returns a mutable reference to
-    /// the result.
+    /// 強制求值此惰性值並回傳結果的可變參照。
     ///
     /// # Panics
     ///
-    /// If the initialization closure panics (the one that is passed to the [`new()`] method), the
-    /// panic is propagated to the caller, and the lock becomes poisoned. This will cause all future
-    /// accesses of the lock (via [`force()`] or a dereference) to panic.
+    /// 若初始化閉包（傳遞給 [`new()`] 方法的那個）發生 panic，
+    /// panic 將傳播到呼叫者，且鎖將被中毒。這將導致所有未來對鎖的存取
+    /// （透過 [`force()`] 或解參照）都會 panic。
     ///
     /// [`new()`]: LazyLock::new
     /// [`force()`]: LazyLock::force
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::LazyLock;
@@ -219,22 +216,21 @@ impl<T, F: FnOnce() -> T> LazyLock<T, F> {
         }
     }
 
-    /// Forces the evaluation of this lazy value and returns a reference to
-    /// result. This is equivalent to the `Deref` impl, but is explicit.
+    /// 強制求值此惰性值並回傳結果的參照。
+    /// 這等同於 `Deref` 實作，但是明確的。
     ///
-    /// This method will block the calling thread if another initialization
-    /// routine is currently running.
+    /// 若另一個初始化程序正在執行中，此方法將阻塞呼叫的執行緒。
     ///
     /// # Panics
     ///
-    /// If the initialization closure panics (the one that is passed to the [`new()`] method), the
-    /// panic is propagated to the caller, and the lock becomes poisoned. This will cause all future
-    /// accesses of the lock (via [`force()`] or a dereference) to panic.
+    /// 若初始化閉包（傳遞給 [`new()`] 方法的那個）發生 panic，
+    /// panic 將傳播到呼叫者，且鎖將被中毒。這將導致所有未來對鎖的存取
+    /// （透過 [`force()`] 或解參照）都會 panic。
     ///
     /// [`new()`]: LazyLock::new
     /// [`force()`]: LazyLock::force
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::LazyLock;
@@ -272,10 +268,9 @@ impl<T, F: FnOnce() -> T> LazyLock<T, F> {
 }
 
 impl<T, F> LazyLock<T, F> {
-    /// Returns a mutable reference to the value if initialized. Otherwise (if uninitialized or
-    /// poisoned), returns `None`.
+    /// 若已初始化，回傳值的可變參照；否則（若未初始化或已中毒），回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::LazyLock;
@@ -300,10 +295,9 @@ impl<T, F> LazyLock<T, F> {
         }
     }
 
-    /// Returns a reference to the value if initialized. Otherwise (if uninitialized or poisoned),
-    /// returns `None`.
+    /// 若已初始化，回傳值的參照；否則（若未初始化或已中毒），回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::LazyLock;
@@ -348,16 +342,15 @@ impl<T, F> Drop for LazyLock<T, F> {
 impl<T, F: FnOnce() -> T> Deref for LazyLock<T, F> {
     type Target = T;
 
-    /// Dereferences the value.
+    /// 解參照該值。
     ///
-    /// This method will block the calling thread if another initialization
-    /// routine is currently running.
+    /// 若另一個初始化程序正在執行中，此方法將阻塞呼叫的執行緒。
     ///
     /// # Panics
     ///
-    /// If the initialization closure panics (the one that is passed to the [`new()`] method), the
-    /// panic is propagated to the caller, and the lock becomes poisoned. This will cause all future
-    /// accesses of the lock (via [`force()`] or a dereference) to panic.
+    /// 若初始化閉包（傳遞給 [`new()`] 方法的那個）發生 panic，
+    /// panic 將傳播到呼叫者，且鎖將被中毒。這將導致所有未來對鎖的存取
+    /// （透過 [`force()`] 或解參照）都會 panic。
     ///
     /// [`new()`]: LazyLock::new
     /// [`force()`]: LazyLock::force
@@ -371,9 +364,9 @@ impl<T, F: FnOnce() -> T> Deref for LazyLock<T, F> {
 impl<T, F: FnOnce() -> T> DerefMut for LazyLock<T, F> {
     /// # Panics
     ///
-    /// If the initialization closure panics (the one that is passed to the [`new()`] method), the
-    /// panic is propagated to the caller, and the lock becomes poisoned. This will cause all future
-    /// accesses of the lock (via [`force()`] or a dereference) to panic.
+    /// 若初始化閉包（傳遞給 [`new()`] 方法的那個）發生 panic，
+    /// panic 將傳播到呼叫者，且鎖將被中毒。這將導致所有未來對鎖的存取
+    /// （透過 [`force()`] 或解參照）都會 panic。
     ///
     /// [`new()`]: LazyLock::new
     /// [`force()`]: LazyLock::force
@@ -385,7 +378,7 @@ impl<T, F: FnOnce() -> T> DerefMut for LazyLock<T, F> {
 
 #[stable(feature = "lazy_cell", since = "1.80.0")]
 impl<T: Default> Default for LazyLock<T> {
-    /// Creates a new lazy value using `Default` as the initializing function.
+    /// 使用 `Default` 作為初始化函式建立一個新的惰性值。
     #[inline]
     fn default() -> LazyLock<T> {
         LazyLock::new(T::default)

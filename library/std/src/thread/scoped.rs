@@ -9,16 +9,16 @@ use crate::sync::Arc;
 use crate::sync::atomic::{Atomic, AtomicBool, AtomicUsize, Ordering};
 use crate::{fmt, io};
 
-/// A scope to spawn scoped threads in.
+/// 用於建立有範圍執行緒的範圍。
 ///
-/// See [`scope`] for details.
+/// 詳情請參閱 [`scope`]。
 #[stable(feature = "scoped_threads", since = "1.63.0")]
 pub struct Scope<'scope, 'env: 'scope> {
     data: Arc<ScopeData>,
-    /// Invariance over 'scope, to make sure 'scope cannot shrink,
-    /// which is necessary for soundness.
+    /// 對 'scope 的不變性，以確保 'scope 不能縮短，
+    /// 這對於健全性是必要的。
     ///
-    /// Without invariance, this would compile fine but be unsound:
+    /// 沒有不變性，以下程式碼會編譯通過但不健全：
     ///
     /// ```compile_fail,E0373
     /// std::thread::scope(|s| {
@@ -32,9 +32,9 @@ pub struct Scope<'scope, 'env: 'scope> {
     env: PhantomData<&'env mut &'env ()>,
 }
 
-/// An owned permission to join on a scoped thread (block on its termination).
+/// 等待有範圍執行緒完成（阻塞直到其終止）的擁有權。
 ///
-/// See [`Scope::spawn`] for details.
+/// 詳情請參閱 [`Scope::spawn`]。
 #[stable(feature = "scoped_threads", since = "1.63.0")]
 pub struct ScopedJoinHandle<'scope, T>(JoinInner<'scope, T>);
 
@@ -70,23 +70,23 @@ impl ScopeData {
     }
 }
 
-/// Creates a scope for spawning scoped threads.
+/// 建立一個用於建立有範圍執行緒的範圍。
 ///
-/// The function passed to `scope` will be provided a [`Scope`] object,
-/// through which scoped threads can be [spawned][`Scope::spawn`].
+/// 傳遞給 `scope` 的函式將收到一個 [`Scope`] 物件，
+/// 透過該物件可以[建立][`Scope::spawn`]有範圍的執行緒。
 ///
-/// Unlike non-scoped threads, scoped threads can borrow non-`'static` data,
-/// as the scope guarantees all threads will be joined at the end of the scope.
+/// 與非有範圍執行緒不同，有範圍執行緒可以借用非 `'static` 資料，
+/// 因為範圍保證所有執行緒都將在範圍結束時被 join。
 ///
-/// All threads spawned within the scope that haven't been manually joined
-/// will be automatically joined before this function returns.
+/// 在範圍內建立但未手動 join 的所有執行緒
+/// 將在此函式回傳之前自動被 join。
 ///
 /// # Panics
 ///
-/// If any of the automatically joined threads panicked, this function will panic.
+/// 如果任何自動 join 的執行緒 panic，此函式將 panic。
 ///
-/// If you want to handle panics from spawned threads,
-/// [`join`][ScopedJoinHandle::join] them before the end of the scope.
+/// 如果你想處理建立的執行緒的 panic，
+/// 請在範圍結束之前 [`join`][ScopedJoinHandle::join] 它們。
 ///
 /// # Example
 ///
@@ -116,23 +116,23 @@ impl ScopeData {
 /// assert_eq!(x, a.len());
 /// ```
 ///
-/// # Lifetimes
+/// # 生命週期
 ///
-/// Scoped threads involve two lifetimes: `'scope` and `'env`.
+/// 有範圍執行緒涉及兩個生命週期：`'scope` 和 `'env`。
 ///
-/// The `'scope` lifetime represents the lifetime of the scope itself.
-/// That is: the time during which new scoped threads may be spawned,
-/// and also the time during which they might still be running.
-/// Once this lifetime ends, all scoped threads are joined.
-/// This lifetime starts within the `scope` function, before `f` (the argument to `scope`) starts.
-/// It ends after `f` returns and all scoped threads have been joined, but before `scope` returns.
+/// `'scope` 生命週期代表範圍本身的生命週期。
+/// 也就是說：可以建立新的有範圍執行緒的時間，
+/// 以及它們可能仍在執行的時間。
+/// 一旦這個生命週期結束，所有有範圍的執行緒都會被 join。
+/// 這個生命週期在 `scope` 函式中、在 `f`（`scope` 的引數）開始之前開始。
+/// 它在 `f` 回傳且所有有範圍執行緒都已 join 後、但在 `scope` 回傳之前結束。
 ///
-/// The `'env` lifetime represents the lifetime of whatever is borrowed by the scoped threads.
-/// This lifetime must outlast the call to `scope`, and thus cannot be smaller than `'scope`.
-/// It can be as small as the call to `scope`, meaning that anything that outlives this call,
-/// such as local variables defined right before the scope, can be borrowed by the scoped threads.
+/// `'env` 生命週期代表有範圍執行緒借用的任何內容的生命週期。
+/// 這個生命週期必須比對 `scope` 的呼叫更長，因此不能比 `'scope` 更短。
+/// 它可以與對 `scope` 的呼叫一樣短，這意味著任何在此呼叫之後存在的內容，
+/// 例如在範圍之前定義的局部變數，都可以被有範圍執行緒借用。
 ///
-/// The `'env: 'scope` bound is part of the definition of the `Scope` type.
+/// `'env: 'scope` 限制是 `Scope` 型別定義的一部分。
 #[track_caller]
 #[stable(feature = "scoped_threads", since = "1.63.0")]
 pub fn scope<'env, F, T>(f: F) -> T
@@ -171,27 +171,25 @@ where
 }
 
 impl<'scope, 'env> Scope<'scope, 'env> {
-    /// Spawns a new thread within a scope, returning a [`ScopedJoinHandle`] for it.
+    /// 在範圍內建立新執行緒，並回傳其 [`ScopedJoinHandle`]。
     ///
-    /// Unlike non-scoped threads, threads spawned with this function may
-    /// borrow non-`'static` data from the outside the scope. See [`scope`] for
-    /// details.
+    /// 與非有範圍執行緒不同，使用此函式建立的執行緒可以
+    /// 從範圍外借用非 `'static` 資料。詳情請參閱 [`scope`]。
     ///
-    /// The join handle provides a [`join`] method that can be used to join the spawned
-    /// thread. If the spawned thread panics, [`join`] will return an [`Err`] containing
-    /// the panic payload.
+    /// join handle 提供了一個 [`join`] 方法，可用於等待所建立的執行緒完成。
+    /// 如果所建立的執行緒 panic，[`join`] 將回傳包含 panic 有效載荷的 [`Err`]。
     ///
-    /// If the join handle is dropped, the spawned thread will be implicitly joined at the
-    /// end of the scope. In that case, if the spawned thread panics, [`scope`] will
-    /// panic after all threads are joined.
+    /// 如果 join handle 被丟棄，所建立的執行緒將在範圍結束時隱式地被 join。
+    /// 在這種情況下，如果所建立的執行緒 panic，[`scope`] 將
+    /// 在所有執行緒都被 join 後 panic。
     ///
-    /// This function creates a thread with the default parameters of [`Builder`].
-    /// To specify the new thread's stack size or the name, use [`Builder::spawn_scoped`].
+    /// 這個函式使用 [`Builder`] 的預設參數建立執行緒。
+    /// 若要指定新執行緒的堆疊大小或名稱，請使用 [`Builder::spawn_scoped`]。
     ///
     /// # Panics
     ///
-    /// Panics if the OS fails to create a thread; use [`Builder::spawn_scoped`]
-    /// to recover from such errors.
+    /// 如果作業系統建立執行緒失敗則 panic；使用 [`Builder::spawn_scoped`]
+    /// 可以從此類錯誤中恢復。
     ///
     /// [`join`]: ScopedJoinHandle::join
     #[stable(feature = "scoped_threads", since = "1.63.0")]
@@ -205,14 +203,14 @@ impl<'scope, 'env> Scope<'scope, 'env> {
 }
 
 impl Builder {
-    /// Spawns a new scoped thread using the settings set through this `Builder`.
+    /// 使用透過此 `Builder` 設定的設定建立新的有範圍執行緒。
     ///
-    /// Unlike [`Scope::spawn`], this method yields an [`io::Result`] to
-    /// capture any failure to create the thread at the OS level.
+    /// 與 [`Scope::spawn`] 不同，此方法回傳 [`io::Result`] 以
+    /// 捕獲在作業系統層面建立執行緒失敗的情況。
     ///
     /// # Panics
     ///
-    /// Panics if a thread name was set and it contained null bytes.
+    /// 如果設定了執行緒名稱且包含空位元組，則 panic。
     ///
     /// # Example
     ///
@@ -267,9 +265,9 @@ impl Builder {
 }
 
 impl<'scope, T> ScopedJoinHandle<'scope, T> {
-    /// Extracts a handle to the underlying thread.
+    /// 提取底層執行緒的 handle。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -287,21 +285,21 @@ impl<'scope, T> ScopedJoinHandle<'scope, T> {
         self.0.thread()
     }
 
-    /// Waits for the associated thread to finish.
+    /// 等待關聯的執行緒完成。
     ///
-    /// This function will return immediately if the associated thread has already finished.
+    /// 如果關聯的執行緒已完成，此函式將立即回傳。
     ///
-    /// In terms of [atomic memory orderings], the completion of the associated
-    /// thread synchronizes with this function returning.
-    /// In other words, all operations performed by that thread
-    /// [happen before](https://doc.rust-lang.org/nomicon/atomics.html#data-accesses)
-    /// all operations that happen after `join` returns.
+    /// 以[原子記憶體排序]術語來說，關聯執行緒的完成
+    /// 與此函式的回傳同步。
+    /// 換句話說，該執行緒執行的所有操作
+    /// [發生在](https://doc.rust-lang.org/nomicon/atomics.html#data-accesses)
+    /// `join` 回傳後發生的所有操作之前。
     ///
-    /// If the associated thread panics, [`Err`] is returned with the panic payload.
+    /// 如果關聯的執行緒 panic，則回傳包含 panic 有效載荷的 [`Err`]。
     ///
-    /// [atomic memory orderings]: crate::sync::atomic
+    /// [原子記憶體排序]: crate::sync::atomic
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -318,16 +316,16 @@ impl<'scope, T> ScopedJoinHandle<'scope, T> {
         self.0.join()
     }
 
-    /// Checks if the associated thread has finished running its main function.
+    /// 檢查關聯的執行緒是否已完成執行其主函式。
     ///
-    /// `is_finished` supports implementing a non-blocking join operation, by checking
-    /// `is_finished`, and calling `join` if it returns `true`. This function does not block. To
-    /// block while waiting on the thread to finish, use [`join`][Self::join].
+    /// `is_finished` 支援實作非阻塞的 join 操作，透過檢查
+    /// `is_finished`，並在其回傳 `true` 時呼叫 `join`。此函式不阻塞。若要
+    /// 阻塞等待執行緒完成，請使用 [`join`][Self::join]。
     ///
-    /// This might return `true` for a brief moment after the thread's main
-    /// function has returned, but before the thread itself has stopped running.
-    /// However, once this returns `true`, [`join`][Self::join] can be expected
-    /// to return quickly, without blocking for any significant amount of time.
+    /// 在執行緒的主函式回傳後、但執行緒本身停止執行之前，
+    /// 這可能在短暫的時間內回傳 `true`。
+    /// 但是，一旦回傳 `true`，可以預期 [`join`][Self::join]
+    /// 會快速回傳，而不會長時間阻塞。
     #[stable(feature = "scoped_threads", since = "1.63.0")]
     pub fn is_finished(&self) -> bool {
         self.0.is_finished()

@@ -1,59 +1,56 @@
-//! Synchronization objects that employ poisoning.
+//! 採用中毒策略的同步物件。
 //!
-//! # Poisoning
+//! # 中毒
 //!
-//! All synchronization objects in this module implement a strategy called
-//! "poisoning" where a primitive becomes poisoned if it recognizes that some
-//! thread has panicked while holding the exclusive access granted by the
-//! primitive. This information is then propagated to all other threads
-//! to signify that the data protected by this primitive is likely tainted
-//! (some invariant is not being upheld).
+//! 此模組中的所有同步物件都實作了一種稱為「中毒」的策略，
+//! 當一個原語識別到某個執行緒在持有該原語授予的獨佔存取時
+//! 發生了 panic，該原語就會中毒。此資訊隨後傳播到所有其他
+//! 執行緒，以表示由此原語保護的資料可能已受到污染
+//! （某些不變條件未被維護）。
 //!
-//! The specifics of how this "poisoned" state affects other threads and whether
-//! the panics are recognized reliably or on a best-effort basis depend on the
-//! primitive. See [Overview](#overview) below.
+//! 這種「中毒」狀態如何影響其他執行緒，以及 panic 是可靠地
+//! 被識別還是以盡力而為的方式，取決於具體的原語。
+//! 請見下方的[概覽](#overview)。
 //!
-//! The synchronization objects in this module have alternative implementations that do not employ
-//! poisoning in the [`std::sync::nonpoison`] module.
+//! 此模組中的同步物件在 [`std::sync::nonpoison`] 模組中有
+//! 不採用中毒策略的替代實作。
 //!
 //! [`std::sync::nonpoison`]: crate::sync::nonpoison
 //!
-//! # Overview
+//! # 概覽
 //!
-//! Below is a list of synchronization objects provided by this module
-//! with a high-level overview for each object and a description
-//! of how it employs "poisoning".
+//! 以下是此模組提供的同步物件列表，包含每個物件的高階概覽
+//! 以及它如何採用「中毒」策略的說明。
 //!
-//! - [`Condvar`]: Condition Variable, providing the ability to block
-//!   a thread while waiting for an event to occur.
+//! - [`Condvar`]：條件變數，提供在等待事件發生時阻塞
+//!   執行緒的能力。
 //!
-//!   Condition variables are typically associated with
-//!   a boolean predicate (a condition) and a mutex.
-//!   This implementation is associated with [`poison::Mutex`](Mutex),
-//!   which employs poisoning.
-//!   For this reason, [`Condvar::wait()`] will return a [`LockResult`],
-//!   just like [`poison::Mutex::lock()`](Mutex::lock) does.
+//!   條件變數通常與一個布林謂詞（條件）和一個互斥鎖相關聯。
+//!   此實作與 [`poison::Mutex`](Mutex) 相關聯，後者採用中毒策略。
+//!   因此，[`Condvar::wait()`] 將回傳一個 [`LockResult`]，
+//!   就像 [`poison::Mutex::lock()`](Mutex::lock) 一樣。
 //!
-//! - [`Mutex`]: Mutual Exclusion mechanism, which ensures that at
-//!   most one thread at a time is able to access some data.
+//! - [`Mutex`]：互斥機制，確保一次最多只有一個執行緒能
+//!   存取某些資料。
 //!
-//!   Panicking while holding the lock typically poisons the mutex, but it is
-//!   not guaranteed to detect this condition in all circumstances.
-//!   [`Mutex::lock()`] returns a [`LockResult`], providing a way to deal with
-//!   the poisoned state. See [`Mutex`'s documentation](Mutex#poisoning) for more.
+//!   在持有鎖定時發生 panic 通常會使互斥鎖中毒，但並不保證
+//!   在所有情況下都能偵測到此條件。
+//!   [`Mutex::lock()`] 回傳一個 [`LockResult`]，提供處理
+//!   中毒狀態的方式。更多資訊請見
+//!   [`Mutex` 的文件](Mutex#poisoning)。
 //!
-//! - [`RwLock`]: Provides a mutual exclusion mechanism which allows
-//!   multiple readers at the same time, while allowing only one
-//!   writer at a time. In some cases, this can be more efficient than
-//!   a mutex.
+//! - [`RwLock`]：提供互斥機制，允許同時有多個讀取者，
+//!   但一次只允許一個寫入者。在某些情況下，這比互斥鎖
+//!   更有效率。
 //!
-//!   This implementation, like [`Mutex`], usually becomes poisoned on a panic.
-//!   Note, however, that an `RwLock` may only be poisoned if a panic occurs
-//!   while it is locked exclusively (write mode). If a panic occurs in any reader,
-//!   then the lock will not be poisoned.
+//!   此實作與 [`Mutex`] 一樣，通常在 panic 時中毒。
+//!   但請注意，`RwLock` 只有在以獨佔模式（寫入模式）鎖定時
+//!   發生 panic 才會中毒。如果 panic 發生在任何讀取者中，
+//!   則鎖不會中毒。
 //!
-//! Note that the [`Once`] type also employs poisoning, but since it has non-poisoning `force`
-//! methods available on it, there is no separate `nonpoison` and `poison` version.
+//! 請注意，[`Once`] 型別也採用中毒策略，但由於它有非中毒
+//! 的 `force` 方法可用，因此沒有單獨的 `nonpoison` 和 `poison`
+//! 版本。
 //!
 //! [`Once`]: crate::sync::Once
 
@@ -107,13 +104,13 @@ impl Flag {
         }
     }
 
-    /// Checks the flag for an unguarded borrow, where we only care about existing poison.
+    /// 檢查旗標以進行未守衛的借用，此時我們只關心現有的中毒。
     #[inline]
     pub fn borrow(&self) -> LockResult<()> {
         if self.get() { Err(PoisonError::new(())) } else { Ok(()) }
     }
 
-    /// Checks the flag for a guarded borrow, where we may also set poison when `done`.
+    /// 檢查旗標以進行守衛的借用，此時我們也可能在 `done` 時設定中毒。
     #[inline]
     pub fn guard(&self) -> LockResult<Guard> {
         let ret = Guard {
@@ -160,14 +157,13 @@ pub(crate) struct Guard {
     panicking: bool,
 }
 
-/// A type of error which can be returned whenever a lock is acquired.
+/// 一種在取得鎖定時可能回傳的錯誤型別。
 ///
-/// Both [`Mutex`]es and [`RwLock`]s are poisoned whenever a thread fails while the lock
-/// is held. The precise semantics for when a lock is poisoned is documented on
-/// each lock. For a lock in the poisoned state, unless the state is cleared manually,
-/// all future acquisitions will return this error.
+/// 當執行緒在持有鎖定時失敗，[`Mutex`] 和 [`RwLock`] 都會中毒。
+/// 鎖定何時中毒的精確語義記錄在每個鎖定上。對於處於中毒狀態的
+/// 鎖定，除非手動清除狀態，否則所有未來的取得操作都將回傳此錯誤。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::{Arc, Mutex};
@@ -200,9 +196,9 @@ pub struct PoisonError<T> {
     _never: !,
 }
 
-/// An enumeration of possible errors associated with a [`TryLockResult`] which
-/// can occur while trying to acquire a lock, from the [`try_lock`] method on a
-/// [`Mutex`] or the [`try_read`] and [`try_write`] methods on an [`RwLock`].
+/// 與 [`TryLockResult`] 相關的可能錯誤列舉，在嘗試透過
+/// [`Mutex`] 的 [`try_lock`] 方法或 [`RwLock`] 的
+/// [`try_read`] 和 [`try_write`] 方法取得鎖定時可能發生。
 ///
 /// [`try_lock`]: crate::sync::Mutex::try_lock
 /// [`try_read`]: crate::sync::RwLock::try_read
@@ -211,34 +207,30 @@ pub struct PoisonError<T> {
 /// [`RwLock`]: crate::sync::RwLock
 #[stable(feature = "rust1", since = "1.0.0")]
 pub enum TryLockError<T> {
-    /// The lock could not be acquired because another thread failed while holding
-    /// the lock.
+    /// 鎖定無法取得，因為另一個執行緒在持有鎖定時失敗。
     #[stable(feature = "rust1", since = "1.0.0")]
     Poisoned(#[stable(feature = "rust1", since = "1.0.0")] PoisonError<T>),
-    /// The lock could not be acquired at this time because the operation would
-    /// otherwise block.
+    /// 此時鎖定無法取得，因為操作否則將會阻塞。
     #[stable(feature = "rust1", since = "1.0.0")]
     WouldBlock,
 }
 
-/// A type alias for the result of a lock method which can be poisoned.
+/// 可能中毒的鎖定方法結果的型別別名。
 ///
-/// The [`Ok`] variant of this result indicates that the primitive was not
-/// poisoned, and the operation result is contained within. The [`Err`] variant indicates
-/// that the primitive was poisoned. Note that the [`Err`] variant *also* carries
-/// an associated value assigned by the lock method, and it can be acquired through the
-/// [`into_inner`] method. The semantics of the associated value depends on the corresponding
-/// lock method.
+/// 此結果的 [`Ok`] 變體表示原語未中毒，操作結果包含在其中。
+/// [`Err`] 變體表示原語已中毒。請注意，[`Err`] 變體*也*攜帶
+/// 由鎖定方法指定的關聯值，可以透過 [`into_inner`] 方法取得。
+/// 關聯值的語義取決於對應的鎖定方法。
 ///
 /// [`into_inner`]: PoisonError::into_inner
 #[stable(feature = "rust1", since = "1.0.0")]
 pub type LockResult<T> = Result<T, PoisonError<T>>;
 
-/// A type alias for the result of a nonblocking locking method.
+/// 非阻塞鎖定方法結果的型別別名。
 ///
-/// For more information, see [`LockResult`]. A `TryLockResult` doesn't
-/// necessarily hold the associated guard in the [`Err`] type as the lock might not
-/// have been acquired for other reasons.
+/// 更多資訊請見 [`LockResult`]。`TryLockResult` 不一定在
+/// [`Err`] 型別中持有關聯的守衛，因為鎖定可能因其他原因
+/// 而未被取得。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub type TryLockResult<Guard> = Result<Guard, TryLockError<Guard>>;
 
@@ -260,24 +252,24 @@ impl<T> fmt::Display for PoisonError<T> {
 impl<T> Error for PoisonError<T> {}
 
 impl<T> PoisonError<T> {
-    /// Creates a `PoisonError`.
+    /// 建立一個 `PoisonError`。
     ///
-    /// This is generally created by methods like [`Mutex::lock`](crate::sync::Mutex::lock)
-    /// or [`RwLock::read`](crate::sync::RwLock::read).
+    /// 這通常由 [`Mutex::lock`](crate::sync::Mutex::lock)
+    /// 或 [`RwLock::read`](crate::sync::RwLock::read) 等方法建立。
     ///
-    /// This method may panic if std was built with `panic="abort"`.
+    /// 如果 std 是以 `panic="abort"` 建置的，此方法可能會 panic。
     #[cfg(panic = "unwind")]
     #[stable(feature = "sync_poison", since = "1.2.0")]
     pub fn new(data: T) -> PoisonError<T> {
         PoisonError { data }
     }
 
-    /// Creates a `PoisonError`.
+    /// 建立一個 `PoisonError`。
     ///
-    /// This is generally created by methods like [`Mutex::lock`](crate::sync::Mutex::lock)
-    /// or [`RwLock::read`](crate::sync::RwLock::read).
+    /// 這通常由 [`Mutex::lock`](crate::sync::Mutex::lock)
+    /// 或 [`RwLock::read`](crate::sync::RwLock::read) 等方法建立。
     ///
-    /// This method may panic if std was built with `panic="abort"`.
+    /// 如果 std 是以 `panic="abort"` 建置的，此方法可能會 panic。
     #[cfg(not(panic = "unwind"))]
     #[stable(feature = "sync_poison", since = "1.2.0")]
     #[track_caller]
@@ -285,10 +277,9 @@ impl<T> PoisonError<T> {
         panic!("PoisonError created in a libstd built with panic=\"abort\"")
     }
 
-    /// Consumes this error indicating that a lock is poisoned, returning the
-    /// associated data.
+    /// 消耗此表示鎖定已中毒的錯誤，回傳關聯的資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -314,15 +305,13 @@ impl<T> PoisonError<T> {
         self.data
     }
 
-    /// Reaches into this error indicating that a lock is poisoned, returning a
-    /// reference to the associated data.
+    /// 深入此表示鎖定已中毒的錯誤，回傳關聯資料的參照。
     #[stable(feature = "sync_poison", since = "1.2.0")]
     pub fn get_ref(&self) -> &T {
         &self.data
     }
 
-    /// Reaches into this error indicating that a lock is poisoned, returning a
-    /// mutable reference to the associated data.
+    /// 深入此表示鎖定已中毒的錯誤，回傳關聯資料的可變參照。
     #[stable(feature = "sync_poison", since = "1.2.0")]
     pub fn get_mut(&mut self) -> &mut T {
         &mut self.data

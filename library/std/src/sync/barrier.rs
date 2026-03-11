@@ -2,10 +2,9 @@ use crate::fmt;
 use crate::panic::RefUnwindSafe;
 use crate::sync::nonpoison::{Condvar, Mutex};
 
-/// A barrier enables multiple threads to synchronize the beginning
-/// of some computation.
+/// 屏障（barrier）使多個執行緒能夠同步某些計算的開始。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::Barrier;
@@ -41,10 +40,9 @@ struct BarrierState {
     generation_id: usize,
 }
 
-/// A `BarrierWaitResult` is returned by [`Barrier::wait()`] when all threads
-/// in the [`Barrier`] have rendezvoused.
+/// 當 [`Barrier`] 中所有執行緒都到達集合點時，[`Barrier::wait()`] 回傳 `BarrierWaitResult`。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::Barrier;
@@ -63,14 +61,14 @@ impl fmt::Debug for Barrier {
 }
 
 impl Barrier {
-    /// Creates a new barrier that can block a given number of threads.
+    /// 建立一個可以阻塞給定數量執行緒的新屏障。
     ///
-    /// A barrier will block all threads which call [`wait()`] until the `n`th thread calls [`wait()`],
-    /// and then wake up all threads at once.
+    /// 屏障將阻塞所有呼叫 [`wait()`] 的執行緒，直到第 `n` 個執行緒呼叫 [`wait()`]，
+    /// 然後同時喚醒所有執行緒。
     ///
     /// [`wait()`]: Barrier::wait
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Barrier;
@@ -89,17 +87,15 @@ impl Barrier {
         }
     }
 
-    /// Blocks the current thread until all threads have rendezvoused here.
+    /// 阻塞當前執行緒直到所有執行緒都在此集合。
     ///
-    /// Barriers are re-usable after all threads have rendezvoused once, and can
-    /// be used continuously.
+    /// 屏障在所有執行緒集合一次後可重複使用，並可持續使用。
     ///
-    /// A single (arbitrary) thread will receive a [`BarrierWaitResult`] that
-    /// returns `true` from [`BarrierWaitResult::is_leader()`] when returning
-    /// from this function, and all other threads will receive a result that
-    /// will return `false` from [`BarrierWaitResult::is_leader()`].
+    /// 從此函式回傳時，單一（任意的）執行緒將收到一個
+    /// [`BarrierWaitResult`]，其 [`BarrierWaitResult::is_leader()`] 回傳 `true`，
+    /// 所有其他執行緒將收到 [`BarrierWaitResult::is_leader()`] 回傳 `false` 的結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Barrier;
@@ -144,13 +140,11 @@ impl fmt::Debug for BarrierWaitResult {
 }
 
 impl BarrierWaitResult {
-    /// Returns `true` if this thread is the "leader thread" for the call to
-    /// [`Barrier::wait()`].
+    /// 若此執行緒是呼叫 [`Barrier::wait()`] 的「領導者執行緒」，則回傳 `true`。
     ///
-    /// Only one thread will have `true` returned from their result, all other
-    /// threads will have `false` returned.
+    /// 只有一個執行緒的結果會回傳 `true`，所有其他執行緒都會回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Barrier;

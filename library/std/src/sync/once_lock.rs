@@ -6,26 +6,25 @@ use crate::mem::MaybeUninit;
 use crate::panic::{RefUnwindSafe, UnwindSafe};
 use crate::sync::Once;
 
-/// A synchronization primitive which can nominally be written to only once.
+/// 一個名義上只能寫入一次的同步原語。
 ///
-/// This type is a thread-safe [`OnceCell`], and can be used in statics.
-/// In many simple cases, you can use [`LazyLock<T, F>`] instead to get the benefits of this type
-/// with less effort: `LazyLock<T, F>` "looks like" `&T` because it initializes with `F` on deref!
-/// Where OnceLock shines is when LazyLock is too simple to support a given case, as LazyLock
-/// doesn't allow additional inputs to its function after you call [`LazyLock::new(|| ...)`].
+/// 此型別是執行緒安全的 [`OnceCell`]，可用於靜態變數。
+/// 在許多簡單的情況下，您可以改用 [`LazyLock<T, F>`] 來以更少的努力獲得此型別的優點：
+/// `LazyLock<T, F>` 在解參照時以 `F` 進行初始化，因此看起來像 `&T`！
+/// `OnceLock` 的優勢在於當 `LazyLock` 過於簡單而無法支援特定情況時，
+/// 因為 `LazyLock` 在您呼叫 [`LazyLock::new(|| ...)`] 之後不允許向其函式傳入額外的輸入。
 ///
-/// A `OnceLock` can be thought of as a safe abstraction over uninitialized data that becomes
-/// initialized once written.
+/// `OnceLock` 可以被視為對未初始化資料的安全抽象，該資料在寫入後變為已初始化。
 ///
-/// Unlike [`Mutex`](crate::sync::Mutex), `OnceLock` is never poisoned on panic.
+/// 與 [`Mutex`](crate::sync::Mutex) 不同，`OnceLock` 在 panic 時絕不會被中毒。
 ///
 /// [`OnceCell`]: crate::cell::OnceCell
 /// [`LazyLock<T, F>`]: crate::sync::LazyLock
 /// [`LazyLock::new(|| ...)`]: crate::sync::LazyLock::new
 ///
-/// # Examples
+/// # 範例
 ///
-/// Writing to a `OnceLock` from a separate thread:
+/// 從另一個執行緒寫入 `OnceLock`：
 ///
 /// ```
 /// use std::sync::OnceLock;
@@ -50,7 +49,7 @@ use crate::sync::Once;
 /// );
 /// ```
 ///
-/// You can use `OnceLock` to implement a type that requires "append-only" logic:
+/// 您可以使用 `OnceLock` 實作需要「僅追加」邏輯的型別：
 ///
 /// ```
 /// use std::sync::{OnceLock, atomic::{AtomicU32, Ordering}};
@@ -132,7 +131,7 @@ pub struct OnceLock<T> {
 }
 
 impl<T> OnceLock<T> {
-    /// Creates a new uninitialized cell.
+    /// 建立一個新的未初始化儲存格。
     #[inline]
     #[must_use]
     #[stable(feature = "once_cell", since = "1.70.0")]
@@ -145,10 +144,10 @@ impl<T> OnceLock<T> {
         }
     }
 
-    /// Gets the reference to the underlying value.
+    /// 取得底層值的參照。
     ///
-    /// Returns `None` if the cell is uninitialized, or being initialized.
-    /// This method never blocks.
+    /// 若儲存格未初始化或正在初始化，則回傳 `None`。
+    /// 此方法永不阻塞。
     #[inline]
     #[stable(feature = "once_cell", since = "1.70.0")]
     #[rustc_should_not_be_called_on_const_items]
@@ -161,13 +160,12 @@ impl<T> OnceLock<T> {
         }
     }
 
-    /// Gets the mutable reference to the underlying value.
+    /// 取得底層值的可變參照。
     ///
-    /// Returns `None` if the cell is uninitialized.
+    /// 若儲存格未初始化，則回傳 `None`。
     ///
-    /// This method never blocks. Since it borrows the `OnceLock` mutably,
-    /// it is statically guaranteed that no active borrows to the `OnceLock`
-    /// exist, including from other threads.
+    /// 此方法永不阻塞。由於它以可變方式借用 `OnceLock`，
+    /// 靜態保證不存在對 `OnceLock` 的活躍借用，包括來自其他執行緒的借用。
     #[inline]
     #[stable(feature = "once_cell", since = "1.70.0")]
     pub fn get_mut(&mut self) -> Option<&mut T> {
@@ -179,11 +177,11 @@ impl<T> OnceLock<T> {
         }
     }
 
-    /// Blocks the current thread until the cell is initialized.
+    /// 阻塞當前執行緒直到儲存格被初始化。
     ///
     /// # Example
     ///
-    /// Waiting for a computation on another thread to finish:
+    /// 等待另一個執行緒上的計算完成：
     /// ```rust
     /// use std::thread;
     /// use std::sync::OnceLock;
@@ -206,15 +204,15 @@ impl<T> OnceLock<T> {
         unsafe { self.get_unchecked() }
     }
 
-    /// Initializes the contents of the cell to `value`.
+    /// 將儲存格的內容初始化為 `value`。
     ///
-    /// May block if another thread is currently attempting to initialize the cell. The cell is
-    /// guaranteed to contain a value when `set` returns, though not necessarily the one provided.
+    /// 若另一個執行緒當前正在嘗試初始化儲存格，可能會阻塞。
+    /// 當 `set` 回傳時，儲存格保證包含一個值，但不一定是所提供的值。
     ///
-    /// Returns `Ok(())` if the cell was uninitialized and
-    /// `Err(value)` if the cell was already initialized.
+    /// 若儲存格未初始化，回傳 `Ok(())`；
+    /// 若儲存格已初始化，回傳 `Err(value)`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::OnceLock;
@@ -242,17 +240,15 @@ impl<T> OnceLock<T> {
         }
     }
 
-    /// Initializes the contents of the cell to `value` if the cell was uninitialized,
-    /// then returns a reference to it.
+    /// 若儲存格未初始化，將其內容初始化為 `value`，然後回傳其參照。
     ///
-    /// May block if another thread is currently attempting to initialize the cell. The cell is
-    /// guaranteed to contain a value when `try_insert` returns, though not necessarily the
-    /// one provided.
+    /// 若另一個執行緒當前正在嘗試初始化儲存格，可能會阻塞。
+    /// 當 `try_insert` 回傳時，儲存格保證包含一個值，但不一定是所提供的值。
     ///
-    /// Returns `Ok(&value)` if the cell was uninitialized and
-    /// `Err((&current_value, value))` if it was already initialized.
+    /// 若儲存格未初始化，回傳 `Ok(&value)`；
+    /// 若已初始化，回傳 `Err((&current_value, value))`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(once_cell_try_insert)]
@@ -284,23 +280,20 @@ impl<T> OnceLock<T> {
         }
     }
 
-    /// Gets the contents of the cell, initializing it to `f()` if the cell
-    /// was uninitialized.
+    /// 取得儲存格的內容，若儲存格未初始化則將其初始化為 `f()`。
     ///
-    /// Many threads may call `get_or_init` concurrently with different
-    /// initializing functions, but it is guaranteed that only one function
-    /// will be executed if the function doesn't panic.
+    /// 許多執行緒可能以不同的初始化函式並發呼叫 `get_or_init`，
+    /// 但保證在函式不 panic 的情況下只有一個函式會被執行。
     ///
     /// # Panics
     ///
-    /// If `f()` panics, the panic is propagated to the caller, and the cell
-    /// remains uninitialized.
+    /// 若 `f()` 發生 panic，panic 會傳播到呼叫者，且儲存格保持未初始化狀態。
     ///
-    /// It is an error to reentrantly initialize the cell from `f`. The
-    /// exact outcome is unspecified. Current implementation deadlocks, but
-    /// this may be changed to a panic in the future.
+    /// 從 `f` 中重新進入地初始化儲存格是錯誤的。
+    /// 確切的結果未有規範。目前的實作會造成死鎖，
+    /// 但這在未來可能會被改為 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::OnceLock;
@@ -323,19 +316,16 @@ impl<T> OnceLock<T> {
         }
     }
 
-    /// Gets the mutable reference of the contents of the cell, initializing
-    /// it to `f()` if the cell was uninitialized.
+    /// 取得儲存格內容的可變參照，若儲存格未初始化則將其初始化為 `f()`。
     ///
-    /// This method never blocks. Since it borrows the `OnceLock` mutably,
-    /// it is statically guaranteed that no active borrows to the `OnceLock`
-    /// exist, including from other threads.
+    /// 此方法永不阻塞。由於它以可變方式借用 `OnceLock`，
+    /// 靜態保證不存在對 `OnceLock` 的活躍借用，包括來自其他執行緒的借用。
     ///
     /// # Panics
     ///
-    /// If `f()` panics, the panic is propagated to the caller, and the cell
-    /// remains uninitialized.
+    /// 若 `f()` 發生 panic，panic 會傳播到呼叫者，且儲存格保持未初始化狀態。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(once_cell_get_mut)]
@@ -363,20 +353,18 @@ impl<T> OnceLock<T> {
         }
     }
 
-    /// Gets the contents of the cell, initializing it to `f()` if
-    /// the cell was uninitialized. If the cell was uninitialized
-    /// and `f()` failed, an error is returned.
+    /// 取得儲存格的內容，若儲存格未初始化則將其初始化為 `f()`。
+    /// 若儲存格未初始化且 `f()` 失敗，則回傳錯誤。
     ///
     /// # Panics
     ///
-    /// If `f()` panics, the panic is propagated to the caller, and
-    /// the cell remains uninitialized.
+    /// 若 `f()` 發生 panic，panic 會傳播到呼叫者，且儲存格保持未初始化狀態。
     ///
-    /// It is an error to reentrantly initialize the cell from `f`.
-    /// The exact outcome is unspecified. Current implementation
-    /// deadlocks, but this may be changed to a panic in the future.
+    /// 從 `f` 中重新進入地初始化儲存格是錯誤的。
+    /// 確切的結果未有規範。目前的實作會造成死鎖，
+    /// 但這在未來可能會被改為 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(once_cell_try)]
@@ -413,20 +401,17 @@ impl<T> OnceLock<T> {
         Ok(unsafe { self.get_unchecked() })
     }
 
-    /// Gets the mutable reference of the contents of the cell, initializing
-    /// it to `f()` if the cell was uninitialized. If the cell was uninitialized
-    /// and `f()` failed, an error is returned.
+    /// 取得儲存格內容的可變參照，若儲存格未初始化則將其初始化為 `f()`。
+    /// 若儲存格未初始化且 `f()` 失敗，則回傳錯誤。
     ///
-    /// This method never blocks. Since it borrows the `OnceLock` mutably,
-    /// it is statically guaranteed that no active borrows to the `OnceLock`
-    /// exist, including from other threads.
+    /// 此方法永不阻塞。由於它以可變方式借用 `OnceLock`，
+    /// 靜態保證不存在對 `OnceLock` 的活躍借用，包括來自其他執行緒的借用。
     ///
     /// # Panics
     ///
-    /// If `f()` panics, the panic is propagated to the caller, and
-    /// the cell remains uninitialized.
+    /// 若 `f()` 發生 panic，panic 會傳播到呼叫者，且儲存格保持未初始化狀態。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(once_cell_get_mut)]
@@ -458,10 +443,10 @@ impl<T> OnceLock<T> {
         Ok(unsafe { self.get_unchecked_mut() })
     }
 
-    /// Consumes the `OnceLock`, returning the wrapped value. Returns
-    /// `None` if the cell was uninitialized.
+    /// 消耗 `OnceLock`，回傳其中包裝的值。
+    /// 若儲存格未初始化，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::OnceLock;
@@ -479,14 +464,14 @@ impl<T> OnceLock<T> {
         self.take()
     }
 
-    /// Takes the value out of this `OnceLock`, moving it back to an uninitialized state.
+    /// 從此 `OnceLock` 中取出值，使其回到未初始化狀態。
     ///
-    /// Has no effect and returns `None` if the `OnceLock` was uninitialized.
+    /// 若 `OnceLock` 未初始化，則無效果並回傳 `None`。
     ///
-    /// Since this method borrows the `OnceLock` mutably, it is statically guaranteed that
-    /// no active borrows to the `OnceLock` exist, including from other threads.
+    /// 由於此方法以可變方式借用 `OnceLock`，靜態保證不存在對 `OnceLock` 的活躍借用，
+    /// 包括來自其他執行緒的借用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::OnceLock;
@@ -556,18 +541,18 @@ impl<T> OnceLock<T> {
         res
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// The cell must be initialized
+    /// 儲存格必須已被初始化
     #[inline]
     unsafe fn get_unchecked(&self) -> &T {
         debug_assert!(self.initialized());
         unsafe { (&*self.value.get()).assume_init_ref() }
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// The cell must be initialized
+    /// 儲存格必須已被初始化
     #[inline]
     unsafe fn get_unchecked_mut(&mut self) -> &mut T {
         debug_assert!(self.initialized_mut());
@@ -593,7 +578,7 @@ impl<T: UnwindSafe> UnwindSafe for OnceLock<T> {}
 #[stable(feature = "once_cell", since = "1.70.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T> const Default for OnceLock<T> {
-    /// Creates a new uninitialized cell.
+    /// 建立一個新的未初始化儲存格。
     ///
     /// # Example
     ///
@@ -639,7 +624,7 @@ impl<T: Clone> Clone for OnceLock<T> {
 
 #[stable(feature = "once_cell", since = "1.70.0")]
 impl<T> From<T> for OnceLock<T> {
-    /// Creates a new cell with its contents set to `value`.
+    /// 建立一個內容設為 `value` 的新儲存格。
     ///
     /// # Example
     ///
@@ -666,12 +651,11 @@ impl<T> From<T> for OnceLock<T> {
 
 #[stable(feature = "once_cell", since = "1.70.0")]
 impl<T: PartialEq> PartialEq for OnceLock<T> {
-    /// Equality for two `OnceLock`s.
+    /// 兩個 `OnceLock` 的相等性。
     ///
-    /// Two `OnceLock`s are equal if they either both contain values and their
-    /// values are equal, or if neither contains a value.
+    /// 若兩個 `OnceLock` 都包含值且其值相等，或兩者都不包含值，則視為相等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::OnceLock;

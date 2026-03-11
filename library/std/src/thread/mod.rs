@@ -1,38 +1,35 @@
-//! Native threads.
+//! 原生執行緒。
 //!
-//! ## The threading model
+//! ## 執行緒模型
 //!
-//! An executing Rust program consists of a collection of native OS threads,
-//! each with their own stack and local state. Threads can be named, and
-//! provide some built-in support for low-level synchronization.
+//! 一個執行中的 Rust 程式由一組原生作業系統執行緒組成，
+//! 每個執行緒都有各自的堆疊和本地狀態。執行緒可以有名稱，
+//! 並提供一些內建的低階同步支援。
 //!
-//! Communication between threads can be done through
-//! [channels], Rust's message-passing types, along with [other forms of thread
-//! synchronization](../../std/sync/index.html) and shared-memory data
-//! structures. In particular, types that are guaranteed to be
-//! threadsafe are easily shared between threads using the
-//! atomically-reference-counted container, [`Arc`].
+//! 執行緒間的通訊可以透過
+//! [channels]（Rust 的訊息傳遞型別）進行，以及[其他形式的執行緒
+//! 同步](../../std/sync/index.html)和共享記憶體資料
+//! 結構。特別地，保證執行緒安全的型別可以輕易地透過
+//! 原子參照計數容器 [`Arc`] 在執行緒間共享。
 //!
-//! Fatal logic errors in Rust cause *thread panic*, during which
-//! a thread will unwind the stack, running destructors and freeing
-//! owned resources. While not meant as a 'try/catch' mechanism, panics
-//! in Rust can nonetheless be caught (unless compiling with `panic=abort`) with
-//! [`catch_unwind`](../../std/panic/fn.catch_unwind.html) and recovered
-//! from, or alternatively be resumed with
-//! [`resume_unwind`](../../std/panic/fn.resume_unwind.html). If the panic
-//! is not caught the thread will exit, but the panic may optionally be
-//! detected from a different thread with [`join`]. If the main thread panics
-//! without the panic being caught, the application will exit with a
-//! non-zero exit code.
+//! Rust 中的致命邏輯錯誤會導致*執行緒 panic*，此時
+//! 執行緒將展開堆疊，執行解構子並釋放
+//! 所擁有的資源。雖然不是作為 'try/catch' 機制，Rust 中的 panic
+//! 仍然可以被捕獲（除非以 `panic=abort` 編譯）使用
+//! [`catch_unwind`](../../std/panic/fn.catch_unwind.html) 並從中
+//! 恢復，或者也可以用
+//! [`resume_unwind`](../../std/panic/fn.resume_unwind.html) 恢復傳播。如果 panic
+//! 未被捕獲，執行緒將退出，但 panic 可以選擇性地從另一個執行緒透過 [`join`] 偵測到。如果主執行緒 panic
+//! 且未被捕獲，應用程式將以
+//! 非零退出碼退出。
 //!
-//! When the main thread of a Rust program terminates, the entire program shuts
-//! down, even if other threads are still running. However, this module provides
-//! convenient facilities for automatically waiting for the termination of a
-//! thread (i.e., join).
+//! 當 Rust 程式的主執行緒終止時，整個程式就會關閉，
+//! 即使其他執行緒仍在執行。但是，本模組提供了
+//! 方便的功能，可以自動等待執行緒終止（即 join）。
 //!
-//! ## Spawning a thread
+//! ## 建立執行緒
 //!
-//! A new thread can be spawned using the [`thread::spawn`][`spawn`] function:
+//! 可以使用 [`thread::spawn`][`spawn`] 函式建立新的執行緒：
 //!
 //! ```rust
 //! use std::thread;
@@ -42,14 +39,12 @@
 //! });
 //! ```
 //!
-//! In this example, the spawned thread is "detached," which means that there is
-//! no way for the program to learn when the spawned thread completes or otherwise
-//! terminates.
+//! 在這個範例中，所建立的執行緒是「已分離的」，這表示程式無法
+//! 得知所建立的執行緒何時完成或以其他方式終止。
 //!
-//! To learn when a thread completes, it is necessary to capture the [`JoinHandle`]
-//! object that is returned by the call to [`spawn`], which provides
-//! a `join` method that allows the caller to wait for the completion of the
-//! spawned thread:
+//! 若要知道執行緒何時完成，必須捕獲呼叫 [`spawn`] 所回傳的 [`JoinHandle`]
+//! 物件，該物件提供了
+//! `join` 方法，讓呼叫者可以等待所建立的執行緒完成：
 //!
 //! ```rust
 //! use std::thread;
@@ -61,18 +56,17 @@
 //! let res = thread_join_handle.join();
 //! ```
 //!
-//! The [`join`] method returns a [`thread::Result`] containing [`Ok`] of the final
-//! value produced by the spawned thread, or [`Err`] of the value given to
-//! a call to [`panic!`] if the thread panicked.
+//! [`join`] 方法回傳一個 [`thread::Result`]，若執行緒正常完成則包含 [`Ok`] 和最終值，
+//! 若執行緒 panic 則包含 [`Err`] 和傳遞給
+//! [`panic!`] 呼叫的值。
 //!
-//! Note that there is no parent/child relationship between a thread that spawns a
-//! new thread and the thread being spawned.  In particular, the spawned thread may or
-//! may not outlive the spawning thread, unless the spawning thread is the main thread.
+//! 請注意，建立新執行緒的執行緒與被建立的執行緒之間沒有父子關係。特別地，被建立的執行緒可能存活
+//! 比建立它的執行緒更久或更短，除非建立它的執行緒是主執行緒。
 //!
-//! ## Configuring threads
+//! ## 設定執行緒
 //!
-//! A new thread can be configured before it is spawned via the [`Builder`] type,
-//! which currently allows you to set the name and stack size for the thread:
+//! 可以在建立之前透過 [`Builder`] 型別設定新執行緒，
+//! 目前允許設定執行緒的名稱和堆疊大小：
 //!
 //! ```rust
 //! # #![allow(unused_must_use)]
@@ -83,58 +77,52 @@
 //! });
 //! ```
 //!
-//! ## The `Thread` type
+//! ## `Thread` 型別
 //!
-//! Threads are represented via the [`Thread`] type, which you can get in one of
-//! two ways:
+//! 執行緒透過 [`Thread`] 型別表示，你可以透過以下兩種方式之一取得它：
 //!
-//! * By spawning a new thread, e.g., using the [`thread::spawn`][`spawn`]
-//!   function, and calling [`thread`][`JoinHandle::thread`] on the [`JoinHandle`].
-//! * By requesting the current thread, using the [`thread::current`] function.
+//! * 透過建立新執行緒，例如使用 [`thread::spawn`][`spawn`]
+//!   函式，並在 [`JoinHandle`] 上呼叫 [`thread`][`JoinHandle::thread`]。
+//! * 透過請求當前執行緒，使用 [`thread::current`] 函式。
 //!
-//! The [`thread::current`] function is available even for threads not spawned
-//! by the APIs of this module.
+//! [`thread::current`] 函式甚至可用於非本模組 API 所建立的執行緒。
 //!
-//! ## Thread-local storage
+//! ## 執行緒本地儲存
 //!
-//! This module also provides an implementation of thread-local storage for Rust
-//! programs. Thread-local storage is a method of storing data into a global
-//! variable that each thread in the program will have its own copy of.
-//! Threads do not share this data, so accesses do not need to be synchronized.
+//! 本模組也為 Rust 程式提供了執行緒本地儲存的實作。執行緒本地儲存是一種
+//! 將資料儲存在全域變數中的方法，程式中的每個執行緒都有各自的副本。
+//! 執行緒不共享這些資料，因此存取時不需要同步。
 //!
-//! A thread-local key owns the value it contains and will destroy the value when the
-//! thread exits. It is created with the [`thread_local!`] macro and can contain any
-//! value that is `'static` (no borrowed pointers). It provides an accessor function,
-//! [`with`], that yields a shared reference to the value to the specified
-//! closure. Thread-local keys allow only shared access to values, as there would be no
-//! way to guarantee uniqueness if mutable borrows were allowed. Most values
-//! will want to make use of some form of **interior mutability** through the
-//! [`Cell`] or [`RefCell`] types.
+//! 執行緒本地鍵擁有其包含的值，並在執行緒退出時銷毀該值。它使用 [`thread_local!`] 巨集建立，可以包含任何
+//! `'static` 的值（沒有借用指標）。它提供一個存取函式
+//! [`with`]，將共享參照傳給指定的
+//! 閉包。執行緒本地鍵只允許對值進行共享存取，因為如果允許可變借用則
+//! 無法保證唯一性。大多數值
+//! 需要透過 [`Cell`] 或 [`RefCell`] 型別使用某種形式的**內部可變性**。
 //!
-//! ## Naming threads
+//! ## 命名執行緒
 //!
-//! Threads are able to have associated names for identification purposes. By default, spawned
-//! threads are unnamed. To specify a name for a thread, build the thread with [`Builder`] and pass
-//! the desired thread name to [`Builder::name`]. To retrieve the thread name from within the
-//! thread, use [`Thread::name`]. A couple of examples where the name of a thread gets used:
+//! 執行緒可以有關聯的名稱用於識別目的。預設情況下，建立的
+//! 執行緒是無名的。若要為執行緒指定名稱，請使用 [`Builder`] 建立執行緒，並將
+//! 所需的執行緒名稱傳遞給 [`Builder::name`]。若要在執行緒內部取得執行緒名稱，
+//! 請使用 [`Thread::name`]。以下是幾個使用執行緒名稱的例子：
 //!
-//! * If a panic occurs in a named thread, the thread name will be printed in the panic message.
-//! * The thread name is provided to the OS where applicable (e.g., `pthread_setname_np` in
-//!   unix-like platforms).
+//! * 如果具名執行緒中發生 panic，執行緒名稱將列印在 panic 訊息中。
+//! * 在適用的情況下，執行緒名稱會被提供給作業系統（例如在
+//!   類 Unix 平台上的 `pthread_setname_np`）。
 //!
-//! ## Stack size
+//! ## 堆疊大小
 //!
-//! The default stack size is platform-dependent and subject to change.
-//! Currently, it is 2 MiB on all Tier-1 platforms.
+//! 預設堆疊大小依平台而定，可能會有所變動。
+//! 目前，在所有 Tier-1 平台上為 2 MiB。
 //!
-//! There are two ways to manually specify the stack size for spawned threads:
+//! 有兩種方式可以手動指定建立的執行緒的堆疊大小：
 //!
-//! * Build the thread with [`Builder`] and pass the desired stack size to [`Builder::stack_size`].
-//! * Set the `RUST_MIN_STACK` environment variable to an integer representing the desired stack
-//!   size (in bytes). Note that setting [`Builder::stack_size`] will override this. Be aware that
-//!   changes to `RUST_MIN_STACK` may be ignored after program start.
+//! * 使用 [`Builder`] 建立執行緒，並將所需的堆疊大小傳遞給 [`Builder::stack_size`]。
+//! * 將 `RUST_MIN_STACK` 環境變數設定為代表所需堆疊大小的整數（以位元組為單位）。請注意，設定 [`Builder::stack_size`] 會覆寫此值。請注意，
+//!   程式啟動後對 `RUST_MIN_STACK` 的更改可能會被忽略。
 //!
-//! Note that the stack size of the main thread is *not* determined by Rust.
+//! 請注意，主執行緒的堆疊大小*不*由 Rust 決定。
 //!
 //! [channels]: crate::sync::mpsc
 //! [`Arc`]: crate::sync::Arc
@@ -215,28 +203,27 @@ pub mod local_impl {
     pub use crate::sys::thread_local::*;
 }
 
-/// A specialized [`Result`] type for threads.
+/// 執行緒專用的 [`Result`] 型別。
 ///
-/// Indicates the manner in which a thread exited.
+/// 表示執行緒退出的方式。
 ///
-/// The value contained in the `Result::Err` variant
-/// is the value the thread panicked with;
-/// that is, the argument the `panic!` macro was called with.
-/// Unlike with normal errors, this value doesn't implement
-/// the [`Error`](crate::error::Error) trait.
+/// `Result::Err` 變體中包含的值
+/// 是執行緒 panic 時的值；
+/// 也就是呼叫 `panic!` 巨集時傳入的引數。
+/// 與一般錯誤不同，這個值並未實作
+/// [`Error`](crate::error::Error) trait。
 ///
-/// Thus, a sensible way to handle a thread panic is to either:
+/// 因此，處理執行緒 panic 的合理方式是：
 ///
-/// 1. propagate the panic with [`std::panic::resume_unwind`]
-/// 2. or in case the thread is intended to be a subsystem boundary
-/// that is supposed to isolate system-level failures,
-/// match on the `Err` variant and handle the panic in an appropriate way
+/// 1. 使用 [`std::panic::resume_unwind`] 傳播 panic
+/// 2. 或者，如果執行緒旨在作為子系統邊界
+/// 以隔離系統級故障，則對 `Err` 變體進行匹配並以適當方式處理 panic
 ///
-/// A thread that completes without panicking is considered to exit successfully.
+/// 未 panic 而完成的執行緒被認為是成功退出的。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Matching on the result of a joined thread:
+/// 對已 join 的執行緒結果進行匹配：
 ///
 /// ```no_run
 /// use std::{fs, thread, panic};

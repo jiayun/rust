@@ -1,12 +1,11 @@
-//! Useful synchronization primitives.
+//! 實用的同步原語。
 //!
-//! ## The need for synchronization
+//! ## 同步的必要性
 //!
-//! Conceptually, a Rust program is a series of operations which will
-//! be executed on a computer. The timeline of events happening in the
-//! program is consistent with the order of the operations in the code.
+//! 概念上，一個 Rust 程式是一系列將在電腦上執行的操作。
+//! 程式中事件發生的時間軸與程式碼中操作的順序一致。
 //!
-//! Consider the following code, operating on some global static variables:
+//! 考慮以下程式碼，對一些全域靜態變數進行操作：
 //!
 //! ```rust
 //! // FIXME(static_mut_refs): Do not allow `static_mut_refs` lint
@@ -28,72 +27,66 @@
 //! }
 //! ```
 //!
-//! It appears as if some variables stored in memory are changed, an addition
-//! is performed, result is stored in `A` and the variable `C` is
-//! modified twice.
+//! 看起來儲存在記憶體中的某些變數被修改了，執行了一次加法，
+//! 結果存入 `A`，而變數 `C` 被修改了兩次。
 //!
-//! When only a single thread is involved, the results are as expected:
-//! the line `7 4 4` gets printed.
+//! 只涉及單一執行緒時，結果符合預期：
+//! 會印出 `7 4 4` 這一行。
 //!
-//! As for what happens behind the scenes, when optimizations are enabled the
-//! final generated machine code might look very different from the code:
+//! 至於幕後發生的事情，當啟用最佳化時，
+//! 最終產生的機器碼可能與程式碼差異很大：
 //!
-//! - The first store to `C` might be moved before the store to `A` or `B`,
-//!   _as if_ we had written `C = 4; A = 3; B = 4`.
+//! - 對 `C` 的第一次儲存可能被移到對 `A` 或 `B` 的儲存之前，
+//!   _就像_ 我們寫了 `C = 4; A = 3; B = 4`。
 //!
-//! - Assignment of `A + B` to `A` might be removed, since the sum can be stored
-//!   in a temporary location until it gets printed, with the global variable
-//!   never getting updated.
+//! - 將 `A + B` 賦值給 `A` 的操作可能被移除，因為總和可以儲存在
+//!   一個暫存位置直到被印出，全域變數永遠不會被更新。
 //!
-//! - The final result could be determined just by looking at the code
-//!   at compile time, so [constant folding] might turn the whole
-//!   block into a simple `println!("7 4 4")`.
+//! - 最終結果可能只需在編譯時查看程式碼即可確定，
+//!   所以[常數折疊][constant folding]可能會將整個區塊轉換為
+//!   簡單的 `println!("7 4 4")`。
 //!
-//! The compiler is allowed to perform any combination of these
-//! optimizations, as long as the final optimized code, when executed,
-//! produces the same results as the one without optimizations.
+//! 編譯器可以執行這些最佳化的任意組合，只要最終最佳化後的程式碼
+//! 在執行時產生與未最佳化版本相同的結果。
 //!
-//! Due to the [concurrency] involved in modern computers, assumptions
-//! about the program's execution order are often wrong. Access to
-//! global variables can lead to nondeterministic results, **even if**
-//! compiler optimizations are disabled, and it is **still possible**
-//! to introduce synchronization bugs.
+//! 由於現代電腦涉及的[並行性][concurrency]，
+//! 關於程式執行順序的假設往往是錯誤的。存取全域變數可能導致
+//! 不確定性的結果，**即使**停用了編譯器最佳化，仍然**有可能**
+//! 引入同步錯誤。
 //!
-//! Note that thanks to Rust's safety guarantees, accessing global (static)
-//! variables requires `unsafe` code, assuming we don't use any of the
-//! synchronization primitives in this module.
+//! 請注意，得益於 Rust 的安全保證，存取全域（靜態）
+//! 變數需要 `unsafe` 程式碼，假設我們不使用此模組中的任何
+//! 同步原語。
 //!
 //! [constant folding]: https://en.wikipedia.org/wiki/Constant_folding
 //! [concurrency]: https://en.wikipedia.org/wiki/Concurrency_(computer_science)
 //!
-//! ## Out-of-order execution
+//! ## 亂序執行
 //!
-//! Instructions can execute in a different order from the one we define, due to
-//! various reasons:
+//! 指令可能以與我們定義的不同順序執行，原因如下：
 //!
-//! - The **compiler** reordering instructions: If the compiler can issue an
-//!   instruction at an earlier point, it will try to do so. For example, it
-//!   might hoist memory loads at the top of a code block, so that the CPU can
-//!   start [prefetching] the values from memory.
+//! - **編譯器**重新排序指令：如果編譯器能在更早的點發出指令，
+//!   它會嘗試這樣做。例如，它可能將記憶體載入提升到程式碼區塊的頂部，
+//!   讓 CPU 可以開始[預取][prefetching]記憶體中的值。
 //!
-//!   In single-threaded scenarios, this can cause issues when writing
-//!   signal handlers or certain kinds of low-level code.
-//!   Use [compiler fences] to prevent this reordering.
+//!   在單執行緒情境中，這在編寫訊號處理程式或某些類型的低階程式碼時
+//!   可能造成問題。
+//!   使用[編譯器屏障][compiler fences]來防止此重新排序。
 //!
-//! - A **single processor** executing instructions [out-of-order]:
-//!   Modern CPUs are capable of [superscalar] execution,
-//!   i.e., multiple instructions might be executing at the same time,
-//!   even though the machine code describes a sequential process.
+//! - **單一處理器**以[亂序][out-of-order]執行指令：
+//!   現代 CPU 能夠進行[超純量][superscalar]執行，
+//!   即多條指令可能同時執行，
+//!   即使機器碼描述的是循序行程。
 //!
-//!   This kind of reordering is handled transparently by the CPU.
+//!   這種重新排序由 CPU 透明地處理。
 //!
-//! - A **multiprocessor** system executing multiple hardware threads
-//!   at the same time: In multi-threaded scenarios, you can use two
-//!   kinds of primitives to deal with synchronization:
-//!   - [memory fences] to ensure memory accesses are made visible to
-//!   other CPUs in the right order.
-//!   - [atomic operations] to ensure simultaneous access to the same
-//!   memory location doesn't lead to undefined behavior.
+//! - **多處理器**系統同時執行多個硬體執行緒：
+//!   在多執行緒情境中，您可以使用兩種
+//!   原語來處理同步：
+//!   - [記憶體屏障][memory fences]，確保記憶體存取以正確的順序
+//!   對其他 CPU 可見。
+//!   - [不可分割操作][atomic operations]，確保同時存取相同
+//!   記憶體位置不會導致未定義行為。
 //!
 //! [prefetching]: https://en.wikipedia.org/wiki/Cache_prefetching
 //! [compiler fences]: crate::sync::atomic::compiler_fence
@@ -102,58 +95,53 @@
 //! [memory fences]: crate::sync::atomic::fence
 //! [atomic operations]: crate::sync::atomic
 //!
-//! ## Higher-level synchronization objects
+//! ## 較高階的同步物件
 //!
-//! Most of the low-level synchronization primitives are quite error-prone and
-//! inconvenient to use, which is why the standard library also exposes some
-//! higher-level synchronization objects.
+//! 大多數低階同步原語相當容易出錯且使用不便，
+//! 這就是為什麼標準函式庫也提供一些
+//! 較高階的同步物件。
 //!
-//! These abstractions can be built out of lower-level primitives.
-//! For efficiency, the sync objects in the standard library are usually
-//! implemented with help from the operating system's kernel, which is
-//! able to reschedule the threads while they are blocked on acquiring
-//! a lock.
+//! 這些抽象可以從低階原語建構出來。
+//! 為了效率，標準函式庫中的同步物件通常
+//! 藉由作業系統核心的協助來實作，核心
+//! 能夠在執行緒等待獲取鎖定時重新排程它們。
 //!
-//! The following is an overview of the available synchronization
-//! objects:
+//! 以下是可用同步物件的概覽：
 //!
-//! - [`Arc`]: Atomically Reference-Counted pointer, which can be used
-//!   in multithreaded environments to prolong the lifetime of some
-//!   data until all the threads have finished using it.
+//! - [`Arc`]：不可分割參照計數指標，可用於
+//!   多執行緒環境中，延長某些資料的生命週期，
+//!   直到所有執行緒都使用完畢。
 //!
-//! - [`Barrier`]: Ensures multiple threads will wait for each other
-//!   to reach a point in the program, before continuing execution all
-//!   together.
+//! - [`Barrier`]：確保多個執行緒會等待彼此
+//!   到達程式中的某一點，然後再一起繼續執行。
 //!
-//! - [`Condvar`]: Condition Variable, providing the ability to block
-//!   a thread while waiting for an event to occur.
+//! - [`Condvar`]：條件變數，提供在等待事件發生時
+//!   阻塞執行緒的能力。
 //!
-//! - [`mpsc`]: Multi-producer, single-consumer queues, used for
-//!   message-based communication. Can provide a lightweight
-//!   inter-thread synchronisation mechanism, at the cost of some
-//!   extra memory.
+//! - [`mpsc`]：多生產者、單一消費者佇列，用於
+//!   基於訊息的通訊。可以提供輕量的
+//!   執行緒間同步機制，代價是一些額外的記憶體。
 //!
-//! - [`mpmc`]: Multi-producer, multi-consumer queues, used for
-//!   message-based communication. Can provide a lightweight
-//!   inter-thread synchronisation mechanism, at the cost of some
-//!   extra memory.
+//! - [`mpmc`]：多生產者、多消費者佇列，用於
+//!   基於訊息的通訊。可以提供輕量的
+//!   執行緒間同步機制，代價是一些額外的記憶體。
 //!
-//! - [`Mutex`]: Mutual Exclusion mechanism, which ensures that at
-//!   most one thread at a time is able to access some data.
+//! - [`Mutex`]：互斥鎖機制，確保最多
+//!   一個執行緒能夠同時存取某些資料。
 //!
-//! - [`Once`]: Used for a thread-safe, one-time global initialization routine.
-//!   Mostly useful for implementing other types like [`OnceLock`].
+//! - [`Once`]：用於執行緒安全的一次性全域初始化常式。
+//!   主要用於實作其他型別，如 [`OnceLock`]。
 //!
-//! - [`OnceLock`]: Used for thread-safe, one-time initialization of a
-//!   variable, with potentially different initializers based on the caller.
+//! - [`OnceLock`]：用於執行緒安全的變數一次性初始化，
+//!   可根據呼叫者使用不同的初始化器。
 //!
-//! - [`LazyLock`]: Used for thread-safe, one-time initialization of a
-//!   variable, using one nullary initializer function provided at creation.
+//! - [`LazyLock`]：用於執行緒安全的變數一次性初始化，
+//!   使用在建立時提供的一個無引數初始化函式。
 //!
-//! - [`RwLock`]: Provides a mutual exclusion mechanism which allows
-//!   multiple readers at the same time, while allowing only one
-//!   writer at a time. In some cases, this can be more efficient than
-//!   a mutex.
+//! - [`RwLock`]：提供一種互斥鎖機制，允許
+//!   同時有多個讀取者，但一次只允許一個
+//!   寫入者。在某些情況下，這可能比
+//!   互斥鎖更有效率。
 //!
 //! [`Arc`]: crate::sync::Arc
 //! [`Barrier`]: crate::sync::Barrier
@@ -243,10 +231,9 @@ pub use self::poison::{
 #[doc(inline)]
 pub use self::poison::{MappedMutexGuard, MappedRwLockReadGuard, MappedRwLockWriteGuard};
 
-/// A type indicating whether a timed wait on a condition variable returned
-/// due to a time out or not.
+/// 一個型別，表示在條件變數上的計時等待是否因逾時而回傳。
 ///
-/// It is returned by the [`wait_timeout`] method.
+/// 由 [`wait_timeout`] 方法回傳。
 ///
 /// [`wait_timeout`]: Condvar::wait_timeout
 #[derive(Debug, PartialEq, Eq, Copy, Clone)]
@@ -254,15 +241,15 @@ pub use self::poison::{MappedMutexGuard, MappedRwLockReadGuard, MappedRwLockWrit
 pub struct WaitTimeoutResult(bool);
 
 impl WaitTimeoutResult {
-    /// Returns `true` if the wait was known to have timed out.
+    /// 若已知等待已逾時，回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// This example spawns a thread which will sleep 20 milliseconds before
-    /// updating a boolean value and then notifying the condvar.
+    /// 此範例產生一個執行緒，該執行緒將在更新布林值並
+    /// 通知條件變數之前休眠 20 毫秒。
     ///
-    /// The main thread will wait with a 10 millisecond timeout on the condvar
-    /// and will leave the loop upon timeout.
+    /// 主執行緒將在條件變數上以 10 毫秒的逾時等待，
+    /// 並在逾時時離開迴圈。
     ///
     /// ```
     /// use std::sync::{Arc, Condvar, Mutex};

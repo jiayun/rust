@@ -40,11 +40,11 @@ mod thread_name_string {
 
 use thread_name_string::ThreadNameString;
 
-/// The internal representation of a `Thread` handle
+/// `Thread` handle 的內部表示
 ///
-/// We explicitly set the alignment for our guarantee in Thread::into_raw. This
-/// allows applications to stuff extra metadata bits into the alignment, which
-/// can be rather useful when working with atomics.
+/// 我們為 Thread::into_raw 的保證明確設定了對齊方式。這
+/// 允許應用程式將額外的元資料位元塞入對齊中，
+/// 在使用原子操作時非常有用。
 #[repr(align(8))]
 struct Inner {
     name: Option<ThreadNameString>,
@@ -60,21 +60,19 @@ impl Inner {
 
 #[derive(Clone)]
 #[stable(feature = "rust1", since = "1.0.0")]
-/// A handle to a thread.
+/// 執行緒的 handle。
 ///
-/// Threads are represented via the `Thread` type, which you can get in one of
-/// two ways:
+/// 執行緒透過 `Thread` 型別表示，你可以透過以下兩種方式之一取得它：
 ///
-/// * By spawning a new thread, e.g., using the [`thread::spawn`]
-///   function, and calling [`thread`] on the [`JoinHandle`].
-/// * By requesting the current thread, using the [`thread::current`] function.
+/// * 透過建立新執行緒，例如使用 [`thread::spawn`]
+///   函式，並在 [`JoinHandle`] 上呼叫 [`thread`]。
+/// * 透過請求當前執行緒，使用 [`thread::current`] 函式。
 ///
-/// The [`thread::current`] function is available even for threads not spawned
-/// by the APIs of this module.
+/// [`thread::current`] 函式甚至可用於非本模組 API 所建立的執行緒。
 ///
-/// There is usually no need to create a `Thread` struct yourself, one
-/// should instead use a function like `spawn` to create new threads, see the
-/// docs of [`Builder`] and [`spawn`] for more details.
+/// 通常不需要自己建立 `Thread` 結構體，應該使用
+/// `spawn` 等函式來建立新執行緒，詳情請參閱
+/// [`Builder`] 和 [`spawn`] 的文件。
 ///
 /// [`thread::spawn`]: super::spawn
 /// [`thread`]: super::JoinHandle::thread
@@ -110,37 +108,37 @@ impl Thread {
         Thread { inner }
     }
 
-    /// Like the public [`park`], but callable on any handle. This is used to
-    /// allow parking in TLS destructors.
+    /// 類似公開的 [`park`]，但可在任何 handle 上呼叫。這用於
+    /// 允許在 TLS 解構子中停放執行緒。
     ///
     /// # Safety
-    /// May only be called from the thread to which this handle belongs.
+    /// 只能從此 handle 所屬的執行緒呼叫。
     ///
     /// [`park`]: super::park
     pub(crate) unsafe fn park(&self) {
         unsafe { self.inner.as_ref().parker().park() }
     }
 
-    /// Like the public [`park_timeout`], but callable on any handle. This is
-    /// used to allow parking in TLS destructors.
+    /// 類似公開的 [`park_timeout`]，但可在任何 handle 上呼叫。這
+    /// 用於允許在 TLS 解構子中停放執行緒。
     ///
     /// # Safety
-    /// May only be called from the thread to which this handle belongs.
+    /// 只能從此 handle 所屬的執行緒呼叫。
     ///
     /// [`park_timeout`]: super::park_timeout
     pub(crate) unsafe fn park_timeout(&self, dur: Duration) {
         unsafe { self.inner.as_ref().parker().park_timeout(dur) }
     }
 
-    /// Atomically makes the handle's token available if it is not already.
+    /// 以原子方式使 handle 的令牌可用（如果尚未可用）。
     ///
-    /// Every thread is equipped with some basic low-level blocking support, via
-    /// the [`park`] function and the `unpark()` method. These can be used as a
-    /// more CPU-efficient implementation of a spinlock.
+    /// 每個執行緒都配備了一些基本的低階阻塞支援，透過
+    /// [`park`] 函式和 `unpark()` 方法。這些可以用作
+    /// 自旋鎖的更高 CPU 效率實作。
     ///
-    /// See the [park documentation] for more details.
+    /// 有關詳細資訊，請參閱 [park 文件]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -184,9 +182,9 @@ impl Thread {
         self.inner.as_ref().parker().unpark();
     }
 
-    /// Gets the thread's unique identifier.
+    /// 取得執行緒的唯一識別碼。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -204,14 +202,14 @@ impl Thread {
         self.inner.id
     }
 
-    /// Gets the thread's name.
+    /// 取得執行緒的名稱。
     ///
-    /// For more information about named threads, see
-    /// [this module-level documentation][naming-threads].
+    /// 有關具名執行緒的更多資訊，請參閱
+    /// [此模組層級文件][naming-threads]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Threads by default have no name specified:
+    /// 預設情況下執行緒沒有指定名稱：
     ///
     /// ```
     /// use std::thread;
@@ -225,7 +223,7 @@ impl Thread {
     /// handler.join().unwrap();
     /// ```
     ///
-    /// Thread with a specified name:
+    /// 具有指定名稱的執行緒：
     ///
     /// ```
     /// use std::thread;
@@ -253,13 +251,12 @@ impl Thread {
         }
     }
 
-    /// Consumes the `Thread`, returning a raw pointer.
+    /// 消耗 `Thread`，回傳一個原始指標。
     ///
-    /// To avoid a memory leak the pointer must be converted
-    /// back into a `Thread` using [`Thread::from_raw`]. The pointer is
-    /// guaranteed to be aligned to at least 8 bytes.
+    /// 為避免記憶體洩漏，指標必須使用 [`Thread::from_raw`] 轉換
+    /// 回 `Thread`。指標保證至少對齊 8 個位元組。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(thread_raw)]
@@ -280,22 +277,20 @@ impl Thread {
         Arc::into_raw_with_allocator(inner).0 as *const ()
     }
 
-    /// Constructs a `Thread` from a raw pointer.
+    /// 從原始指標建構 `Thread`。
     ///
-    /// The raw pointer must have been previously returned
-    /// by a call to [`Thread::into_raw`].
+    /// 原始指標必須之前由呼叫 [`Thread::into_raw`] 回傳。
     ///
     /// # Safety
     ///
-    /// This function is unsafe because improper use may lead
-    /// to memory unsafety, even if the returned `Thread` is never
-    /// accessed.
+    /// 這個函式是不安全的，因為不當使用可能導致
+    /// 記憶體不安全，即使回傳的 `Thread` 從未被存取。
     ///
-    /// Creating a `Thread` from a pointer other than one returned
-    /// from [`Thread::into_raw`] is **undefined behavior**.
+    /// 從非 [`Thread::into_raw`] 回傳的指標建立 `Thread`
+    /// 是**未定義行為**。
     ///
-    /// Calling this function twice on the same raw pointer can lead
-    /// to a double-free if both `Thread` instances are dropped.
+    /// 對同一原始指標兩次呼叫此函式可能導致
+    /// 雙重釋放，如果兩個 `Thread` 實例都被丟棄。
     #[unstable(feature = "thread_raw", issue = "97523")]
     pub unsafe fn from_raw(ptr: *const ()) -> Thread {
         // Safety: Upheld by caller.

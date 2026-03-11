@@ -1,4 +1,4 @@
-//! Free functions.
+//! 自由函式。
 
 use super::builder::Builder;
 use super::current::current;
@@ -9,48 +9,46 @@ use crate::sys::thread as imp;
 use crate::time::{Duration, Instant};
 use crate::{io, panicking};
 
-/// Spawns a new thread, returning a [`JoinHandle`] for it.
+/// 建立一個新的執行緒，並回傳其 [`JoinHandle`]。
 ///
-/// The join handle provides a [`join`] method that can be used to join the spawned
-/// thread. If the spawned thread panics, [`join`] will return an [`Err`] containing
-/// the argument given to [`panic!`].
+/// join handle 提供了一個 [`join`] 方法，可用於等待所建立的執行緒完成。
+/// 如果所建立的執行緒 panic，[`join`] 將回傳一個包含
+/// 傳遞給 [`panic!`] 的引數的 [`Err`]。
 ///
-/// If the join handle is dropped, the spawned thread will implicitly be *detached*.
-/// In this case, the spawned thread may no longer be joined.
-/// (It is the responsibility of the program to either eventually join threads it
-/// creates or detach them; otherwise, a resource leak will result.)
+/// 如果 join handle 被丟棄，所建立的執行緒將隱式地被*分離*。
+/// 在這種情況下，所建立的執行緒將無法再被 join。
+/// （程式有責任最終對其建立的執行緒執行 join 或將其分離；
+/// 否則將導致資源洩漏。）
 ///
-/// This function creates a thread with the default parameters of [`Builder`].
-/// To specify the new thread's stack size or the name, use [`Builder::spawn`].
+/// 這個函式使用 [`Builder`] 的預設參數建立執行緒。
+/// 若要指定新執行緒的堆疊大小或名稱，請使用 [`Builder::spawn`]。
 ///
-/// As you can see in the signature of `spawn` there are two constraints on
-/// both the closure given to `spawn` and its return value, let's explain them:
+/// 如你在 `spawn` 的簽名中所見，對閉包和其回傳值都有
+/// 兩個約束，讓我們來解釋它們：
 ///
-/// - The `'static` constraint means that the closure and its return value
-///   must have a lifetime of the whole program execution. The reason for this
-///   is that threads can outlive the lifetime they have been created in.
+/// - `'static` 約束表示閉包及其回傳值
+///   必須具有整個程式執行期間的生命週期。這樣做的原因是
+///   執行緒可能比它們被建立的生命週期存活更久。
 ///
-///   Indeed if the thread, and by extension its return value, can outlive their
-///   caller, we need to make sure that they will be valid afterwards, and since
-///   we *can't* know when it will return we need to have them valid as long as
-///   possible, that is until the end of the program, hence the `'static`
-///   lifetime.
-/// - The [`Send`] constraint is because the closure will need to be passed
-///   *by value* from the thread where it is spawned to the new thread. Its
-///   return value will need to be passed from the new thread to the thread
-///   where it is `join`ed.
-///   As a reminder, the [`Send`] marker trait expresses that it is safe to be
-///   passed from thread to thread. [`Sync`] expresses that it is safe to have a
-///   reference be passed from thread to thread.
+///   確實，如果執行緒及其回傳值能夠比其
+///   呼叫者存活更久，我們需要確保它們之後仍然有效，由於
+///   我們*無法*知道它何時會回傳，我們需要讓它們盡可能長時間有效，
+///   也就是說直到程式結束，因此有了 `'static`
+///   生命週期。
+/// - [`Send`] 約束是因為閉包需要*按值*從建立它的執行緒
+///   傳遞到新執行緒。其
+///   回傳值也需要從新執行緒傳遞到執行 `join` 的執行緒。
+///   提醒一下，[`Send`] 標記 trait 表示在執行緒之間傳遞是安全的。
+///   [`Sync`] 表示在執行緒之間傳遞參照是安全的。
 ///
 /// # Panics
 ///
-/// Panics if the OS fails to create a thread; use [`Builder::spawn`]
-/// to recover from such errors.
+/// 如果作業系統建立執行緒失敗則 panic；使用 [`Builder::spawn`]
+/// 可以從此類錯誤中恢復。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Creating a thread.
+/// 建立一個執行緒。
 ///
 /// ```
 /// use std::thread;
@@ -62,11 +60,11 @@ use crate::{io, panicking};
 /// handler.join().unwrap();
 /// ```
 ///
-/// As mentioned in the module documentation, threads are usually made to
-/// communicate using [`channels`], here is how it usually looks.
+/// 如模組文件中所述，執行緒通常使用 [`channels`] 進行通訊，
+/// 以下是通常的用法。
 ///
-/// This example also shows how to use `move`, in order to give ownership
-/// of values to a thread.
+/// 這個範例也展示了如何使用 `move`，以便將值的所有權
+/// 傳遞給執行緒。
 ///
 /// ```
 /// use std::thread;
@@ -88,9 +86,8 @@ use crate::{io, panicking};
 /// receiver.join().expect("The receiver thread has panicked");
 /// ```
 ///
-/// A thread can also return a value through its [`JoinHandle`], you can use
-/// this to make asynchronous computations (futures might be more appropriate
-/// though).
+/// 執行緒也可以透過其 [`JoinHandle`] 回傳值，你可以使用
+/// 這個來進行非同步計算（不過 futures 可能更為合適）。
 ///
 /// ```
 /// use std::thread;
@@ -104,17 +101,15 @@ use crate::{io, panicking};
 /// println!("{result}");
 /// ```
 ///
-/// # Notes
+/// # 備註
 ///
-/// This function has the same minimal guarantee regarding "foreign" unwinding operations (e.g.
-/// an exception thrown from C++ code, or a `panic!` in Rust code compiled or linked with a
-/// different runtime) as [`catch_unwind`]; namely, if the thread created with `thread::spawn`
-/// unwinds all the way to the root with such an exception, one of two behaviors are possible,
-/// and it is unspecified which will occur:
+/// 這個函式對「外部」展開操作（例如從 C++ 程式碼拋出的例外，或在以
+/// 不同執行環境編譯或連結的 Rust 程式碼中的 `panic!`）具有與 [`catch_unwind`] 相同的最低保證；
+/// 也就是說，如果使用 `thread::spawn` 建立的執行緒因此類例外而展開到根部，
+/// 可能發生以下兩種行為之一，並且不保證哪種會發生：
 ///
-/// * The process aborts.
-/// * The process does not abort, and [`join`] will return a `Result::Err`
-///   containing an opaque type.
+/// * 行程中止。
+/// * 行程不中止，且 [`join`] 將回傳包含不透明型別的 `Result::Err`。
 ///
 /// [`catch_unwind`]: ../../std/panic/fn.catch_unwind.html
 /// [`channels`]: crate::sync::mpsc
@@ -131,27 +126,25 @@ where
     Builder::new().spawn(f).expect("failed to spawn thread")
 }
 
-/// Cooperatively gives up a timeslice to the OS scheduler.
+/// 協作地讓出時間片給作業系統排程器。
 ///
-/// This calls the underlying OS scheduler's yield primitive, signaling
-/// that the calling thread is willing to give up its remaining timeslice
-/// so that the OS may schedule other threads on the CPU.
+/// 這會呼叫底層作業系統排程器的讓出原語，表示
+/// 呼叫執行緒願意放棄其剩餘的時間片，
+/// 以便作業系統可以在 CPU 上排程其他執行緒。
 ///
-/// A drawback of yielding in a loop is that if the OS does not have any
-/// other ready threads to run on the current CPU, the thread will effectively
-/// busy-wait, which wastes CPU time and energy.
+/// 在迴圈中讓出的缺點是，如果作業系統在當前 CPU 上沒有
+/// 其他準備好的執行緒可執行，執行緒將有效地忙碌等待，
+/// 這會浪費 CPU 時間和電能。
 ///
-/// Therefore, when waiting for events of interest, a programmer's first
-/// choice should be to use synchronization devices such as [`channel`]s,
-/// [`Condvar`]s, [`Mutex`]es or [`join`] since these primitives are
-/// implemented in a blocking manner, giving up the CPU until the event
-/// of interest has occurred which avoids repeated yielding.
+/// 因此，在等待感興趣的事件時，程式設計師的首選應該是使用
+/// 同步裝置，例如 [`channel`]、[`Condvar`]、[`Mutex`] 或 [`join`]，
+/// 因為這些原語是以阻塞方式實作的，在感興趣的事件發生之前
+/// 放棄 CPU，避免反覆讓出。
 ///
-/// `yield_now` should thus be used only rarely, mostly in situations where
-/// repeated polling is required because there is no other suitable way to
-/// learn when an event of interest has occurred.
+/// 因此，`yield_now` 應該很少使用，主要用於需要重複輪詢的情況，
+/// 因為沒有其他合適的方式來了解感興趣的事件何時發生。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::thread;
@@ -168,19 +161,18 @@ pub fn yield_now() {
     imp::yield_now()
 }
 
-/// Determines whether the current thread is unwinding because of panic.
+/// 判斷當前執行緒是否因 panic 而正在展開堆疊。
 ///
-/// A common use of this feature is to poison shared resources when writing
-/// unsafe code, by checking `panicking` when the `drop` is called.
+/// 這個功能的常見用途是在編寫不安全程式碼時，透過在呼叫 `drop` 時
+/// 檢查 `panicking` 來毒化共享資源。
 ///
-/// This is usually not needed when writing safe code, as [`Mutex`es][Mutex]
-/// already poison themselves when a thread panics while holding the lock.
+/// 在編寫安全程式碼時通常不需要這樣做，因為 [`Mutex`es][Mutex]
+/// 在執行緒持有鎖定時 panic 會自動毒化自身。
 ///
-/// This can also be used in multithreaded applications, in order to send a
-/// message to other threads warning that a thread has panicked (e.g., for
-/// monitoring purposes).
+/// 這也可以在多執行緒應用程式中使用，以便向其他執行緒發送
+/// 某執行緒已 panic 的訊息（例如，用於監控目的）。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```should_panic
 /// use std::thread;
@@ -217,23 +209,22 @@ pub fn panicking() -> bool {
     panicking::panicking()
 }
 
-/// Uses [`sleep`].
+/// 使用 [`sleep`]。
 ///
-/// Puts the current thread to sleep for at least the specified amount of time.
+/// 讓當前執行緒休眠至少指定的時間。
 ///
-/// The thread may sleep longer than the duration specified due to scheduling
-/// specifics or platform-dependent functionality. It will never sleep less.
+/// 執行緒可能由於排程細節或平台相關功能而比指定時間休眠更久。
+/// 它永遠不會休眠更短的時間。
 ///
-/// This function is blocking, and should not be used in `async` functions.
+/// 這個函式是阻塞的，不應在 `async` 函式中使用。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On Unix platforms, the underlying syscall may be interrupted by a
-/// spurious wakeup or signal handler. To ensure the sleep occurs for at least
-/// the specified duration, this function may invoke that system call multiple
-/// times.
+/// 在 Unix 平台上，底層的系統呼叫可能被
+/// 虛假喚醒或訊號處理器中斷。為確保休眠至少持續
+/// 指定的時間，這個函式可能多次呼叫該系統呼叫。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::thread;
@@ -247,32 +238,31 @@ pub fn sleep_ms(ms: u32) {
     sleep(Duration::from_millis(ms as u64))
 }
 
-/// Puts the current thread to sleep for at least the specified amount of time.
+/// 讓當前執行緒休眠至少指定的時間。
 ///
-/// The thread may sleep longer than the duration specified due to scheduling
-/// specifics or platform-dependent functionality. It will never sleep less.
+/// 執行緒可能由於排程細節或平台相關功能而比指定時間休眠更久。
+/// 它永遠不會休眠更短的時間。
 ///
-/// This function is blocking, and should not be used in `async` functions.
+/// 這個函式是阻塞的，不應在 `async` 函式中使用。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On Unix platforms, the underlying syscall may be interrupted by a
-/// spurious wakeup or signal handler. To ensure the sleep occurs for at least
-/// the specified duration, this function may invoke that system call multiple
-/// times.
-/// Platforms which do not support nanosecond precision for sleeping will
-/// have `dur` rounded up to the nearest granularity of time they can sleep for.
+/// 在 Unix 平台上，底層的系統呼叫可能被
+/// 虛假喚醒或訊號處理器中斷。為確保休眠至少持續
+/// 指定的時間，這個函式可能多次呼叫該系統呼叫。
+/// 不支援奈秒精度休眠的平台將會將
+/// `dur` 向上捨入到它們能夠休眠的最近時間粒度。
 ///
-/// Currently, specifying a zero duration on Unix platforms returns immediately
-/// without invoking the underlying [`nanosleep`] syscall, whereas on Windows
-/// platforms the underlying [`Sleep`] syscall is always invoked.
-/// If the intention is to yield the current time-slice you may want to use
-/// [`yield_now`] instead.
+/// 目前，在 Unix 平台上指定零持續時間會立即回傳
+/// 而不呼叫底層的 [`nanosleep`] 系統呼叫，而在 Windows
+/// 平台上，底層的 [`Sleep`] 系統呼叫則總是會被呼叫。
+/// 如果意圖是讓出當前時間片，你可能需要改用
+/// [`yield_now`]。
 ///
 /// [`nanosleep`]: https://linux.die.net/man/2/nanosleep
 /// [`Sleep`]: https://docs.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-sleep
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::{thread, time};
@@ -289,45 +279,43 @@ pub fn sleep(dur: Duration) {
     imp::sleep(dur)
 }
 
-/// Puts the current thread to sleep until the specified deadline has passed.
+/// 讓當前執行緒休眠，直到指定的截止時間過去。
 ///
-/// The thread may still be asleep after the deadline specified due to
-/// scheduling specifics or platform-dependent functionality. It will never
-/// wake before.
+/// 由於排程細節或平台相關功能，執行緒在截止時間過後仍可能繼續休眠。
+/// 它永遠不會在截止時間之前喚醒。
 ///
-/// This function is blocking, and should not be used in `async` functions.
+/// 這個函式是阻塞的，不應在 `async` 函式中使用。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// In most cases this function will call an OS specific function. Where that
-/// is not supported [`sleep`] is used. Those platforms are referred to as other
-/// in the table below.
+/// 在大多數情況下，這個函式會呼叫作業系統特定的函式。如果不支援，
+/// 則使用 [`sleep`]。這些平台在下表中稱為「其他」。
 ///
-/// # Underlying System calls
+/// # 底層系統呼叫
 ///
-/// The following system calls are [currently] being used:
+/// 目前使用以下系統呼叫：
 ///
-/// |  Platform |               System call                                            |
+/// |  平台 |               系統呼叫                                            |
 /// |-----------|----------------------------------------------------------------------|
-/// | Linux     | [clock_nanosleep] (Monotonic clock)                                  |
-/// | BSD except OpenBSD | [clock_nanosleep] (Monotonic Clock)]                        |
-/// | Android   | [clock_nanosleep] (Monotonic Clock)]                                 |
-/// | Solaris   | [clock_nanosleep] (Monotonic Clock)]                                 |
-/// | Illumos   | [clock_nanosleep] (Monotonic Clock)]                                 |
-/// | Dragonfly | [clock_nanosleep] (Monotonic Clock)]                                 |
-/// | Hurd      | [clock_nanosleep] (Monotonic Clock)]                                 |
-/// | Fuchsia   | [clock_nanosleep] (Monotonic Clock)]                                 |
-/// | Vxworks   | [clock_nanosleep] (Monotonic Clock)]                                 |
-/// | Other     | `sleep_until` uses [`sleep`] and does not issue a syscall itself     |
+/// | Linux     | [clock_nanosleep]（單調時鐘）                                  |
+/// | BSD（OpenBSD 除外）| [clock_nanosleep]（單調時鐘）                        |
+/// | Android   | [clock_nanosleep]（單調時鐘）                                 |
+/// | Solaris   | [clock_nanosleep]（單調時鐘）                                 |
+/// | Illumos   | [clock_nanosleep]（單調時鐘）                                 |
+/// | Dragonfly | [clock_nanosleep]（單調時鐘）                                 |
+/// | Hurd      | [clock_nanosleep]（單調時鐘）                                 |
+/// | Fuchsia   | [clock_nanosleep]（單調時鐘）                                 |
+/// | Vxworks   | [clock_nanosleep]（單調時鐘）                                 |
+/// | 其他     | `sleep_until` 使用 [`sleep`] 且本身不發出系統呼叫     |
 ///
 /// [currently]: crate::io#platform-specific-behavior
 /// [clock_nanosleep]: https://linux.die.net/man/3/clock_nanosleep
 ///
-/// **Disclaimer:** These system calls might change over time.
+/// **免責聲明：** 這些系統呼叫可能會隨時間變化。
 ///
-/// # Examples
+/// # 範例
 ///
-/// A simple game loop that limits the game to 60 frames per second.
+/// 一個限制遊戲每秒 60 幀的簡單遊戲迴圈。
 ///
 /// ```no_run
 /// #![feature(thread_sleep_until)]
@@ -348,9 +336,9 @@ pub fn sleep(dur: Duration) {
 /// }
 /// ```
 ///
-/// A slow API we must not call too fast and which takes a few
-/// tries before succeeding. By using `sleep_until` the time the
-/// API call takes does not influence when we retry or when we give up
+/// 一個呼叫頻率不能太快且需要多次嘗試才能成功的緩慢 API。
+/// 透過使用 `sleep_until`，API 呼叫所花費的時間不會影響
+/// 重試時間或放棄時間。
 ///
 /// ```no_run
 /// #![feature(thread_sleep_until)]
@@ -388,8 +376,8 @@ pub fn sleep_until(deadline: Instant) {
     imp::sleep_until(deadline)
 }
 
-/// Used to ensure that `park` and `park_timeout` do not unwind, as that can
-/// cause undefined behavior if not handled correctly (see #102398 for context).
+/// 用於確保 `park` 和 `park_timeout` 不會展開堆疊，因為如果處理不當
+/// 可能導致未定義行為（詳見 #102398）。
 struct PanicGuard;
 
 impl Drop for PanicGuard {
@@ -398,75 +386,70 @@ impl Drop for PanicGuard {
     }
 }
 
-/// Blocks unless or until the current thread's token is made available.
+/// 阻塞，除非或直到當前執行緒的令牌可用。
 ///
-/// A call to `park` does not guarantee that the thread will remain parked
-/// forever, and callers should be prepared for this possibility. However,
-/// it is guaranteed that this function will not panic (it may abort the
-/// process if the implementation encounters some rare errors).
+/// 呼叫 `park` 並不保證執行緒將永久保持停放狀態，
+/// 呼叫者應為這種可能性做好準備。但是，
+/// 保證這個函式不會 panic（如果實作遇到一些罕見錯誤，它可能會中止
+/// 行程）。
 ///
-/// # `park` and `unpark`
+/// # `park` 與 `unpark`
 ///
-/// Every thread is equipped with some basic low-level blocking support, via the
-/// [`thread::park`][`park`] function and [`thread::Thread::unpark`][`unpark`]
-/// method. [`park`] blocks the current thread, which can then be resumed from
-/// another thread by calling the [`unpark`] method on the blocked thread's
-/// handle.
+/// 每個執行緒都配備了一些基本的低階阻塞支援，透過
+/// [`thread::park`][`park`] 函式和 [`thread::Thread::unpark`][`unpark`]
+/// 方法。[`park`] 阻塞當前執行緒，然後可以從另一個執行緒透過呼叫
+/// 被阻塞執行緒 handle 上的 [`unpark`] 方法來恢復。
 ///
-/// Conceptually, each [`Thread`] handle has an associated token, which is
-/// initially not present:
+/// 從概念上講，每個 [`Thread`] handle 都有一個相關的令牌，
+/// 最初不存在：
 ///
-/// * The [`thread::park`][`park`] function blocks the current thread unless or
-///   until the token is available for its thread handle, at which point it
-///   atomically consumes the token. It may also return *spuriously*, without
-///   consuming the token. [`thread::park_timeout`] does the same, but allows
-///   specifying a maximum time to block the thread for.
+/// * [`thread::park`][`park`] 函式阻塞當前執行緒，除非或直到其執行緒 handle 的令牌可用，
+///   此時它以原子方式消耗該令牌。它也可能*虛假地*回傳，而不消耗令牌。
+///   [`thread::park_timeout`] 執行相同的操作，但允許
+///   指定阻塞執行緒的最長時間。
 ///
-/// * The [`unpark`] method on a [`Thread`] atomically makes the token available
-///   if it wasn't already. Because the token can be held by a thread even if it is currently not
-///   parked, [`unpark`] followed by [`park`] will result in the second call returning immediately.
-///   However, note that to rely on this guarantee, you need to make sure that your `unpark` happens
-///   after all `park` that may be done by other data structures!
+/// * [`Thread`] 上的 [`unpark`] 方法以原子方式使令牌可用（如果還不可用）。
+///   因為令牌可以被執行緒持有，即使它當前未停放，[`unpark`] 後面跟著 [`park`]
+///   將導致第二個呼叫立即回傳。
+///   但是，請注意，要依賴這個保證，你需要確保你的 `unpark` 發生在
+///   其他資料結構可能完成的所有 `park` 之後！
 ///
-/// The API is typically used by acquiring a handle to the current thread, placing that handle in a
-/// shared data structure so that other threads can find it, and then `park`ing in a loop. When some
-/// desired condition is met, another thread calls [`unpark`] on the handle. The last bullet point
-/// above guarantees that even if the `unpark` occurs before the thread is finished `park`ing, it
-/// will be woken up properly.
+/// 這個 API 通常透過以下方式使用：獲取當前執行緒的 handle，將該 handle 放入
+/// 共享資料結構，以便其他執行緒可以找到它，然後在迴圈中 `park`。當某個
+/// 期望的條件滿足時，另一個執行緒在 handle 上呼叫 [`unpark`]。上面最後一點
+/// 保證即使 `unpark` 發生在執行緒完成 `park` 之前，它也
+/// 會被正確喚醒。
 ///
-/// Note that the coordination via the shared data structure is crucial: If you `unpark` a thread
-/// without first establishing that it is about to be `park`ing within your code, that `unpark` may
-/// get consumed by a *different* `park` in the same thread, leading to a deadlock. This also means
-/// you must not call unknown code between setting up for parking and calling `park`; for instance,
-/// if you invoke `println!`, that may itself call `park` and thus consume your `unpark` and cause a
-/// deadlock.
+/// 請注意，透過共享資料結構進行協調至關重要：如果你 `unpark` 一個執行緒
+/// 而沒有先確定它即將在你的程式碼中 `park`，該 `unpark` 可能
+/// 被同一執行緒中*不同的* `park` 消耗，導致死鎖。這也意味著
+/// 你不能在設置停放和呼叫 `park` 之間呼叫未知的程式碼；例如，
+/// 如果你呼叫 `println!`，那可能本身就會呼叫 `park`，從而消耗你的 `unpark` 並導致
+/// 死鎖。
 ///
-/// The motivation for this design is twofold:
+/// 這個設計的動機有兩點：
 ///
-/// * It avoids the need to allocate mutexes and condvars when building new
-///   synchronization primitives; the threads already provide basic
-///   blocking/signaling.
+/// * 它避免了在建立新的同步原語時分配互斥鎖和條件變數的需要；
+///   執行緒已經提供了基本的阻塞/訊號傳送功能。
 ///
-/// * It can be implemented very efficiently on many platforms.
+/// * 它可以在許多平台上非常高效地實作。
 ///
-/// # Memory Ordering
+/// # 記憶體排序
 ///
-/// Calls to `unpark` _synchronize-with_ calls to `park`, meaning that memory
-/// operations performed before a call to `unpark` are made visible to the thread that
-/// consumes the token and returns from `park`. Note that all `park` and `unpark`
-/// operations for a given thread form a total order and _all_ prior `unpark` operations
-/// synchronize-with `park`.
+/// 對 `unpark` 的呼叫與對 `park` 的呼叫*同步*，這意味著在呼叫 `unpark` 之前執行的記憶體
+/// 操作對消耗令牌並從 `park` 回傳的執行緒可見。請注意，給定執行緒的所有 `park` 和 `unpark`
+/// 操作形成一個完整順序，且*所有*先前的 `unpark` 操作
+/// 都與 `park` 同步。
 ///
-/// In atomic ordering terms, `unpark` performs a `Release` operation and `park`
-/// performs the corresponding `Acquire` operation. Calls to `unpark` for the same
-/// thread form a [release sequence].
+/// 以原子排序術語來說，`unpark` 執行 `Release` 操作，`park`
+/// 執行對應的 `Acquire` 操作。對同一執行緒的 `unpark` 呼叫形成一個[釋放序列]。
 ///
-/// Note that being unblocked does not imply a call was made to `unpark`, because
-/// wakeups can also be spurious. For example, a valid, but inefficient,
-/// implementation could have `park` and `unpark` return immediately without doing anything,
-/// making *all* wakeups spurious.
+/// 請注意，被解除阻塞並不意味著對 `unpark` 進行了呼叫，因為
+/// 喚醒也可以是虛假的。例如，一個有效但低效的
+/// 實作可以讓 `park` 和 `unpark` 立即回傳而不執行任何操作，
+/// 使*所有*喚醒都是虛假的。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::thread;
@@ -520,7 +503,7 @@ impl Drop for PanicGuard {
 /// [`Thread`]: super::Thread
 /// [`unpark`]: super::Thread::unpark
 /// [`thread::park_timeout`]: park_timeout
-/// [release sequence]: https://en.cppreference.com/w/cpp/atomic/memory_order#Release_sequence
+/// [釋放序列]: https://en.cppreference.com/w/cpp/atomic/memory_order#Release_sequence
 #[stable(feature = "rust1", since = "1.0.0")]
 pub fn park() {
     let guard = PanicGuard;
@@ -532,43 +515,41 @@ pub fn park() {
     forget(guard);
 }
 
-/// Uses [`park_timeout`].
+/// 使用 [`park_timeout`]。
 ///
-/// Blocks unless or until the current thread's token is made available or
-/// the specified duration has been reached (may wake spuriously).
+/// 阻塞，除非或直到當前執行緒的令牌可用或
+/// 到達指定的持續時間（可能虛假喚醒）。
 ///
-/// The semantics of this function are equivalent to [`park`] except
-/// that the thread will be blocked for roughly no longer than `dur`. This
-/// method should not be used for precise timing due to anomalies such as
-/// preemption or platform differences that might not cause the maximum
-/// amount of time waited to be precisely `ms` long.
+/// 這個函式的語義相當於 [`park`]，除了
+/// 執行緒阻塞時間大約不超過 `dur`。由於預先搶佔或平台差異等異常，
+/// 此方法不應用於精確計時，這些可能不會導致最大
+/// 等待時間精確為 `ms` 毫秒。
 ///
-/// See the [park documentation][`park`] for more detail.
+/// 有關詳細資訊，請參閱 [park 文件][`park`]。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[deprecated(since = "1.6.0", note = "replaced by `std::thread::park_timeout`")]
 pub fn park_timeout_ms(ms: u32) {
     park_timeout(Duration::from_millis(ms as u64))
 }
 
-/// Blocks unless or until the current thread's token is made available or
-/// the specified duration has been reached (may wake spuriously).
+/// 阻塞，除非或直到當前執行緒的令牌可用或
+/// 到達指定的持續時間（可能虛假喚醒）。
 ///
-/// The semantics of this function are equivalent to [`park`][park] except
-/// that the thread will be blocked for roughly no longer than `dur`. This
-/// method should not be used for precise timing due to anomalies such as
-/// preemption or platform differences that might not cause the maximum
-/// amount of time waited to be precisely `dur` long.
+/// 這個函式的語義相當於 [`park`][park]，除了
+/// 執行緒阻塞時間大約不超過 `dur`。由於預先搶佔或平台差異等異常，
+/// 此方法不應用於精確計時，這些可能不會導致最大
+/// 等待時間精確為 `dur`。
 ///
-/// See the [park documentation][park] for more details.
+/// 有關詳細資訊，請參閱 [park 文件][park]。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// Platforms which do not support nanosecond precision for sleeping will have
-/// `dur` rounded up to the nearest granularity of time they can sleep for.
+/// 不支援奈秒精度休眠的平台將
+/// `dur` 向上捨入到它們能夠休眠的最近時間粒度。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Waiting for the complete expiration of the timeout:
+/// 等待逾時完全到期：
 ///
 /// ```rust,no_run
 /// use std::thread::park_timeout;
@@ -599,79 +580,70 @@ pub fn park_timeout(dur: Duration) {
     forget(guard);
 }
 
-/// Returns an estimate of the default amount of parallelism a program should use.
+/// 回傳程式應使用的預設平行度估計值。
 ///
-/// Parallelism is a resource. A given machine provides a certain capacity for
-/// parallelism, i.e., a bound on the number of computations it can perform
-/// simultaneously. This number often corresponds to the amount of CPUs a
-/// computer has, but it may diverge in various cases.
+/// 平行度是一種資源。給定的機器提供一定的平行度容量，
+/// 即它可以同時執行的計算數量上限。這個數字通常對應於
+/// 電腦擁有的 CPU 數量，但在各種情況下可能有所不同。
 ///
-/// Host environments such as VMs or container orchestrators may want to
-/// restrict the amount of parallelism made available to programs in them. This
-/// is often done to limit the potential impact of (unintentionally)
-/// resource-intensive programs on other programs running on the same machine.
+/// 虛擬機器或容器協調器等宿主環境可能希望
+/// 限制提供給其中程式的平行度數量。這
+/// 通常是為了限制（非故意的）資源密集型程式對
+/// 在同一機器上執行的其他程式的潛在影響。
 ///
-/// # Limitations
+/// # 限制
 ///
-/// The purpose of this API is to provide an easy and portable way to query
-/// the default amount of parallelism the program should use. Among other things it
-/// does not expose information on NUMA regions, does not account for
-/// differences in (co)processor capabilities or current system load,
-/// and will not modify the program's global state in order to more accurately
-/// query the amount of available parallelism.
+/// 這個 API 的目的是提供一種簡單且可移植的方式來查詢
+/// 程式應使用的預設平行度數量。除其他事項外，它
+/// 不公開 NUMA 區域的資訊，不考慮
+/// （協）處理器能力或當前系統負載的差異，
+/// 也不會修改程式的全域狀態以更精確地
+/// 查詢可用平行度數量。
 ///
-/// Where both fixed steady-state and burst limits are available the steady-state
-/// capacity will be used to ensure more predictable latencies.
+/// 當固定穩態和突發限制都可用時，將使用穩態
+/// 容量以確保更可預測的延遲。
 ///
-/// Resource limits can be changed during the runtime of a program, therefore the value is
-/// not cached and instead recomputed every time this function is called. It should not be
-/// called from hot code.
+/// 資源限制可以在程式執行期間變更，因此該值
+/// 不被快取，而是每次呼叫此函式時重新計算。不應
+/// 在熱點程式碼中呼叫它。
 ///
-/// The value returned by this function should be considered a simplified
-/// approximation of the actual amount of parallelism available at any given
-/// time. To get a more detailed or precise overview of the amount of
-/// parallelism available to the program, you may wish to use
-/// platform-specific APIs as well. The following platform limitations currently
-/// apply to `available_parallelism`:
+/// 這個函式回傳的值應被視為在任何給定時間實際可用平行度的簡化
+/// 近似值。為了更詳細或精確地了解程式可用的
+/// 平行度，你可能還希望使用
+/// 平台特定的 API。以下平台限制目前適用於 `available_parallelism`：
 ///
-/// On Windows:
-/// - It may undercount the amount of parallelism available on systems with more
-///   than 64 logical CPUs. However, programs typically need specific support to
-///   take advantage of more than 64 logical CPUs, and in the absence of such
-///   support, the number returned by this function accurately reflects the
-///   number of logical CPUs the program can use by default.
-/// - It may overcount the amount of parallelism available on systems limited by
-///   process-wide affinity masks, or job object limitations.
+/// 在 Windows 上：
+/// - 它可能低估了具有超過 64 個邏輯 CPU 的系統上可用的平行度。但是，程式通常需要特定支援才能
+///   利用超過 64 個邏輯 CPU，在沒有此類支援的情況下，此函式回傳的數字準確反映了
+///   程式預設可以使用的邏輯 CPU 數量。
+/// - 它可能高估了受行程範圍親和性遮罩或工作物件限制的系統上可用的平行度。
 ///
-/// On Linux:
-/// - It may overcount the amount of parallelism available when limited by a
-///   process-wide affinity mask or cgroup quotas and `sched_getaffinity()` or cgroup fs can't be
-///   queried, e.g. due to sandboxing.
-/// - It may undercount the amount of parallelism if the current thread's affinity mask
-///   does not reflect the process' cpuset, e.g. due to pinned threads.
-/// - If the process is in a cgroup v1 cpu controller, this may need to
-///   scan mountpoints to find the corresponding cgroup v1 controller,
-///   which may take time on systems with large numbers of mountpoints.
-///   (This does not apply to cgroup v2, or to processes not in a
-///   cgroup.)
-/// - It does not attempt to take `ulimit` into account. If there is a limit set on the number of
-///   threads, `available_parallelism` cannot know how much of that limit a Rust program should
-///   take, or know in a reliable and race-free way how much of that limit is already taken.
+/// 在 Linux 上：
+/// - 當受行程範圍親和性遮罩或 cgroup 配額限制時，如果無法查詢 `sched_getaffinity()` 或 cgroup fs，
+///   例如由於沙盒化，它可能高估可用的平行度。
+/// - 如果當前執行緒的親和性遮罩不反映行程的 cpuset，例如由於固定的執行緒，
+///   它可能低估平行度。
+/// - 如果行程在 cgroup v1 cpu 控制器中，這可能需要
+///   掃描掛載點以找到對應的 cgroup v1 控制器，
+///   這在具有大量掛載點的系統上可能需要時間。
+///   （這不適用於 cgroup v2，也不適用於不在
+///   cgroup 中的行程。）
+/// - 它不嘗試考慮 `ulimit`。如果對執行緒數量設置了限制，
+///   `available_parallelism` 無法知道 Rust 程式應該使用多少限制，
+///   也無法以可靠且無競爭條件的方式知道已使用了多少限制。
 ///
-/// On all targets:
-/// - It may overcount the amount of parallelism available when running in a VM
-/// with CPU usage limits (e.g. an overcommitted host).
+/// 在所有目標上：
+/// - 在具有 CPU 使用量限制的虛擬機器中執行時（例如過度承諾的宿主機），
+///   它可能高估可用的平行度。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will, but is not limited to, return errors in the following
-/// cases:
+/// 這個函式將在以下情況下（但不限於）回傳錯誤：
 ///
-/// - If the amount of parallelism is not known for the target platform.
-/// - If the program lacks permission to query the amount of parallelism made
-///   available to it.
+/// - 如果目標平台的平行度數量未知。
+/// - 如果程式沒有權限查詢提供給它的平行度數量。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// # #![allow(dead_code)]

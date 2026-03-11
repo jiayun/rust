@@ -1,4 +1,4 @@
-//! Thread local storage
+//! 執行緒本地儲存
 
 #![unstable(feature = "thread_local_internals", issue = "none")]
 
@@ -6,54 +6,52 @@ use crate::cell::{Cell, RefCell};
 use crate::error::Error;
 use crate::fmt;
 
-/// A thread local storage (TLS) key which owns its contents.
+/// 擁有其內容的執行緒本地儲存（TLS）鍵。
 ///
-/// This key uses the fastest implementation available on the target platform.
-/// It is instantiated with the [`thread_local!`] macro and the
-/// primary method is the [`with`] method, though there are helpers to make
-/// working with [`Cell`] types easier.
+/// 這個鍵使用目標平台上最快的實作。
+/// 它使用 [`thread_local!`] 巨集實例化，主要方法是
+/// [`with`] 方法，不過也有一些輔助方法讓
+/// 使用 [`Cell`] 型別更容易。
 ///
-/// The [`with`] method yields a reference to the contained value which cannot
-/// outlive the current thread or escape the given closure.
+/// [`with`] 方法產生對所含值的參照，該參照不能
+/// 比當前執行緒存活更久或逃離給定的閉包。
 ///
 /// [`thread_local!`]: crate::thread_local
 ///
-/// # Initialization and Destruction
+/// # 初始化與銷毀
 ///
-/// Initialization is dynamically performed on the first call to a setter (e.g.
-/// [`with`]) within a thread, and values that implement [`Drop`] get
-/// destructed when a thread exits. Some platform-specific caveats apply, which
-/// are explained below.
-/// Note that, should the destructor panic, the whole process will be [aborted].
-/// On platforms where initialization requires memory allocation, this is
-/// performed directly through [`System`], allowing the [global allocator]
-/// to make use of thread local storage.
+/// 初始化在執行緒中第一次呼叫設定方法（例如
+/// [`with`]）時動態執行，實作了 [`Drop`] 的值
+/// 在執行緒退出時被解構。以下說明適用一些平台特定注意事項。
+/// 請注意，如果解構子 panic，整個行程將被[中止][aborted]。
+/// 在需要記憶體分配進行初始化的平台上，這直接透過
+/// [`System`] 執行，允許[全域分配器][global allocator]
+/// 使用執行緒本地儲存。
 ///
-/// A `LocalKey`'s initializer cannot recursively depend on itself. Using a
-/// `LocalKey` in this way may cause panics, aborts, or infinite recursion on
-/// the first call to `with`.
+/// `LocalKey` 的初始化器不能遞迴地依賴自身。以這種方式使用
+/// `LocalKey` 可能導致第一次呼叫 `with` 時 panic、中止或無限遞迴。
 ///
 /// [`System`]: crate::alloc::System
 /// [global allocator]: crate::alloc
 /// [aborted]: crate::process::abort
 ///
-/// # Single-thread Synchronization
+/// # 單執行緒同步
 ///
-/// Though there is no potential race with other threads, it is still possible to
-/// obtain multiple references to the thread-local data in different places on
-/// the call stack. For this reason, only shared (`&T`) references may be obtained.
+/// 雖然沒有與其他執行緒的潛在競爭，但在呼叫堆疊的不同位置
+/// 仍然可以獲得對執行緒本地資料的多個參照。出於這個原因，只能
+/// 獲得共享（`&T`）參照。
 ///
-/// To allow obtaining an exclusive mutable reference (`&mut T`), typically a
-/// [`Cell`] or [`RefCell`] is used (see the [`std::cell`] for more information
-/// on how exactly this works). To make this easier there are specialized
-/// implementations for [`LocalKey<Cell<T>>`] and [`LocalKey<RefCell<T>>`].
+/// 若要允許獲取排他性可變參照（`&mut T`），通常使用
+/// [`Cell`] 或 [`RefCell`]（有關其工作原理的詳細資訊，
+/// 請參閱 [`std::cell`]）。為了更容易使用，有針對
+/// [`LocalKey<Cell<T>>`] 和 [`LocalKey<RefCell<T>>`] 的特化實作。
 ///
 /// [`std::cell`]: `crate::cell`
 /// [`LocalKey<Cell<T>>`]: struct.LocalKey.html#impl-LocalKey<Cell<T>>
 /// [`LocalKey<RefCell<T>>`]: struct.LocalKey.html#impl-LocalKey<RefCell<T>>
 ///
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::cell::Cell;
@@ -78,34 +76,31 @@ use crate::fmt;
 /// assert_eq!(FOO.get(), 2);
 /// ```
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// Note that a "best effort" is made to ensure that destructors for types
-/// stored in thread local storage are run, but not all platforms can guarantee
-/// that destructors will be run for all types in thread local storage. For
-/// example, there are a number of known caveats where destructors are not run:
+/// 請注意，會盡「最大努力」確保執行儲存在執行緒本地儲存中的
+/// 型別的解構子，但並非所有平台都能保證
+/// 所有型別的執行緒本地儲存中的解構子都會執行。例如，
+/// 有一些已知的注意事項，解構子不會執行：
 ///
-/// 1. On Unix systems when pthread-based TLS is being used, destructors will
-///    not be run for TLS values on the main thread when it exits. Note that the
-///    application will exit immediately after the main thread exits as well.
-/// 2. On all platforms it's possible for TLS to re-initialize other TLS slots
-///    during destruction. Some platforms ensure that this cannot happen
-///    infinitely by preventing re-initialization of any slot that has been
-///    destroyed, but not all platforms have this guard. Those platforms that do
-///    not guard typically have a synthetic limit after which point no more
-///    destructors are run.
-/// 3. When the process exits on Windows systems, TLS destructors may only be
-///    run on the thread that causes the process to exit. This is because the
-///    other threads may be forcibly terminated.
+/// 1. 在使用基於 pthread 的 TLS 的 Unix 系統上，當主執行緒退出時，
+///    不會為主執行緒上的 TLS 值執行解構子。請注意，
+///    主執行緒退出後應用程式也會立即退出。
+/// 2. 在所有平台上，TLS 可能在銷毀過程中重新初始化其他 TLS 插槽。
+///    一些平台透過防止任何已銷毀插槽的重新初始化確保這不會
+///    無限發生，但並非所有平台都有這個防護。那些沒有
+///    防護的平台通常有一個合成限制，超過此限制後不再執行解構子。
+/// 3. 當行程在 Windows 系統上退出時，TLS 解構子只能在
+///    導致行程退出的執行緒上執行。這是因為
+///    其他執行緒可能被強制終止。
 ///
-/// ## Synchronization in thread-local destructors
+/// ## 執行緒本地解構子中的同步
 ///
-/// On Windows, synchronization operations (such as [`JoinHandle::join`]) in
-/// thread local destructors are prone to deadlocks and so should be avoided.
-/// This is because the [loader lock] is held while a destructor is run. The
-/// lock is acquired whenever a thread starts or exits or when a DLL is loaded
-/// or unloaded. Therefore these events are blocked for as long as a thread
-/// local destructor is running.
+/// 在 Windows 上，執行緒本地解構子中的同步操作（例如 [`JoinHandle::join`]）
+/// 容易發生死鎖，因此應避免使用。
+/// 這是因為在執行解構子時持有[載入器鎖定][loader lock]。
+/// 每當執行緒啟動或退出，或載入或卸載 DLL 時，都會獲取
+/// 該鎖定。因此，只要執行緒本地解構子正在執行，這些事件就會被阻塞。
 ///
 /// [loader lock]: https://docs.microsoft.com/en-us/windows/win32/dlls/dynamic-link-library-best-practices
 /// [`JoinHandle::join`]: crate::thread::JoinHandle::join
@@ -347,12 +342,12 @@ pub macro thread_local_process_attrs {
     ),
 }
 
-/// Declare a new thread local storage key of type [`std::thread::LocalKey`].
+/// 宣告一個 [`std::thread::LocalKey`] 型別的新執行緒本地儲存鍵。
 ///
-/// # Syntax
+/// # 語法
 ///
-/// The macro wraps any number of static declarations and makes them thread local.
-/// Publicity and attributes for each static are allowed. Example:
+/// 這個巨集包裝任意數量的靜態宣告，使它們成為執行緒本地的。
+/// 每個靜態的可見性和屬性都被允許。範例：
 ///
 /// ```
 /// use std::cell::{Cell, RefCell};
@@ -367,16 +362,15 @@ pub macro thread_local_process_attrs {
 /// BAR.with_borrow(|v| assert_eq!(v[1], 2.0));
 /// ```
 ///
-/// Note that only shared references (`&T`) to the inner data may be obtained, so a
-/// type such as [`Cell`] or [`RefCell`] is typically used to allow mutating access.
+/// 請注意，只能獲得對內部資料的共享參照（`&T`），因此
+/// 通常使用 [`Cell`] 或 [`RefCell`] 等型別來允許可變存取。
 ///
-/// This macro supports a special `const {}` syntax that can be used
-/// when the initialization expression can be evaluated as a constant.
-/// This can enable a more efficient thread local implementation that
-/// can avoid lazy initialization. For types that do not
-/// [need to be dropped][crate::mem::needs_drop], this can enable an
-/// even more efficient implementation that does not need to
-/// track any additional state.
+/// 這個巨集支援一種特殊的 `const {}` 語法，可以在
+/// 初始化表達式可以作為常數求值時使用。
+/// 這可以啟用更高效的執行緒本地實作，
+/// 可以避免懶惰初始化。對於不需要
+/// [被丟棄][crate::mem::needs_drop] 的型別，這可以啟用
+/// 不需要追蹤任何額外狀態的更高效實作。
 ///
 /// ```
 /// use std::cell::RefCell;
@@ -388,8 +382,7 @@ pub macro thread_local_process_attrs {
 /// FOO.with_borrow(|v| assert_eq!(v.len(), 0));
 /// ```
 ///
-/// See [`LocalKey` documentation][`std::thread::LocalKey`] for more
-/// information.
+/// 有關更多資訊，請參閱 [`LocalKey` 文件][`std::thread::LocalKey`]。
 ///
 /// [`std::thread::LocalKey`]: crate::thread::LocalKey
 #[macro_export]
@@ -404,7 +397,7 @@ macro_rules! thread_local {
     };
 }
 
-/// An error returned by [`LocalKey::try_with`](struct.LocalKey.html#method.try_with).
+/// 由 [`LocalKey::try_with`](struct.LocalKey.html#method.try_with) 回傳的錯誤。
 #[stable(feature = "thread_local_try_with", since = "1.26.0")]
 #[non_exhaustive]
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -446,18 +439,16 @@ impl<T: 'static> LocalKey<T> {
         LocalKey { inner }
     }
 
-    /// Acquires a reference to the value in this TLS key.
+    /// 獲取此 TLS 鍵中值的參照。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet.
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。
     ///
     /// # Panics
     ///
-    /// This function will `panic!()` if the key currently has its
-    /// destructor running, and it **may** panic if the destructor has
-    /// previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，此函式將 `panic!()`，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// thread_local! {
@@ -480,18 +471,16 @@ impl<T: 'static> LocalKey<T> {
         }
     }
 
-    /// Acquires a reference to the value in this TLS key.
+    /// 獲取此 TLS 鍵中值的參照。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet. If the key has been destroyed (which may happen if this is called
-    /// in a destructor), this function will return an [`AccessError`].
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。如果鍵已被銷毀（如果在
+    /// 解構子中呼叫，可能會發生這種情況），此函式將回傳 [`AccessError`]。
     ///
     /// # Panics
     ///
-    /// This function will still `panic!()` if the key is uninitialized and the
-    /// key's initializer panics.
+    /// 如果鍵未初始化且鍵的初始化器 panic，此函式仍然會 `panic!()`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// thread_local! {
@@ -513,18 +502,16 @@ impl<T: 'static> LocalKey<T> {
         Ok(f(thread_local))
     }
 
-    /// Acquires a reference to the value in this TLS key, initializing it with
-    /// `init` if it wasn't already initialized on this thread.
+    /// 獲取此 TLS 鍵中值的參照，如果尚未在此執行緒上初始化，
+    /// 則使用 `init` 初始化它。
     ///
-    /// If `init` was used to initialize the thread local variable, `None` is
-    /// passed as the first argument to `f`. If it was already initialized,
-    /// `Some(init)` is passed to `f`.
+    /// 如果 `init` 被用於初始化執行緒本地變數，`None` 作為第一個引數傳遞給 `f`。
+    /// 如果它已被初始化，`Some(init)` 被傳遞給 `f`。
     ///
     /// # Panics
     ///
-    /// This function will panic if the key currently has its destructor
-    /// running, and it **may** panic if the destructor has previously been run
-    /// for this thread.
+    /// 如果鍵目前正在執行其解構子，此函式將 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     fn initialize_with<F, R>(&'static self, init: T, f: F) -> R
     where
         F: FnOnce(Option<T>, &T) -> R,
@@ -543,18 +530,18 @@ impl<T: 'static> LocalKey<T> {
 }
 
 impl<T: 'static> LocalKey<Cell<T>> {
-    /// Sets or initializes the contained value.
+    /// 設定或初始化所含值。
     ///
-    /// Unlike the other methods, this will *not* run the lazy initializer of
-    /// the thread local. Instead, it will be directly initialized with the
-    /// given value if it wasn't initialized yet.
+    /// 與其他方法不同，這*不會*執行執行緒本地的懶惰初始化器。
+    /// 相反，如果尚未初始化，它將直接以
+    /// 給定的值初始化。
     ///
     /// # Panics
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::Cell;
@@ -581,17 +568,16 @@ impl<T: 'static> LocalKey<Cell<T>> {
         });
     }
 
-    /// Returns a copy of the contained value.
+    /// 回傳所含值的副本。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet.
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。
     ///
     /// # Panics
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::Cell;
@@ -610,17 +596,16 @@ impl<T: 'static> LocalKey<Cell<T>> {
         self.with(Cell::get)
     }
 
-    /// Takes the contained value, leaving `Default::default()` in its place.
+    /// 取出所含值，將 `Default::default()` 放入其位置。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet.
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。
     ///
     /// # Panics
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::Cell;
@@ -640,17 +625,16 @@ impl<T: 'static> LocalKey<Cell<T>> {
         self.with(Cell::take)
     }
 
-    /// Replaces the contained value, returning the old value.
+    /// 替換所含值，回傳舊值。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet.
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。
     ///
     /// # Panics
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::Cell;
@@ -668,9 +652,9 @@ impl<T: 'static> LocalKey<Cell<T>> {
         self.with(|cell| cell.replace(value))
     }
 
-    /// Updates the contained value using a function.
+    /// 使用函式更新所含值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(local_key_cell_update)]
@@ -693,19 +677,18 @@ impl<T: 'static> LocalKey<Cell<T>> {
 }
 
 impl<T: 'static> LocalKey<RefCell<T>> {
-    /// Acquires a reference to the contained value.
+    /// 獲取對所含值的參照。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet.
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently mutably borrowed.
+    /// 如果值目前被可變借用，則 panic。
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::RefCell;
@@ -724,19 +707,18 @@ impl<T: 'static> LocalKey<RefCell<T>> {
         self.with(|cell| f(&cell.borrow()))
     }
 
-    /// Acquires a mutable reference to the contained value.
+    /// 獲取對所含值的可變參照。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet.
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed.
+    /// 如果值目前被借用，則 panic。
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::RefCell;
@@ -757,20 +739,20 @@ impl<T: 'static> LocalKey<RefCell<T>> {
         self.with(|cell| f(&mut cell.borrow_mut()))
     }
 
-    /// Sets or initializes the contained value.
+    /// 設定或初始化所含值。
     ///
-    /// Unlike the other methods, this will *not* run the lazy initializer of
-    /// the thread local. Instead, it will be directly initialized with the
-    /// given value if it wasn't initialized yet.
+    /// 與其他方法不同，這*不會*執行執行緒本地的懶惰初始化器。
+    /// 相反，如果尚未初始化，它將直接以
+    /// 給定的值初始化。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed.
+    /// 如果值目前被借用，則 panic。
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::RefCell;
@@ -797,19 +779,18 @@ impl<T: 'static> LocalKey<RefCell<T>> {
         });
     }
 
-    /// Takes the contained value, leaving `Default::default()` in its place.
+    /// 取出所含值，將 `Default::default()` 放入其位置。
     ///
-    /// This will lazily initialize the value if this thread has not referenced
-    /// this key yet.
+    /// 如果此執行緒尚未參照此鍵，這將懶惰地初始化該值。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed.
+    /// 如果值目前被借用，則 panic。
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::RefCell;
@@ -834,16 +815,16 @@ impl<T: 'static> LocalKey<RefCell<T>> {
         self.with(RefCell::take)
     }
 
-    /// Replaces the contained value, returning the old value.
+    /// 替換所含值，回傳舊值。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed.
+    /// 如果值目前被借用，則 panic。
     ///
-    /// Panics if the key currently has its destructor running,
-    /// and it **may** panic if the destructor has previously been run for this thread.
+    /// 如果鍵目前正在執行其解構子，則 panic，
+    /// 如果此執行緒的解構子之前已執行，它**可能**也會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cell::RefCell;

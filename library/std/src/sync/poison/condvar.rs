@@ -4,19 +4,18 @@ use crate::sync::poison::{self, LockResult, MutexGuard, PoisonError, mutex};
 use crate::sys::sync as sys;
 use crate::time::{Duration, Instant};
 
-/// A Condition Variable
+/// 條件變數
 ///
-/// Condition variables represent the ability to block a thread such that it
-/// consumes no CPU time while waiting for an event to occur. Condition
-/// variables are typically associated with a boolean predicate (a condition)
-/// and a mutex. The predicate is always verified inside of the mutex before
-/// determining that a thread must block.
+/// 條件變數代表阻塞執行緒的能力，使其在等待事件發生時不佔用
+/// CPU 時間。條件變數通常與一個布林謂詞（條件）和一個互斥鎖
+/// 相關聯。謂詞在確定執行緒必須阻塞之前，總是在互斥鎖內部
+/// 進行驗證。
 ///
-/// Functions in this module will block the current **thread** of execution.
-/// Note that any attempt to use multiple mutexes on the same condition
-/// variable may result in a runtime panic.
+/// 此模組中的函式將阻塞當前的**執行緒**執行。
+/// 請注意，任何嘗試在同一個條件變數上使用多個互斥鎖的行為
+/// 可能會導致執行時 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::{Arc, Mutex, Condvar};
@@ -47,10 +46,9 @@ pub struct Condvar {
 }
 
 impl Condvar {
-    /// Creates a new condition variable which is ready to be waited on and
-    /// notified.
+    /// 建立一個新的條件變數，準備好被等待和通知。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::Condvar;
@@ -65,37 +63,34 @@ impl Condvar {
         Condvar { inner: sys::Condvar::new() }
     }
 
-    /// Blocks the current thread until this condition variable receives a
-    /// notification.
+    /// 阻塞當前執行緒直到此條件變數收到通知。
     ///
-    /// This function will atomically unlock the mutex specified (represented by
-    /// `guard`) and block the current thread. This means that any calls
-    /// to [`notify_one`] or [`notify_all`] which happen logically after the
-    /// mutex is unlocked are candidates to wake this thread up. When this
-    /// function call returns, the lock specified will have been re-acquired.
+    /// 此函式將原子地解鎖指定的互斥鎖（由 `guard` 表示）並阻塞
+    /// 當前執行緒。這表示在互斥鎖解鎖後邏輯上發生的任何
+    /// [`notify_one`] 或 [`notify_all`] 呼叫都是喚醒此執行緒的
+    /// 候選。當此函式呼叫回傳時，指定的鎖將已被重新取得。
     ///
-    /// Note that this function is susceptible to spurious wakeups. Condition
-    /// variables normally have a boolean predicate associated with them, and
-    /// the predicate must always be checked each time this function returns to
-    /// protect against spurious wakeups.
+    /// 請注意，此函式容易出現虛假喚醒。條件變數通常與它們
+    /// 相關聯的布林謂詞，每次此函式回傳時都必須檢查謂詞
+    /// 以防止虛假喚醒。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if the mutex being waited on is
-    /// poisoned when this thread re-acquires the lock. For more information,
-    /// see information about [poisoning] on the [`Mutex`] type.
+    /// 如果此執行緒重新取得鎖時，正在等待的互斥鎖已中毒，
+    /// 此函式將回傳錯誤。更多資訊，請見 [`Mutex`] 型別上
+    /// 關於 [poisoning] 的資訊。
     ///
     /// # Panics
     ///
-    /// This function may [`panic!`] if it is used with more than one mutex
-    /// over time.
+    /// 如果此函式隨時間與超過一個互斥鎖一起使用，可能會
+    /// [`panic!`]。
     ///
     /// [`notify_one`]: Self::notify_one
     /// [`notify_all`]: Self::notify_all
     /// [poisoning]: super::Mutex#poisoning
     /// [`Mutex`]: super::Mutex
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex, Condvar};
@@ -131,23 +126,22 @@ impl Condvar {
         if poisoned { Err(PoisonError::new(guard)) } else { Ok(guard) }
     }
 
-    /// Blocks the current thread until the provided condition becomes false.
+    /// 阻塞當前執行緒直到提供的條件變為 false。
     ///
-    /// `condition` is checked immediately; if not met (returns `true`), this
-    /// will [`wait`] for the next notification then check again. This repeats
-    /// until `condition` returns `false`, in which case this function returns.
+    /// `condition` 會立即被檢查；如果不滿足（回傳 `true`），這將
+    /// [`wait`] 下一個通知然後再次檢查。這將重複直到 `condition`
+    /// 回傳 `false`，此時此函式回傳。
     ///
-    /// This function will atomically unlock the mutex specified (represented by
-    /// `guard`) and block the current thread. This means that any calls
-    /// to [`notify_one`] or [`notify_all`] which happen logically after the
-    /// mutex is unlocked are candidates to wake this thread up. When this
-    /// function call returns, the lock specified will have been re-acquired.
+    /// 此函式將原子地解鎖指定的互斥鎖（由 `guard` 表示）並阻塞
+    /// 當前執行緒。這表示在互斥鎖解鎖後邏輯上發生的任何
+    /// [`notify_one`] 或 [`notify_all`] 呼叫都是喚醒此執行緒的
+    /// 候選。當此函式呼叫回傳時，指定的鎖將已被重新取得。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if the mutex being waited on is
-    /// poisoned when this thread re-acquires the lock. For more information,
-    /// see information about [poisoning] on the [`Mutex`] type.
+    /// 如果此執行緒重新取得鎖時，正在等待的互斥鎖已中毒，
+    /// 此函式將回傳錯誤。更多資訊，請見 [`Mutex`] 型別上
+    /// 關於 [poisoning] 的資訊。
     ///
     /// [`wait`]: Self::wait
     /// [`notify_one`]: Self::notify_one
@@ -155,7 +149,7 @@ impl Condvar {
     /// [poisoning]: super::Mutex#poisoning
     /// [`Mutex`]: super::Mutex
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex, Condvar};
@@ -193,29 +187,24 @@ impl Condvar {
         Ok(guard)
     }
 
-    /// Waits on this condition variable for a notification, timing out after a
-    /// specified duration.
+    /// 在此條件變數上等待通知，在指定持續時間後逾時。
     ///
-    /// The semantics of this function are equivalent to [`wait`]
-    /// except that the thread will be blocked for roughly no longer
-    /// than `ms` milliseconds. This method should not be used for
-    /// precise timing due to anomalies such as preemption or platform
-    /// differences that might not cause the maximum amount of time
-    /// waited to be precisely `ms`.
+    /// 此函式的語義等同於 [`wait`]，但執行緒將被阻塞大約
+    /// 不超過 `ms` 毫秒。由於搶佔或平台差異等異常情況，
+    /// 此方法不應用於精確計時，這些情況可能導致實際等待
+    /// 時間與 `ms` 不完全相符。
     ///
-    /// Note that the best effort is made to ensure that the time waited is
-    /// measured with a monotonic clock, and not affected by the changes made to
-    /// the system time.
+    /// 請注意，盡力確保等待時間使用單調時鐘測量，
+    /// 且不受系統時間變更的影響。
     ///
-    /// The returned boolean is `false` only if the timeout is known
-    /// to have elapsed.
+    /// 只有在已知逾時已過時，回傳的布林值才為 `false`。
     ///
-    /// Like [`wait`], the lock specified will be re-acquired when this function
-    /// returns, regardless of whether the timeout elapsed or not.
+    /// 和 [`wait`] 一樣，指定的鎖將在此函式回傳時被重新取得，
+    /// 無論逾時是否已過。
     ///
     /// [`wait`]: Self::wait
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex, Condvar};
@@ -258,35 +247,30 @@ impl Condvar {
         poison::map_result(res, |(a, b)| (a, !b.timed_out()))
     }
 
-    /// Waits on this condition variable for a notification, timing out after a
-    /// specified duration.
+    /// 在此條件變數上等待通知，在指定持續時間後逾時。
     ///
-    /// The semantics of this function are equivalent to [`wait`] except that
-    /// the thread will be blocked for roughly no longer than `dur`. This
-    /// method should not be used for precise timing due to anomalies such as
-    /// preemption or platform differences that might not cause the maximum
-    /// amount of time waited to be precisely `dur`.
+    /// 此函式的語義等同於 [`wait`]，但執行緒將被阻塞大約
+    /// 不超過 `dur`。由於搶佔或平台差異等異常情況，此方法
+    /// 不應用於精確計時，這些情況可能導致實際等待時間與
+    /// `dur` 不完全相符。
     ///
-    /// Note that the best effort is made to ensure that the time waited is
-    /// measured with a monotonic clock, and not affected by the changes made to
-    /// the system time. This function is susceptible to spurious wakeups.
-    /// Condition variables normally have a boolean predicate associated with
-    /// them, and the predicate must always be checked each time this function
-    /// returns to protect against spurious wakeups. Furthermore, since the timeout
-    /// is given relative to the moment this function is called, it needs to be adjusted
-    /// when this function is called in a loop. The [`wait_timeout_while`] method
-    /// lets you wait with a timeout while a predicate is true, taking care of all these concerns.
+    /// 請注意，盡力確保等待時間使用單調時鐘測量，且不受
+    /// 系統時間變更的影響。此函式容易出現虛假喚醒。條件
+    /// 變數通常與它們相關聯的布林謂詞，每次此函式回傳時
+    /// 都必須檢查謂詞以防止虛假喚醒。此外，由於逾時是
+    /// 相對於此函式被呼叫的時刻給出的，在迴圈中呼叫此
+    /// 函式時需要進行調整。[`wait_timeout_while`] 方法讓您
+    /// 在謂詞為 true 時帶逾時等待，同時處理所有這些問題。
     ///
-    /// The returned [`WaitTimeoutResult`] value indicates if the timeout is
-    /// known to have elapsed.
+    /// 回傳的 [`WaitTimeoutResult`] 值指示逾時是否已過。
     ///
-    /// Like [`wait`], the lock specified will be re-acquired when this function
-    /// returns, regardless of whether the timeout elapsed or not.
+    /// 和 [`wait`] 一樣，指定的鎖將在此函式回傳時被重新取得，
+    /// 無論逾時是否已過。
     ///
     /// [`wait`]: Self::wait
     /// [`wait_timeout_while`]: Self::wait_timeout_while
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex, Condvar};
@@ -333,29 +317,26 @@ impl Condvar {
         if poisoned { Err(PoisonError::new((guard, result))) } else { Ok((guard, result)) }
     }
 
-    /// Waits on this condition variable for a notification, timing out after a
-    /// specified duration.
+    /// 在此條件變數上等待通知，在指定持續時間後逾時。
     ///
-    /// The semantics of this function are equivalent to [`wait_while`] except
-    /// that the thread will be blocked for roughly no longer than `dur`. This
-    /// method should not be used for precise timing due to anomalies such as
-    /// preemption or platform differences that might not cause the maximum
-    /// amount of time waited to be precisely `dur`.
+    /// 此函式的語義等同於 [`wait_while`]，但執行緒將被阻塞
+    /// 大約不超過 `dur`。由於搶佔或平台差異等異常情況，
+    /// 此方法不應用於精確計時，這些情況可能導致實際等待
+    /// 時間與 `dur` 不完全相符。
     ///
-    /// Note that the best effort is made to ensure that the time waited is
-    /// measured with a monotonic clock, and not affected by the changes made to
-    /// the system time.
+    /// 請注意，盡力確保等待時間使用單調時鐘測量，且不受
+    /// 系統時間變更的影響。
     ///
-    /// The returned [`WaitTimeoutResult`] value indicates if the timeout is
-    /// known to have elapsed without the condition being met.
+    /// 回傳的 [`WaitTimeoutResult`] 值指示逾時是否已過且
+    /// 條件未被滿足。
     ///
-    /// Like [`wait_while`], the lock specified will be re-acquired when this
-    /// function returns, regardless of whether the timeout elapsed or not.
+    /// 和 [`wait_while`] 一樣，指定的鎖將在此函式回傳時被
+    /// 重新取得，無論逾時是否已過。
     ///
     /// [`wait_while`]: Self::wait_while
     /// [`wait_timeout`]: Self::wait_timeout
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex, Condvar};
@@ -409,19 +390,19 @@ impl Condvar {
         }
     }
 
-    /// Wakes up one blocked thread on this condvar.
+    /// 喚醒此條件變數上的一個被阻塞的執行緒。
     ///
-    /// If there is a blocked thread on this condition variable, then it will
-    /// be woken up from its call to [`wait`] or [`wait_timeout`]. Calls to
-    /// `notify_one` are not buffered in any way.
+    /// 如果此條件變數上有被阻塞的執行緒，則它將從對 [`wait`]
+    /// 或 [`wait_timeout`] 的呼叫中被喚醒。`notify_one` 的呼叫
+    /// 不會以任何方式被緩衝。
     ///
-    /// To wake up all threads, see [`notify_all`].
+    /// 若要喚醒所有執行緒，請見 [`notify_all`]。
     ///
     /// [`wait`]: Self::wait
     /// [`wait_timeout`]: Self::wait_timeout
     /// [`notify_all`]: Self::notify_all
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex, Condvar};
@@ -452,17 +433,16 @@ impl Condvar {
         self.inner.notify_one()
     }
 
-    /// Wakes up all blocked threads on this condvar.
+    /// 喚醒此條件變數上所有被阻塞的執行緒。
     ///
-    /// This method will ensure that any current waiters on the condition
-    /// variable are awoken. Calls to `notify_all()` are not buffered in any
-    /// way.
+    /// 此方法將確保條件變數上任何當前等待者都被喚醒。
+    /// `notify_all()` 的呼叫不會以任何方式被緩衝。
     ///
-    /// To wake up only one thread, see [`notify_one`].
+    /// 若只要喚醒一個執行緒，請見 [`notify_one`]。
     ///
     /// [`notify_one`]: Self::notify_one
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::{Arc, Mutex, Condvar};
@@ -503,7 +483,7 @@ impl fmt::Debug for Condvar {
 
 #[stable(feature = "condvar_default", since = "1.10.0")]
 impl Default for Condvar {
-    /// Creates a `Condvar` which is ready to be waited on and notified.
+    /// 建立一個準備好被等待和通知的 `Condvar`。
     fn default() -> Condvar {
         Condvar::new()
     }

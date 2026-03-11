@@ -1,49 +1,43 @@
-//! Multi-producer, multi-consumer FIFO queue communication primitives.
+//! 多生產者、多消費者 FIFO 佇列通訊原語。
 //!
-//! This module provides message-based communication over channels, concretely
-//! defined by two types:
+//! 此模組提供基於訊息的通道通訊功能，具體定義了兩種型別：
 //!
 //! * [`Sender`]
 //! * [`Receiver`]
 //!
-//! [`Sender`]s are used to send data to a set of [`Receiver`]s where each item
-//! sent is delivered to (at most) one receiver. Both sender and receiver are
-//! cloneable (multi-producer) such that many threads can send simultaneously
-//! to receivers (multi-consumer).
+//! [`Sender`] 用於向一組 [`Receiver`] 傳送資料，每個傳送的項目
+//! 最多傳遞給一個接收者。傳送者和接收者都可複製（多生產者），
+//! 使得多個執行緒可以同時傳送給接收者（多消費者）。
 //!
-//! These channels come in two flavors:
+//! 這些通道有兩種類型：
 //!
-//! 1. An asynchronous, infinitely buffered channel. The [`channel`] function
-//!    will return a `(Sender, Receiver)` tuple where all sends will be
-//!    **asynchronous** (they never block). The channel conceptually has an
-//!    infinite buffer.
+//! 1. 非同步、無限緩衝的通道。[`channel`] 函式會回傳一個 `(Sender, Receiver)`
+//!    元組，其中所有的傳送操作都是**非同步**的（永遠不會阻塞）。
+//!    此通道在概念上擁有無限的緩衝區。
 //!
-//! 2. A synchronous, bounded channel. The [`sync_channel`] function will
-//!    return a `(Sender, Receiver)` tuple where the storage for pending
-//!    messages is a pre-allocated buffer of a fixed size. All sends will be
-//!    **synchronous** by blocking until there is buffer space available. Note
-//!    that a bound of 0 is allowed, causing the channel to become a "rendezvous"
-//!    channel where each sender atomically hands off a message to a receiver.
+//! 2. 同步、有界的通道。[`sync_channel`] 函式會回傳一個 `(Sender, Receiver)`
+//!    元組，其中待處理訊息的儲存空間是一個預先分配的固定大小緩衝區。
+//!    所有傳送操作都會**同步**阻塞，直到有可用的緩衝區空間為止。注意
+//!    允許界限為 0，這會讓通道成為「會合」通道，其中每個傳送者原子地
+//!    將訊息交給接收者。
 //!
 //! [`send`]: Sender::send
 //!
-//! ## Disconnection
+//! ## 斷線
 //!
-//! The send and receive operations on channels will all return a [`Result`]
-//! indicating whether the operation succeeded or not. An unsuccessful operation
-//! is normally indicative of the other half of a channel having "hung up" by
-//! being dropped in its corresponding thread.
+//! 通道上的傳送和接收操作都會回傳一個 [`Result`]，
+//! 表明操作是否成功。操作失敗通常表示通道的另一半已在其對應的執行緒中
+//! 被丟棄而「掛斷」。
 //!
-//! Once half of a channel has been deallocated, most operations can no longer
-//! continue to make progress, so [`Err`] will be returned. Many applications
-//! will continue to [`unwrap`] the results returned from this module,
-//! instigating a propagation of failure among threads if one unexpectedly dies.
+//! 一旦通道的某一半被釋放，大多數操作就無法繼續進行，
+//! 因此會回傳 [`Err`]。許多應用程式會繼續對此模組回傳的結果呼叫 [`unwrap`]，
+//! 當某個執行緒意外終止時會引發錯誤傳播。
 //!
 //! [`unwrap`]: Result::unwrap
 //!
-//! # Examples
+//! # 範例
 //!
-//! Simple usage:
+//! 簡單用法：
 //!
 //! ```
 //! #![feature(mpmc_channel)]
@@ -59,7 +53,7 @@
 //! assert_eq!(rx.recv().unwrap(), 10);
 //! ```
 //!
-//! Shared usage:
+//! 共享用法：
 //!
 //! ```
 //! #![feature(mpmc_channel)]
@@ -94,7 +88,7 @@
 //! })
 //! ```
 //!
-//! Propagating panics:
+//! 傳播 panic：
 //!
 //! ```
 //! #![feature(mpmc_channel)]
@@ -153,26 +147,25 @@ use crate::fmt;
 use crate::panic::{RefUnwindSafe, UnwindSafe};
 use crate::time::{Duration, Instant};
 
-/// Creates a new asynchronous channel, returning the sender/receiver halves.
+/// 建立一個新的非同步通道，回傳傳送者/接收者兩端。
 ///
-/// All data sent on the [`Sender`] will become available on the [`Receiver`] in
-/// the same order as it was sent, and no [`send`] will block the calling thread
-/// (this channel has an "infinite buffer", unlike [`sync_channel`], which will
-/// block after its buffer limit is reached). [`recv`] will block until a message
-/// is available while there is at least one [`Sender`] alive (including clones).
+/// 所有在 [`Sender`] 上傳送的資料都會按照傳送順序出現在 [`Receiver`] 上，
+/// 且不會有任何 [`send`] 阻塞呼叫執行緒（此通道有「無限緩衝區」，
+/// 不像 [`sync_channel`] 在達到緩衝區限制後會阻塞）。
+/// 當至少有一個 [`Sender`] 存活（包括複製品）時，
+/// [`recv`] 會阻塞直到訊息可用。
 ///
-/// The [`Sender`] can be cloned to [`send`] to the same channel multiple times.
-/// The [`Receiver`] also can be cloned to have multi receivers.
+/// [`Sender`] 可以被複製以多次 [`send`] 到同一個通道。
+/// [`Receiver`] 也可以被複製以擁有多個接收者。
 ///
-/// If the [`Receiver`] is disconnected while trying to [`send`] with the
-/// [`Sender`], the [`send`] method will return a [`SendError`]. Similarly, if the
-/// [`Sender`] is disconnected while trying to [`recv`], the [`recv`] method will
-/// return a [`RecvError`].
+/// 如果在使用 [`Sender`] 嘗試 [`send`] 時 [`Receiver`] 斷線，
+/// [`send`] 方法會回傳 [`SendError`]。同樣地，如果在嘗試 [`recv`] 時
+/// [`Sender`] 斷線，[`recv`] 方法會回傳 [`RecvError`]。
 ///
 /// [`send`]: Sender::send
 /// [`recv`]: Receiver::recv
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(mpmc_channel)]
@@ -202,31 +195,28 @@ pub fn channel<T>() -> (Sender<T>, Receiver<T>) {
     (s, r)
 }
 
-/// Creates a new synchronous, bounded channel.
+/// 建立一個新的同步、有界通道。
 ///
-/// All data sent on the [`Sender`] will become available on the [`Receiver`]
-/// in the same order as it was sent. Like asynchronous [`channel`]s, the
-/// [`Receiver`] will block until a message becomes available. `sync_channel`
-/// differs greatly in the semantics of the sender, however.
+/// 所有在 [`Sender`] 上傳送的資料都會按照傳送順序出現在 [`Receiver`] 上。
+/// 和非同步 [`channel`] 一樣，[`Receiver`] 會阻塞直到訊息可用。
+/// 然而，`sync_channel` 在傳送者的語義上有很大的不同。
 ///
-/// This channel has an internal buffer on which messages will be queued.
-/// `bound` specifies the buffer size. When the internal buffer becomes full,
-/// future sends will *block* waiting for the buffer to open up. Note that a
-/// buffer size of 0 is valid, in which case this becomes "rendezvous channel"
-/// where each [`send`] will not return until a [`recv`] is paired with it.
+/// 此通道有一個內部緩衝區，訊息將在其中排隊。
+/// `bound` 指定緩衝區大小。當內部緩衝區滿時，
+/// 後續的傳送操作將*阻塞*等待緩衝區空出來。注意緩衝區大小為 0 是有效的，
+/// 此時這成為「會合通道」，每個 [`send`] 都不會回傳直到與其配對的 [`recv`]。
 ///
-/// The [`Sender`] can be cloned to [`send`] to the same channel multiple
-/// times. The [`Receiver`] also can be cloned to have multi receivers.
+/// [`Sender`] 可以被複製以多次 [`send`] 到同一個通道。
+/// [`Receiver`] 也可以被複製以擁有多個接收者。
 ///
-/// Like asynchronous channels, if the [`Receiver`] is disconnected while trying
-/// to [`send`] with the [`Sender`], the [`send`] method will return a
-/// [`SendError`]. Similarly, If the [`Sender`] is disconnected while trying
-/// to [`recv`], the [`recv`] method will return a [`RecvError`].
+/// 和非同步通道一樣，如果在使用 [`Sender`] 嘗試 [`send`] 時 [`Receiver`] 斷線，
+/// [`send`] 方法會回傳 [`SendError`]。同樣地，如果在嘗試 [`recv`] 時 [`Sender`] 斷線，
+/// [`recv`] 方法會回傳 [`RecvError`]。
 ///
 /// [`send`]: Sender::send
 /// [`recv`]: Receiver::recv
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::mpsc::sync_channel;
@@ -261,16 +251,16 @@ pub fn sync_channel<T>(cap: usize) -> (Sender<T>, Receiver<T>) {
     }
 }
 
-/// The sending-half of Rust's synchronous [`channel`] type.
+/// Rust 同步 [`channel`] 型別的傳送半端。
 ///
-/// Messages can be sent through this channel with [`send`].
+/// 可以透過 [`send`] 在此通道上傳送訊息。
 ///
-/// Note: all senders (the original and its clones) need to be dropped for the receiver
-/// to stop blocking to receive messages with [`Receiver::recv`].
+/// 注意：所有的傳送者（原始的以及其複製品）都需要被丟棄，
+/// 接收者才會停止阻塞以透過 [`Receiver::recv`] 接收訊息。
 ///
 /// [`send`]: Sender::send
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// #![feature(mpmc_channel)]
@@ -301,15 +291,15 @@ pub struct Sender<T> {
     flavor: SenderFlavor<T>,
 }
 
-/// Sender flavors.
+/// 傳送者類型。
 enum SenderFlavor<T> {
-    /// Bounded channel based on a preallocated array.
+    /// 基於預先分配陣列的有界通道。
     Array(counter::Sender<array::Channel<T>>),
 
-    /// Unbounded channel implemented as a linked list.
+    /// 以鏈結串列實作的無界通道。
     List(counter::Sender<list::Channel<T>>),
 
-    /// Zero-capacity channel.
+    /// 零容量通道。
     Zero(counter::Sender<zero::Channel<T>>),
 }
 
@@ -324,15 +314,14 @@ impl<T> UnwindSafe for Sender<T> {}
 impl<T> RefUnwindSafe for Sender<T> {}
 
 impl<T> Sender<T> {
-    /// Attempts to send a message into the channel without blocking.
+    /// 嘗試在不阻塞的情況下向通道傳送訊息。
     ///
-    /// This method will either send a message into the channel immediately or return an error if
-    /// the channel is full or disconnected. The returned error contains the original message.
+    /// 此方法會立即向通道傳送訊息，或者在通道已滿或斷線時回傳錯誤。
+    /// 回傳的錯誤包含原始訊息。
     ///
-    /// If called on a zero-capacity channel, this method will send the message only if there
-    /// happens to be a receive operation on the other side of the channel at the same time.
+    /// 如果在零容量通道上呼叫，此方法只有在通道另一端同時有接收操作時才會傳送訊息。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(mpmc_channel)]
@@ -352,28 +341,21 @@ impl<T> Sender<T> {
         }
     }
 
-    /// Attempts to send a value on this channel, returning it back if it could
-    /// not be sent.
+    /// 嘗試在此通道上傳送一個值，如果無法傳送則回傳該值。
     ///
-    /// A successful send occurs when it is determined that the other end of
-    /// the channel has not hung up already. An unsuccessful send would be one
-    /// where the corresponding receiver has already been deallocated. Note
-    /// that a return value of [`Err`] means that the data will never be
-    /// received, but a return value of [`Ok`] does *not* mean that the data
-    /// will be received. It is possible for the corresponding receiver to
-    /// hang up immediately after this function returns [`Ok`]. However, if
-    /// the channel is zero-capacity, it acts as a rendezvous channel and a
-    /// return value of [`Ok`] means that the data has been received.
+    /// 當確定通道的另一端尚未掛斷時，傳送成功。傳送失敗則是
+    /// 對應的接收者已被釋放的情況。注意回傳值為 [`Err`] 意味著
+    /// 資料將永遠不會被接收，但回傳值為 [`Ok`] 並*不*意味著資料
+    /// 一定會被接收。對應的接收者可能在此函式回傳 [`Ok`] 後立即掛斷。
+    /// 但如果通道是零容量的，它充當會合通道，回傳值為 [`Ok`] 表示
+    /// 資料已被接收。
     ///
-    /// If the channel is full and not disconnected, this call will block until
-    /// the send operation can proceed. If the channel becomes disconnected,
-    /// this call will wake up and return an error. The returned error contains
-    /// the original message.
+    /// 如果通道已滿且未斷線，此呼叫將阻塞直到傳送操作可以進行。
+    /// 如果通道斷線，此呼叫將喚醒並回傳錯誤。回傳的錯誤包含原始訊息。
     ///
-    /// If called on a zero-capacity channel, this method will wait for a receive
-    /// operation to appear on the other side of the channel.
+    /// 如果在零容量通道上呼叫，此方法將等待通道另一端出現接收操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -404,16 +386,14 @@ impl<T> Sender<T> {
 }
 
 impl<T> Sender<T> {
-    /// Waits for a message to be sent into the channel, but only for a limited time.
+    /// 等待訊息傳送到通道，但只等待有限的時間。
     ///
-    /// If the channel is full and not disconnected, this call will block until the send operation
-    /// can proceed or the operation times out. If the channel becomes disconnected, this call will
-    /// wake up and return an error. The returned error contains the original message.
+    /// 如果通道已滿且未斷線，此呼叫將阻塞直到傳送操作可以進行或操作超時。
+    /// 如果通道斷線，此呼叫將喚醒並回傳錯誤。回傳的錯誤包含原始訊息。
     ///
-    /// If called on a zero-capacity channel, this method will wait for a receive operation to
-    /// appear on the other side of the channel.
+    /// 如果在零容量通道上呼叫，此方法將等待通道另一端出現接收操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -434,16 +414,14 @@ impl<T> Sender<T> {
         }
     }
 
-    /// Waits for a message to be sent into the channel, but only until a given deadline.
+    /// 等待訊息傳送到通道，但只等待到指定的截止時間。
     ///
-    /// If the channel is full and not disconnected, this call will block until the send operation
-    /// can proceed or the operation times out. If the channel becomes disconnected, this call will
-    /// wake up and return an error. The returned error contains the original message.
+    /// 如果通道已滿且未斷線，此呼叫將阻塞直到傳送操作可以進行或操作超時。
+    /// 如果通道斷線，此呼叫將喚醒並回傳錯誤。回傳的錯誤包含原始訊息。
     ///
-    /// If called on a zero-capacity channel, this method will wait for a receive operation to
-    /// appear on the other side of the channel.
+    /// 如果在零容量通道上呼叫，此方法將等待通道另一端出現接收操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -465,11 +443,11 @@ impl<T> Sender<T> {
         }
     }
 
-    /// Returns `true` if the channel is empty.
+    /// 如果通道為空則回傳 `true`。
     ///
-    /// Note: Zero-capacity channels are always empty.
+    /// 注意：零容量通道始終為空。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -501,11 +479,11 @@ impl<T> Sender<T> {
         }
     }
 
-    /// Returns `true` if the channel is full.
+    /// 如果通道已滿則回傳 `true`。
     ///
-    /// Note: Zero-capacity channels are always full.
+    /// 注意：零容量通道始終為滿。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -535,9 +513,9 @@ impl<T> Sender<T> {
         }
     }
 
-    /// Returns the number of messages in the channel.
+    /// 回傳通道中的訊息數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -567,9 +545,9 @@ impl<T> Sender<T> {
         }
     }
 
-    /// If the channel is bounded, returns its capacity.
+    /// 如果通道是有界的，回傳其容量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -599,9 +577,9 @@ impl<T> Sender<T> {
         }
     }
 
-    /// Returns `true` if senders belong to the same channel.
+    /// 如果傳送者屬於同一個通道則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -658,14 +636,14 @@ impl<T> fmt::Debug for Sender<T> {
     }
 }
 
-/// The receiving half of Rust's [`channel`] (or [`sync_channel`]) type.
-/// Different threads can share this [`Receiver`] by cloning it.
+/// Rust 的 [`channel`]（或 [`sync_channel`]）型別的接收半端。
+/// 不同的執行緒可以透過複製此 [`Receiver`] 來共享它。
 ///
-/// Messages sent to the channel can be retrieved using [`recv`].
+/// 傳送到通道的訊息可以使用 [`recv`] 來取得。
 ///
 /// [`recv`]: Receiver::recv
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// #![feature(mpmc_channel)]
@@ -699,16 +677,15 @@ pub struct Receiver<T> {
     flavor: ReceiverFlavor<T>,
 }
 
-/// An iterator over messages on a [`Receiver`], created by [`iter`].
+/// 在 [`Receiver`] 上遍歷訊息的疊代器，由 [`iter`] 建立。
 ///
-/// This iterator will block whenever [`next`] is called,
-/// waiting for a new message, and [`None`] will be returned
-/// when the corresponding channel has hung up.
+/// 每次呼叫 [`next`] 時，此疊代器都會阻塞，
+/// 等待新訊息，當對應的通道掛斷時會回傳 [`None`]。
 ///
 /// [`iter`]: Receiver::iter
 /// [`next`]: Iterator::next
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// #![feature(mpmc_channel)]
@@ -734,18 +711,15 @@ pub struct Iter<'a, T: 'a> {
     rx: &'a Receiver<T>,
 }
 
-/// An iterator that attempts to yield all pending values for a [`Receiver`],
-/// created by [`try_iter`].
+/// 嘗試產出 [`Receiver`] 所有待處理值的疊代器，由 [`try_iter`] 建立。
 ///
-/// [`None`] will be returned when there are no pending values remaining or
-/// if the corresponding channel has hung up.
+/// 當沒有剩餘待處理的值或對應的通道已掛斷時，會回傳 [`None`]。
 ///
-/// This iterator will never block the caller in order to wait for data to
-/// become available. Instead, it will return [`None`].
+/// 此疊代器永遠不會阻塞呼叫者以等待資料可用。它會直接回傳 [`None`]。
 ///
 /// [`try_iter`]: Receiver::try_iter
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// #![feature(mpmc_channel)]
@@ -779,17 +753,15 @@ pub struct TryIter<'a, T: 'a> {
     rx: &'a Receiver<T>,
 }
 
-/// An owning iterator over messages on a [`Receiver`],
-/// created by [`into_iter`].
+/// 在 [`Receiver`] 上擁有訊息所有權的疊代器，由 [`into_iter`] 建立。
 ///
-/// This iterator will block whenever [`next`]
-/// is called, waiting for a new message, and [`None`] will be
-/// returned if the corresponding channel has hung up.
+/// 每次呼叫 [`next`] 時，此疊代器都會阻塞，等待新訊息，
+/// 如果對應的通道已掛斷則會回傳 [`None`]。
 ///
 /// [`into_iter`]: Receiver::into_iter
 /// [`next`]: Iterator::next
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// #![feature(mpmc_channel)]
@@ -861,15 +833,15 @@ impl<T> IntoIterator for Receiver<T> {
     }
 }
 
-/// Receiver flavors.
+/// 接收者類型。
 enum ReceiverFlavor<T> {
-    /// Bounded channel based on a preallocated array.
+    /// 基於預先分配陣列的有界通道。
     Array(counter::Receiver<array::Channel<T>>),
 
-    /// Unbounded channel implemented as a linked list.
+    /// 以鏈結串列實作的無界通道。
     List(counter::Receiver<list::Channel<T>>),
 
-    /// Zero-capacity channel.
+    /// 零容量通道。
     Zero(counter::Receiver<zero::Channel<T>>),
 }
 
@@ -884,24 +856,21 @@ impl<T> UnwindSafe for Receiver<T> {}
 impl<T> RefUnwindSafe for Receiver<T> {}
 
 impl<T> Receiver<T> {
-    /// Attempts to receive a message from the channel without blocking.
+    /// 嘗試在不阻塞的情況下從通道接收訊息。
     ///
-    /// This method will never block the caller in order to wait for data to
-    /// become available. Instead, this will always return immediately with a
-    /// possible option of pending data on the channel.
+    /// 此方法永遠不會阻塞呼叫者以等待資料可用。它總是立即回傳，
+    /// 並帶有通道上可能的待處理資料選項。
     ///
-    /// If called on a zero-capacity channel, this method will receive a message only if there
-    /// happens to be a send operation on the other side of the channel at the same time.
+    /// 如果在零容量通道上呼叫，此方法只有在通道另一端同時有傳送操作時才會接收訊息。
     ///
-    /// This is useful for a flavor of "optimistic check" before deciding to
-    /// block on a receiver.
+    /// 這對於在決定阻塞接收者之前進行「樂觀檢查」非常有用。
     ///
-    /// Compared with [`recv`], this function has two failure cases instead of one
-    /// (one for disconnection, one for an empty buffer).
+    /// 與 [`recv`] 相比，此函式有兩種失敗情況而不是一種
+    ///（一種是斷線，一種是緩衝區為空）。
     ///
     /// [`recv`]: Self::recv
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(mpmc_channel)]
@@ -921,21 +890,17 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// Attempts to wait for a value on this receiver, returning an error if the
-    /// corresponding channel has hung up.
+    /// 嘗試等待此接收者的值，如果對應的通道已掛斷則回傳錯誤。
     ///
-    /// This function will always block the current thread if there is no data
-    /// available and it's possible for more data to be sent (at least one sender
-    /// still exists). Once a message is sent to the corresponding [`Sender`],
-    /// this receiver will wake up and return that message.
+    /// 如果沒有可用資料且可能有更多資料被傳送（至少有一個傳送者仍然存在），
+    /// 此函式將始終阻塞當前執行緒。一旦訊息被傳送到對應的 [`Sender`]，
+    /// 此接收者將喚醒並回傳該訊息。
     ///
-    /// If the corresponding [`Sender`] has disconnected, or it disconnects while
-    /// this call is blocking, this call will wake up and return [`Err`] to
-    /// indicate that no more messages can ever be received on this channel.
-    /// However, since channels are buffered, messages sent before the disconnect
-    /// will still be properly received.
+    /// 如果對應的 [`Sender`] 已斷線，或在此呼叫阻塞時斷線，
+    /// 此呼叫將喚醒並回傳 [`Err`]，表示此通道上不再能接收任何訊息。
+    /// 但是，由於通道是有緩衝的，斷線之前傳送的訊息仍然可以正常接收。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -953,7 +918,7 @@ impl<T> Receiver<T> {
     /// assert_eq!(Ok(1), recv.recv());
     /// ```
     ///
-    /// Buffering behavior:
+    /// 緩衝行為：
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -988,23 +953,19 @@ impl<T> Receiver<T> {
         .map_err(|_| RecvError)
     }
 
-    /// Attempts to wait for a value on this receiver, returning an error if the
-    /// corresponding channel has hung up, or if it waits more than `timeout`.
+    /// 嘗試等待此接收者的值，如果對應的通道已掛斷或等待超過 `timeout` 則回傳錯誤。
     ///
-    /// This function will always block the current thread if there is no data
-    /// available and it's possible for more data to be sent (at least one sender
-    /// still exists). Once a message is sent to the corresponding [`Sender`],
-    /// this receiver will wake up and return that message.
+    /// 如果沒有可用資料且可能有更多資料被傳送（至少有一個傳送者仍然存在），
+    /// 此函式將始終阻塞當前執行緒。一旦訊息被傳送到對應的 [`Sender`]，
+    /// 此接收者將喚醒並回傳該訊息。
     ///
-    /// If the corresponding [`Sender`] has disconnected, or it disconnects while
-    /// this call is blocking, this call will wake up and return [`Err`] to
-    /// indicate that no more messages can ever be received on this channel.
-    /// However, since channels are buffered, messages sent before the disconnect
-    /// will still be properly received.
+    /// 如果對應的 [`Sender`] 已斷線，或在此呼叫阻塞時斷線，
+    /// 此呼叫將喚醒並回傳 [`Err`]，表示此通道上不再能接收任何訊息。
+    /// 但是，由於通道是有緩衝的，斷線之前傳送的訊息仍然可以正常接收。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Successfully receiving value before encountering timeout:
+    /// 在超時之前成功接收值：
     ///
     /// ```no_run
     /// #![feature(mpmc_channel)]
@@ -1025,7 +986,7 @@ impl<T> Receiver<T> {
     /// );
     /// ```
     ///
-    /// Receiving an error upon reaching timeout:
+    /// 達到超時時接收到錯誤：
     ///
     /// ```no_run
     /// #![feature(mpmc_channel)]
@@ -1055,23 +1016,18 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// Attempts to wait for a value on this receiver, returning an error if the
-    /// corresponding channel has hung up, or if `deadline` is reached.
+    /// 嘗試等待此接收者的值，如果對應的通道已掛斷或到達 `deadline` 則回傳錯誤。
     ///
-    /// This function will always block the current thread if there is no data
-    /// available and it's possible for more data to be sent. Once a message is
-    /// sent to the corresponding [`Sender`], then this receiver will wake up
-    /// and return that message.
+    /// 如果沒有可用資料且可能有更多資料被傳送，此函式將始終阻塞當前執行緒。
+    /// 一旦訊息被傳送到對應的 [`Sender`]，此接收者將喚醒並回傳該訊息。
     ///
-    /// If the corresponding [`Sender`] has disconnected, or it disconnects while
-    /// this call is blocking, this call will wake up and return [`Err`] to
-    /// indicate that no more messages can ever be received on this channel.
-    /// However, since channels are buffered, messages sent before the disconnect
-    /// will still be properly received.
+    /// 如果對應的 [`Sender`] 已斷線，或在此呼叫阻塞時斷線，
+    /// 此呼叫將喚醒並回傳 [`Err`]，表示此通道上不再能接收任何訊息。
+    /// 但是，由於通道是有緩衝的，斷線之前傳送的訊息仍然可以正常接收。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Successfully receiving value before reaching deadline:
+    /// 在到達截止時間之前成功接收值：
     ///
     /// ```no_run
     /// #![feature(mpmc_channel)]
@@ -1092,7 +1048,7 @@ impl<T> Receiver<T> {
     /// );
     /// ```
     ///
-    /// Receiving an error upon reaching deadline:
+    /// 到達截止時間時接收到錯誤：
     ///
     /// ```no_run
     /// #![feature(mpmc_channel)]
@@ -1122,12 +1078,11 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// Returns an iterator that will attempt to yield all pending values.
-    /// It will return `None` if there are no more pending values or if the
-    /// channel has hung up. The iterator will never [`panic!`] or block the
-    /// user by waiting for values.
+    /// 回傳一個嘗試產出所有待處理值的疊代器。
+    /// 如果沒有更多待處理的值或通道已掛斷，它會回傳 `None`。
+    /// 此疊代器永遠不會 [`panic!`] 或透過等待值來阻塞使用者。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(mpmc_channel)]
@@ -1167,11 +1122,11 @@ impl<T> Receiver<T> {
 }
 
 impl<T> Receiver<T> {
-    /// Returns `true` if the channel is empty.
+    /// 如果通道為空則回傳 `true`。
     ///
-    /// Note: Zero-capacity channels are always empty.
+    /// 注意：零容量通道始終為空。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -1200,11 +1155,11 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// Returns `true` if the channel is full.
+    /// 如果通道已滿則回傳 `true`。
     ///
-    /// Note: Zero-capacity channels are always full.
+    /// 注意：零容量通道始終為滿。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -1233,9 +1188,9 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// Returns the number of messages in the channel.
+    /// 回傳通道中的訊息數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -1264,9 +1219,9 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// If the channel is bounded, returns its capacity.
+    /// 如果通道是有界的，回傳其容量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -1295,9 +1250,9 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// Returns `true` if receivers belong to the same channel.
+    /// 如果接收者屬於同一個通道則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(mpmc_channel)]
@@ -1320,10 +1275,10 @@ impl<T> Receiver<T> {
         }
     }
 
-    /// Returns an iterator that will block waiting for messages, but never
-    /// [`panic!`]. It will return [`None`] when the channel has hung up.
+    /// 回傳一個會阻塞等待訊息的疊代器，但永遠不會 [`panic!`]。
+    /// 當通道掛斷時它會回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(mpmc_channel)]

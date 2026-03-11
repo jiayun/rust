@@ -2,27 +2,25 @@ use super::join_handle::JoinHandle;
 use super::lifecycle::spawn_unchecked;
 use crate::io;
 
-/// Thread factory, which can be used in order to configure the properties of
-/// a new thread.
+/// 執行緒工廠，可用於設定新執行緒的屬性。
 ///
-/// Methods can be chained on it in order to configure it.
+/// 可以在其上鏈接方法以進行設定。
 ///
-/// The two configurations available are:
+/// 兩種可用的設定是：
 ///
-/// - [`name`]: specifies an [associated name for the thread][naming-threads]
-/// - [`stack_size`]: specifies the [desired stack size for the thread][stack-size]
+/// - [`name`]：指定[執行緒的關聯名稱][naming-threads]
+/// - [`stack_size`]：指定[執行緒所需的堆疊大小][stack-size]
 ///
-/// The [`spawn`] method will take ownership of the builder and create an
-/// [`io::Result`] to the thread handle with the given configuration.
+/// [`spawn`] 方法將取得 builder 的所有權，並以給定的設定建立
+/// 執行緒 handle 的 [`io::Result`]。
 ///
-/// The [`thread::spawn`] free function uses a `Builder` with default
-/// configuration and [`unwrap`]s its return value.
+/// [`thread::spawn`] 自由函式使用具有預設設定的 `Builder`，
+/// 並對其回傳值執行 [`unwrap`]。
 ///
-/// You may want to use [`spawn`] instead of [`thread::spawn`], when you want
-/// to recover from a failure to launch a thread, indeed the free function will
-/// panic where the `Builder` method will return a [`io::Result`].
+/// 當你想從執行緒啟動失敗中恢復時，你可能需要使用 [`spawn`] 而非 [`thread::spawn`]，
+/// 確實，自由函式會 panic，而 `Builder` 方法會回傳 [`io::Result`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::thread;
@@ -47,19 +45,18 @@ use crate::io;
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Debug)]
 pub struct Builder {
-    /// A name for the thread-to-be, for identification in panic messages
+    /// 待建立執行緒的名稱，用於 panic 訊息中的識別
     pub(super) name: Option<String>,
-    /// The size of the stack for the spawned thread in bytes
+    /// 所建立執行緒的堆疊大小（以位元組為單位）
     pub(super) stack_size: Option<usize>,
-    /// Skip running and inheriting the thread spawn hooks
+    /// 跳過執行和繼承執行緒建立鉤子
     pub(super) no_hooks: bool,
 }
 
 impl Builder {
-    /// Generates the base configuration for spawning a thread, from which
-    /// configuration methods can be chained.
+    /// 產生建立執行緒的基礎設定，可以在其上鏈接設定方法。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -79,15 +76,14 @@ impl Builder {
         Builder { name: None, stack_size: None, no_hooks: false }
     }
 
-    /// Names the thread-to-be. Currently the name is used for identification
-    /// only in panic messages.
+    /// 為待建立的執行緒命名。目前名稱僅用於 panic 訊息中的識別。
     ///
-    /// The name must not contain null bytes (`\0`).
+    /// 名稱不得包含空位元組（`\0`）。
     ///
-    /// For more information about named threads, see
-    /// [this module-level documentation][naming-threads].
+    /// 有關具名執行緒的更多資訊，請參閱
+    /// [此模組層級文件][naming-threads]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -109,15 +105,15 @@ impl Builder {
         self
     }
 
-    /// Sets the size of the stack (in bytes) for the new thread.
+    /// 設定新執行緒的堆疊大小（以位元組為單位）。
     ///
-    /// The actual stack size may be greater than this value if
-    /// the platform specifies a minimal stack size.
+    /// 實際的堆疊大小可能比此值更大，如果
+    /// 平台指定了最小堆疊大小。
     ///
-    /// For more information about the stack size for threads, see
-    /// [this module-level documentation][stack-size].
+    /// 有關執行緒堆疊大小的更多資訊，請參閱
+    /// [此模組層級文件][stack-size]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -132,10 +128,10 @@ impl Builder {
         self
     }
 
-    /// Disables running and inheriting [spawn hooks].
+    /// 停用執行和繼承[建立鉤子][spawn hooks]。
     ///
-    /// Use this if the parent thread is in no way relevant for the child thread.
-    /// For example, when lazily spawning threads for a thread pool.
+    /// 當父執行緒與子執行緒完全無關時使用此方法。
+    /// 例如，在為執行緒池懶惰地建立執行緒時。
     ///
     /// [spawn hooks]: super::add_spawn_hook
     #[unstable(feature = "thread_spawn_hook", issue = "132951")]
@@ -144,27 +140,25 @@ impl Builder {
         self
     }
 
-    /// Spawns a new thread by taking ownership of the `Builder`, and returns an
-    /// [`io::Result`] to its [`JoinHandle`].
+    /// 取得 `Builder` 的所有權並建立新執行緒，回傳其 [`JoinHandle`] 的
+    /// [`io::Result`]。
     ///
-    /// The spawned thread may outlive the caller (unless the caller thread
-    /// is the main thread; the whole process is terminated when the main
-    /// thread finishes). The join handle can be used to block on
-    /// termination of the spawned thread, including recovering its panics.
+    /// 所建立的執行緒可能比呼叫者存活更久（除非呼叫者執行緒
+    /// 是主執行緒；當主執行緒完成時整個行程終止）。join handle 可用於
+    /// 阻塞等待所建立的執行緒終止，包括恢復其 panic。
     ///
-    /// For a more complete documentation see [`thread::spawn`].
+    /// 有關更完整的文件，請參閱 [`thread::spawn`]。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Unlike the [`spawn`] free function, this method yields an
-    /// [`io::Result`] to capture any failure to create the thread at
-    /// the OS level.
+    /// 與 [`spawn`] 自由函式不同，此方法回傳
+    /// [`io::Result`] 以捕獲在作業系統層面建立執行緒失敗的情況。
     ///
     /// # Panics
     ///
-    /// Panics if a thread name was set and it contained null bytes.
+    /// 如果設定了執行緒名稱且包含空位元組，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
@@ -191,41 +185,38 @@ impl Builder {
         unsafe { self.spawn_unchecked(f) }
     }
 
-    /// Spawns a new thread without any lifetime restrictions by taking ownership
-    /// of the `Builder`, and returns an [`io::Result`] to its [`JoinHandle`].
+    /// 取得 `Builder` 的所有權並建立沒有任何生命週期限制的新執行緒，
+    /// 回傳其 [`JoinHandle`] 的 [`io::Result`]。
     ///
-    /// The spawned thread may outlive the caller (unless the caller thread
-    /// is the main thread; the whole process is terminated when the main
-    /// thread finishes). The join handle can be used to block on
-    /// termination of the spawned thread, including recovering its panics.
+    /// 所建立的執行緒可能比呼叫者存活更久（除非呼叫者執行緒
+    /// 是主執行緒；當主執行緒完成時整個行程終止）。join handle 可用於
+    /// 阻塞等待所建立的執行緒終止，包括恢復其 panic。
     ///
-    /// This method is identical to [`thread::Builder::spawn`][`Builder::spawn`],
-    /// except for the relaxed lifetime bounds, which render it unsafe.
-    /// For a more complete documentation see [`thread::spawn`].
+    /// 此方法與 [`thread::Builder::spawn`][`Builder::spawn`] 相同，
+    /// 除了放寬了生命週期限制，這使它變得不安全。
+    /// 有關更完整的文件，請參閱 [`thread::spawn`]。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Unlike the [`spawn`] free function, this method yields an
-    /// [`io::Result`] to capture any failure to create the thread at
-    /// the OS level.
+    /// 與 [`spawn`] 自由函式不同，此方法回傳
+    /// [`io::Result`] 以捕獲在作業系統層面建立執行緒失敗的情況。
     ///
     /// # Panics
     ///
-    /// Panics if a thread name was set and it contained null bytes.
+    /// 如果設定了執行緒名稱且包含空位元組，則 panic。
     ///
     /// # Safety
     ///
-    /// The caller has to ensure that the spawned thread does not outlive any
-    /// references in the supplied thread closure and its return type.
-    /// This can be guaranteed in two ways:
+    /// 呼叫者必須確保所建立的執行緒不會比
+    /// 提供的執行緒閉包及其回傳型別中的任何參照存活更久。
+    /// 這可以透過兩種方式保證：
     ///
-    /// - ensure that [`join`][`JoinHandle::join`] is called before any referenced
-    /// data is dropped
-    /// - use only types with `'static` lifetime bounds, i.e., those with no or only
-    /// `'static` references (both [`thread::Builder::spawn`][`Builder::spawn`]
-    /// and [`thread::spawn`] enforce this property statically)
+    /// - 確保在任何參照資料被丟棄之前呼叫 [`join`][`JoinHandle::join`]
+    /// - 只使用具有 `'static` 生命週期限制的型別，即那些沒有或只有
+    ///   `'static` 參照的型別（[`thread::Builder::spawn`][`Builder::spawn`]
+    ///   和 [`thread::spawn`] 都靜態地強制執行此屬性）
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::thread;
