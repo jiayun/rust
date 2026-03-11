@@ -4,11 +4,11 @@ use crate::num::NonZero;
 use crate::ub_checks::assert_unsafe_precondition;
 use crate::{cmp, fmt, hash, mem, num};
 
-/// A type storing a `usize` which is a power of two, and thus
-/// represents a possible alignment in the Rust abstract machine.
+/// 一個儲存 `usize` 的型別，其值為 2 的冪次方，
+/// 因此代表 Rust 抽象機器中可能的對齊值。
 ///
-/// Note that particularly large alignments, while representable in this type,
-/// are likely not to be supported by actual allocators and linkers.
+/// 請注意，特別大的對齊值雖然可以在此型別中表示，
+/// 但實際的記憶體配置器和連結器不一定支援。
 #[unstable(feature = "ptr_alignment_type", issue = "102070")]
 #[derive(Copy, Clone, PartialEq, Eq)]
 #[repr(transparent)]
@@ -23,11 +23,11 @@ fn _alignment_can_be_structurally_matched(a: Alignment) -> bool {
 }
 
 impl Alignment {
-    /// The smallest possible alignment, 1.
+    /// 最小的對齊值，為 1。
     ///
-    /// All addresses are always aligned at least this much.
+    /// 所有位址至少都以此對齊。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ptr_alignment_type)]
@@ -38,10 +38,10 @@ impl Alignment {
     #[unstable(feature = "ptr_alignment_type", issue = "102070")]
     pub const MIN: Self = Self(AlignmentEnum::_Align1Shl0);
 
-    /// Returns the alignment for a type.
+    /// 回傳某型別的對齊值。
     ///
-    /// This provides the same numerical value as [`align_of`],
-    /// but in an `Alignment` instead of a `usize`.
+    /// 此方法提供與 [`align_of`] 相同的數值，
+    /// 但回傳的是 `Alignment` 而非 `usize`。
     #[unstable(feature = "ptr_alignment_type", issue = "102070")]
     #[inline]
     #[must_use]
@@ -50,10 +50,9 @@ impl Alignment {
         const { Alignment::new(align_of::<T>()).unwrap() }
     }
 
-    /// Creates an `Alignment` from a `usize`, or returns `None` if it's
-    /// not a power of two.
+    /// 從 `usize` 建立 `Alignment`，若不是 2 的冪次方則回傳 `None`。
     ///
-    /// Note that `0` is not a power of two, nor a valid alignment.
+    /// 請注意，`0` 不是 2 的冪次方，也不是有效的對齊值。
     #[unstable(feature = "ptr_alignment_type", issue = "102070")]
     #[inline]
     pub const fn new(align: usize) -> Option<Self> {
@@ -65,14 +64,14 @@ impl Alignment {
         }
     }
 
-    /// Creates an `Alignment` from a power-of-two `usize`.
+    /// 從 2 的冪次方 `usize` 建立 `Alignment`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `align` must be a power of two.
+    /// `align` 必須是 2 的冪次方。
     ///
-    /// Equivalently, it must be `1 << exp` for some `exp` in `0..usize::BITS`.
-    /// It must *not* be zero.
+    /// 等價地說，它必須是 `1 << exp`，其中 `exp` 在 `0..usize::BITS` 範圍內。
+    /// 它**不得**為零。
     #[unstable(feature = "ptr_alignment_type", issue = "102070")]
     #[inline]
     #[track_caller]
@@ -88,14 +87,14 @@ impl Alignment {
         unsafe { mem::transmute::<usize, Alignment>(align) }
     }
 
-    /// Returns the alignment as a [`usize`].
+    /// 以 [`usize`] 回傳對齊值。
     #[unstable(feature = "ptr_alignment_type", issue = "102070")]
     #[inline]
     pub const fn as_usize(self) -> usize {
         self.0 as usize
     }
 
-    /// Returns the alignment as a <code>[NonZero]<[usize]></code>.
+    /// 以 <code>[NonZero]<[usize]></code> 回傳對齊值。
     #[unstable(feature = "ptr_alignment_type", issue = "102070")]
     #[inline]
     pub const fn as_nonzero(self) -> NonZero<usize> {
@@ -108,11 +107,11 @@ impl Alignment {
         unsafe { mem::transmute::<Alignment, NonZero<usize>>(self) }
     }
 
-    /// Returns the base-2 logarithm of the alignment.
+    /// 回傳對齊值的以 2 為底的對數。
     ///
-    /// This is always exact, as `self` represents a power of two.
+    /// 此結果永遠是精確的，因為 `self` 代表 2 的冪次方。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ptr_alignment_type)]
@@ -127,11 +126,11 @@ impl Alignment {
         self.as_nonzero().trailing_zeros()
     }
 
-    /// Returns a bit mask that can be used to match this alignment.
+    /// 回傳可用於比對此對齊值的位元遮罩。
     ///
-    /// This is equivalent to `!(self.as_usize() - 1)`.
+    /// 此方法等價於 `!(self.as_usize() - 1)`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ptr_alignment_type)]
@@ -234,7 +233,7 @@ impl hash::Hash for Alignment {
     }
 }
 
-/// Returns [`Alignment::MIN`], which is valid for any type.
+/// 回傳 [`Alignment::MIN`]，對所有型別均有效。
 #[unstable(feature = "ptr_alignment_type", issue = "102070")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl const Default for Alignment {

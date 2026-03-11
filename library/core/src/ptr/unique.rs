@@ -5,26 +5,24 @@ use crate::ops::{CoerceUnsized, DispatchFromDyn};
 use crate::pin::PinCoerceUnsized;
 use crate::ptr::NonNull;
 
-/// A wrapper around a raw non-null `*mut T` that indicates that the possessor
-/// of this wrapper owns the referent. Useful for building abstractions like
-/// `Box<T>`, `Vec<T>`, `String`, and `HashMap<K, V>`.
+/// 一個包裹非空 `*mut T` 原始指標的封裝型別，表示此封裝的持有者擁有所指的值。
+/// 適合用於建立如 `Box<T>`、`Vec<T>`、`String` 和 `HashMap<K, V>` 等抽象型別。
 ///
-/// Unlike `*mut T`, `Unique<T>` behaves "as if" it were an instance of `T`.
-/// It implements `Send`/`Sync` if `T` is `Send`/`Sync`. It also implies
-/// the kind of strong aliasing guarantees an instance of `T` can expect:
-/// the referent of the pointer should not be modified without a unique path to
-/// its owning Unique.
+/// 與 `*mut T` 不同，`Unique<T>` 的行為「如同」它是 `T` 的一個實例。
+/// 若 `T` 實作了 `Send`/`Sync`，它也會實作 `Send`/`Sync`。它同時隱含了
+/// `T` 實例所期望的那種強別名保證：指標所指的值不應在未經由其所有者 Unique 的
+/// 唯一路徑的情況下被修改。
 ///
-/// If you're uncertain of whether it's correct to use `Unique` for your purposes,
-/// consider using `NonNull`, which has weaker semantics.
+/// 若您不確定對您的用途使用 `Unique` 是否正確，
+/// 請考慮使用語義較弱的 `NonNull`。
 ///
-/// Unlike `*mut T`, the pointer must always be non-null, even if the pointer
-/// is never dereferenced. This is so that enums may use this forbidden value
-/// as a discriminant -- `Option<Unique<T>>` has the same size as `Unique<T>`.
-/// However the pointer may still dangle if it isn't dereferenced.
+/// 與 `*mut T` 不同，即使指標從未被解參考，它也必須永遠是非空的。
+/// 這是為了讓列舉可以使用此禁止值作為判別式 —— `Option<Unique<T>>` 與
+/// `Unique<T>` 具有相同的大小。
+/// 然而，若指標未被解參考，它仍可能是懸垂指標。
 ///
-/// Unlike `*mut T`, `Unique<T>` is covariant over `T`. This should always be correct
-/// for any type which upholds Unique's aliasing requirements.
+/// 與 `*mut T` 不同，`Unique<T>` 對 `T` 是協變的。對於任何符合 Unique
+/// 別名要求的型別來說，這應該永遠是正確的。
 #[unstable(
     feature = "ptr_internals",
     issue = "none",
@@ -43,31 +41,27 @@ pub struct Unique<T: PointeeSized> {
     _marker: PhantomData<T>,
 }
 
-/// `Unique` pointers are `Send` if `T` is `Send` because the data they
-/// reference is unaliased. Note that this aliasing invariant is
-/// unenforced by the type system; the abstraction using the
-/// `Unique` must enforce it.
+/// 若 `T` 是 `Send`，`Unique` 指標也是 `Send`，
+/// 因為它們所指的資料是未別名化的。請注意，此別名不變式
+/// 不由型別系統強制執行；使用 `Unique` 的抽象層必須自行強制執行。
 #[unstable(feature = "ptr_internals", issue = "none")]
 unsafe impl<T: Send + PointeeSized> Send for Unique<T> {}
 
-/// `Unique` pointers are `Sync` if `T` is `Sync` because the data they
-/// reference is unaliased. Note that this aliasing invariant is
-/// unenforced by the type system; the abstraction using the
-/// `Unique` must enforce it.
+/// 若 `T` 是 `Sync`，`Unique` 指標也是 `Sync`，
+/// 因為它們所指的資料是未別名化的。請注意，此別名不變式
+/// 不由型別系統強制執行；使用 `Unique` 的抽象層必須自行強制執行。
 #[unstable(feature = "ptr_internals", issue = "none")]
 unsafe impl<T: Sync + PointeeSized> Sync for Unique<T> {}
 
 #[unstable(feature = "ptr_internals", issue = "none")]
 impl<T: Sized> Unique<T> {
-    /// Creates a new `Unique` that is dangling, but well-aligned.
+    /// 建立一個懸垂但對齊良好的新 `Unique`。
     ///
-    /// This is useful for initializing types which lazily allocate, like
-    /// `Vec::new` does.
+    /// 這適合用於初始化惰性配置的型別，例如 `Vec::new` 所做的事。
     ///
-    /// Note that the address of the returned pointer may potentially
-    /// be that of a valid pointer, which means this must not be used
-    /// as a "not yet initialized" sentinel value.
-    /// Types that lazily allocate must track initialization by some other means.
+    /// 請注意，回傳指標的位址可能恰好是某個有效指標的位址，
+    /// 這意味著它不應被用作「尚未初始化」的哨兵值。
+    /// 惰性配置的型別必須透過其他方式追蹤初始化狀態。
     #[must_use]
     #[inline]
     pub const fn dangling() -> Self {
@@ -78,18 +72,18 @@ impl<T: Sized> Unique<T> {
 
 #[unstable(feature = "ptr_internals", issue = "none")]
 impl<T: PointeeSized> Unique<T> {
-    /// Creates a new `Unique`.
+    /// 建立一個新的 `Unique`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `ptr` must be non-null.
+    /// `ptr` 必須是非空的。
     #[inline]
     pub const unsafe fn new_unchecked(ptr: *mut T) -> Self {
         // SAFETY: the caller must guarantee that `ptr` is non-null.
         unsafe { Unique { pointer: NonNull::new_unchecked(ptr), _marker: PhantomData } }
     }
 
-    /// Creates a new `Unique` if `ptr` is non-null.
+    /// 若 `ptr` 非空則建立一個新的 `Unique`。
     #[inline]
     pub const fn new(ptr: *mut T) -> Option<Self> {
         if let Some(pointer) = NonNull::new(ptr) {
@@ -99,31 +93,30 @@ impl<T: PointeeSized> Unique<T> {
         }
     }
 
-    /// Create a new `Unique` from a `NonNull` in const context.
+    /// 在 const 情境中從 `NonNull` 建立新的 `Unique`。
     #[inline]
     pub const fn from_non_null(pointer: NonNull<T>) -> Self {
         Unique { pointer, _marker: PhantomData }
     }
 
-    /// Acquires the underlying `*mut` pointer.
+    /// 取得底層的 `*mut` 指標。
     #[must_use = "`self` will be dropped if the result is not used"]
     #[inline]
     pub const fn as_ptr(self) -> *mut T {
         self.pointer.as_ptr()
     }
 
-    /// Acquires the underlying `*mut` pointer.
+    /// 取得底層的 `*mut` 指標。
     #[must_use = "`self` will be dropped if the result is not used"]
     #[inline]
     pub const fn as_non_null_ptr(self) -> NonNull<T> {
         self.pointer
     }
 
-    /// Dereferences the content.
+    /// 解參考其內容。
     ///
-    /// The resulting lifetime is bound to self so this behaves "as if"
-    /// it were actually an instance of T that is getting borrowed. If a longer
-    /// (unbound) lifetime is needed, use `&*my_ptr.as_ptr()`.
+    /// 所產生的生命週期與 self 綁定，因此其行為「如同」它實際上是一個正在被借用的 T 實例。
+    /// 若需要更長（未綁定）的生命週期，請使用 `&*my_ptr.as_ptr()`。
     #[must_use]
     #[inline]
     pub const unsafe fn as_ref(&self) -> &T {
@@ -132,11 +125,10 @@ impl<T: PointeeSized> Unique<T> {
         unsafe { self.pointer.as_ref() }
     }
 
-    /// Mutably dereferences the content.
+    /// 可變地解參考其內容。
     ///
-    /// The resulting lifetime is bound to self so this behaves "as if"
-    /// it were actually an instance of T that is getting borrowed. If a longer
-    /// (unbound) lifetime is needed, use `&mut *my_ptr.as_ptr()`.
+    /// 所產生的生命週期與 self 綁定，因此其行為「如同」它實際上是一個正在被借用的 T 實例。
+    /// 若需要更長（未綁定）的生命週期，請使用 `&mut *my_ptr.as_ptr()`。
     #[must_use]
     #[inline]
     pub const unsafe fn as_mut(&mut self) -> &mut T {
@@ -145,7 +137,7 @@ impl<T: PointeeSized> Unique<T> {
         unsafe { self.pointer.as_mut() }
     }
 
-    /// Casts to a pointer of another type.
+    /// 轉型為另一種型別的指標。
     #[must_use = "`self` will be dropped if the result is not used"]
     #[inline]
     pub const fn cast<U>(self) -> Unique<U> {
@@ -196,9 +188,9 @@ impl<T: PointeeSized> fmt::Pointer for Unique<T> {
 #[unstable(feature = "ptr_internals", issue = "none")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T: PointeeSized> const From<&mut T> for Unique<T> {
-    /// Converts a `&mut T` to a `Unique<T>`.
+    /// 將 `&mut T` 轉換為 `Unique<T>`。
     ///
-    /// This conversion is infallible since references cannot be null.
+    /// 此轉換不會失敗，因為參考不可能是空的。
     #[inline]
     fn from(reference: &mut T) -> Self {
         Self::from(NonNull::from(reference))
@@ -208,9 +200,9 @@ impl<T: PointeeSized> const From<&mut T> for Unique<T> {
 #[unstable(feature = "ptr_internals", issue = "none")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T: PointeeSized> const From<NonNull<T>> for Unique<T> {
-    /// Converts a `NonNull<T>` to a `Unique<T>`.
+    /// 將 `NonNull<T>` 轉換為 `Unique<T>`。
     ///
-    /// This conversion is infallible since `NonNull` cannot be null.
+    /// 此轉換不會失敗，因為 `NonNull` 不可能是空的。
     #[inline]
     fn from(pointer: NonNull<T>) -> Self {
         Unique::from_non_null(pointer)

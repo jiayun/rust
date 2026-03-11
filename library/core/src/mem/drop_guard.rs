@@ -3,9 +3,9 @@ use crate::marker::Destruct;
 use crate::mem::ManuallyDrop;
 use crate::ops::{Deref, DerefMut};
 
-/// Wrap a value and run a closure when dropped.
+/// 包裝一個值，並在丟棄時執行閉包。
 ///
-/// This is useful for quickly creating destructors inline.
+/// 這對於快速建立行內解構子非常有用。
 ///
 /// # Examples
 ///
@@ -43,7 +43,7 @@ impl<T, F> DropGuard<T, F>
 where
     F: FnOnce(T),
 {
-    /// Create a new instance of `DropGuard`.
+    /// 建立 `DropGuard` 的新實例。
     ///
     /// # Example
     ///
@@ -62,12 +62,11 @@ where
         Self { inner: ManuallyDrop::new(inner), f: ManuallyDrop::new(f) }
     }
 
-    /// Consumes the `DropGuard`, returning the wrapped value.
+    /// 消耗 `DropGuard`，回傳包裝的值。
     ///
-    /// This will not execute the closure. It is typically preferred to call
-    /// this function instead of `mem::forget` because it will return the stored
-    /// value and drop variables captured by the closure instead of leaking their
-    /// owned resources.
+    /// 此操作不會執行閉包。通常較建議呼叫此函式而非 `mem::forget`，
+    /// 因為它會回傳儲存的值，並丟棄閉包所捕獲的變數，而非洩漏它們的
+    /// 擁有資源。
     ///
     /// # Example
     ///

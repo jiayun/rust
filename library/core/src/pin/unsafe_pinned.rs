@@ -4,23 +4,20 @@ use crate::ops::{CoerceUnsized, DispatchFromDyn};
 use crate::pin::Pin;
 use crate::{fmt, ptr};
 
-/// This type provides a way to entirely opt-out of typical aliasing rules;
-/// specifically, `&mut UnsafePinned<T>` is not guaranteed to be a unique pointer.
-/// This also subsumes the effects of `UnsafeCell`, i.e., `&UnsafePinned<T>` may point to data
-/// that is being mutated.
+/// 此型別提供了一種完全脫離典型別名規則的方式；
+/// 具體來說，`&mut UnsafePinned<T>` 不保證是唯一指標。
+/// 這也包含了 `UnsafeCell` 的效果，即 `&UnsafePinned<T>` 可能指向正在被修改的資料。
 ///
-/// However, even if you define your type like `pub struct Wrapper(UnsafePinned<...>)`, it is still
-/// very risky to have an `&mut Wrapper` that aliases anything else. Many functions that work
-/// generically on `&mut T` assume that the memory that stores `T` is uniquely owned (such as
-/// `mem::swap`). In other words, while having aliasing with `&mut Wrapper` is not immediate
-/// Undefined Behavior, it is still unsound to expose such a mutable reference to code you do not
-/// control! Techniques such as pinning via [`Pin`] are needed to ensure soundness.
+/// 然而，即使你將型別定義為 `pub struct Wrapper(UnsafePinned<...>)`，擁有一個
+/// 與其他任何東西別名的 `&mut Wrapper` 仍然非常危險。許多泛型操作 `&mut T`
+/// 的函式假設儲存 `T` 的記憶體是唯一擁有的（例如 `mem::swap`）。換句話說，
+/// 雖然 `&mut Wrapper` 有別名不是立即的未定義行為，但將這樣的可變參考暴露給
+/// 你無法控制的程式碼仍然是不健全的！需要使用如透過 [`Pin`] 釘選等技術來確保健全性。
 ///
-/// Similar to [`UnsafeCell`](crate::cell::UnsafeCell), `UnsafePinned` will not usually show up in
-/// the public API of a library. It is an internal implementation detail of libraries that need to
-/// support aliasing mutable references.
+/// 與 [`UnsafeCell`](crate::cell::UnsafeCell) 類似，`UnsafePinned` 通常不會出現在
+/// 函式庫的公開 API 中。它是需要支援別名可變參考的函式庫的內部實作細節。
 ///
-/// This type blocks niches the same way `UnsafeCell` does.
+/// 此型別以與 `UnsafeCell` 相同的方式封鎖利基（niche）。
 #[lang = "unsafe_pinned"]
 #[repr(transparent)]
 #[unstable(feature = "unsafe_pinned", issue = "125735")]
@@ -32,9 +29,9 @@ pub struct UnsafePinned<T: ?Sized> {
 #[unstable(feature = "unsafe_pinned", issue = "125735")]
 unsafe impl<T: ?Sized + Sync> Sync for UnsafePinned<T> {}
 
-/// When this type is used, that almost certainly means safe APIs need to use pinning to avoid the
-/// aliases from becoming invalidated. Therefore let's mark this as `!Unpin`. You can always opt
-/// back in to `Unpin` with an `impl` block, provided your API is still sound while unpinned.
+/// 當使用此型別時，幾乎可以肯定安全的 API 需要使用釘選來避免別名失效。
+/// 因此，我們將此標記為 `!Unpin`。只要你的 API 在未釘選時仍然是健全的，
+/// 你隨時可以透過 `impl` 區塊重新選擇加入 `Unpin`。
 #[unstable(feature = "unsafe_pinned", issue = "125735")]
 impl<T: ?Sized> !Unpin for UnsafePinned<T> {}
 
@@ -44,10 +41,10 @@ impl<T: ?Sized> !Unpin for UnsafePinned<T> {}
 // opt-out itself, e.g. via an `PhantomData<*mut T>` or (one day) via `impl !Send`/`impl !Sync`.
 
 impl<T> UnsafePinned<T> {
-    /// Constructs a new instance of `UnsafePinned` which will wrap the specified value.
+    /// 建構一個新的 `UnsafePinned` 實例，它將包裝指定的值。
     ///
-    /// All access to the inner value through `&UnsafePinned<T>` or `&mut UnsafePinned<T>` or
-    /// `Pin<&mut UnsafePinned<T>>` requires `unsafe` code.
+    /// 所有透過 `&UnsafePinned<T>`、`&mut UnsafePinned<T>` 或
+    /// `Pin<&mut UnsafePinned<T>>` 對內部值的存取都需要 `unsafe` 程式碼。
     #[inline(always)]
     #[must_use]
     #[unstable(feature = "unsafe_pinned", issue = "125735")]
@@ -55,7 +52,7 @@ impl<T> UnsafePinned<T> {
         UnsafePinned { value: UnsafeCell::new(value) }
     }
 
-    /// Unwraps the value, consuming this `UnsafePinned`.
+    /// 解包該值，消耗此 `UnsafePinned`。
     #[inline(always)]
     #[must_use]
     #[unstable(feature = "unsafe_pinned", issue = "125735")]
@@ -66,7 +63,7 @@ impl<T> UnsafePinned<T> {
 }
 
 impl<T: ?Sized> UnsafePinned<T> {
-    /// Get read-write access to the contents of a pinned `UnsafePinned`.
+    /// 取得已釘選的 `UnsafePinned` 內容的讀寫存取權。
     #[inline(always)]
     #[must_use]
     #[unstable(feature = "unsafe_pinned", issue = "125735")]
@@ -75,10 +72,9 @@ impl<T: ?Sized> UnsafePinned<T> {
         unsafe { self.get_unchecked_mut() }.get_mut_unchecked()
     }
 
-    /// Get read-write access to the contents of an `UnsafePinned`.
+    /// 取得 `UnsafePinned` 內容的讀寫存取權。
     ///
-    /// You should usually be using `get_mut_pinned` instead to explicitly track the fact that this
-    /// memory is "pinned" due to there being aliases.
+    /// 通常應改用 `get_mut_pinned`，以明確追蹤此記憶體因存在別名而「已釘選」的事實。
     #[inline(always)]
     #[must_use]
     #[unstable(feature = "unsafe_pinned", issue = "125735")]
@@ -86,10 +82,10 @@ impl<T: ?Sized> UnsafePinned<T> {
         ptr::from_mut(self) as *mut T
     }
 
-    /// Get mutable access to the contents of a shared `UnsafePinned`.
+    /// 取得共享 `UnsafePinned` 內容的可變存取權。
     ///
-    /// This can be cast to a pointer of any kind. When creating references, you must uphold the
-    /// aliasing rules; see [`UnsafeCell`] for more discussion and caveats.
+    /// 這可以轉型為任何種類的指標。建立參考時，你必須遵守別名規則；
+    /// 詳見 [`UnsafeCell`] 以了解更多討論和注意事項。
     ///
     /// [`UnsafeCell`]: crate::cell::UnsafeCell#aliasing-rules
     ///
@@ -111,10 +107,10 @@ impl<T: ?Sized> UnsafePinned<T> {
         self.value.get()
     }
 
-    /// Gets an immutable pointer to the wrapped value.
+    /// 取得指向包裝值的不可變指標。
     ///
-    /// The difference from [`get`] is that this function accepts a raw pointer, which is useful to
-    /// avoid the creation of temporary references.
+    /// 與 [`get`][UnsafePinned::get] 的差異在於此函式接受原始指標，這對於
+    /// 避免建立臨時參考很有用。
     ///
     /// [`get`]: UnsafePinned::get
     #[inline(always)]
@@ -124,10 +120,11 @@ impl<T: ?Sized> UnsafePinned<T> {
         this as *const T as *mut T
     }
 
-    /// Gets a mutable pointer to the wrapped value.
+    /// 取得指向包裝值的可變指標。
     ///
-    /// The difference from [`get_mut_pinned`] and [`get_mut_unchecked`] is that this function
-    /// accepts a raw pointer, which is useful to avoid the creation of temporary references.
+    /// 與 [`get_mut_pinned`][UnsafePinned::get_mut_pinned] 和
+    /// [`get_mut_unchecked`][UnsafePinned::get_mut_unchecked] 的差異在於此函式接受原始指標，
+    /// 這對於避免建立臨時參考很有用。
     ///
     /// [`get_mut_pinned`]: UnsafePinned::get_mut_pinned
     /// [`get_mut_unchecked`]: UnsafePinned::get_mut_unchecked
@@ -141,7 +138,7 @@ impl<T: ?Sized> UnsafePinned<T> {
 
 #[unstable(feature = "unsafe_pinned", issue = "125735")]
 impl<T: Default> Default for UnsafePinned<T> {
-    /// Creates an `UnsafePinned`, with the `Default` value for T.
+    /// 建立一個 `UnsafePinned`，使用 T 的 `Default` 值。
     fn default() -> Self {
         UnsafePinned::new(T::default())
     }
@@ -150,7 +147,7 @@ impl<T: Default> Default for UnsafePinned<T> {
 #[unstable(feature = "unsafe_pinned", issue = "125735")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<T> for UnsafePinned<T> {
-    /// Creates a new `UnsafePinned<T>` containing the given value.
+    /// 建立一個包含給定值的新 `UnsafePinned<T>`。
     fn from(value: T) -> Self {
         UnsafePinned::new(value)
     }

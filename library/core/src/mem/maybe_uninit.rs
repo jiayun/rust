@@ -4,16 +4,14 @@ use crate::marker::Destruct;
 use crate::mem::ManuallyDrop;
 use crate::{fmt, intrinsics, ptr, slice};
 
-/// A wrapper type to construct uninitialized instances of `T`.
+/// 用於建構 `T` 的未初始化實例的包裝型別。
 ///
-/// # Initialization invariant
+/// # 初始化不變量
 ///
-/// The compiler, in general, assumes that a variable is properly initialized
-/// according to the requirements of the variable's type. For example, a variable of
-/// reference type must be aligned and non-null. This is an invariant that must
-/// *always* be upheld, even in unsafe code. As a consequence, zero-initializing a
-/// variable of reference type causes instantaneous [undefined behavior][ub],
-/// no matter whether that reference ever gets used to access memory:
+/// 編譯器通常假設變數是根據其型別的要求正確初始化的。例如，參考型別的變數
+/// 必須是對齊且非 null 的。這是一個必須*始終*保持的不變量，即使在不安全程式
+/// 碼中也是如此。因此，對參考型別的變數進行零初始化會立即造成[未定義行為][ub]，
+/// 無論該參考是否曾被用來存取記憶體：
 ///
 /// ```rust,no_run
 /// # #![allow(invalid_value)]
@@ -24,11 +22,11 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// let x: &i32 = unsafe { MaybeUninit::zeroed().assume_init() }; // undefined behavior! ⚠️
 /// ```
 ///
-/// This is exploited by the compiler for various optimizations, such as eliding
-/// run-time checks and optimizing `enum` layout.
+/// 編譯器利用這一點進行各種最佳化，例如省略執行時期檢查和最佳化 `enum` 的
+/// 佈局。
 ///
-/// Similarly, entirely uninitialized memory may have any content, while a `bool` must
-/// always be `true` or `false`. Hence, creating an uninitialized `bool` is undefined behavior:
+/// 同樣，完全未初始化的記憶體可以具有任何內容，而 `bool` 必須始終是 `true`
+/// 或 `false`。因此，建立一個未初始化的 `bool` 是未定義行為：
 ///
 /// ```rust,no_run
 /// # #![allow(invalid_value)]
@@ -39,11 +37,10 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// let b: bool = unsafe { MaybeUninit::uninit().assume_init() }; // undefined behavior! ⚠️
 /// ```
 ///
-/// Moreover, uninitialized memory is special in that it does not have a fixed value ("fixed"
-/// meaning "it won't change without being written to"). Reading the same uninitialized byte
-/// multiple times can give different results. This makes it undefined behavior to have
-/// uninitialized data in a variable even if that variable has an integer type, which otherwise can
-/// hold any *fixed* bit pattern:
+/// 此外，未初始化記憶體是特殊的，因為它沒有固定值（「固定」意味著「沒有被
+/// 寫入就不會改變」）。多次讀取同一個未初始化位元組可能給出不同的結果。這
+/// 使得即使變數是整數型別（否則可以持有任何*固定*位元模式），在變數中擁有
+/// 未初始化資料也是未定義行為：
 ///
 /// ```rust,no_run
 /// # #![allow(invalid_value)]
@@ -53,21 +50,18 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// // The equivalent code with `MaybeUninit<i32>`:
 /// let x: i32 = unsafe { MaybeUninit::uninit().assume_init() }; // undefined behavior! ⚠️
 /// ```
-/// On top of that, remember that most types have additional invariants beyond merely
-/// being considered initialized at the type level. For example, a `1`-initialized [`Vec<T>`]
-/// is considered initialized (under the current implementation; this does not constitute
-/// a stable guarantee) because the only requirement the compiler knows about it
-/// is that the data pointer must be non-null. Creating such a `Vec<T>` does not cause
-/// *immediate* undefined behavior, but will cause undefined behavior with most
-/// safe operations (including dropping it).
+/// 除此之外，請記住，大多數型別除了在型別層面上被認為已初始化之外，還有額外
+/// 的不變量。例如，`1` 初始化的 [`Vec<T>`] 被認為是已初始化的（在目前的實作
+/// 下；這不構成穩定保證），因為編譯器知道的唯一要求是資料指標必須非 null。
+/// 建立這樣的 `Vec<T>` 不會造成*立即*未定義行為，但會在大多數安全操作（包括
+/// 丟棄它）中造成未定義行為。
 ///
 /// [`Vec<T>`]: ../../std/vec/struct.Vec.html
 ///
 /// # Examples
 ///
-/// `MaybeUninit<T>` serves to enable unsafe code to deal with uninitialized data.
-/// It is a signal to the compiler indicating that the data here might *not*
-/// be initialized:
+/// `MaybeUninit<T>` 用於讓不安全程式碼能夠處理未初始化的資料。它是向編譯器
+/// 發出的信號，表明這裡的資料*可能*未被初始化：
 ///
 /// ```rust
 /// use std::mem::MaybeUninit;
@@ -82,18 +76,16 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// let x = unsafe { x.assume_init() };
 /// ```
 ///
-/// The compiler then knows to not make any incorrect assumptions or optimizations on this code.
+/// 然後編譯器知道不對此程式碼做出任何不正確的假設或最佳化。
 ///
-/// You can think of `MaybeUninit<T>` as being a bit like `Option<T>` but without
-/// any of the run-time tracking and without any of the safety checks.
+/// 你可以把 `MaybeUninit<T>` 想成有點像 `Option<T>`，但沒有任何執行時期追蹤
+/// 和任何安全檢查。
 ///
-/// ## out-pointers
+/// ## out 指標
 ///
-/// You can use `MaybeUninit<T>` to implement "out-pointers": instead of returning data
-/// from a function, pass it a pointer to some (uninitialized) memory to put the
-/// result into. This can be useful when it is important for the caller to control
-/// how the memory the result is stored in gets allocated, and you want to avoid
-/// unnecessary moves.
+/// 你可以使用 `MaybeUninit<T>` 來實作「out 指標」：不是從函式回傳資料，而是
+/// 傳入一個指標到某些（未初始化的）記憶體，用來放置結果。當呼叫者控制結果
+/// 儲存的記憶體如何分配很重要，並且你想要避免不必要的移動時，這會很有用。
 ///
 /// ```
 /// use std::mem::MaybeUninit;
@@ -111,9 +103,9 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// assert_eq!(&v, &[1, 2, 3]);
 /// ```
 ///
-/// ## Initializing an array element-by-element
+/// ## 逐元素初始化陣列
 ///
-/// `MaybeUninit<T>` can be used to initialize a large array element-by-element:
+/// `MaybeUninit<T>` 可以用來逐元素初始化大型陣列：
 ///
 /// ```
 /// use std::mem::{self, MaybeUninit};
@@ -136,8 +128,7 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// assert_eq!(&data[0], &[42]);
 /// ```
 ///
-/// You can also work with partially initialized arrays, which could
-/// be found in low-level datastructures.
+/// 你也可以使用部分初始化的陣列，這在底層資料結構中可能會用到。
 ///
 /// ```
 /// use std::mem::MaybeUninit;
@@ -158,9 +149,9 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// }
 /// ```
 ///
-/// ## Initializing a struct field-by-field
+/// ## 逐欄位初始化結構體
 ///
-/// You can use `MaybeUninit<T>` and the [`&raw mut`] syntax to initialize structs field by field:
+/// 你可以使用 `MaybeUninit<T>` 和 [`&raw mut`] 語法來逐欄位初始化結構體：
 ///
 /// ```rust
 /// use std::mem::MaybeUninit;
@@ -199,9 +190,9 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// [`&raw mut`]: https://doc.rust-lang.org/reference/types/pointer.html#r-type.pointer.raw.constructor
 /// [ub]: ../../reference/behavior-considered-undefined.html
 ///
-/// # Layout
+/// # 佈局
 ///
-/// `MaybeUninit<T>` is guaranteed to have the same size, alignment, and ABI as `T`:
+/// `MaybeUninit<T>` 保證與 `T` 具有相同的大小、對齊和 ABI：
 ///
 /// ```rust
 /// use std::mem::MaybeUninit;
@@ -209,11 +200,10 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// assert_eq!(align_of::<MaybeUninit<u64>>(), align_of::<u64>());
 /// ```
 ///
-/// However remember that a type *containing* a `MaybeUninit<T>` is not necessarily the same
-/// layout; Rust does not in general guarantee that the fields of a `Foo<T>` have the same order as
-/// a `Foo<U>` even if `T` and `U` have the same size and alignment. Furthermore because any bit
-/// value is valid for a `MaybeUninit<T>` the compiler can't apply non-zero/niche-filling
-/// optimizations, potentially resulting in a larger size:
+/// 但請記住，*包含* `MaybeUninit<T>` 的型別不一定有相同的佈局；Rust 通常不
+/// 保證 `Foo<T>` 的欄位與 `Foo<U>` 的欄位順序相同，即使 `T` 和 `U` 具有相同
+/// 的大小和對齊。此外，因為任何位元值對 `MaybeUninit<T>` 都有效，編譯器不能
+/// 應用非零/niche 填充最佳化，可能導致更大的大小：
 ///
 /// ```rust
 /// # use std::mem::MaybeUninit;
@@ -221,22 +211,22 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// assert_eq!(size_of::<Option<MaybeUninit<bool>>>(), 2);
 /// ```
 ///
-/// If `T` is FFI-safe, then so is `MaybeUninit<T>`.
+/// 如果 `T` 是 FFI 安全的，那麼 `MaybeUninit<T>` 也是如此。
 ///
-/// While `MaybeUninit` is `#[repr(transparent)]` (indicating it guarantees the same size,
-/// alignment, and ABI as `T`), this does *not* change any of the previous caveats. `Option<T>` and
-/// `Option<MaybeUninit<T>>` may still have different sizes, and types containing a field of type
-/// `T` may be laid out (and sized) differently than if that field were `MaybeUninit<T>`.
-/// `MaybeUninit` is a union type, and `#[repr(transparent)]` on unions is unstable (see [the
-/// tracking issue](https://github.com/rust-lang/rust/issues/60405)). Over time, the exact
-/// guarantees of `#[repr(transparent)]` on unions may evolve, and `MaybeUninit` may or may not
-/// remain `#[repr(transparent)]`. That said, `MaybeUninit<T>` will *always* guarantee that it has
-/// the same size, alignment, and ABI as `T`; it's just that the way `MaybeUninit` implements that
-/// guarantee may evolve.
+/// 雖然 `MaybeUninit` 是 `#[repr(transparent)]`（表明它保證與 `T` 具有相同的
+/// 大小、對齊和 ABI），但這*不*改變任何之前的注意事項。`Option<T>` 和
+/// `Option<MaybeUninit<T>>` 可能仍然有不同的大小，包含型別為 `T` 的欄位的
+/// 型別的佈局（和大小）可能與該欄位為 `MaybeUninit<T>` 時不同。`MaybeUninit`
+/// 是聯合體型別，聯合體上的 `#[repr(transparent)]` 是不穩定的（參見
+/// [追蹤 issue](https://github.com/rust-lang/rust/issues/60405)）。隨著時間的
+/// 推移，聯合體上 `#[repr(transparent)]` 的確切保證可能會演化，`MaybeUninit`
+/// 可能會也可能不會保持 `#[repr(transparent)]`。也就是說，`MaybeUninit<T>`
+/// 將*始終*保證它與 `T` 具有相同的大小、對齊和 ABI；只是 `MaybeUninit` 實作
+/// 該保證的方式可能會演化。
 ///
-/// Note that even though `T` and `MaybeUninit<T>` are ABI compatible it is still unsound to
-/// transmute `&mut T` to `&mut MaybeUninit<T>` and expose that to safe code because it would allow
-/// safe code to access uninitialized memory:
+/// 注意，即使 `T` 和 `MaybeUninit<T>` 在 ABI 上相容，將 `&mut T` 轉換
+/// （transmute）為 `&mut MaybeUninit<T>` 並向安全程式碼暴露仍然是不健全的，
+/// 因為這將允許安全程式碼存取未初始化的記憶體：
 ///
 /// ```rust,no_run
 /// use core::mem::MaybeUninit;
@@ -254,27 +244,21 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// }
 /// ```
 ///
-/// # Validity
+/// # 有效性
 ///
-/// `MaybeUninit<T>` has no validity requirements – any sequence of [bytes] of
-/// the appropriate length, initialized or uninitialized, are a valid
-/// representation.
+/// `MaybeUninit<T>` 沒有有效性要求——任何適當長度的[位元組][bytes]序列，
+/// 無論是已初始化還是未初始化，都是有效的表示。
 ///
-/// Moving or copying a value of type `MaybeUninit<T>` (i.e., performing a
-/// "typed copy") will exactly preserve the contents, including the
-/// [provenance], of all non-padding bytes of type `T` in the value's
-/// representation.
+/// 移動或複製 `MaybeUninit<T>` 型別的值（即執行「型別複製」）將精確地保留
+/// 值表示中所有非填充位元組的內容，包括[來源][provenance]。
 ///
-/// Therefore `MaybeUninit` can be used to perform a round trip of a value from
-/// type `T` to type `MaybeUninit<U>` then back to type `T`, while preserving
-/// the original value, if two conditions are met. One, type `U` must have the
-/// same size as type `T`. Two, for all byte offsets where type `U` has padding,
-/// the corresponding bytes in the representation of the value must be
-/// uninitialized.
+/// 因此，`MaybeUninit` 可以用來執行值從型別 `T` 到型別 `MaybeUninit<U>` 再
+/// 回到型別 `T` 的往返，同時保留原始值，如果滿足兩個條件。第一，型別 `U`
+/// 必須與型別 `T` 具有相同的大小。第二，對於型別 `U` 有填充的所有位元組
+/// 偏移量，值表示中對應的位元組必須是未初始化的。
 ///
-/// For example, due to the fact that the type `[u8; size_of::<T>]` has no
-/// padding, the following is sound for any type `T` and will return the
-/// original value:
+/// 例如，由於型別 `[u8; size_of::<T>]` 沒有填充，以下對任何型別 `T` 都是
+/// 健全的，並且將回傳原始值：
 ///
 /// ```rust,no_run
 /// # use core::mem::{MaybeUninit, transmute};
@@ -287,24 +271,20 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// }
 /// ```
 ///
-/// Note: Copying a value that contains references may implicitly reborrow them
-/// causing the provenance of the returned value to differ from that of the
-/// original. This applies equally to the trivial identity function:
+/// 注意：複製包含參考的值可能會隱式地重新借用它們，導致回傳值的來源與原始
+/// 值不同。這同樣適用於瑣碎的恆等函式：
 ///
 /// ```rust,no_run
 /// fn trivial_identity<T>(t: T) -> T { t }
 /// ```
 ///
-/// Note: Moving or copying a value whose representation has initialized bytes
-/// at byte offsets where the type has padding may lose the value of those
-/// bytes, so while the original value will be preserved, the original
-/// *representation* of that value as bytes may not be. Again, this applies
-/// equally to `trivial_identity`.
+/// 注意：移動或複製在填充位元組偏移量處具有已初始化位元組的值，可能會丟失
+/// 那些位元組的值，所以雖然原始值將被保留，但值的原始*位元組表示*可能不會。
+/// 再次，這同樣適用於 `trivial_identity`。
 ///
-/// Note: Performing this round trip when type `U` has padding at byte offsets
-/// where the representation of the original value has initialized bytes may
-/// produce undefined behavior or a different value. For example, the following
-/// is unsound since `T` requires all bytes to be initialized:
+/// 注意：在型別 `U` 在原始值的表示具有已初始化位元組的位元組偏移量處有填充
+/// 的情況下執行此往返，可能會產生未定義行為或不同的值。例如，以下是不健全的，
+/// 因為 `T` 要求所有位元組都被初始化：
 ///
 /// ```rust,no_run
 /// # use core::mem::{MaybeUninit, transmute};
@@ -318,8 +298,8 @@ use crate::{fmt, intrinsics, ptr, slice};
 /// }
 /// ```
 ///
-/// Conversely, the following is sound since `T` allows uninitialized bytes in
-/// the representation of a value, but the round trip may alter the value:
+/// 相反，以下是健全的，因為 `T` 允許值的表示中有未初始化的位元組，但往返可
+/// 能會改變值：
 ///
 /// ```rust,no_run
 /// # use core::mem::{MaybeUninit, transmute};
@@ -372,11 +352,11 @@ impl<T> fmt::Debug for MaybeUninit<T> {
 }
 
 impl<T> MaybeUninit<T> {
-    /// Creates a new `MaybeUninit<T>` initialized with the given value.
-    /// It is safe to call [`assume_init`] on the return value of this function.
+    /// 建立一個以給定值初始化的新 `MaybeUninit<T>`。
+    /// 對此函式的回傳值呼叫 [`assume_init`] 是安全的。
     ///
-    /// Note that dropping a `MaybeUninit<T>` will never call `T`'s drop code.
-    /// It is your responsibility to make sure `T` gets dropped if it got initialized.
+    /// 注意，丟棄 `MaybeUninit<T>` 永遠不會呼叫 `T` 的丟棄程式碼。
+    /// 你有責任確保如果 `T` 已被初始化，它會被丟棄。
     ///
     /// # Example
     ///
@@ -397,12 +377,12 @@ impl<T> MaybeUninit<T> {
         MaybeUninit { value: ManuallyDrop::new(val) }
     }
 
-    /// Creates a new `MaybeUninit<T>` in an uninitialized state.
+    /// 建立一個處於未初始化狀態的新 `MaybeUninit<T>`。
     ///
-    /// Note that dropping a `MaybeUninit<T>` will never call `T`'s drop code.
-    /// It is your responsibility to make sure `T` gets dropped if it got initialized.
+    /// 注意，丟棄 `MaybeUninit<T>` 永遠不會呼叫 `T` 的丟棄程式碼。
+    /// 你有責任確保如果 `T` 已被初始化，它會被丟棄。
     ///
-    /// See the [type-level documentation][MaybeUninit] for some examples.
+    /// 請參閱[型別層面的說明文件][MaybeUninit]以取得一些範例。
     ///
     /// # Example
     ///
@@ -420,22 +400,21 @@ impl<T> MaybeUninit<T> {
         MaybeUninit { uninit: () }
     }
 
-    /// Creates a new `MaybeUninit<T>` in an uninitialized state, with the memory being
-    /// filled with `0` bytes. It depends on `T` whether that already makes for
-    /// proper initialization. For example, `MaybeUninit<usize>::zeroed()` is initialized,
-    /// but `MaybeUninit<&'static i32>::zeroed()` is not because references must not
-    /// be null.
+    /// 建立一個處於未初始化狀態的新 `MaybeUninit<T>`，記憶體以 `0` 位元組填充。
+    /// 這是否已構成正確的初始化取決於 `T`。例如，`MaybeUninit::<usize>::zeroed()`
+    /// 是已初始化的，但 `MaybeUninit::<&'static i32>::zeroed()` 不是，因為
+    /// 參考不能為 null。
     ///
-    /// Note that if `T` has padding bytes, those bytes are *not* preserved when the
-    /// `MaybeUninit<T>` value is returned from this function, so those bytes will *not* be zeroed.
+    /// 注意，如果 `T` 有填充位元組，當從此函式回傳 `MaybeUninit<T>` 值時，
+    /// 這些位元組*不會*被保留，所以這些位元組將*不*為零。
     ///
-    /// Note that dropping a `MaybeUninit<T>` will never call `T`'s drop code.
-    /// It is your responsibility to make sure `T` gets dropped if it got initialized.
+    /// 注意，丟棄 `MaybeUninit<T>` 永遠不會呼叫 `T` 的丟棄程式碼。
+    /// 你有責任確保如果 `T` 已被初始化，它會被丟棄。
     ///
     /// # Example
     ///
-    /// Correct usage of this function: initializing a struct with zero, where all
-    /// fields of the struct can hold the bit-pattern 0 as a valid value.
+    /// 此函式的正確用法：用零初始化結構體，其中結構體的所有欄位都可以將位元
+    /// 模式 0 作為有效值。
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -445,11 +424,10 @@ impl<T> MaybeUninit<T> {
     /// assert_eq!(x, (0, false));
     /// ```
     ///
-    /// This can be used in const contexts, such as to indicate the end of static arrays for
-    /// plugin registration.
+    /// 這可以在 const 上下文中使用，例如用於表示插件注冊的靜態陣列的結尾。
     ///
-    /// *Incorrect* usage of this function: calling `x.zeroed().assume_init()`
-    /// when `0` is not a valid bit-pattern for the type:
+    /// 此函式的*不正確*用法：當 `0` 不是型別的有效位元模式時呼叫
+    /// `x.zeroed().assume_init()`：
     ///
     /// ```rust,no_run
     /// use std::mem::MaybeUninit;
@@ -473,28 +451,25 @@ impl<T> MaybeUninit<T> {
         u
     }
 
-    /// Sets the value of the `MaybeUninit<T>`.
+    /// 設定 `MaybeUninit<T>` 的值。
     ///
-    /// This overwrites any previous value without dropping it, so be careful
-    /// not to use this twice unless you want to skip running the destructor.
-    /// For your convenience, this also returns a mutable reference to the
-    /// (now safely initialized) contents of `self`.
+    /// 這會覆蓋任何先前的值而不丟棄它，所以除非你想要跳過解構子的執行，
+    /// 否則要小心不要使用兩次。為了方便起見，這也會回傳 `self` 的（現在
+    /// 已安全初始化的）內容的可變參考。
     ///
-    /// As the content is stored inside a `ManuallyDrop`, the destructor is not
-    /// run for the inner data if the MaybeUninit leaves scope without a call to
-    /// [`assume_init`], [`assume_init_drop`], or similar. Code that receives
-    /// the mutable reference returned by this function needs to keep this in
-    /// mind. The safety model of Rust regards leaks as safe, but they are
-    /// usually still undesirable. This being said, the mutable reference
-    /// behaves like any other mutable reference would, so assigning a new value
-    /// to it will drop the old content.
+    /// 由於內容儲存在 `ManuallyDrop` 中，如果 MaybeUninit 在沒有呼叫
+    /// [`assume_init`]、[`assume_init_drop`] 或類似方法的情況下離開作用域，
+    /// 內部資料的解構子不會被執行。接收此函式回傳的可變參考的程式碼需要
+    /// 記住這一點。Rust 的安全模型將洩漏視為安全的，但它們通常仍然是不
+    /// 希望的。話雖如此，可變參考的行為與任何其他可變參考相同，所以向它
+    /// 賦新值將丟棄舊內容。
     ///
     /// [`assume_init`]: Self::assume_init
     /// [`assume_init_drop`]: Self::assume_init_drop
     ///
     /// # Examples
     ///
-    /// Correct usage of this method:
+    /// 此方法的正確用法：
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -512,7 +487,7 @@ impl<T> MaybeUninit<T> {
     /// assert_eq!(b"hello", s.as_slice());
     /// ```
     ///
-    /// This usage of the method causes a leak:
+    /// 此方法的用法導致洩漏：
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -529,10 +504,9 @@ impl<T> MaybeUninit<T> {
     /// let s = unsafe { x.assume_init() };
     /// ```
     ///
-    /// This method can be used to avoid unsafe in some cases. The example below
-    /// shows a part of an implementation of a fixed sized arena that lends out
-    /// pinned references.
-    /// With `write`, we can avoid the need to write through a raw pointer:
+    /// 在某些情況下，此方法可以用來避免不安全程式碼。下面的範例展示了固定
+    /// 大小 arena 實作的一部分，該 arena 借出固定的參考。
+    /// 使用 `write`，我們可以避免通過原始指標寫入的需要：
     ///
     /// ```rust
     /// use core::pin::Pin;
@@ -566,14 +540,13 @@ impl<T> MaybeUninit<T> {
         unsafe { self.assume_init_mut() }
     }
 
-    /// Gets a pointer to the contained value. Reading from this pointer or turning it
-    /// into a reference is undefined behavior unless the `MaybeUninit<T>` is initialized.
-    /// Writing to memory that this pointer (non-transitively) points to is undefined behavior
-    /// (except inside an `UnsafeCell<T>`).
+    /// 取得指向包含值的指標。從此指標讀取或將其轉換為參考是未定義行為，除非
+    /// `MaybeUninit<T>` 已被初始化。向此指標（非遞移地）指向的記憶體寫入是
+    /// 未定義行為（除非在 `UnsafeCell<T>` 內部）。
     ///
     /// # Examples
     ///
-    /// Correct usage of this method:
+    /// 此方法的正確用法：
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -587,7 +560,7 @@ impl<T> MaybeUninit<T> {
     /// # unsafe { MaybeUninit::assume_init_drop(&mut x); }
     /// ```
     ///
-    /// *Incorrect* usage of this method:
+    /// 此方法的*不正確*用法：
     ///
     /// ```rust,no_run
     /// use std::mem::MaybeUninit;
@@ -597,8 +570,8 @@ impl<T> MaybeUninit<T> {
     /// // We have created a reference to an uninitialized vector! This is undefined behavior. ⚠️
     /// ```
     ///
-    /// (Notice that the rules around references to uninitialized data are not finalized yet, but
-    /// until they are, it is advisable to avoid them.)
+    /// （請注意，關於未初始化資料的參考的規則尚未最終確定，但在最終確定之前，
+    /// 建議避免使用它們。）
     #[stable(feature = "maybe_uninit", since = "1.36.0")]
     #[rustc_const_stable(feature = "const_maybe_uninit_as_ptr", since = "1.59.0")]
     #[rustc_as_ptr]
@@ -608,12 +581,12 @@ impl<T> MaybeUninit<T> {
         self as *const _ as *const T
     }
 
-    /// Gets a mutable pointer to the contained value. Reading from this pointer or turning it
-    /// into a reference is undefined behavior unless the `MaybeUninit<T>` is initialized.
+    /// 取得指向包含值的可變指標。從此指標讀取或將其轉換為參考是未定義行為，
+    /// 除非 `MaybeUninit<T>` 已被初始化。
     ///
     /// # Examples
     ///
-    /// Correct usage of this method:
+    /// 此方法的正確用法：
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -629,7 +602,7 @@ impl<T> MaybeUninit<T> {
     /// # unsafe { MaybeUninit::assume_init_drop(&mut x); }
     /// ```
     ///
-    /// *Incorrect* usage of this method:
+    /// 此方法的*不正確*用法：
     ///
     /// ```rust,no_run
     /// use std::mem::MaybeUninit;
@@ -639,8 +612,8 @@ impl<T> MaybeUninit<T> {
     /// // We have created a reference to an uninitialized vector! This is undefined behavior. ⚠️
     /// ```
     ///
-    /// (Notice that the rules around references to uninitialized data are not finalized yet, but
-    /// until they are, it is advisable to avoid them.)
+    /// （請注意，關於未初始化資料的參考的規則尚未最終確定，但在最終確定之前，
+    /// 建議避免使用它們。）
     #[stable(feature = "maybe_uninit", since = "1.36.0")]
     #[rustc_const_stable(feature = "const_maybe_uninit_as_mut_ptr", since = "1.83.0")]
     #[rustc_as_ptr]
@@ -650,32 +623,28 @@ impl<T> MaybeUninit<T> {
         self as *mut _ as *mut T
     }
 
-    /// Extracts the value from the `MaybeUninit<T>` container. This is a great way
-    /// to ensure that the data will get dropped, because the resulting `T` is
-    /// subject to the usual drop handling.
+    /// 從 `MaybeUninit<T>` 容器中提取值。這是確保資料被丟棄的好方法，
+    /// 因為結果 `T` 會受到正常的丟棄處理。
     ///
     /// # Safety
     ///
-    /// It is up to the caller to guarantee that the `MaybeUninit<T>` really is in an initialized
-    /// state. Calling this when the content is not yet fully initialized causes immediate undefined
-    /// behavior. The [type-level documentation][inv] contains more information about
-    /// this initialization invariant.
+    /// 呼叫者有責任保證 `MaybeUninit<T>` 確實處於已初始化的狀態。當內容尚未
+    /// 完全初始化時呼叫此方法會立即造成未定義行為。[型別層面的說明文件][inv]
+    /// 包含關於此初始化不變量的更多資訊。
     ///
     /// [inv]: #initialization-invariant
     ///
-    /// On top of that, remember that most types have additional invariants beyond merely
-    /// being considered initialized at the type level. For example, a `1`-initialized [`Vec<T>`]
-    /// is considered initialized (under the current implementation; this does not constitute
-    /// a stable guarantee) because the only requirement the compiler knows about it
-    /// is that the data pointer must be non-null. Creating such a `Vec<T>` does not cause
-    /// *immediate* undefined behavior, but will cause undefined behavior with most
-    /// safe operations (including dropping it).
+    /// 除此之外，請記住，大多數型別除了在型別層面上被認為已初始化之外，還有
+    /// 額外的不變量。例如，`1` 初始化的 [`Vec<T>`] 被認為是已初始化的（在目
+    /// 前的實作下；這不構成穩定保證），因為編譯器知道的唯一要求是資料指標必
+    /// 須非 null。建立這樣的 `Vec<T>` 不會造成*立即*未定義行為，但會在大多數
+    /// 安全操作（包括丟棄它）中造成未定義行為。
     ///
     /// [`Vec<T>`]: ../../std/vec/struct.Vec.html
     ///
     /// # Examples
     ///
-    /// Correct usage of this method:
+    /// 此方法的正確用法：
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -686,7 +655,7 @@ impl<T> MaybeUninit<T> {
     /// assert_eq!(x_init, true);
     /// ```
     ///
-    /// *Incorrect* usage of this method:
+    /// 此方法的*不正確*用法：
     ///
     /// ```rust,no_run
     /// use std::mem::MaybeUninit;
@@ -711,32 +680,28 @@ impl<T> MaybeUninit<T> {
         }
     }
 
-    /// Reads the value from the `MaybeUninit<T>` container. The resulting `T` is subject
-    /// to the usual drop handling.
+    /// 從 `MaybeUninit<T>` 容器讀取值。結果 `T` 會受到正常的丟棄處理。
     ///
-    /// Whenever possible, it is preferable to use [`assume_init`] instead, which
-    /// prevents duplicating the content of the `MaybeUninit<T>`.
+    /// 在可能的情況下，最好使用 [`assume_init`]，它可以防止複製
+    /// `MaybeUninit<T>` 的內容。
     ///
     /// # Safety
     ///
-    /// It is up to the caller to guarantee that the `MaybeUninit<T>` really is in an initialized
-    /// state. Calling this when the content is not yet fully initialized causes undefined
-    /// behavior. The [type-level documentation][inv] contains more information about
-    /// this initialization invariant.
+    /// 呼叫者有責任保證 `MaybeUninit<T>` 確實處於已初始化的狀態。當內容尚未
+    /// 完全初始化時呼叫此方法會造成未定義行為。[型別層面的說明文件][inv]包含
+    /// 關於此初始化不變量的更多資訊。
     ///
-    /// Moreover, similar to the [`ptr::read`] function, this function creates a
-    /// bitwise copy of the contents, regardless whether the contained type
-    /// implements the [`Copy`] trait or not. When using multiple copies of the
-    /// data (by calling `assume_init_read` multiple times, or first calling
-    /// `assume_init_read` and then [`assume_init`]), it is your responsibility
-    /// to ensure that data may indeed be duplicated.
+    /// 此外，類似於 [`ptr::read`] 函式，此函式建立內容的逐位元複本，無論包含
+    /// 的型別是否實作 [`Copy`] 特徵。當使用資料的多個複本時（通過多次呼叫
+    /// `assume_init_read`，或先呼叫 `assume_init_read` 再呼叫 [`assume_init`]），
+    /// 你有責任確保資料確實可以被複製。
     ///
     /// [inv]: #initialization-invariant
     /// [`assume_init`]: MaybeUninit::assume_init
     ///
     /// # Examples
     ///
-    /// Correct usage of this method:
+    /// 此方法的正確用法：
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -756,7 +721,7 @@ impl<T> MaybeUninit<T> {
     /// assert_eq!(x1, x2);
     /// ```
     ///
-    /// *Incorrect* usage of this method:
+    /// 此方法的*不正確*用法：
     ///
     /// ```rust,no_run
     /// use std::mem::MaybeUninit;
@@ -781,25 +746,21 @@ impl<T> MaybeUninit<T> {
         }
     }
 
-    /// Drops the contained value in place.
+    /// 就地丟棄包含的值。
     ///
-    /// If you have ownership of the `MaybeUninit`, you can also use
-    /// [`assume_init`] as an alternative.
+    /// 如果你擁有 `MaybeUninit` 的擁有權，也可以使用 [`assume_init`] 作為
+    /// 替代方案。
     ///
     /// # Safety
     ///
-    /// It is up to the caller to guarantee that the `MaybeUninit<T>` really is
-    /// in an initialized state. Calling this when the content is not yet fully
-    /// initialized causes undefined behavior.
+    /// 呼叫者有責任保證 `MaybeUninit<T>` 確實處於已初始化的狀態。當內容尚未
+    /// 完全初始化時呼叫此方法會造成未定義行為。
     ///
-    /// On top of that, all additional invariants of the type `T` must be
-    /// satisfied, as the `Drop` implementation of `T` (or its members) may
-    /// rely on this. For example, setting a `Vec<T>` to an invalid but
-    /// non-null address makes it initialized (under the current implementation;
-    /// this does not constitute a stable guarantee), because the only
-    /// requirement the compiler knows about it is that the data pointer must be
-    /// non-null. Dropping such a `Vec<T>` however will cause undefined
-    /// behavior.
+    /// 除此之外，型別 `T` 的所有額外不變量也必須被滿足，因為 `T`（或其成員）
+    /// 的 `Drop` 實作可能依賴於此。例如，將 `Vec<T>` 設為無效但非 null 的地址
+    /// 使其被認為是已初始化的（在目前的實作下；這不構成穩定保證），因為編譯
+    /// 器知道的唯一要求是資料指標必須非 null。然而，丟棄這樣的 `Vec<T>` 將
+    /// 造成未定義行為。
     ///
     /// [`assume_init`]: MaybeUninit::assume_init
     #[stable(feature = "maybe_uninit_extra", since = "1.60.0")]
@@ -814,21 +775,19 @@ impl<T> MaybeUninit<T> {
         unsafe { ptr::drop_in_place(self.as_mut_ptr()) }
     }
 
-    /// Gets a shared reference to the contained value.
+    /// 取得包含值的共享參考。
     ///
-    /// This can be useful when we want to access a `MaybeUninit` that has been
-    /// initialized but don't have ownership of the `MaybeUninit` (preventing the use
-    /// of `.assume_init()`).
+    /// 當我們想要存取已被初始化的 `MaybeUninit` 但沒有其擁有權（防止使用
+    /// `.assume_init()`）時，這可能非常有用。
     ///
     /// # Safety
     ///
-    /// Calling this when the content is not yet fully initialized causes undefined
-    /// behavior: it is up to the caller to guarantee that the `MaybeUninit<T>` really
-    /// is in an initialized state.
+    /// 當內容尚未完全初始化時呼叫此方法會造成未定義行為：呼叫者有責任保證
+    /// `MaybeUninit<T>` 確實處於已初始化的狀態。
     ///
     /// # Examples
     ///
-    /// ### Correct usage of this method:
+    /// ### 此方法的正確用法：
     ///
     /// ```rust
     /// use std::mem::MaybeUninit;
@@ -849,7 +808,7 @@ impl<T> MaybeUninit<T> {
     /// # unsafe { MaybeUninit::assume_init_drop(&mut x_mu); }
     /// ```
     ///
-    /// ### *Incorrect* usages of this method:
+    /// ### 此方法的*不正確*用法：
     ///
     /// ```rust,no_run
     /// use std::mem::MaybeUninit;
@@ -881,22 +840,20 @@ impl<T> MaybeUninit<T> {
         }
     }
 
-    /// Gets a mutable (unique) reference to the contained value.
+    /// 取得包含值的可變（唯一）參考。
     ///
-    /// This can be useful when we want to access a `MaybeUninit` that has been
-    /// initialized but don't have ownership of the `MaybeUninit` (preventing the use
-    /// of `.assume_init()`).
+    /// 當我們想要存取已被初始化的 `MaybeUninit` 但沒有其擁有權（防止使用
+    /// `.assume_init()`）時，這可能非常有用。
     ///
     /// # Safety
     ///
-    /// Calling this when the content is not yet fully initialized causes undefined
-    /// behavior: it is up to the caller to guarantee that the `MaybeUninit<T>` really
-    /// is in an initialized state. For instance, `.assume_init_mut()` cannot be used to
-    /// initialize a `MaybeUninit`.
+    /// 當內容尚未完全初始化時呼叫此方法會造成未定義行為：呼叫者有責任保證
+    /// `MaybeUninit<T>` 確實處於已初始化的狀態。例如，`.assume_init_mut()`
+    /// 不能用來初始化 `MaybeUninit`。
     ///
     /// # Examples
     ///
-    /// ### Correct usage of this method:
+    /// ### 此方法的正確用法：
     ///
     /// ```rust
     /// # #![allow(unexpected_cfgs)]
@@ -930,9 +887,9 @@ impl<T> MaybeUninit<T> {
     /// );
     /// ```
     ///
-    /// ### *Incorrect* usages of this method:
+    /// ### 此方法的*不正確*用法：
     ///
-    /// You cannot use `.assume_init_mut()` to initialize a value:
+    /// 你不能使用 `.assume_init_mut()` 來初始化值：
     ///
     /// ```rust,no_run
     /// use std::mem::MaybeUninit;
@@ -945,7 +902,7 @@ impl<T> MaybeUninit<T> {
     /// }
     /// ```
     ///
-    /// For instance, you cannot [`Read`] into an uninitialized buffer:
+    /// 例如，你不能[`Read`][Read]到未初始化的緩衝區：
     ///
     /// [`Read`]: ../../std/io/trait.Read.html
     ///
@@ -963,7 +920,7 @@ impl<T> MaybeUninit<T> {
     /// }
     /// ```
     ///
-    /// Nor can you use direct field access to do field-by-field gradual initialization:
+    /// 也不能使用直接欄位存取來逐欄位漸進初始化：
     ///
     /// ```rust,no_run
     /// use std::{mem::MaybeUninit, ptr};
@@ -998,12 +955,11 @@ impl<T> MaybeUninit<T> {
         }
     }
 
-    /// Extracts the values from an array of `MaybeUninit` containers.
+    /// 從 `MaybeUninit` 容器的陣列中提取值。
     ///
     /// # Safety
     ///
-    /// It is up to the caller to guarantee that all elements of the array are
-    /// in an initialized state.
+    /// 呼叫者有責任保證陣列的所有元素都處於已初始化的狀態。
     ///
     /// # Examples
     ///
@@ -1038,10 +994,10 @@ impl<T> MaybeUninit<T> {
         }
     }
 
-    /// Returns the contents of this `MaybeUninit` as a slice of potentially uninitialized bytes.
+    /// 回傳此 `MaybeUninit` 的內容作為可能未初始化位元組的切片。
     ///
-    /// Note that even if the contents of a `MaybeUninit` have been initialized, the value may still
-    /// contain padding bytes which are left uninitialized.
+    /// 注意，即使 `MaybeUninit` 的內容已被初始化，值仍可能包含未被初始化的
+    /// 填充位元組。
     ///
     /// # Examples
     ///
@@ -1063,11 +1019,10 @@ impl<T> MaybeUninit<T> {
         }
     }
 
-    /// Returns the contents of this `MaybeUninit` as a mutable slice of potentially uninitialized
-    /// bytes.
+    /// 回傳此 `MaybeUninit` 的內容作為可能未初始化位元組的可變切片。
     ///
-    /// Note that even if the contents of a `MaybeUninit` have been initialized, the value may still
-    /// contain padding bytes which are left uninitialized.
+    /// 注意，即使 `MaybeUninit` 的內容已被初始化，值仍可能包含未被初始化的
+    /// 填充位元組。
     ///
     /// # Examples
     ///
@@ -1099,16 +1054,16 @@ impl<T> MaybeUninit<T> {
 }
 
 impl<T> [MaybeUninit<T>] {
-    /// Copies the elements from `src` to `self`,
-    /// returning a mutable reference to the now initialized contents of `self`.
+    /// 將元素從 `src` 複製到 `self`，
+    /// 回傳 `self` 現在已初始化內容的可變參考。
     ///
-    /// If `T` does not implement `Copy`, use [`write_clone_of_slice`] instead.
+    /// 如果 `T` 未實作 `Copy`，請改用 [`write_clone_of_slice`]。
     ///
-    /// This is similar to [`slice::copy_from_slice`].
+    /// 這類似於 [`slice::copy_from_slice`]。
     ///
     /// # Panics
     ///
-    /// This function will panic if the two slices have different lengths.
+    /// 如果兩個切片的長度不同，此函式將會 panic。
     ///
     /// # Examples
     ///
@@ -1154,19 +1109,19 @@ impl<T> [MaybeUninit<T>] {
         unsafe { self.assume_init_mut() }
     }
 
-    /// Clones the elements from `src` to `self`,
-    /// returning a mutable reference to the now initialized contents of `self`.
-    /// Any already initialized elements will not be dropped.
+    /// 將元素從 `src` 複製（clone）到 `self`，
+    /// 回傳 `self` 現在已初始化內容的可變參考。
+    /// 任何已初始化的元素不會被丟棄。
     ///
-    /// If `T` implements `Copy`, use [`write_copy_of_slice`] instead.
+    /// 如果 `T` 實作 `Copy`，請改用 [`write_copy_of_slice`]。
     ///
-    /// This is similar to [`slice::clone_from_slice`] but does not drop existing elements.
+    /// 這類似於 [`slice::clone_from_slice`]，但不丟棄既有元素。
     ///
     /// # Panics
     ///
-    /// This function will panic if the two slices have different lengths, or if the implementation of `Clone` panics.
+    /// 如果兩個切片的長度不同，或者 `Clone` 的實作 panic，此函式將會 panic。
     ///
-    /// If there is a panic, the already cloned elements will be dropped.
+    /// 如果發生 panic，已複製的元素將被丟棄。
     ///
     /// # Examples
     ///
@@ -1230,18 +1185,16 @@ impl<T> [MaybeUninit<T>] {
         unsafe { self.assume_init_mut() }
     }
 
-    /// Fills a slice with elements by cloning `value`, returning a mutable reference to the now
-    /// initialized contents of the slice.
-    /// Any previously initialized elements will not be dropped.
+    /// 用 `value` 的複製（clone）填充切片，回傳現在已初始化的切片內容的可變
+    /// 參考。任何先前已初始化的元素不會被丟棄。
     ///
-    /// This is similar to [`slice::fill`].
+    /// 這類似於 [`slice::fill`]。
     ///
     /// # Panics
     ///
-    /// This function will panic if any call to `Clone` panics.
+    /// 如果任何 `Clone` 呼叫 panic，此函式將會 panic。
     ///
-    /// If such a panic occurs, any elements previously initialized during this operation will be
-    /// dropped.
+    /// 如果發生 panic，此操作期間先前已初始化的任何元素將被丟棄。
     ///
     /// # Examples
     ///
@@ -1264,18 +1217,17 @@ impl<T> [MaybeUninit<T>] {
         unsafe { self.assume_init_mut() }
     }
 
-    /// Fills a slice with elements returned by calling a closure for each index.
+    /// 用閉包為每個索引回傳的元素填充切片。
     ///
-    /// This method uses a closure to create new values. If you'd rather `Clone` a given value, use
-    /// [slice::write_filled]. If you want to use the `Default` trait to generate values, you can
-    /// pass [`|_| Default::default()`][Default::default] as the argument.
+    /// 此方法使用閉包建立新值。如果你想要複製（`Clone`）給定的值，請使用
+    /// [slice::write_filled]。如果你想要使用 `Default` 特徵生成值，可以傳入
+    /// [`|_| Default::default()`][Default::default] 作為參數。
     ///
     /// # Panics
     ///
-    /// This function will panic if any call to the provided closure panics.
+    /// 如果提供的閉包的任何呼叫 panic，此函式將會 panic。
     ///
-    /// If such a panic occurs, any elements previously initialized during this operation will be
-    /// dropped.
+    /// 如果發生 panic，此操作期間先前已初始化的任何元素將被丟棄。
     ///
     /// # Examples
     ///
@@ -1305,22 +1257,20 @@ impl<T> [MaybeUninit<T>] {
         unsafe { self.assume_init_mut() }
     }
 
-    /// Fills a slice with elements yielded by an iterator until either all elements have been
-    /// initialized or the iterator is empty.
+    /// 用迭代器產生的元素填充切片，直到所有元素都被初始化或迭代器耗盡為止。
     ///
-    /// Returns two slices. The first slice contains the initialized portion of the original slice.
-    /// The second slice is the still-uninitialized remainder of the original slice.
+    /// 回傳兩個切片。第一個切片包含原始切片的已初始化部分。第二個切片是原始
+    /// 切片中仍然未初始化的剩餘部分。
     ///
     /// # Panics
     ///
-    /// This function panics if the iterator's `next` function panics.
+    /// 如果迭代器的 `next` 函式 panic，此函式將會 panic。
     ///
-    /// If such a panic occurs, any elements previously initialized during this operation will be
-    /// dropped.
+    /// 如果發生 panic，此操作期間先前已初始化的任何元素將被丟棄。
     ///
     /// # Examples
     ///
-    /// Completely filling the slice:
+    /// 完全填充切片：
     ///
     /// ```
     /// #![feature(maybe_uninit_fill)]
@@ -1335,7 +1285,7 @@ impl<T> [MaybeUninit<T>] {
     /// assert_eq!(remainder.len(), 0);
     /// ```
     ///
-    /// Partially filling the slice:
+    /// 部分填充切片：
     ///
     /// ```
     /// #![feature(maybe_uninit_fill)]
@@ -1349,7 +1299,7 @@ impl<T> [MaybeUninit<T>] {
     /// assert_eq!(remainder.len(), 3);
     /// ```
     ///
-    /// Checking an iterator after filling a slice:
+    /// 填充切片後檢查迭代器：
     ///
     /// ```
     /// #![feature(maybe_uninit_fill)]
@@ -1387,10 +1337,10 @@ impl<T> [MaybeUninit<T>] {
         (unsafe { initted.assume_init_mut() }, remainder)
     }
 
-    /// Returns the contents of this `MaybeUninit` as a slice of potentially uninitialized bytes.
+    /// 回傳此 `MaybeUninit` 的內容作為可能未初始化位元組的切片。
     ///
-    /// Note that even if the contents of a `MaybeUninit` have been initialized, the value may still
-    /// contain padding bytes which are left uninitialized.
+    /// 注意，即使 `MaybeUninit` 的內容已被初始化，值仍可能包含未被初始化的
+    /// 填充位元組。
     ///
     /// # Examples
     ///
@@ -1413,11 +1363,10 @@ impl<T> [MaybeUninit<T>] {
         }
     }
 
-    /// Returns the contents of this `MaybeUninit` slice as a mutable slice of potentially
-    /// uninitialized bytes.
+    /// 回傳此 `MaybeUninit` 切片的內容作為可能未初始化位元組的可變切片。
     ///
-    /// Note that even if the contents of a `MaybeUninit` have been initialized, the value may still
-    /// contain padding bytes which are left uninitialized.
+    /// 注意，即使 `MaybeUninit` 的內容已被初始化，值仍可能包含未被初始化的
+    /// 填充位元組。
     ///
     /// # Examples
     ///
@@ -1446,22 +1395,18 @@ impl<T> [MaybeUninit<T>] {
         }
     }
 
-    /// Drops the contained values in place.
+    /// 就地丟棄包含的值。
     ///
     /// # Safety
     ///
-    /// It is up to the caller to guarantee that every `MaybeUninit<T>` in the slice
-    /// really is in an initialized state. Calling this when the content is not yet
-    /// fully initialized causes undefined behavior.
+    /// 呼叫者有責任保證切片中的每個 `MaybeUninit<T>` 都確實處於已初始化的
+    /// 狀態。當內容尚未完全初始化時呼叫此方法會造成未定義行為。
     ///
-    /// On top of that, all additional invariants of the type `T` must be
-    /// satisfied, as the `Drop` implementation of `T` (or its members) may
-    /// rely on this. For example, setting a `Vec<T>` to an invalid but
-    /// non-null address makes it initialized (under the current implementation;
-    /// this does not constitute a stable guarantee), because the only
-    /// requirement the compiler knows about it is that the data pointer must be
-    /// non-null. Dropping such a `Vec<T>` however will cause undefined
-    /// behaviour.
+    /// 除此之外，型別 `T` 的所有額外不變量也必須被滿足，因為 `T`（或其成員）
+    /// 的 `Drop` 實作可能依賴於此。例如，將 `Vec<T>` 設為無效但非 null 的地
+    /// 址使其被認為是已初始化的（在目前的實作下；這不構成穩定保證），因為編
+    /// 譯器知道的唯一要求是資料指標必須非 null。然而，丟棄這樣的 `Vec<T>`
+    /// 將造成未定義行為。
     #[stable(feature = "maybe_uninit_slice", since = "1.93.0")]
     #[inline(always)]
     #[rustc_const_unstable(feature = "const_drop_in_place", issue = "109342")]
@@ -1477,13 +1422,12 @@ impl<T> [MaybeUninit<T>] {
         }
     }
 
-    /// Gets a shared reference to the contained value.
+    /// 取得包含值的共享參考。
     ///
     /// # Safety
     ///
-    /// Calling this when the content is not yet fully initialized causes undefined
-    /// behavior: it is up to the caller to guarantee that every `MaybeUninit<T>` in
-    /// the slice really is in an initialized state.
+    /// 當內容尚未完全初始化時呼叫此方法會造成未定義行為：呼叫者有責任保證
+    /// 切片中的每個 `MaybeUninit<T>` 都確實處於已初始化的狀態。
     #[stable(feature = "maybe_uninit_slice", since = "1.93.0")]
     #[rustc_const_stable(feature = "maybe_uninit_slice", since = "1.93.0")]
     #[inline(always)]
@@ -1495,14 +1439,13 @@ impl<T> [MaybeUninit<T>] {
         unsafe { &*(self as *const Self as *const [T]) }
     }
 
-    /// Gets a mutable (unique) reference to the contained value.
+    /// 取得包含值的可變（唯一）參考。
     ///
     /// # Safety
     ///
-    /// Calling this when the content is not yet fully initialized causes undefined
-    /// behavior: it is up to the caller to guarantee that every `MaybeUninit<T>` in the
-    /// slice really is in an initialized state. For instance, `.assume_init_mut()` cannot
-    /// be used to initialize a `MaybeUninit` slice.
+    /// 當內容尚未完全初始化時呼叫此方法會造成未定義行為：呼叫者有責任保證
+    /// 切片中的每個 `MaybeUninit<T>` 都確實處於已初始化的狀態。例如，
+    /// `.assume_init_mut()` 不能用來初始化 `MaybeUninit` 切片。
     #[stable(feature = "maybe_uninit_slice", since = "1.93.0")]
     #[rustc_const_stable(feature = "maybe_uninit_slice", since = "1.93.0")]
     #[inline(always)]
@@ -1514,7 +1457,7 @@ impl<T> [MaybeUninit<T>] {
 }
 
 impl<T, const N: usize> MaybeUninit<[T; N]> {
-    /// Transposes a `MaybeUninit<[T; N]>` into a `[MaybeUninit<T>; N]`.
+    /// 將 `MaybeUninit<[T; N]>` 轉置為 `[MaybeUninit<T>; N]`。
     ///
     /// # Examples
     ///
@@ -1533,7 +1476,7 @@ impl<T, const N: usize> MaybeUninit<[T; N]> {
 }
 
 impl<T, const N: usize> [MaybeUninit<T>; N] {
-    /// Transposes a `[MaybeUninit<T>; N]` into a `MaybeUninit<[T; N]>`.
+    /// 將 `[MaybeUninit<T>; N]` 轉置為 `MaybeUninit<[T; N]>`。
     ///
     /// # Examples
     ///

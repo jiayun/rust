@@ -2,18 +2,18 @@
 
 use crate::{mem, ptr};
 
-/// Allows wrapped [references] and [boxes] to dangle.
+/// 允許包裝的[參考][references]和 [Box][boxes] 成為懸空指標。
 ///
 /// <section class="warning">
-/// This type is not properly implemented yet, and the documentation below is thus not accurate.
+/// 此型別尚未正確實作，因此以下說明文件並不準確。
 /// </section>
 ///
-/// That is, if a reference (or a `Box`) is wrapped in `MaybeDangling` (including when in a
-/// (nested) field of a compound type wrapped in `MaybeDangling`), it does not have to follow
-/// pointer aliasing rules or be dereferenceable.
+/// 也就是說，如果一個參考（或 `Box`）被包裝在 `MaybeDangling` 中（包含在以
+/// `MaybeDangling` 包裝的複合型別的（巢狀）欄位中），它就不必遵循指標別名規則
+/// 或可解參考的要求。
 ///
-/// This can be useful when the value can become dangling while the function holding it is still
-/// executing (particularly in concurrent code). As a somewhat absurd example, consider this code:
+/// 當函式持有某個值但該值可能在函式仍執行期間就變成懸空指標時，這非常有用
+///（特別是在並行程式中）。舉個有些荒謬的例子，請看以下程式碼：
 ///
 /// ```rust,no_run
 /// #![feature(box_as_ptr)]
@@ -29,12 +29,12 @@ use crate::{mem, ptr};
 /// mem::forget(boxed); // <-- this is UB!
 /// ```
 ///
-/// Even though the `Box`e's destructor is not run (and thus we don't have a double free bug), this
-/// code is still UB. This is because when moving `boxed` into `forget`, its validity invariants
-/// are asserted, causing UB since the `Box` is dangling. The safety comment is as such wrong, as
-/// moving the `boxed` variable as part of the `forget` call *is* a use.
+/// 即使 `Box` 的解構子沒有被執行（因此沒有 double free 的問題），這段程式碼
+/// 仍然是未定義行為。這是因為當 `boxed` 被移入 `forget` 時，會驗證其有效性
+/// 不變量，由於 `Box` 已經懸空，因此造成未定義行為。安全性說明因此是錯誤的，
+/// 因為在 `forget` 呼叫中移動 `boxed` 變數*本身就是*一次使用。
 ///
-/// To fix this we could use `MaybeDangling`:
+/// 要修正這個問題，我們可以使用 `MaybeDangling`：
 ///
 // FIXME: remove `no_run` once the semantics are actually implemented
 /// ```rust,no_run
@@ -51,19 +51,18 @@ use crate::{mem, ptr};
 /// mem::forget(boxed); // <-- this is OK!
 /// ```
 ///
-/// Note that the bit pattern must still be valid for the wrapped type. That is, [references]
-/// (and [boxes]) still must be aligned and non-null.
+/// 注意，位元模式仍必須對包裝型別有效。也就是說，[參考][references]
+///（和 [Box][boxes]）仍然必須是對齊且非 null 的。
 ///
-/// Additionally note that safe code can still assume that the inner value in a `MaybeDangling` is
-/// **not** dangling -- functions like [`as_ref`] and [`into_inner`] are safe. It is not sound to
-/// return a dangling reference in a `MaybeDangling` to safe code. However, it *is* sound
-/// to hold such values internally inside your code -- and there's no way to do that without
-/// this type. Note that other types can use this type and thus get the same effect; in particular,
-/// [`ManuallyDrop`] will use `MaybeDangling`.
+/// 此外，請注意安全程式碼仍然可以假設 `MaybeDangling` 中的內部值**不是**
+/// 懸空的——像 [`as_ref`] 和 [`into_inner`] 這樣的函式是安全的。在
+/// `MaybeDangling` 中向安全程式碼回傳一個懸空參考是不健全的。但是，在你的
+/// 程式碼內部*持有*這樣的值是健全的——而且沒有這個型別就無法做到。請注意，
+/// 其他型別可以使用此型別從而獲得相同效果；特別是 [`ManuallyDrop`] 將使用
+/// `MaybeDangling`。
 ///
-/// Note that `MaybeDangling` doesn't prevent drops from being run, which can lead to UB if the
-/// drop observes a dangling value. If you need to prevent drops from being run use [`ManuallyDrop`]
-/// instead.
+/// 請注意，`MaybeDangling` 並不會阻止解構子被執行，若解構子觀察到一個懸空值
+/// 可能導致未定義行為。如果你需要阻止解構子被執行，請改用 [`ManuallyDrop`]。
 ///
 /// [references]: prim@reference
 /// [boxes]: ../../std/boxed/struct.Box.html
@@ -76,7 +75,7 @@ use crate::{mem, ptr};
 pub struct MaybeDangling<P: ?Sized>(P);
 
 impl<P: ?Sized> MaybeDangling<P> {
-    /// Wraps a value in a `MaybeDangling`, allowing it to dangle.
+    /// 將一個值包裝在 `MaybeDangling` 中，允許它成為懸空指標。
     pub const fn new(x: P) -> Self
     where
         P: Sized,
@@ -84,23 +83,23 @@ impl<P: ?Sized> MaybeDangling<P> {
         MaybeDangling(x)
     }
 
-    /// Returns a reference to the inner value.
+    /// 回傳內部值的參考。
     ///
-    /// Note that this is UB if the inner value is currently dangling.
+    /// 注意，如果內部值目前是懸空的，這是未定義行為。
     pub const fn as_ref(&self) -> &P {
         &self.0
     }
 
-    /// Returns a mutable reference to the inner value.
+    /// 回傳內部值的可變參考。
     ///
-    /// Note that this is UB if the inner value is currently dangling.
+    /// 注意，如果內部值目前是懸空的，這是未定義行為。
     pub const fn as_mut(&mut self) -> &mut P {
         &mut self.0
     }
 
-    /// Extracts the value from the `MaybeDangling` container.
+    /// 從 `MaybeDangling` 容器中提取值。
     ///
-    /// Note that this is UB if the inner value is currently dangling.
+    /// 注意，如果內部值目前是懸空的，這是未定義行為。
     pub const fn into_inner(self) -> P
     where
         P: Sized,

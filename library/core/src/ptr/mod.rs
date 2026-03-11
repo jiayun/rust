@@ -1,261 +1,226 @@
-//! Manually manage memory through raw pointers.
+//! 透過原始指標手動管理記憶體。
 //!
-//! *[See also the pointer primitive types](pointer).*
+//! *[另請參閱指標基本型別][pointer]。*
 //!
-//! # Safety
+//! # 安全性
 //!
-//! Many functions in this module take raw pointers as arguments and read from or write to them. For
-//! this to be safe, these pointers must be *valid* for the given access. Whether a pointer is valid
-//! depends on the operation it is used for (read or write), and the extent of the memory that is
-//! accessed (i.e., how many bytes are read/written) -- it makes no sense to ask "is this pointer
-//! valid"; one has to ask "is this pointer valid for a given access". Most functions use `*mut T`
-//! and `*const T` to access only a single value, in which case the documentation omits the size and
-//! implicitly assumes it to be `size_of::<T>()` bytes.
+//! 此模組中許多函式接受原始指標作為參數，並從中讀取或寫入。為使這些操作
+//! 安全，這些指標必須對給定的存取是*有效的*。指標是否有效取決於其用途
+//!（讀取或寫入），以及所存取的記憶體範圍（即讀取/寫入多少位元組）——
+//! 詢問「此指標是否有效」毫無意義；必須問「此指標對給定的存取是否有效」。
+//! 大多數函式使用 `*mut T` 和 `*const T` 僅存取單一值，在這種情況下，
+//! 文件省略大小並隱式假設為 `size_of::<T>()` 個位元組。
 //!
-//! The precise rules for validity are not determined yet. The guarantees that are
-//! provided at this point are very minimal:
+//! 有效性的精確規則尚未確定。目前提供的保證非常有限：
 //!
-//! * For memory accesses of [size zero][zst], *every* pointer is valid, including the [null]
-//!   pointer. The following points are only concerned with non-zero-sized accesses.
-//! * A [null] pointer is *never* valid.
-//! * For a pointer to be valid, it is necessary, but not always sufficient, that the pointer be
-//!   *dereferenceable*. The [provenance] of the pointer is used to determine which [allocation]
-//!   it is derived from; a pointer is dereferenceable if the memory range of the given size
-//!   starting at the pointer is entirely contained within the bounds of that allocation. Note
-//!   that in Rust, every (stack-allocated) variable is considered a separate allocation.
-//! * All accesses performed by functions in this module are *non-atomic* in the sense
-//!   of [atomic operations] used to synchronize between threads. This means it is
-//!   undefined behavior to perform two concurrent accesses to the same location from different
-//!   threads unless both accesses only read from memory. Notice that this explicitly
-//!   includes [`read_volatile`] and [`write_volatile`]: Volatile accesses cannot
-//!   be used for inter-thread synchronization, regardless of whether they are acting on
-//!   Rust memory or not.
-//! * The result of casting a reference to a pointer is valid for as long as the
-//!   underlying allocation is live and no reference (just raw pointers) is used to
-//!   access the same memory. That is, reference and pointer accesses cannot be
-//!   interleaved.
+//! * 對於[零大小][zst]的記憶體存取，*每個*指標都是有效的，包括[空指標][null]。
+//!   以下要點僅涉及非零大小的存取。
+//! * [空指標][null]*永遠*無效。
+//! * 要使指標有效，指標必須是*可解參考的*，但這是必要條件而非充分條件。
+//!   指標的[來源][provenance]用於確定它衍生自哪個[配置][allocation]；
+//!   若從指標開始的給定大小的記憶體範圍完全包含在該配置的邊界內，
+//!   則指標是可解參考的。請注意，在 Rust 中，每個（堆疊配置的）變數
+//!   都被視為獨立的配置。
+//! * 此模組中函式執行的所有存取在[原子操作][atomic operations]用於執行緒間
+//!   同步的意義上均為*非原子*的。這意味著從不同執行緒並發存取同一位置是
+//!   未定義行為，除非兩次存取都只從記憶體讀取。請注意，這明確包括
+//!   [`read_volatile`] 和 [`write_volatile`]：揮發性存取不能用於執行緒間同步，
+//!   無論它們是否在 Rust 記憶體上操作。
+//! * 將參考轉型為指標的結果，在底層配置存活且沒有參考（僅原始指標）
+//!   用於存取相同記憶體的情況下有效。也就是說，參考和指標存取不能交錯。
 //!
-//! These axioms, along with careful use of [`offset`] for pointer arithmetic,
-//! are enough to correctly implement many useful things in unsafe code. Stronger guarantees
-//! will be provided eventually, as the [aliasing] rules are being determined. For more
-//! information, see the [book] as well as the section in the reference devoted
-//! to [undefined behavior][ub].
+//! 這些公理，加上謹慎使用 [`offset`] 進行指標算術，
+//! 足以在 unsafe 程式碼中正確實作許多有用的東西。隨著[別名][aliasing]規則的確定，
+//! 最終將提供更強的保證。更多資訊請參閱[書籍][book]以及
+//! 參考手冊中專門討論[未定義行為][ub]的章節。
 //!
-//! We say that a pointer is "dangling" if it is not valid for any non-zero-sized accesses. This
-//! means out-of-bounds pointers, pointers to freed memory, null pointers, and pointers created with
-//! [`NonNull::dangling`] are all dangling.
+//! 若指標對任何非零大小的存取均無效，我們稱該指標為「懸垂」指標。
+//! 這意味著越界指標、指向已釋放記憶體的指標、空指標，以及使用
+//! [`NonNull::dangling`] 建立的指標都是懸垂指標。
 //!
-//! ## Alignment
+//! ## 對齊
 //!
-//! Valid raw pointers as defined above are not necessarily properly aligned (where
-//! "proper" alignment is defined by the pointee type, i.e., `*const T` must be
-//! aligned to `align_of::<T>()`). However, most functions require their
-//! arguments to be properly aligned, and will explicitly state
-//! this requirement in their documentation. Notable exceptions to this are
-//! [`read_unaligned`] and [`write_unaligned`].
+//! 如上定義的有效原始指標不一定是正確對齊的（「正確」對齊由被指向型別定義，
+//! 即 `*const T` 必須對齊到 `align_of::<T>()`）。但是，大多數函式要求其
+//! 參數正確對齊，並且會在文件中明確說明此要求。值得注意的例外是
+//! [`read_unaligned`] 和 [`write_unaligned`]。
 //!
-//! When a function requires proper alignment, it does so even if the access
-//! has size 0, i.e., even if memory is not actually touched. Consider using
-//! [`NonNull::dangling`] in such cases.
+//! 當函式要求正確對齊時，即使存取大小為 0（即即使實際上未碰觸記憶體），
+//! 也需要如此。在這種情況下請考慮使用 [`NonNull::dangling`]。
 //!
-//! ## Pointer to reference conversion
+//! ## 指標到參考的轉換
 //!
-//! When converting a pointer to a reference (e.g. via `&*ptr` or `&mut *ptr`),
-//! there are several rules that must be followed:
+//! 將指標轉換為參考時（例如透過 `&*ptr` 或 `&mut *ptr`），
+//! 必須遵守幾個規則：
 //!
-//! * The pointer must be properly aligned.
+//! * 指標必須正確對齊。
 //!
-//! * It must be non-null.
+//! * 它必須是非空的。
 //!
-//! * It must be "dereferenceable" in the sense defined above.
+//! * 它必須在上述意義上是「可解參考的」。
 //!
-//! * The pointer must point to a [valid value] of type `T`.
+//! * 指標必須指向型別 `T` 的[有效值][valid value]。
 //!
-//! * You must enforce Rust's aliasing rules. The exact aliasing rules are not decided yet, so we
-//!   only give a rough overview here. The rules also depend on whether a mutable or a shared
-//!   reference is being created.
-//!   * When creating a mutable reference, then while this reference exists, the memory it points to
-//!     must not get accessed (read or written) through any other pointer or reference not derived
-//!     from this reference.
-//!   * When creating a shared reference, then while this reference exists, the memory it points to
-//!     must not get mutated (except inside `UnsafeCell`).
+//! * 您必須執行 Rust 的別名規則。確切的別名規則尚未確定，所以我們
+//!   在這裡只給出一個粗略的概述。規則還取決於是建立可變還是共享參考。
+//!   * 建立可變參考時，在此參考存在期間，它所指向的記憶體不得透過
+//!     任何不是從此參考衍生的其他指標或參考進行存取（讀取或寫入）。
+//!   * 建立共享參考時，在此參考存在期間，它所指向的記憶體不得被修改
+//!    （除非在 `UnsafeCell` 內部）。
 //!
-//! If a pointer follows all of these rules, it is said to be
-//! *convertible to a (mutable or shared) reference*.
+//! 若指標遵守所有這些規則，則稱其為
+//! *可轉換為（可變或共享）參考的指標*。
 // ^ we use this term instead of saying that the produced reference must
 // be valid, as the validity of a reference is easily confused for the
 // validity of the thing it refers to, and while the two concepts are
 // closely related, they are not identical.
 //!
-//! These rules apply even if the result is unused!
-//! (The part about being initialized is not yet fully decided, but until
-//! it is, the only safe approach is to ensure that they are indeed initialized.)
+//! 即使結果未被使用，這些規則也適用！
+//!（關於已初始化的部分尚未完全確定，但在確定之前，唯一安全的方法是
+//! 確保它們確實已初始化。）
 //!
-//! An example of the implications of the above rules is that an expression such
-//! as `unsafe { &*(0 as *const u8) }` is Immediate Undefined Behavior.
+//! 上述規則的含義範例是，像 `unsafe { &*(0 as *const u8) }` 這樣的表達式
+//! 是立即未定義行為。
 //!
 //! [valid value]: ../../reference/behavior-considered-undefined.html#invalid-values
 //!
-//! ## Allocation
+//! ## 配置
 //!
 //! <a id="allocated-object"></a> <!-- keep old URLs working -->
 //!
-//! An *allocation* is a subset of program memory which is addressable
-//! from Rust, and within which pointer arithmetic is possible. Examples of
-//! allocations include heap allocations, stack-allocated variables,
-//! statics, and consts. The safety preconditions of some Rust operations -
-//! such as `offset` and field projections (`expr.field`) - are defined in
-//! terms of the allocations on which they operate.
+//! *配置*是程式記憶體的一個子集，可以從 Rust 定址，並且可以在其中進行指標算術。
+//! 配置的例子包括堆積配置、堆疊配置的變數、靜態變數和常數。某些 Rust 操作的
+//! 安全性前置條件——如 `offset` 和欄位投影（`expr.field`）——
+//! 是根據它們操作的配置來定義的。
 //!
-//! An allocation has a base address, a size, and a set of memory
-//! addresses. It is possible for an allocation to have zero size, but
-//! such an allocation will still have a base address. The base address
-//! of an allocation is not necessarily unique. While it is currently the
-//! case that an allocation always has a set of memory addresses which is
-//! fully contiguous (i.e., has no "holes"), there is no guarantee that this
-//! will not change in the future.
+//! 配置有一個基底位址、一個大小和一組記憶體位址。配置可能有零大小，
+//! 但這樣的配置仍然有基底位址。配置的基底位址不一定是唯一的。
+//! 雖然目前配置的記憶體位址集合是完全連續的（即沒有「孔洞」），
+//! 但不保證這在未來不會改變。
 //!
-//! Allocations must behave like "normal" memory: in particular, reads must not have
-//! side-effects, and writes must become visible to other threads using the usual synchronization
-//! primitives.
+//! 配置必須表現得像「正常」記憶體：特別是，讀取不得有副作用，
+//! 寫入必須使用通常的同步原語對其他執行緒可見。
 //!
-//! For any allocation with `base` address, `size`, and a set of
-//! `addresses`, the following are guaranteed:
-//! - For all addresses `a` in `addresses`, `a` is in the range `base .. (base +
-//!   size)` (note that this requires `a < base + size`, not `a <= base + size`)
-//! - `base` is not equal to [`null()`] (i.e., the address with the numerical
-//!   value 0)
+//! 對於任何具有 `base` 位址、`size` 和一組 `addresses` 的配置，
+//! 以下保證成立：
+//! - 對於 `addresses` 中的所有位址 `a`，`a` 在 `base .. (base + size)` 範圍內
+//!  （請注意，這要求 `a < base + size`，而非 `a <= base + size`）
+//! - `base` 不等於 [`null()`]（即數值為 0 的位址）
 //! - `base + size <= usize::MAX`
 //! - `size <= isize::MAX`
 //!
-//! As a consequence of these guarantees, given any address `a` within the set
-//! of addresses of an allocation:
-//! - It is guaranteed that `a - base` does not overflow `isize`
-//! - It is guaranteed that `a - base` is non-negative
-//! - It is guaranteed that, given `o = a - base` (i.e., the offset of `a` within
-//!   the allocation), `base + o` will not wrap around the address space (in
-//!   other words, will not overflow `usize`)
+//! 作為這些保證的結果，給定配置位址集合中的任何位址 `a`：
+//! - 保證 `a - base` 不會溢位 `isize`
+//! - 保證 `a - base` 是非負的
+//! - 保證，給定 `o = a - base`（即 `a` 在配置內的偏移量），
+//!   `base + o` 不會環繞位址空間（換句話說，不會溢位 `usize`）
 //!
 //! [`null()`]: null
 //!
-//! # Provenance
+//! # 來源
 //!
-//! Pointers are not *simply* an "integer" or "address". For instance, it's uncontroversial
-//! to say that a Use After Free is clearly Undefined Behavior, even if you "get lucky"
-//! and the freed memory gets reallocated before your read/write (in fact this is the
-//! worst-case scenario, UAFs would be much less concerning if this didn't happen!).
-//! As another example, consider that [`wrapping_offset`] is documented to "remember"
-//! the allocation that the original pointer points to, even if it is offset far
-//! outside the memory range occupied by that allocation.
-//! To rationalize claims like this, pointers need to somehow be *more* than just their addresses:
-//! they must have **provenance**.
+//! 指標*不僅僅*是「整數」或「位址」。例如，眾所周知釋放後使用（Use After Free）
+//! 明確是未定義行為，即使您「走運」而已釋放的記憶體在您讀取/寫入之前
+//! 被重新配置（實際上這是最壞的情況，如果沒有發生這種情況，
+//! UAF 的問題就會少得多！）。作為另一個例子，考慮到 [`wrapping_offset`]
+//! 被記錄為「記住」原始指標指向的配置，即使它偏移到遠超出該配置
+//! 佔用的記憶體範圍之外。為了使這些說法合理，指標需要在某種程度上
+//! *超越*其位址：它們必須具有**來源**。
 //!
-//! A pointer value in Rust semantically contains the following information:
+//! Rust 中的指標值在語義上包含以下資訊：
 //!
-//! * The **address** it points to, which can be represented by a `usize`.
-//! * The **provenance** it has, defining the memory it has permission to access. Provenance can be
-//!   absent, in which case the pointer does not have permission to access any memory.
+//! * 它指向的**位址**，可以用 `usize` 表示。
+//! * 它擁有的**來源**，定義它有權存取的記憶體。來源可以不存在，
+//!   在這種情況下指標沒有存取任何記憶體的權限。
 //!
-//! The exact structure of provenance is not yet specified, but the permission defined by a
-//! pointer's provenance have a *spatial* component, a *temporal* component, and a *mutability*
-//! component:
+//! 來源的確切結構尚未指定，但指標來源定義的權限具有*空間*元件、
+//! *時間*元件和*可變性*元件：
 //!
-//! * Spatial: The set of memory addresses that the pointer is allowed to access.
-//! * Temporal: The timespan during which the pointer is allowed to access those memory addresses.
-//! * Mutability: Whether the pointer may only access the memory for reads, or also access it for
-//!   writes. Note that this can interact with the other components, e.g. a pointer might permit
-//!   mutation only for a subset of addresses, or only for a subset of its maximal timespan.
+//! * 空間：指標被允許存取的記憶體位址集合。
+//! * 時間：指標被允許存取這些記憶體位址的時間跨度。
+//! * 可變性：指標是否只能讀取記憶體存取，或者也可以寫入存取。
+//!   請注意，這可以與其他元件互動，例如，指標可能只允許對部分位址
+//!   進行修改，或只允許在其最大時間跨度的部分時間內進行修改。
 //!
-//! When an [allocation] is created, it has a unique Original Pointer. For alloc
-//! APIs this is literally the pointer the call returns, and for local variables and statics,
-//! this is the name of the variable/static. (This is mildly overloading the term "pointer"
-//! for the sake of brevity/exposition.)
+//! 建立[配置][allocation]時，它有一個唯一的原始指標。對於 alloc API，
+//! 這字面上就是呼叫回傳的指標，對於本地變數和靜態變數，
+//! 這是變數/靜態的名稱。（為了簡潔/說明，這在一定程度上過載了「指標」一詞。）
 //!
-//! The Original Pointer for an allocation has provenance that constrains the *spatial*
-//! permissions of this pointer to the memory range of the allocation, and the *temporal*
-//! permissions to the lifetime of the allocation. Provenance is implicitly inherited by all
-//! pointers transitively derived from the Original Pointer through operations like [`offset`],
-//! borrowing, and pointer casts. Some operations may *shrink* the permissions of the derived
-//! provenance, limiting how much memory it can access or how long it's valid for (i.e. borrowing a
-//! subfield and subslicing can shrink the spatial component of provenance, and all borrowing can
-//! shrink the temporal component of provenance). However, no operation can ever *grow* the
-//! permissions of the derived provenance: even if you "know" there is a larger allocation, you
-//! can't derive a pointer with a larger provenance. Similarly, you cannot "recombine" two
-//! contiguous provenances back into one (i.e. with a `fn merge(&[T], &[T]) -> &[T]`).
+//! 配置的原始指標具有將此指標的*空間*權限限制到配置記憶體範圍，
+//! 以及將*時間*權限限制到配置生命週期的來源。來源被所有
+//! 透過 [`offset`]、借用和指標轉型等操作從原始指標遞移衍生的指標隱式繼承。
+//! 某些操作可能會*縮小*衍生來源的權限，限制它可以存取多少記憶體或
+//! 有效多長時間（例如借用子欄位和子切片可以縮小來源的空間元件，
+//! 所有借用都可以縮小來源的時間元件）。但是，沒有操作能*擴大*衍生來源的權限：
+//! 即使您「知道」有更大的配置，也無法衍生出具有更大來源的指標。
+//! 同樣，您無法將兩個連續的來源「重新合併」為一個
+//!（即使用 `fn merge(&[T], &[T]) -> &[T]`）。
 //!
-//! A reference to a place always has provenance over at least the memory that place occupies.
-//! A reference to a slice always has provenance over at least the range that slice describes.
-//! Whether and when exactly the provenance of a reference gets "shrunk" to *exactly* fit
-//! the memory it points to is not yet determined.
+//! 對一個位置的參考始終具有至少覆蓋該位置佔用記憶體的來源。
+//! 對切片的參考始終具有至少覆蓋該切片描述範圍的來源。
+//! 參考的來源是否以及何時確實被「縮小」到*恰好*符合它所指向的記憶體，
+//! 尚未確定。
 //!
-//! A *shared* reference only ever has provenance that permits reading from memory,
-//! and never permits writes, except inside [`UnsafeCell`].
+//! *共享*參考只具有允許從記憶體讀取的來源，
+//! 永遠不允許寫入，除非在 [`UnsafeCell`] 內部。
 //!
-//! Provenance can affect whether a program has undefined behavior:
+//! 來源可以影響程式是否具有未定義行為：
 //!
-//! * It is undefined behavior to access memory through a pointer that does not have provenance over
-//!   that memory. Note that a pointer "at the end" of its provenance is not actually outside its
-//!   provenance, it just has 0 bytes it can load/store. Zero-sized accesses do not require any
-//!   provenance since they access an empty range of memory.
+//! * 透過對某記憶體沒有來源的指標存取該記憶體是未定義行為。
+//!   請注意，來源「末端」的指標實際上並不在其來源之外，
+//!   它只是有 0 個可以載入/儲存的位元組。零大小存取不需要任何來源，
+//!   因為它們存取空的記憶體範圍。
 //!
-//! * It is undefined behavior to [`offset`] a pointer across a memory range that is not contained
-//!   in the allocation it is derived from, or to [`offset_from`] two pointers not derived
-//!   from the same allocation. Provenance is used to say what exactly "derived from" even
-//!   means: the lineage of a pointer is traced back to the Original Pointer it descends from, and
-//!   that identifies the relevant allocation. In particular, it's always UB to offset a
-//!   pointer derived from something that is now deallocated, except if the offset is 0.
+//! * 對指標在其衍生的配置中未包含的記憶體範圍執行 [`offset`]，
+//!   或對不是衍生自同一配置的兩個指標執行 [`offset_from`]，是未定義行為。
+//!   來源用於說明「衍生自」確切意味著什麼：指標的血統可追溯到它所源自的
+//!   原始指標，從而識別相關配置。特別是，對衍生自現已被釋放的東西的指標
+//!   執行偏移操作始終是未定義行為，除非偏移量為 0。
 //!
-//! But it *is* still sound to:
+//! 但以下操作*仍然*是健全的：
 //!
-//! * Create a pointer without provenance from just an address (see [`without_provenance`]). Such a
-//!   pointer cannot be used for memory accesses (except for zero-sized accesses). This can still be
-//!   useful for sentinel values like `null` *or* to represent a tagged pointer that will never be
-//!   dereferenceable. In general, it is always sound for an integer to pretend to be a pointer "for
-//!   fun" as long as you don't use operations on it which require it to be valid (non-zero-sized
-//!   offset, read, write, etc).
+//! * 僅從位址建立不帶來源的指標（參見 [`without_provenance`]）。這樣的
+//!   指標不能用於記憶體存取（零大小存取除外）。對於像 `null` 這樣的哨兵值，
+//!   或者表示永遠不可解參考的標記指標，這仍然很有用。一般來說，
+//!   只要您不對整數使用需要它有效的操作（非零大小偏移、讀取、寫入等），
+//!   整數偽裝成指標「玩玩」永遠是健全的。
 //!
-//! * Forge an allocation of size zero at any sufficiently aligned non-null address.
-//!   i.e. the usual "ZSTs are fake, do what you want" rules apply.
+//! * 在任何足夠對齊的非空位址偽造大小為零的配置。
+//!   即通常的「ZST 是假的，隨意操作」規則適用。
 //!
-//! * [`wrapping_offset`] a pointer outside its provenance. This includes pointers
-//!   which have "no" provenance. In particular, this makes it sound to do pointer tagging tricks.
+//! * 對指標在其來源之外執行 [`wrapping_offset`]。這包括「沒有」來源的指標。
+//!   特別是，這使得執行指標標記技巧是健全的。
 //!
-//! * Compare arbitrary pointers by address. Pointer comparison ignores provenance and addresses
-//!   *are* just integers, so there is always a coherent answer, even if the pointers are dangling
-//!   or from different provenances. Note that if you get "lucky" and notice that a pointer at the
-//!   end of one allocation is the "same" address as the start of another allocation,
-//!   anything you do with that fact is *probably* going to be gibberish. The scope of that
-//!   gibberish is kept under control by the fact that the two pointers *still* aren't allowed to
-//!   access the other's allocation (bytes), because they still have different provenance.
+//! * 按位址比較任意指標。指標比較忽略來源，位址*確實*只是整數，
+//!   所以總有一個連貫的答案，即使指標是懸垂的或來自不同的來源。
+//!   請注意，如果您「走運」並注意到一個配置末端的指標與另一個配置開頭
+//!   的位址「相同」，您用這個事實做的任何事情*可能*都是無意義的。
+//!   這種無意義的範圍被以下事實控制：兩個指標*仍然*不允許存取彼此的
+//!   配置（位元組），因為它們仍然具有不同的來源。
 //!
-//! Note that the full definition of provenance in Rust is not decided yet, as this interacts
-//! with the as-yet undecided [aliasing] rules.
+//! 請注意，Rust 中來源的完整定義尚未確定，因為這與尚未確定的[別名][aliasing]規則互動。
 //!
-//! ## Pointers Vs Integers
+//! ## 指標與整數的比較
 //!
-//! From this discussion, it becomes very clear that a `usize` *cannot* accurately represent a pointer,
-//! and converting from a pointer to a `usize` is generally an operation which *only* extracts the
-//! address. Converting this address back into pointer requires somehow answering the question:
-//! which provenance should the resulting pointer have?
+//! 從這個討論中，很清楚地可以看出 `usize` *無法*準確表示指標，
+//! 從指標轉換為 `usize` 通常是*僅*提取位址的操作。將此位址轉換回指標
+//! 需要以某種方式回答這個問題：結果指標應該具有哪種來源？
 //!
-//! Rust provides two ways of dealing with this situation: *Strict Provenance* and *Exposed Provenance*.
+//! Rust 提供了兩種處理這種情況的方法：*嚴格來源*和*公開來源*。
 //!
-//! Note that a pointer *can* represent a `usize` (via [`without_provenance`]), so the right type to
-//! use in situations where a value is "sometimes a pointer and sometimes a bare `usize`" is a
-//! pointer type.
+//! 請注意，指標*可以*表示 `usize`（透過 [`without_provenance`]），
+//! 因此在值「有時是指標，有時是裸 `usize`」的情況下，正確使用的型別是指標型別。
 //!
-//! ## Strict Provenance
+//! ## 嚴格來源
 //!
-//! "Strict Provenance" refers to a set of APIs designed to make working with provenance more
-//! explicit. They are intended as substitutes for casting a pointer to an integer and back.
+//! 「嚴格來源」是指一組旨在使來源操作更明確的 API。
+//! 它們旨在替代將指標轉型為整數再轉回的操作。
 //!
-//! Entirely avoiding integer-to-pointer casts successfully side-steps the inherent ambiguity of
-//! that operation. This benefits compiler optimizations, and it is pretty much a requirement for
-//! using tools like [Miri] and architectures like [CHERI] that aim to detect and diagnose pointer
-//! misuse.
+//! 完全避免整數到指標的轉型成功地回避了該操作的固有模糊性。
+//! 這有利於編譯器最佳化，並且幾乎是使用像 [Miri] 這樣的工具和
+//! 像 [CHERI] 這樣旨在偵測和診斷指標誤用的架構的要求。
 //!
-//! The key insight to making programming without integer-to-pointer casts *at all* viable is the
-//! [`with_addr`] method:
+//! 使完全不使用整數到指標轉型的程式設計可行的關鍵洞察是 [`with_addr`] 方法：
 //!
 //! ```text
 //!     /// Creates a new pointer with the given address.
@@ -270,31 +235,28 @@
 //!     pub fn with_addr(self, addr: usize) -> Self;
 //! ```
 //!
-//! So you're still able to drop down to the address representation and do whatever
-//! clever bit tricks you want *as long as* you're able to keep around a pointer
-//! into the allocation you care about that can "reconstitute" the provenance.
-//! Usually this is very easy, because you only are taking a pointer, messing with the address,
-//! and then immediately converting back to a pointer. To make this use case more ergonomic,
-//! we provide the [`map_addr`] method.
+//! 因此，您仍然可以降到位址表示並執行任何您想要的位元技巧，
+//! *前提是*您能夠保留指向您所關心的配置的指標，使其可以「重建」來源。
+//! 通常這非常容易，因為您只是取一個指標，修改位址，然後立即轉換回指標。
+//! 為了使這個使用案例更符合人體工學，我們提供了 [`map_addr`] 方法。
 //!
-//! To help make it clear that code is "following" Strict Provenance semantics, we also provide an
-//! [`addr`] method which promises that the returned address is not part of a
-//! pointer-integer-pointer roundtrip. In the future we may provide a lint for pointer<->integer
-//! casts to help you audit if your code conforms to strict provenance.
+//! 為了清楚地表明程式碼「遵循」嚴格來源語義，我們還提供了一個
+//! [`addr`] 方法，承諾回傳的位址不是指標-整數-指標往返的一部分。
+//! 未來我們可能會為指標<->整數轉型提供 lint，以幫助您審計程式碼是否符合嚴格來源。
 //!
-//! ### Using Strict Provenance
+//! ### 使用嚴格來源
 //!
-//! Most code needs no changes to conform to strict provenance, as the only really concerning
-//! operation is casts from `usize` to a pointer. For code which *does* cast a `usize` to a pointer,
-//! the scope of the change depends on exactly what you're doing.
+//! 大多數程式碼不需要任何更改就能符合嚴格來源，因為唯一真正令人擔憂的
+//! 操作是從 `usize` 到指標的轉型。對於*確實*將 `usize` 轉型為指標的程式碼，
+//! 更改的範圍取決於您究竟在做什麼。
 //!
-//! In general, you just need to make sure that if you want to convert a `usize` address to a
-//! pointer and then use that pointer to read/write memory, you need to keep around a pointer
-//! that has sufficient provenance to perform that read/write itself. In this way all of your
-//! casts from an address to a pointer are essentially just applying offsets/indexing.
+//! 一般來說，您只需確保如果您想將 `usize` 位址轉換為指標，
+//! 然後使用該指標讀取/寫入記憶體，您需要保留一個具有足夠來源
+//! 以執行該讀取/寫入本身的指標。這樣，您所有從位址到指標的轉型
+//! 本質上只是應用偏移/索引。
 //!
-//! This is generally trivial to do for simple cases like tagged pointers *as long as you
-//! represent the tagged pointer as an actual pointer and not a `usize`*. For instance:
+//! 對於像標記指標這樣的簡單情況，這通常很容易，
+//! *前提是您將標記指標表示為實際指標而不是 `usize`*。例如：
 //!
 //! ```
 //! unsafe {
@@ -321,59 +283,50 @@
 //! }
 //! ```
 //!
-//! (Yes, if you've been using [`AtomicUsize`] for pointers in concurrent datastructures, you should
-//! be using [`AtomicPtr`] instead. If that messes up the way you atomically manipulate pointers,
-//! we would like to know why, and what needs to be done to fix it.)
+//!（是的，如果您一直在並發資料結構中使用 [`AtomicUsize`] 存放指標，
+//! 您應該改用 [`AtomicPtr`]。如果這打亂了您以原子方式操作指標的方式，
+//! 我們很想知道原因，以及需要做什麼來修復它。）
 //!
-//! Situations where a valid pointer *must* be created from just an address, such as baremetal code
-//! accessing a memory-mapped interface at a fixed address, cannot currently be handled with strict
-//! provenance APIs and should use [exposed provenance](#exposed-provenance).
+//! 必須僅從位址建立有效指標的情況，例如在固定位址存取記憶體對映介面的
+//! 裸機程式碼，目前無法使用嚴格來源 API 處理，應使用[公開來源](#exposed-provenance)。
 //!
-//! ## Exposed Provenance
+//! ## 公開來源
 //!
-//! As discussed above, integer-to-pointer casts are not possible with Strict Provenance APIs.
-//! This is by design: the goal of Strict Provenance is to provide a clear specification that we are
-//! confident can be formalized unambiguously and can be subject to precise formal reasoning.
-//! Integer-to-pointer casts do not (currently) have such a clear specification.
+//! 如上所討論，整數到指標的轉型在嚴格來源 API 中是不可能的。
+//! 這是有意為之的：嚴格來源的目標是提供我們有信心可以無歧義地形式化
+//! 並可以進行精確形式推理的清晰規範。整數到指標的轉型（目前）沒有這樣清晰的規範。
 //!
-//! However, there exist situations where integer-to-pointer casts cannot be avoided, or
-//! where avoiding them would require major refactoring. Legacy platform APIs also regularly assume
-//! that `usize` can capture all the information that makes up a pointer.
-//! Bare-metal platforms can also require the synthesis of a pointer "out of thin air" without
-//! anywhere to obtain proper provenance from.
+//! 但是，存在無法避免整數到指標轉型的情況，或者避免它們需要大量重構。
+//! 舊版平台 API 也定期假設 `usize` 可以捕獲組成指標的所有資訊。
+//! 裸機平台也可能需要「憑空」合成指標，而無法從任何地方獲得適當的來源。
 //!
-//! Rust's model for dealing with integer-to-pointer casts is called *Exposed Provenance*. However,
-//! the semantics of Exposed Provenance are on much less solid footing than Strict Provenance, and
-//! at this point it is not yet clear whether a satisfying unambiguous semantics can be defined for
-//! Exposed Provenance. (If that sounds bad, be reassured that other popular languages that provide
-//! integer-to-pointer casts are not faring any better.) Furthermore, Exposed Provenance will not
-//! work (well) with tools like [Miri] and [CHERI].
+//! Rust 處理整數到指標轉型的模型稱為*公開來源*。但是，公開來源的語義
+//! 比嚴格來源的基礎要薄弱得多，目前尚不清楚是否可以為公開來源定義
+//! 令人滿意的無歧義語義。（如果這聽起來很糟糕，請放心，其他提供整數到指標
+//! 轉型的流行語言也好不到哪裡去。）此外，公開來源不會（很好地）與
+//! 像 [Miri] 和 [CHERI] 這樣的工具配合使用。
 //!
-//! Exposed Provenance is provided by the [`expose_provenance`] and [`with_exposed_provenance`] methods,
-//! which are equivalent to `as` casts between pointers and integers.
-//! - [`expose_provenance`] is a lot like [`addr`], but additionally adds the provenance of the
-//!   pointer to a global list of 'exposed' provenances. (This list is purely conceptual, it exists
-//!   for the purpose of specifying Rust but is not materialized in actual executions, except in
-//!   tools like [Miri].)
-//!   Memory which is outside the control of the Rust abstract machine (MMIO registers, for example)
-//!   is always considered to be exposed, so long as this memory is disjoint from memory that will
-//!   be used by the abstract machine such as the stack, heap, and statics.
-//! - [`with_exposed_provenance`] can be used to construct a pointer with one of these previously
-//!   'exposed' provenances. [`with_exposed_provenance`] takes only `addr: usize` as arguments, so
-//!   unlike in [`with_addr`] there is no indication of what the correct provenance for the returned
-//!   pointer is -- and that is exactly what makes integer-to-pointer casts so tricky to rigorously
-//!   specify! The compiler will do its best to pick the right provenance for you, but currently we
-//!   cannot provide any guarantees about which provenance the resulting pointer will have. Only one
-//!   thing is clear: if there is *no* previously 'exposed' provenance that justifies the way the
-//!   returned pointer will be used, the program has undefined behavior.
+//! 公開來源由 [`expose_provenance`] 和 [`with_exposed_provenance`] 方法提供，
+//! 這兩種方法等同於指標和整數之間的 `as` 轉型。
+//! - [`expose_provenance`] 很像 [`addr`]，但另外將指標的來源添加到
+//!   「已公開」來源的全域列表中。（此列表純屬概念性的，它的存在是為了
+//!   規範 Rust，但不在實際執行中具體化，除了在像 [Miri] 這樣的工具中。）
+//!   位於 Rust 抽象機器控制之外的記憶體（例如 MMIO 暫存器）始終被認為是已公開的，
+//!   只要此記憶體與抽象機器將使用的記憶體（如堆疊、堆積和靜態變數）不相交。
+//! - [`with_exposed_provenance`] 可以用來構造具有這些先前「已公開」來源之一的指標。
+//!   [`with_exposed_provenance`] 只接受 `addr: usize` 作為參數，因此
+//!   與 [`with_addr`] 不同，沒有指示回傳指標的正確來源是什麼——
+//!   這正是使整數到指標轉型難以嚴格規範的原因！編譯器將盡力為您選擇
+//!   正確的來源，但目前我們無法提供任何關於結果指標將具有哪種來源的保證。
+//!   只有一件事是明確的：如果沒有先前「已公開」的來源能為回傳指標的使用方式
+//!   提供依據，程式具有未定義行為。
 //!
-//! If at all possible, we encourage code to be ported to [Strict Provenance] APIs, thus avoiding
-//! the need for Exposed Provenance. Maximizing the amount of such code is a major win for avoiding
-//! specification complexity and to facilitate adoption of tools like [CHERI] and [Miri] that can be
-//! a big help in increasing the confidence in (unsafe) Rust code. However, we acknowledge that this
-//! is not always possible, and offer Exposed Provenance as a way to explicit "opt out" of the
-//! well-defined semantics of Strict Provenance, and "opt in" to the unclear semantics of
-//! integer-to-pointer casts.
+//! 如果可能，我們鼓勵將程式碼移植到[嚴格來源][Strict Provenance] API，
+//! 從而避免對公開來源的需要。最大化此類程式碼的數量對於避免規範複雜性
+//! 以及促進採用像 [CHERI] 和 [Miri] 這樣的工具是一大勝利，
+//! 這些工具在增加對 unsafe Rust 程式碼的信心方面可以提供很大幫助。
+//! 但是，我們承認這並不總是可能的，並提供公開來源作為一種明確
+//! 「退出」嚴格來源的良好定義語義，並「進入」整數到指標轉型的不清晰語義的方式。
 //!
 //! [aliasing]: ../../nomicon/aliasing.html
 //! [allocation]: #allocation
@@ -432,49 +385,48 @@ mod mut_ptr;
 // (`transmute` also falls into this category, but it cannot be wrapped due to the
 // check that `T` and `U` have the same size.)
 
-/// Copies `count * size_of::<T>()` bytes from `src` to `dst`. The source
-/// and destination must *not* overlap.
+/// 從 `src` 複製 `count * size_of::<T>()` 個位元組到 `dst`。
+/// 來源和目標**不得**重疊。
 ///
-/// For regions of memory which might overlap, use [`copy`] instead.
+/// 對於可能重疊的記憶體區域，請改用 [`copy`]。
 ///
-/// `copy_nonoverlapping` is semantically equivalent to C's [`memcpy`], but
-/// with the source and destination arguments swapped,
-/// and `count` counting the number of `T`s instead of bytes.
+/// `copy_nonoverlapping` 在語義上等同於 C 的 [`memcpy`]，
+/// 但來源和目標參數的順序相反，
+/// 且 `count` 計算的是 `T` 的數量而非位元組數。
 ///
-/// The copy is "untyped" in the sense that data may be uninitialized or otherwise violate the
-/// requirements of `T`. The initialization state is preserved exactly.
+/// 複製是「無型別」的，意思是資料可能未初始化或以其他方式違反
+/// `T` 的要求。初始化狀態被精確保留。
 ///
 /// [`memcpy`]: https://en.cppreference.com/w/c/string/byte/memcpy
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，行為是未定義的：
 ///
-/// * `src` must be [valid] for reads of `count * size_of::<T>()` bytes.
+/// * `src` 必須對讀取 `count * size_of::<T>()` 個位元組[有效][valid]。
 ///
-/// * `dst` must be [valid] for writes of `count * size_of::<T>()` bytes.
+/// * `dst` 必須對寫入 `count * size_of::<T>()` 個位元組[有效][valid]。
 ///
-/// * Both `src` and `dst` must be properly aligned.
+/// * `src` 和 `dst` 都必須正確對齊。
 ///
-/// * The region of memory beginning at `src` with a size of `count *
-///   size_of::<T>()` bytes must *not* overlap with the region of memory
-///   beginning at `dst` with the same size.
+/// * 從 `src` 開始大小為 `count * size_of::<T>()` 個位元組的記憶體區域，
+///   **不得**與從 `dst` 開始相同大小的記憶體區域重疊。
 ///
-/// Like [`read`], `copy_nonoverlapping` creates a bitwise copy of `T`, regardless of
-/// whether `T` is [`Copy`]. If `T` is not [`Copy`], using *both* the values
-/// in the region beginning at `*src` and the region beginning at `*dst` can
-/// [violate memory safety][read-ownership].
+/// 與 [`read`] 一樣，`copy_nonoverlapping` 建立 `T` 的逐位複製，
+/// 無論 `T` 是否為 [`Copy`]。若 `T` 不是 [`Copy`]，同時使用
+/// 從 `*src` 開始的區域和從 `*dst` 開始的區域中的值可能
+/// [違反記憶體安全性][read-ownership]。
 ///
-/// Note that even if the effectively copied size (`count * size_of::<T>()`) is
-/// `0`, the pointers must be properly aligned.
+/// 請注意，即使有效複製大小（`count * size_of::<T>()`）為 `0`，
+/// 指標也必須正確對齊。
 ///
 /// [`read`]: crate::ptr::read
 /// [read-ownership]: crate::ptr::read#ownership-of-the-returned-value
 /// [valid]: crate::ptr#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Manually implement [`Vec::append`]:
+/// 手動實作 [`Vec::append`]：
 ///
 /// ```
 /// use std::ptr;
@@ -547,50 +499,48 @@ pub const unsafe fn copy_nonoverlapping<T>(src: *const T, dst: *mut T, count: us
     unsafe { crate::intrinsics::copy_nonoverlapping(src, dst, count) }
 }
 
-/// Copies `count * size_of::<T>()` bytes from `src` to `dst`. The source
-/// and destination may overlap.
+/// 從 `src` 複製 `count * size_of::<T>()` 個位元組到 `dst`。
+/// 來源和目標可能重疊。
 ///
-/// If the source and destination will *never* overlap,
-/// [`copy_nonoverlapping`] can be used instead.
+/// 若來源和目標*永遠不會*重疊，可以改用 [`copy_nonoverlapping`]。
 ///
-/// `copy` is semantically equivalent to C's [`memmove`], but
-/// with the source and destination arguments swapped,
-/// and `count` counting the number of `T`s instead of bytes.
-/// Copying takes place as if the bytes were copied from `src`
-/// to a temporary array and then copied from the array to `dst`.
+/// `copy` 在語義上等同於 C 的 [`memmove`]，
+/// 但來源和目標參數的順序相反，
+/// 且 `count` 計算的是 `T` 的數量而非位元組數。
+/// 複製的進行方式如同位元組先從 `src` 複製到臨時陣列，
+/// 再從陣列複製到 `dst`。
 ///
-/// The copy is "untyped" in the sense that data may be uninitialized or otherwise violate the
-/// requirements of `T`. The initialization state is preserved exactly.
+/// 複製是「無型別」的，意思是資料可能未初始化或以其他方式違反
+/// `T` 的要求。初始化狀態被精確保留。
 ///
 /// [`memmove`]: https://en.cppreference.com/w/c/string/byte/memmove
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，行為是未定義的：
 ///
-/// * `src` must be [valid] for reads of `count * size_of::<T>()` bytes.
+/// * `src` 必須對讀取 `count * size_of::<T>()` 個位元組[有效][valid]。
 ///
-/// * `dst` must be [valid] for writes of `count * size_of::<T>()` bytes, and must remain valid even
-///   when `src` is read for `count * size_of::<T>()` bytes. (This means if the memory ranges
-///   overlap, the `dst` pointer must not be invalidated by `src` reads.)
+/// * `dst` 必須對寫入 `count * size_of::<T>()` 個位元組[有效][valid]，
+///   且即使 `src` 被讀取 `count * size_of::<T>()` 個位元組時也必須保持有效。
+///  （這意味著若記憶體範圍重疊，`dst` 指標不得因 `src` 的讀取而失效。）
 ///
-/// * Both `src` and `dst` must be properly aligned.
+/// * `src` 和 `dst` 都必須正確對齊。
 ///
-/// Like [`read`], `copy` creates a bitwise copy of `T`, regardless of
-/// whether `T` is [`Copy`]. If `T` is not [`Copy`], using both the values
-/// in the region beginning at `*src` and the region beginning at `*dst` can
-/// [violate memory safety][read-ownership].
+/// 與 [`read`] 一樣，`copy` 建立 `T` 的逐位複製，無論 `T` 是否為 [`Copy`]。
+/// 若 `T` 不是 [`Copy`]，同時使用從 `*src` 開始的區域和從 `*dst` 開始的區域中的值
+/// 可能[違反記憶體安全性][read-ownership]。
 ///
-/// Note that even if the effectively copied size (`count * size_of::<T>()`) is
-/// `0`, the pointers must be properly aligned.
+/// 請注意，即使有效複製大小（`count * size_of::<T>()`）為 `0`，
+/// 指標也必須正確對齊。
 ///
 /// [`read`]: crate::ptr::read
 /// [read-ownership]: crate::ptr::read#ownership-of-the-returned-value
 /// [valid]: crate::ptr#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Efficiently create a Rust vector from an unsafe buffer:
+/// 從 unsafe 緩衝區高效建立 Rust 向量：
 ///
 /// ```
 /// use std::ptr;
@@ -639,28 +589,26 @@ pub const unsafe fn copy<T>(src: *const T, dst: *mut T, count: usize) {
     }
 }
 
-/// Sets `count * size_of::<T>()` bytes of memory starting at `dst` to
-/// `val`.
+/// 將從 `dst` 開始的 `count * size_of::<T>()` 個位元組的記憶體設定為 `val`。
 ///
-/// `write_bytes` is similar to C's [`memset`], but sets `count *
-/// size_of::<T>()` bytes to `val`.
+/// `write_bytes` 類似於 C 的 [`memset`]，但設定 `count * size_of::<T>()` 個位元組為 `val`。
 ///
 /// [`memset`]: https://en.cppreference.com/w/c/string/byte/memset
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，行為是未定義的：
 ///
-/// * `dst` must be [valid] for writes of `count * size_of::<T>()` bytes.
+/// * `dst` 必須對寫入 `count * size_of::<T>()` 個位元組[有效][valid]。
 ///
-/// * `dst` must be properly aligned.
+/// * `dst` 必須正確對齊。
 ///
-/// Note that even if the effectively copied size (`count * size_of::<T>()`) is
-/// `0`, the pointer must be properly aligned.
+/// 請注意，即使有效複製大小（`count * size_of::<T>()`）為 `0`，
+/// 指標也必須正確對齊。
 ///
-/// Additionally, note that changing `*dst` in this way can easily lead to undefined behavior (UB)
-/// later if the written bytes are not a valid representation of some `T`. For instance, the
-/// following is an **incorrect** use of this function:
+/// 此外，請注意，若寫入的位元組不是某些 `T` 的有效表示，
+/// 以這種方式更改 `*dst` 後續可能很容易導致未定義行為（UB）。
+/// 例如，以下是此函式的**不正確**使用：
 ///
 /// ```rust,no_run
 /// unsafe {
@@ -674,9 +622,9 @@ pub const unsafe fn copy<T>(src: *const T, dst: *mut T, count: usize) {
 ///
 /// [valid]: crate::ptr#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::ptr;
@@ -710,67 +658,60 @@ pub const unsafe fn write_bytes<T>(dst: *mut T, val: u8, count: usize) {
     }
 }
 
-/// Executes the destructor (if any) of the pointed-to value.
+/// 執行所指向值的解構子（若有的話）。
 ///
-/// This is almost the same as calling [`ptr::read`] and discarding
-/// the result, but has the following advantages:
+/// 這幾乎與呼叫 [`ptr::read`] 並捨棄結果相同，但具有以下優點：
 // FIXME: say something more useful than "almost the same"?
 // There are open questions here: `read` requires the value to be fully valid, e.g. if `T` is a
 // `bool` it must be 0 or 1, if it is a reference then it must be dereferenceable. `drop_in_place`
 // only requires that `*to_drop` be "valid for dropping" and we have not defined what that means. In
 // Miri it currently (May 2024) requires nothing at all for types without drop glue.
 ///
-/// * It is *required* to use `drop_in_place` to drop unsized types like
-///   trait objects, because they can't be read out onto the stack and
-///   dropped normally.
+/// * 必須使用 `drop_in_place` 來銷毀像特徵物件這樣的無大小型別，
+///   因為它們無法讀出到堆疊然後正常銷毀。
 ///
-/// * It is friendlier to the optimizer to do this over [`ptr::read`] when
-///   dropping manually allocated memory (e.g., in the implementations of
-///   `Box`/`Rc`/`Vec`), as the compiler doesn't need to prove that it's
-///   sound to elide the copy.
+/// * 在銷毀手動配置的記憶體時（例如在 `Box`/`Rc`/`Vec` 的實作中），
+///   這比使用 [`ptr::read`] 對最佳化器更友好，因為編譯器不需要證明
+///   省略複製是健全的。
 ///
-/// * It can be used to drop [pinned] data when `T` is not `repr(packed)`
-///   (pinned data must not be moved before it is dropped).
+/// * 當 `T` 不是 `repr(packed)` 時，可以用它來銷毀[固定][pinned]的資料
+///  （固定的資料在被銷毀之前不得被移動）。
 ///
-/// Unaligned values cannot be dropped in place, they must be copied to an aligned
-/// location first using [`ptr::read_unaligned`]. For packed structs, this move is
-/// done automatically by the compiler. This means the fields of packed structs
-/// are not dropped in-place.
+/// 未對齊的值無法就地銷毀，必須先使用 [`ptr::read_unaligned`]
+/// 將其複製到對齊的位置。對於 packed 結構體，此移動操作由編譯器自動完成。
+/// 這意味著 packed 結構體的欄位不是就地銷毀的。
 ///
 /// [`ptr::read`]: self::read
 /// [`ptr::read_unaligned`]: self::read_unaligned
 /// [pinned]: crate::pin
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，行為是未定義的：
 ///
-/// * `to_drop` must be [valid] for both reads and writes.
+/// * `to_drop` 必須對讀取和寫入都[有效][valid]。
 ///
-/// * `to_drop` must be properly aligned, even if `T` has size 0.
+/// * `to_drop` 必須正確對齊，即使 `T` 的大小為 0。
 ///
-/// * `to_drop` must be nonnull, even if `T` has size 0.
+/// * `to_drop` 必須是非空的，即使 `T` 的大小為 0。
 ///
-/// * The value `to_drop` points to must be valid for dropping, which may mean
-///   it must uphold additional invariants. These invariants depend on the type
-///   of the value being dropped. For instance, when dropping a Box, the box's
-///   pointer to the heap must be valid.
+/// * `to_drop` 所指向的值必須對銷毀是有效的，這可能意味著
+///   它必須保持額外的不變式。這些不變式取決於被銷毀值的型別。
+///   例如，銷毀 Box 時，Box 指向堆積的指標必須有效。
 ///
-/// * While `drop_in_place` is executing, the only way to access parts of
-///   `to_drop` is through the `&mut self` references supplied to the
-///   `Drop::drop` methods that `drop_in_place` invokes.
+/// * 在 `drop_in_place` 執行期間，存取 `to_drop` 各部分的唯一方法是
+///   透過提供給 `drop_in_place` 所呼叫的 `Drop::drop` 方法的 `&mut self` 參考。
 ///
-/// Additionally, if `T` is not [`Copy`], using the pointed-to value after
-/// calling `drop_in_place` can cause undefined behavior. Note that `*to_drop =
-/// foo` counts as a use because it will cause the value to be dropped
-/// again. [`write()`] can be used to overwrite data without causing it to be
-/// dropped.
+/// 此外，若 `T` 不是 [`Copy`]，在呼叫 `drop_in_place` 後使用所指向的值
+/// 可能導致未定義行為。請注意，`*to_drop =
+/// foo` 算作一次使用，因為它將導致該值再次被銷毀。
+/// [`write()`] 可以用於覆寫資料而不導致其被銷毀。
 ///
 /// [valid]: self#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Manually remove the last item from a vector:
+/// 手動從向量中移除最後一個項目：
 ///
 /// ```
 /// use std::ptr;
@@ -813,13 +754,13 @@ where
     unsafe { drop_in_place(to_drop) }
 }
 
-/// Creates a null raw pointer.
+/// 建立一個空值（null）原始指標。
 ///
-/// This function is equivalent to zero-initializing the pointer:
-/// `MaybeUninit::<*const T>::zeroed().assume_init()`.
-/// The resulting pointer has the address 0.
+/// 此函式等同於對指標進行零初始化：
+/// `MaybeUninit::<*const T>::zeroed().assume_init()`。
+/// 所產生的指標位址為 0。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ptr;
@@ -838,13 +779,13 @@ pub const fn null<T: PointeeSized + Thin>() -> *const T {
     from_raw_parts(without_provenance::<()>(0), ())
 }
 
-/// Creates a null mutable raw pointer.
+/// 建立一個空值（null）可變原始指標。
 ///
-/// This function is equivalent to zero-initializing the pointer:
-/// `MaybeUninit::<*mut T>::zeroed().assume_init()`.
-/// The resulting pointer has the address 0.
+/// 此函式等同於對指標進行零初始化：
+/// `MaybeUninit::<*mut T>::zeroed().assume_init()`。
+/// 所產生的指標位址為 0。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ptr;
@@ -863,19 +804,18 @@ pub const fn null_mut<T: PointeeSized + Thin>() -> *mut T {
     from_raw_parts_mut(without_provenance_mut::<()>(0), ())
 }
 
-/// Creates a pointer with the given address and no [provenance][crate::ptr#provenance].
+/// 建立一個具有給定位址且沒有[來源出處（provenance）][crate::ptr#provenance]的指標。
 ///
-/// This is equivalent to `ptr::null().with_addr(addr)`.
+/// 這等同於 `ptr::null().with_addr(addr)`。
 ///
-/// Without provenance, this pointer is not associated with any actual allocation. Such a
-/// no-provenance pointer may be used for zero-sized memory accesses (if suitably aligned), but
-/// non-zero-sized memory accesses with a no-provenance pointer are UB. No-provenance pointers are
-/// little more than a `usize` address in disguise.
+/// 沒有來源出處，此指標不與任何實際配置相關聯。這樣的無來源出處指標可用於
+/// 零大小記憶體存取（若對齊適當），但使用無來源出處指標進行非零大小記憶體存取是未定義行為。
+/// 無來源出處指標本質上只是偽裝的 `usize` 位址。
 ///
-/// This is different from `addr as *const T`, which creates a pointer that picks up a previously
-/// exposed provenance. See [`with_exposed_provenance`] for more details on that operation.
+/// 這與 `addr as *const T` 不同，後者建立一個撿拾先前已公開的來源出處的指標。
+/// 有關該操作的更多詳細資訊，請參閱 [`with_exposed_provenance`]。
 ///
-/// This is a [Strict Provenance][crate::ptr#strict-provenance] API.
+/// 這是一個[嚴格來源出處（Strict Provenance）][crate::ptr#strict-provenance] API。
 #[inline(always)]
 #[must_use]
 #[stable(feature = "strict_provenance", since = "1.84.0")]
@@ -885,15 +825,13 @@ pub const fn without_provenance<T>(addr: usize) -> *const T {
     without_provenance_mut(addr)
 }
 
-/// Creates a new pointer that is dangling, but non-null and well-aligned.
+/// 建立一個懸垂但非空且對齊良好的新指標。
 ///
-/// This is useful for initializing types which lazily allocate, like
-/// `Vec::new` does.
+/// 這適合用於初始化惰性配置的型別，例如 `Vec::new` 所做的事。
 ///
-/// Note that the address of the returned pointer may potentially
-/// be that of a valid pointer, which means this must not be used
-/// as a "not yet initialized" sentinel value.
-/// Types that lazily allocate must track initialization by some other means.
+/// 請注意，回傳指標的位址可能恰好是某個有效指標的位址，
+/// 這意味著它不應被用作「尚未初始化」的哨兵值。
+/// 惰性配置的型別必須透過其他方式追蹤初始化狀態。
 #[inline(always)]
 #[must_use]
 #[stable(feature = "strict_provenance", since = "1.84.0")]
@@ -902,19 +840,18 @@ pub const fn dangling<T>() -> *const T {
     dangling_mut()
 }
 
-/// Creates a pointer with the given address and no [provenance][crate::ptr#provenance].
+/// 建立一個具有給定位址且沒有[來源出處（provenance）][crate::ptr#provenance]的指標。
 ///
-/// This is equivalent to `ptr::null_mut().with_addr(addr)`.
+/// 這等同於 `ptr::null_mut().with_addr(addr)`。
 ///
-/// Without provenance, this pointer is not associated with any actual allocation. Such a
-/// no-provenance pointer may be used for zero-sized memory accesses (if suitably aligned), but
-/// non-zero-sized memory accesses with a no-provenance pointer are UB. No-provenance pointers are
-/// little more than a `usize` address in disguise.
+/// 沒有來源出處，此指標不與任何實際配置相關聯。這樣的無來源出處指標可用於
+/// 零大小記憶體存取（若對齊適當），但使用無來源出處指標進行非零大小記憶體存取是未定義行為。
+/// 無來源出處指標本質上只是偽裝的 `usize` 位址。
 ///
-/// This is different from `addr as *mut T`, which creates a pointer that picks up a previously
-/// exposed provenance. See [`with_exposed_provenance_mut`] for more details on that operation.
+/// 這與 `addr as *mut T` 不同，後者建立一個撿拾先前已公開的來源出處的指標。
+/// 有關該操作的更多詳細資訊，請參閱 [`with_exposed_provenance_mut`]。
 ///
-/// This is a [Strict Provenance][crate::ptr#strict-provenance] API.
+/// 這是一個[嚴格來源出處（Strict Provenance）][crate::ptr#strict-provenance] API。
 #[inline(always)]
 #[must_use]
 #[stable(feature = "strict_provenance", since = "1.84.0")]
@@ -930,15 +867,13 @@ pub const fn without_provenance_mut<T>(addr: usize) -> *mut T {
     unsafe { mem::transmute(addr) }
 }
 
-/// Creates a new pointer that is dangling, but non-null and well-aligned.
+/// 建立一個懸垂但非空且對齊良好的新可變指標。
 ///
-/// This is useful for initializing types which lazily allocate, like
-/// `Vec::new` does.
+/// 這適合用於初始化惰性配置的型別，例如 `Vec::new` 所做的事。
 ///
-/// Note that the address of the returned pointer may potentially
-/// be that of a valid pointer, which means this must not be used
-/// as a "not yet initialized" sentinel value.
-/// Types that lazily allocate must track initialization by some other means.
+/// 請注意，回傳指標的位址可能恰好是某個有效指標的位址，
+/// 這意味著它不應被用作「尚未初始化」的哨兵值。
+/// 惰性配置的型別必須透過其他方式追蹤初始化狀態。
 #[inline(always)]
 #[must_use]
 #[stable(feature = "strict_provenance", since = "1.84.0")]
@@ -947,37 +882,35 @@ pub const fn dangling_mut<T>() -> *mut T {
     NonNull::dangling().as_ptr()
 }
 
-/// Converts an address back to a pointer, picking up some previously 'exposed'
-/// [provenance][crate::ptr#provenance].
+/// 將位址轉換回指標，撿拾先前「已公開」的
+/// [來源出處（provenance）][crate::ptr#provenance]。
 ///
-/// This is fully equivalent to `addr as *const T`. The provenance of the returned pointer is that
-/// of *some* pointer that was previously exposed by passing it to
-/// [`expose_provenance`][pointer::expose_provenance], or a `ptr as usize` cast. In addition, memory
-/// which is outside the control of the Rust abstract machine (MMIO registers, for example) is
-/// always considered to be accessible with an exposed provenance, so long as this memory is disjoint
-/// from memory that will be used by the abstract machine such as the stack, heap, and statics.
+/// 這完全等同於 `addr as *const T`。回傳指標的來源出處是
+/// *某個*先前透過傳遞給 [`expose_provenance`][pointer::expose_provenance] 或
+/// `ptr as usize` 轉型而公開的指標的來源出處。此外，
+/// 在 Rust 抽象機器控制之外的記憶體（例如 MMIO 暫存器）
+/// 只要與抽象機器使用的記憶體（如堆疊、堆積和靜態資料）不重疊，
+/// 就始終被視為可透過已公開的來源出處存取。
 ///
-/// The exact provenance that gets picked is not specified. The compiler will do its best to pick
-/// the "right" provenance for you (whatever that may be), but currently we cannot provide any
-/// guarantees about which provenance the resulting pointer will have -- and therefore there
-/// is no definite specification for which memory the resulting pointer may access.
+/// 被撿拾的確切來源出處未指定。編譯器會盡力為您選擇「正確的」
+/// 來源出處（不管那意味著什麼），但目前我們無法提供任何關於
+/// 結果指標將具有哪種來源出處的保證——因此對於結果指標可能存取
+/// 哪些記憶體，也沒有確定的規格。
 ///
-/// If there is *no* previously 'exposed' provenance that justifies the way the returned pointer
-/// will be used, the program has undefined behavior. In particular, the aliasing rules still apply:
-/// pointers and references that have been invalidated due to aliasing accesses cannot be used
-/// anymore, even if they have been exposed!
+/// 若*沒有*先前「已公開」的來源出處能合理化回傳指標的使用方式，
+/// 則程式具有未定義行為。特別是，別名規則仍然適用：
+/// 因別名存取而失效的指標和參考不可再使用，即使它們已被公開！
 ///
-/// Due to its inherent ambiguity, this operation may not be supported by tools that help you to
-/// stay conformant with the Rust memory model. It is recommended to use [Strict
-/// Provenance][self#strict-provenance] APIs such as [`with_addr`][pointer::with_addr] wherever
-/// possible.
+/// 由於其固有的模糊性，此操作可能不被幫助您保持符合
+/// Rust 記憶體模型的工具所支援。建議盡可能使用
+/// [嚴格來源出處（Strict Provenance）][self#strict-provenance] API，
+/// 例如 [`with_addr`][pointer::with_addr]。
 ///
-/// On most platforms this will produce a value with the same bytes as the address. Platforms
-/// which need to store additional information in a pointer may not support this operation,
-/// since it is generally not possible to actually *compute* which provenance the returned
-/// pointer has to pick up.
+/// 在大多數平台上，這會產生與位址位元組相同的值。
+/// 需要在指標中儲存額外資訊的平台可能不支援此操作，
+/// 因為通常無法實際*計算*回傳指標必須撿拾哪個來源出處。
 ///
-/// This is an [Exposed Provenance][crate::ptr#exposed-provenance] API.
+/// 這是一個[已公開來源出處（Exposed Provenance）][crate::ptr#exposed-provenance] API。
 #[must_use]
 #[inline(always)]
 #[stable(feature = "exposed_provenance", since = "1.84.0")]
@@ -988,37 +921,35 @@ pub const fn with_exposed_provenance<T>(addr: usize) -> *const T {
     addr as *const T
 }
 
-/// Converts an address back to a mutable pointer, picking up some previously 'exposed'
-/// [provenance][crate::ptr#provenance].
+/// 將位址轉換回可變指標，撿拾先前「已公開」的
+/// [來源出處（provenance）][crate::ptr#provenance]。
 ///
-/// This is fully equivalent to `addr as *mut T`. The provenance of the returned pointer is that
-/// of *some* pointer that was previously exposed by passing it to
-/// [`expose_provenance`][pointer::expose_provenance], or a `ptr as usize` cast. In addition, memory
-/// which is outside the control of the Rust abstract machine (MMIO registers, for example) is
-/// always considered to be accessible with an exposed provenance, so long as this memory is disjoint
-/// from memory that will be used by the abstract machine such as the stack, heap, and statics.
+/// 這完全等同於 `addr as *mut T`。回傳指標的來源出處是
+/// *某個*先前透過傳遞給 [`expose_provenance`][pointer::expose_provenance] 或
+/// `ptr as usize` 轉型而公開的指標的來源出處。此外，
+/// 在 Rust 抽象機器控制之外的記憶體（例如 MMIO 暫存器）
+/// 只要與抽象機器使用的記憶體（如堆疊、堆積和靜態資料）不重疊，
+/// 就始終被視為可透過已公開的來源出處存取。
 ///
-/// The exact provenance that gets picked is not specified. The compiler will do its best to pick
-/// the "right" provenance for you (whatever that may be), but currently we cannot provide any
-/// guarantees about which provenance the resulting pointer will have -- and therefore there
-/// is no definite specification for which memory the resulting pointer may access.
+/// 被撿拾的確切來源出處未指定。編譯器會盡力為您選擇「正確的」
+/// 來源出處（不管那意味著什麼），但目前我們無法提供任何關於
+/// 結果指標將具有哪種來源出處的保證——因此對於結果指標可能存取
+/// 哪些記憶體，也沒有確定的規格。
 ///
-/// If there is *no* previously 'exposed' provenance that justifies the way the returned pointer
-/// will be used, the program has undefined behavior. In particular, the aliasing rules still apply:
-/// pointers and references that have been invalidated due to aliasing accesses cannot be used
-/// anymore, even if they have been exposed!
+/// 若*沒有*先前「已公開」的來源出處能合理化回傳指標的使用方式，
+/// 則程式具有未定義行為。特別是，別名規則仍然適用：
+/// 因別名存取而失效的指標和參考不可再使用，即使它們已被公開！
 ///
-/// Due to its inherent ambiguity, this operation may not be supported by tools that help you to
-/// stay conformant with the Rust memory model. It is recommended to use [Strict
-/// Provenance][self#strict-provenance] APIs such as [`with_addr`][pointer::with_addr] wherever
-/// possible.
+/// 由於其固有的模糊性，此操作可能不被幫助您保持符合
+/// Rust 記憶體模型的工具所支援。建議盡可能使用
+/// [嚴格來源出處（Strict Provenance）][self#strict-provenance] API，
+/// 例如 [`with_addr`][pointer::with_addr]。
 ///
-/// On most platforms this will produce a value with the same bytes as the address. Platforms
-/// which need to store additional information in a pointer may not support this operation,
-/// since it is generally not possible to actually *compute* which provenance the returned
-/// pointer has to pick up.
+/// 在大多數平台上，這會產生與位址位元組相同的值。
+/// 需要在指標中儲存額外資訊的平台可能不支援此操作，
+/// 因為通常無法實際*計算*回傳指標必須撿拾哪個來源出處。
 ///
-/// This is an [Exposed Provenance][crate::ptr#exposed-provenance] API.
+/// 這是一個[已公開來源出處（Exposed Provenance）][crate::ptr#exposed-provenance] API。
 #[must_use]
 #[inline(always)]
 #[stable(feature = "exposed_provenance", since = "1.84.0")]
@@ -1029,25 +960,22 @@ pub const fn with_exposed_provenance_mut<T>(addr: usize) -> *mut T {
     addr as *mut T
 }
 
-/// Converts a reference to a raw pointer.
+/// 將參考轉換為原始指標。
 ///
-/// For `r: &T`, `from_ref(r)` is equivalent to `r as *const T` (except for the caveat noted below),
-/// but is a bit safer since it will never silently change type or mutability, in particular if the
-/// code is refactored.
+/// 對於 `r: &T`，`from_ref(r)` 等同於 `r as *const T`（除了下面提到的注意事項），
+/// 但稍微更安全，因為它不會悄悄地改變型別或可變性，特別是在程式碼被重構時。
 ///
-/// The caller must ensure that the pointee outlives the pointer this function returns, or else it
-/// will end up dangling.
+/// 呼叫者必須確保被指向的值的生命週期比此函式回傳的指標更長，否則它將成為懸垂指標。
 ///
-/// The caller must also ensure that the memory the pointer (non-transitively) points to is never
-/// written to (except inside an `UnsafeCell`) using this pointer or any pointer derived from it. If
-/// you need to mutate the pointee, use [`from_mut`]. Specifically, to turn a mutable reference `m:
-/// &mut T` into `*const T`, prefer `from_mut(m).cast_const()` to obtain a pointer that can later be
-/// used for mutation.
+/// 呼叫者還必須確保指標（非遞移地）所指向的記憶體永遠不會使用此指標或從其衍生的任何指標
+/// 進行寫入（除非在 `UnsafeCell` 內部）。若您需要修改被指向的值，
+/// 請使用 [`from_mut`]。具體來說，若要將可變參考 `m: &mut T` 轉換為 `*const T`，
+/// 建議使用 `from_mut(m).cast_const()` 來獲得一個之後可用於修改的指標。
 ///
-/// ## Interaction with lifetime extension
+/// ## 與生命週期延長的互動
 ///
-/// Note that this has subtle interactions with the rules for lifetime extension of temporaries in
-/// tail expressions. This code is valid, albeit in a non-obvious way:
+/// 請注意，這與尾端表達式中臨時值生命週期延長規則有微妙的互動。
+/// 下面這段程式碼是有效的，雖然方式不明顯：
 /// ```rust
 /// # type T = i32;
 /// # fn foo() -> T { 42 }
@@ -1056,7 +984,7 @@ pub const fn with_exposed_provenance_mut<T>(addr: usize) -> *mut T {
 /// let p = &foo() as *const T;
 /// unsafe { p.read() };
 /// ```
-/// Naively replacing the cast with `from_ref` is not valid:
+/// 直覺地將轉型替換為 `from_ref` 是無效的：
 /// ```rust,no_run
 /// # use std::ptr;
 /// # type T = i32;
@@ -1066,8 +994,7 @@ pub const fn with_exposed_provenance_mut<T>(addr: usize) -> *mut T {
 /// let p = ptr::from_ref(&foo());
 /// unsafe { p.read() }; // UB! Reading from a dangling pointer ⚠️
 /// ```
-/// The recommended way to write this code is to avoid relying on lifetime extension
-/// when raw pointers are involved:
+/// 撰寫此程式碼的推薦方式是在涉及原始指標時避免依賴生命週期延長：
 /// ```rust
 /// # use std::ptr;
 /// # type T = i32;
@@ -1086,19 +1013,17 @@ pub const fn from_ref<T: PointeeSized>(r: &T) -> *const T {
     r
 }
 
-/// Converts a mutable reference to a raw pointer.
+/// 將可變參考轉換為原始指標。
 ///
-/// For `r: &mut T`, `from_mut(r)` is equivalent to `r as *mut T` (except for the caveat noted
-/// below), but is a bit safer since it will never silently change type or mutability, in particular
-/// if the code is refactored.
+/// 對於 `r: &mut T`，`from_mut(r)` 等同於 `r as *mut T`（除了下面提到的注意事項），
+/// 但稍微更安全，因為它不會悄悄地改變型別或可變性，特別是在程式碼被重構時。
 ///
-/// The caller must ensure that the pointee outlives the pointer this function returns, or else it
-/// will end up dangling.
+/// 呼叫者必須確保被指向的值的生命週期比此函式回傳的指標更長，否則它將成為懸垂指標。
 ///
-/// ## Interaction with lifetime extension
+/// ## 與生命週期延長的互動
 ///
-/// Note that this has subtle interactions with the rules for lifetime extension of temporaries in
-/// tail expressions. This code is valid, albeit in a non-obvious way:
+/// 請注意，這與尾端表達式中臨時值生命週期延長規則有微妙的互動。
+/// 下面這段程式碼是有效的，雖然方式不明顯：
 /// ```rust
 /// # type T = i32;
 /// # fn foo() -> T { 42 }
@@ -1107,7 +1032,7 @@ pub const fn from_ref<T: PointeeSized>(r: &T) -> *const T {
 /// let p = &mut foo() as *mut T;
 /// unsafe { p.write(T::default()) };
 /// ```
-/// Naively replacing the cast with `from_mut` is not valid:
+/// 直覺地將轉型替換為 `from_mut` 是無效的：
 /// ```rust,no_run
 /// # use std::ptr;
 /// # type T = i32;
@@ -1117,8 +1042,7 @@ pub const fn from_ref<T: PointeeSized>(r: &T) -> *const T {
 /// let p = ptr::from_mut(&mut foo());
 /// unsafe { p.write(T::default()) }; // UB! Writing to a dangling pointer ⚠️
 /// ```
-/// The recommended way to write this code is to avoid relying on lifetime extension
-/// when raw pointers are involved:
+/// 撰寫此程式碼的推薦方式是在涉及原始指標時避免依賴生命週期延長：
 /// ```rust
 /// # use std::ptr;
 /// # type T = i32;
@@ -1136,16 +1060,16 @@ pub const fn from_mut<T: PointeeSized>(r: &mut T) -> *mut T {
     r
 }
 
-/// Forms a raw slice from a pointer and a length.
+/// 從指標和長度建構原始切片。
 ///
-/// The `len` argument is the number of **elements**, not the number of bytes.
+/// `len` 引數是**元素**的數量，而非位元組數。
 ///
-/// This function is safe, but actually using the return value is unsafe.
-/// See the documentation of [`slice::from_raw_parts`] for slice safety requirements.
+/// 此函式是安全的，但實際使用回傳值是不安全的。
+/// 請參閱 [`slice::from_raw_parts`] 的文件了解切片安全要求。
 ///
 /// [`slice::from_raw_parts`]: crate::slice::from_raw_parts
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// use std::ptr;
@@ -1157,8 +1081,8 @@ pub const fn from_mut<T: PointeeSized>(r: &mut T) -> *mut T {
 /// assert_eq!(unsafe { &*slice }[2], 7);
 /// ```
 ///
-/// You must ensure that the pointer is valid and not null before dereferencing
-/// the raw slice. A slice reference must never have a null pointer, even if it's empty.
+/// 在解參考原始切片之前，您必須確保指標是有效且非空的。
+/// 切片參考永遠不能有空指標，即使它是空的。
 ///
 /// ```rust,should_panic
 /// use std::ptr;
@@ -1175,19 +1099,19 @@ pub const fn slice_from_raw_parts<T>(data: *const T, len: usize) -> *const [T] {
     from_raw_parts(data, len)
 }
 
-/// Forms a raw mutable slice from a pointer and a length.
+/// 從指標和長度建構原始可變切片。
 ///
-/// The `len` argument is the number of **elements**, not the number of bytes.
+/// `len` 引數是**元素**的數量，而非位元組數。
 ///
-/// Performs the same functionality as [`slice_from_raw_parts`], except that a
-/// raw mutable slice is returned, as opposed to a raw immutable slice.
+/// 執行與 [`slice_from_raw_parts`] 相同的功能，但回傳的是原始可變切片，
+/// 而不是原始不可變切片。
 ///
-/// This function is safe, but actually using the return value is unsafe.
-/// See the documentation of [`slice::from_raw_parts_mut`] for slice safety requirements.
+/// 此函式是安全的，但實際使用回傳值是不安全的。
+/// 請參閱 [`slice::from_raw_parts_mut`] 的文件了解切片安全要求。
 ///
 /// [`slice::from_raw_parts_mut`]: crate::slice::from_raw_parts_mut
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// use std::ptr;
@@ -1203,8 +1127,8 @@ pub const fn slice_from_raw_parts<T>(data: *const T, len: usize) -> *const [T] {
 /// assert_eq!(unsafe { &*slice }[2], 99);
 /// ```
 ///
-/// You must ensure that the pointer is valid and not null before dereferencing
-/// the raw slice. A slice reference must never have a null pointer, even if it's empty.
+/// 在解參考原始切片之前，您必須確保指標是有效且非空的。
+/// 切片參考永遠不能有空指標，即使它是空的。
 ///
 /// ```rust,should_panic
 /// use std::ptr;
@@ -1221,39 +1145,35 @@ pub const fn slice_from_raw_parts_mut<T>(data: *mut T, len: usize) -> *mut [T] {
     from_raw_parts_mut(data, len)
 }
 
-/// Swaps the values at two mutable locations of the same type, without
-/// deinitializing either.
+/// 交換相同型別兩個可變位置的值，不對任何一個進行反初始化。
 ///
-/// But for the following exceptions, this function is semantically
-/// equivalent to [`mem::swap`]:
+/// 除了以下例外情況外，此函式在語義上等同於 [`mem::swap`]：
 ///
-/// * It operates on raw pointers instead of references. When references are
-///   available, [`mem::swap`] should be preferred.
+/// * 它操作原始指標而非參考。當參考可用時，應優先使用 [`mem::swap`]。
 ///
-/// * The two pointed-to values may overlap. If the values do overlap, then the
-///   overlapping region of memory from `x` will be used. This is demonstrated
-///   in the second example below.
+/// * 兩個被指向的值可能重疊。若值確實重疊，則將使用來自 `x` 的重疊記憶體區域。
+///   這在下面第二個範例中有說明。
 ///
-/// * The operation is "untyped" in the sense that data may be uninitialized or otherwise violate
-///   the requirements of `T`. The initialization state is preserved exactly.
+/// * 此操作是「無型別」的，即資料可能未初始化或以其他方式違反 `T` 的要求。
+///   初始化狀態被精確保留。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * Both `x` and `y` must be [valid] for both reads and writes. They must remain valid even when the
-///   other pointer is written. (This means if the memory ranges overlap, the two pointers must not
-///   be subject to aliasing restrictions relative to each other.)
+/// * `x` 和 `y` 都必須對讀取和寫入都是[有效的][valid]。
+///   即使另一個指標被寫入，它們也必須保持有效。
+///   （這意味著若記憶體範圍重疊，兩個指標相對於彼此不得受到別名限制。）
 ///
-/// * Both `x` and `y` must be properly aligned.
+/// * `x` 和 `y` 都必須正確對齊。
 ///
-/// Note that even if `T` has size `0`, the pointers must be properly aligned.
+/// 請注意，即使 `T` 的大小為 `0`，指標也必須正確對齊。
 ///
 /// [valid]: self#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Swapping two non-overlapping regions:
+/// 交換兩個不重疊的區域：
 ///
 /// ```
 /// use std::ptr;
@@ -1270,7 +1190,7 @@ pub const fn slice_from_raw_parts_mut<T>(data: *mut T, len: usize) -> *mut [T] {
 /// }
 /// ```
 ///
-/// Swapping two overlapping regions:
+/// 交換兩個重疊的區域：
 ///
 /// ```
 /// use std::ptr;
@@ -1313,33 +1233,30 @@ pub const unsafe fn swap<T>(x: *mut T, y: *mut T) {
     }
 }
 
-/// Swaps `count * size_of::<T>()` bytes between the two regions of memory
-/// beginning at `x` and `y`. The two regions must *not* overlap.
+/// 交換從 `x` 和 `y` 開始的兩個記憶體區域之間的 `count * size_of::<T>()` 個位元組。
+/// 這兩個區域*不得*重疊。
 ///
-/// The operation is "untyped" in the sense that data may be uninitialized or otherwise violate the
-/// requirements of `T`. The initialization state is preserved exactly.
+/// 此操作是「無型別」的，即資料可能未初始化或以其他方式違反 `T` 的要求。
+/// 初始化狀態被精確保留。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * Both `x` and `y` must be [valid] for both reads and writes of `count *
-///   size_of::<T>()` bytes.
+/// * `x` 和 `y` 都必須對 `count * size_of::<T>()` 個位元組的讀取和寫入都是[有效的][valid]。
 ///
-/// * Both `x` and `y` must be properly aligned.
+/// * `x` 和 `y` 都必須正確對齊。
 ///
-/// * The region of memory beginning at `x` with a size of `count *
-///   size_of::<T>()` bytes must *not* overlap with the region of memory
-///   beginning at `y` with the same size.
+/// * 從 `x` 開始大小為 `count * size_of::<T>()` 個位元組的記憶體區域*不得*與
+///   從 `y` 開始相同大小的記憶體區域重疊。
 ///
-/// Note that even if the effectively copied size (`count * size_of::<T>()`) is `0`,
-/// the pointers must be properly aligned.
+/// 請注意，即使有效複製大小（`count * size_of::<T>()`）為 `0`，指標也必須正確對齊。
 ///
 /// [valid]: self#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::ptr;
@@ -1400,7 +1317,7 @@ pub const unsafe fn swap_nonoverlapping<T>(x: *mut T, y: *mut T, count: usize) {
     )
 }
 
-/// Same behavior and safety conditions as [`swap_nonoverlapping`]
+/// 與 [`swap_nonoverlapping`] 具有相同的行為和安全條件
 #[inline]
 const unsafe fn swap_nonoverlapping_const<T>(x: *mut T, y: *mut T, count: usize) {
     let mut i = 0;
@@ -1496,29 +1413,28 @@ unsafe fn swap_nonoverlapping_bytes(x: *mut u8, y: *mut u8, bytes: NonZero<usize
     }
 }
 
-/// Moves `src` into the pointed `dst`, returning the previous `dst` value.
+/// 將 `src` 移入 `dst` 所指向的位置，回傳先前的 `dst` 值。
 ///
-/// Neither value is dropped.
+/// 兩個值都不會被丟棄。
 ///
-/// This function is semantically equivalent to [`mem::replace`] except that it
-/// operates on raw pointers instead of references. When references are
-/// available, [`mem::replace`] should be preferred.
+/// 此函式在語義上等同於 [`mem::replace`]，但它操作原始指標而非參考。
+/// 當參考可用時，應優先使用 [`mem::replace`]。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * `dst` must be [valid] for both reads and writes.
+/// * `dst` 必須對讀取和寫入都是[有效的][valid]。
 ///
-/// * `dst` must be properly aligned.
+/// * `dst` 必須正確對齊。
 ///
-/// * `dst` must point to a properly initialized value of type `T`.
+/// * `dst` 必須指向型別 `T` 的正確初始化值。
 ///
-/// Note that even if `T` has size `0`, the pointer must be properly aligned.
+/// 請注意，即使 `T` 的大小為 `0`，指標也必須正確對齊。
 ///
 /// [valid]: self#safety
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ptr;
@@ -1558,25 +1474,23 @@ pub const unsafe fn replace<T>(dst: *mut T, src: T) -> T {
     }
 }
 
-/// Reads the value from `src` without moving it. This leaves the
-/// memory in `src` unchanged.
+/// 從 `src` 讀取值而不移動它。這使 `src` 中的記憶體保持不變。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * `src` must be [valid] for reads.
+/// * `src` 必須對讀取是[有效的][valid]。
 ///
-/// * `src` must be properly aligned. Use [`read_unaligned`] if this is not the
-///   case.
+/// * `src` 必須正確對齊。若不是這種情況，請使用 [`read_unaligned`]。
 ///
-/// * `src` must point to a properly initialized value of type `T`.
+/// * `src` 必須指向型別 `T` 的正確初始化值。
 ///
-/// Note that even if `T` has size `0`, the pointer must be properly aligned.
+/// 請注意，即使 `T` 的大小為 `0`，指標也必須正確對齊。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// let x = 12;
@@ -1587,7 +1501,7 @@ pub const unsafe fn replace<T>(dst: *mut T, src: T) -> T {
 /// }
 /// ```
 ///
-/// Manually implement [`mem::swap`]:
+/// 手動實作 [`mem::swap`]：
 ///
 /// ```
 /// use std::ptr;
@@ -1626,14 +1540,13 @@ pub const unsafe fn replace<T>(dst: *mut T, src: T) -> T {
 /// assert_eq!(bar, "foo");
 /// ```
 ///
-/// ## Ownership of the Returned Value
+/// ## 回傳值的擁有權
 ///
-/// `read` creates a bitwise copy of `T`, regardless of whether `T` is [`Copy`].
-/// If `T` is not [`Copy`], using both the returned value and the value at
-/// `*src` can violate memory safety. Note that assigning to `*src` counts as a
-/// use because it will attempt to drop the value at `*src`.
+/// `read` 會建立 `T` 的位元組複製，不論 `T` 是否為 [`Copy`]。
+/// 若 `T` 不是 [`Copy`]，同時使用回傳值和 `*src` 的值可能違反記憶體安全性。
+/// 請注意，對 `*src` 賦值算作一次使用，因為它會嘗試丟棄 `*src` 的值。
 ///
-/// [`write()`] can be used to overwrite data without causing it to be dropped.
+/// [`write()`] 可用於覆寫資料而不導致其被丟棄。
 ///
 /// ```
 /// use std::ptr;
@@ -1711,40 +1624,36 @@ pub const unsafe fn read<T>(src: *const T) -> T {
     }
 }
 
-/// Reads the value from `src` without moving it. This leaves the
-/// memory in `src` unchanged.
+/// 從 `src` 讀取值而不移動它。這使 `src` 中的記憶體保持不變。
 ///
-/// Unlike [`read`], `read_unaligned` works with unaligned pointers.
+/// 與 [`read`] 不同，`read_unaligned` 可以與未對齊的指標一起使用。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * `src` must be [valid] for reads.
+/// * `src` 必須對讀取是[有效的][valid]。
 ///
-/// * `src` must point to a properly initialized value of type `T`.
+/// * `src` 必須指向型別 `T` 的正確初始化值。
 ///
-/// Like [`read`], `read_unaligned` creates a bitwise copy of `T`, regardless of
-/// whether `T` is [`Copy`]. If `T` is not [`Copy`], using both the returned
-/// value and the value at `*src` can [violate memory safety][read-ownership].
+/// 與 [`read`] 一樣，`read_unaligned` 會建立 `T` 的位元組複製，不論 `T` 是否為 [`Copy`]。
+/// 若 `T` 不是 [`Copy`]，同時使用回傳值和 `*src` 的值可能[違反記憶體安全性][read-ownership]。
 ///
 /// [read-ownership]: read#ownership-of-the-returned-value
 /// [valid]: self#safety
 ///
-/// ## On `packed` structs
+/// ## 關於 `packed` 結構體
 ///
-/// Attempting to create a raw pointer to an `unaligned` struct field with
-/// an expression such as `&packed.unaligned as *const FieldType` creates an
-/// intermediate unaligned reference before converting that to a raw pointer.
-/// That this reference is temporary and immediately cast is inconsequential
-/// as the compiler always expects references to be properly aligned.
-/// As a result, using `&packed.unaligned as *const FieldType` causes immediate
-/// *undefined behavior* in your program.
+/// 嘗試使用像 `&packed.unaligned as *const FieldType` 這樣的表達式建立指向 `unaligned` 結構體欄位的
+/// 原始指標，會在轉換為原始指標之前建立一個未對齊的中間參考。
+/// 該參考是臨時的且立即轉型並不重要，因為編譯器始終期望參考被正確對齊。
+/// 因此，使用 `&packed.unaligned as *const FieldType` 會在您的程式中立即引發
+/// *未定義行為*。
 ///
-/// Instead you must use the `&raw const` syntax to create the pointer.
-/// You may use that constructed pointer together with this function.
+/// 您必須改用 `&raw const` 語法來建立指標。
+/// 您可以將該構造的指標與此函式一起使用。
 ///
-/// An example of what not to do and how this relates to `read_unaligned` is:
+/// 以下是不應做的事情以及它與 `read_unaligned` 的關係的範例：
 ///
 /// ```
 /// #[repr(packed, C)]
@@ -1766,11 +1675,11 @@ pub const unsafe fn read<T>(src: *const T) -> T {
 /// assert_eq!(v, 0x01020304);
 /// ```
 ///
-/// Accessing unaligned fields directly with e.g. `packed.unaligned` is safe however.
+/// 但是直接存取未對齊欄位，例如 `packed.unaligned`，是安全的。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Read a `usize` value from a byte buffer:
+/// 從位元組緩衝區讀取 `usize` 值：
 ///
 /// ```
 /// fn read_usize(x: &[u8]) -> usize {
@@ -1800,35 +1709,30 @@ pub const unsafe fn read_unaligned<T>(src: *const T) -> T {
     }
 }
 
-/// Overwrites a memory location with the given value without reading or
-/// dropping the old value.
+/// 用給定值覆寫記憶體位置，而不讀取或丟棄舊值。
 ///
-/// `write` does not drop the contents of `dst`. This is safe, but it could leak
-/// allocations or resources, so care should be taken not to overwrite an object
-/// that should be dropped.
+/// `write` 不會丟棄 `dst` 的內容。這是安全的，但可能導致配置或資源洩漏，
+/// 因此應注意不要覆寫應該被丟棄的物件。
 ///
-/// Additionally, it does not drop `src`. Semantically, `src` is moved into the
-/// location pointed to by `dst`.
+/// 此外，它不會丟棄 `src`。在語義上，`src` 被移動到 `dst` 所指向的位置。
 ///
-/// This is appropriate for initializing uninitialized memory, or overwriting
-/// memory that has previously been [`read`] from.
+/// 這適用於初始化未初始化的記憶體，或覆寫之前已 [`read`] 過的記憶體。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * `dst` must be [valid] for writes.
+/// * `dst` 必須對寫入是[有效的][valid]。
 ///
-/// * `dst` must be properly aligned. Use [`write_unaligned`] if this is not the
-///   case.
+/// * `dst` 必須正確對齊。若不是這種情況，請使用 [`write_unaligned`]。
 ///
-/// Note that even if `T` has size `0`, the pointer must be properly aligned.
+/// 請注意，即使 `T` 的大小為 `0`，指標也必須正確對齊。
 ///
 /// [valid]: self#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// let mut x = 0;
@@ -1841,7 +1745,7 @@ pub const unsafe fn read_unaligned<T>(src: *const T) -> T {
 /// }
 /// ```
 ///
-/// Manually implement [`mem::swap`]:
+/// 手動實作 [`mem::swap`]：
 ///
 /// ```
 /// use std::ptr;
@@ -1911,43 +1815,37 @@ pub const unsafe fn write<T>(dst: *mut T, src: T) {
     }
 }
 
-/// Overwrites a memory location with the given value without reading or
-/// dropping the old value.
+/// 用給定值覆寫記憶體位置，而不讀取或丟棄舊值。
 ///
-/// Unlike [`write()`], the pointer may be unaligned.
+/// 與 [`write()`] 不同，指標可以是未對齊的。
 ///
-/// `write_unaligned` does not drop the contents of `dst`. This is safe, but it
-/// could leak allocations or resources, so care should be taken not to overwrite
-/// an object that should be dropped.
+/// `write_unaligned` 不會丟棄 `dst` 的內容。這是安全的，但可能導致配置或資源洩漏，
+/// 因此應注意不要覆寫應該被丟棄的物件。
 ///
-/// Additionally, it does not drop `src`. Semantically, `src` is moved into the
-/// location pointed to by `dst`.
+/// 此外，它不會丟棄 `src`。在語義上，`src` 被移動到 `dst` 所指向的位置。
 ///
-/// This is appropriate for initializing uninitialized memory, or overwriting
-/// memory that has previously been read with [`read_unaligned`].
+/// 這適用於初始化未初始化的記憶體，或覆寫之前已用 [`read_unaligned`] 讀取過的記憶體。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * `dst` must be [valid] for writes.
+/// * `dst` 必須對寫入是[有效的][valid]。
 ///
 /// [valid]: self#safety
 ///
-/// ## On `packed` structs
+/// ## 關於 `packed` 結構體
 ///
-/// Attempting to create a raw pointer to an `unaligned` struct field with
-/// an expression such as `&packed.unaligned as *const FieldType` creates an
-/// intermediate unaligned reference before converting that to a raw pointer.
-/// That this reference is temporary and immediately cast is inconsequential
-/// as the compiler always expects references to be properly aligned.
-/// As a result, using `&packed.unaligned as *const FieldType` causes immediate
-/// *undefined behavior* in your program.
+/// 嘗試使用像 `&packed.unaligned as *const FieldType` 這樣的表達式建立指向 `unaligned` 結構體欄位的
+/// 原始指標，會在轉換為原始指標之前建立一個未對齊的中間參考。
+/// 該參考是臨時的且立即轉型並不重要，因為編譯器始終期望參考被正確對齊。
+/// 因此，使用 `&packed.unaligned as *const FieldType` 會在您的程式中立即引發
+/// *未定義行為*。
 ///
-/// Instead, you must use the `&raw mut` syntax to create the pointer.
-/// You may use that constructed pointer together with this function.
+/// 您必須改用 `&raw mut` 語法來建立指標。
+/// 您可以將該構造的指標與此函式一起使用。
 ///
-/// An example of how to do it and how this relates to `write_unaligned` is:
+/// 以下是如何操作及其與 `write_unaligned` 關係的範例：
 ///
 /// ```
 /// #[repr(packed, C)]
@@ -1967,12 +1865,11 @@ pub const unsafe fn write<T>(dst: *mut T, src: T) {
 /// assert_eq!({packed.unaligned}, 42); // `{...}` forces copying the field instead of creating a reference.
 /// ```
 ///
-/// Accessing unaligned fields directly with e.g. `packed.unaligned` is safe however
-/// (as can be seen in the `assert_eq!` above).
+/// 但是直接存取未對齊欄位，例如 `packed.unaligned`，是安全的（如上面的 `assert_eq!` 所示）。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Write a `usize` value to a byte buffer:
+/// 向位元組緩衝區寫入 `usize` 值：
 ///
 /// ```
 /// fn write_usize(x: &mut [u8], val: usize) {
@@ -1999,64 +1896,59 @@ pub const unsafe fn write_unaligned<T>(dst: *mut T, src: T) {
     }
 }
 
-/// Performs a volatile read of the value from `src` without moving it.
+/// 對 `src` 的值執行揮發性讀取而不移動它。
 ///
-/// Volatile operations are intended to act on I/O memory. As such, they are considered externally
-/// observable events (just like syscalls, but less opaque), and are guaranteed to not be elided or
-/// reordered by the compiler across other externally observable events. With this in mind, there
-/// are two cases of usage that need to be distinguished:
+/// 揮發性操作的目的是作用於 I/O 記憶體。因此，它們被視為外部可觀察的事件
+/// （就像系統呼叫，但更不透明），並保證不會被編譯器跨其他外部可觀察事件消除或重新排序。
+/// 考慮到這一點，有兩種使用情況需要區分：
 ///
-/// - When a volatile operation is used for memory inside an [allocation], it behaves exactly like
-///   [`read`], except for the additional guarantee that it won't be elided or reordered (see
-///   above). This implies that the operation will actually access memory and not e.g. be lowered to
-///   reusing data from a previous read. Other than that, all the usual rules for memory accesses
-///   apply (including provenance).  In particular, just like in C, whether an operation is volatile
-///   has no bearing whatsoever on questions involving concurrent accesses from multiple threads.
-///   Volatile accesses behave exactly like non-atomic accesses in that regard.
+/// - 當揮發性操作用於[配置][allocation]內的記憶體時，它的行為完全與
+///   [`read`] 相同，但有額外保證不會被消除或重新排序（見上文）。
+///   這意味著操作將實際存取記憶體，而不是例如被降低為重用先前讀取的資料。
+///   除此之外，所有通常的記憶體存取規則都適用（包括來源出處）。
+///   特別是，就像在 C 中一樣，操作是否揮發性對於涉及多執行緒並發存取的問題
+///   沒有任何影響。揮發性存取在這方面的行為與非原子存取完全相同。
 ///
-/// - Volatile operations, however, may also be used to access memory that is _outside_ of any Rust
-///   allocation. In this use-case, the pointer does *not* have to be [valid] for reads. This is
-///   typically used for CPU and peripheral registers that must be accessed via an I/O memory
-///   mapping, most commonly at fixed addresses reserved by the hardware. These often have special
-///   semantics associated to their manipulation, and cannot be used as general purpose memory.
-///   Here, any address value is possible, including 0 and [`usize::MAX`], so long as the semantics
-///   of such a read are well-defined by the target hardware. The provenance of the pointer is
-///   irrelevant, and it can be created with [`without_provenance`]. The access must not trap. It
-///   can cause side-effects, but those must not affect Rust-allocated memory in any way. This
-///   access is still not considered [atomic], and as such it cannot be used for inter-thread
-///   synchronization.
+/// - 然而，揮發性操作也可用於存取任何 Rust 配置*外部*的記憶體。
+///   在這種使用情況下，指標*不必*對讀取是[有效的][valid]。
+///   這通常用於必須透過 I/O 記憶體映射存取的 CPU 和外設暫存器，
+///   最常見的是在硬體保留的固定位址。這些通常具有與其操作相關的特殊語義，
+///   不能用作通用記憶體。在此，任何位址值都是可能的，包括 0 和 [`usize::MAX`]，
+///   只要此類讀取的語義由目標硬體明確定義即可。指標的來源出處無關緊要，
+///   可以使用 [`without_provenance`] 建立。存取不得觸發陷阱。它可能會產生副作用，
+///   但這些副作用不得以任何方式影響 Rust 分配的記憶體。
+///   此存取仍然不被視為[原子的][atomic]，因此不能用於執行緒間同步。
 ///
-/// Note that volatile memory operations where T is a zero-sized type are noops and may be ignored.
+/// 請注意，T 是零大小型別的揮發性記憶體操作是空操作，可能被忽略。
 ///
 /// [allocation]: crate::ptr#allocated-object
 /// [atomic]: crate::sync::atomic#memory-model-for-atomic-accesses
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Like [`read`], `read_volatile` creates a bitwise copy of `T`, regardless of whether `T` is
-/// [`Copy`]. If `T` is not [`Copy`], using both the returned value and the value at `*src` can
-/// [violate memory safety][read-ownership]. However, storing non-[`Copy`] types in volatile memory
-/// is almost certainly incorrect.
+/// 與 [`read`] 一樣，`read_volatile` 會建立 `T` 的位元組複製，不論 `T` 是否為 [`Copy`]。
+/// 若 `T` 不是 [`Copy`]，同時使用回傳值和 `*src` 的值可能[違反記憶體安全性][read-ownership]。
+/// 然而，在揮發性記憶體中儲存非 [`Copy`] 型別幾乎肯定是不正確的。
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * `src` must be either [valid] for reads, or it must point to memory outside of all Rust
-///   allocations and reading from that memory must:
-///   - not trap, and
-///   - not cause any memory inside a Rust allocation to be modified.
+/// * `src` 必須對讀取是[有效的][valid]，或者它必須指向所有 Rust 配置之外的記憶體，
+///   且從該記憶體讀取必須：
+///   - 不觸發陷阱，且
+///   - 不導致 Rust 配置內的任何記憶體被修改。
 ///
-/// * `src` must be properly aligned.
+/// * `src` 必須正確對齊。
 ///
-/// * Reading from `src` must produce a properly initialized value of type `T`.
+/// * 從 `src` 讀取必須產生型別 `T` 的正確初始化值。
 ///
-/// Note that even if `T` has size `0`, the pointer must be properly aligned.
+/// 請注意，即使 `T` 的大小為 `0`，指標也必須正確對齊。
 ///
 /// [valid]: self#safety
 /// [read-ownership]: read#ownership-of-the-returned-value
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// let x = 12;
@@ -2085,63 +1977,57 @@ pub unsafe fn read_volatile<T>(src: *const T) -> T {
     }
 }
 
-/// Performs a volatile write of a memory location with the given value without reading or dropping
-/// the old value.
+/// 對記憶體位置執行揮發性寫入給定值，而不讀取或丟棄舊值。
 ///
-/// Volatile operations are intended to act on I/O memory. As such, they are considered externally
-/// observable events (just like syscalls), and are guaranteed to not be elided or reordered by the
-/// compiler across other externally observable events. With this in mind, there are two cases of
-/// usage that need to be distinguished:
+/// 揮發性操作的目的是作用於 I/O 記憶體。因此，它們被視為外部可觀察的事件
+/// （就像系統呼叫），並保證不會被編譯器跨其他外部可觀察事件消除或重新排序。
+/// 考慮到這一點，有兩種使用情況需要區分：
 ///
-/// - When a volatile operation is used for memory inside an [allocation], it behaves exactly like
-///   [`write`][write()], except for the additional guarantee that it won't be elided or reordered
-///   (see above). This implies that the operation will actually access memory and not e.g. be
-///   lowered to a register access. Other than that, all the usual rules for memory accesses apply
-///   (including provenance). In particular, just like in C, whether an operation is volatile has no
-///   bearing whatsoever on questions involving concurrent access from multiple threads. Volatile
-///   accesses behave exactly like non-atomic accesses in that regard.
+/// - 當揮發性操作用於[配置][allocation]內的記憶體時，它的行為完全與
+///   [`write`][write()] 相同，但有額外保證不會被消除或重新排序（見上文）。
+///   這意味著操作將實際存取記憶體，而不是例如被降低為暫存器存取。
+///   除此之外，所有通常的記憶體存取規則都適用（包括來源出處）。
+///   特別是，就像在 C 中一樣，操作是否揮發性對於涉及多執行緒並發存取的問題
+///   沒有任何影響。揮發性存取在這方面的行為與非原子存取完全相同。
 ///
-/// - Volatile operations, however, may also be used to access memory that is _outside_ of any Rust
-///   allocation. In this use-case, the pointer does *not* have to be [valid] for writes. This is
-///   typically used for CPU and peripheral registers that must be accessed via an I/O memory
-///   mapping, most commonly at fixed addresses reserved by the hardware. These often have special
-///   semantics associated to their manipulation, and cannot be used as general purpose memory.
-///   Here, any address value is possible, including 0 and [`usize::MAX`], so long as the semantics
-///   of such a write are well-defined by the target hardware. The provenance of the pointer is
-///   irrelevant, and it can be created with [`without_provenance`]. The access must not trap. It
-///   can cause side-effects, but those must not affect Rust-allocated memory in any way. This
-///   access is still not considered [atomic], and as such it cannot be used for inter-thread
-///   synchronization.
+/// - 然而，揮發性操作也可用於存取任何 Rust 配置*外部*的記憶體。
+///   在這種使用情況下，指標*不必*對寫入是[有效的][valid]。
+///   這通常用於必須透過 I/O 記憶體映射存取的 CPU 和外設暫存器，
+///   最常見的是在硬體保留的固定位址。這些通常具有與其操作相關的特殊語義，
+///   不能用作通用記憶體。在此，任何位址值都是可能的，包括 0 和 [`usize::MAX`]，
+///   只要此類寫入的語義由目標硬體明確定義即可。指標的來源出處無關緊要，
+///   可以使用 [`without_provenance`] 建立。存取不得觸發陷阱。它可能會產生副作用，
+///   但這些副作用不得以任何方式影響 Rust 分配的記憶體。
+///   此存取仍然不被視為[原子的][atomic]，因此不能用於執行緒間同步。
 ///
-/// Note that volatile memory operations on zero-sized types (e.g., if a zero-sized type is passed
-/// to `write_volatile`) are noops and may be ignored.
+/// 請注意，零大小型別上的揮發性記憶體操作（例如，若將零大小型別傳遞給 `write_volatile`）
+/// 是空操作，可能被忽略。
 ///
-/// `write_volatile` does not drop the contents of `dst`. This is safe, but it could leak
-/// allocations or resources, so care should be taken not to overwrite an object that should be
-/// dropped when operating on Rust memory. Additionally, it does not drop `src`. Semantically, `src`
-/// is moved into the location pointed to by `dst`.
+/// `write_volatile` 不會丟棄 `dst` 的內容。這是安全的，但可能導致配置或資源洩漏，
+/// 因此在操作 Rust 記憶體時，應注意不要覆寫應該被丟棄的物件。此外，它不會丟棄 `src`。
+/// 在語義上，`src` 被移動到 `dst` 所指向的位置。
 ///
 /// [allocation]: crate::ptr#allocated-object
 /// [atomic]: crate::sync::atomic#memory-model-for-atomic-accesses
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Behavior is undefined if any of the following conditions are violated:
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * `dst` must be either [valid] for writes, or it must point to memory outside of all Rust
-///   allocations and writing to that memory must:
-///   - not trap, and
-///   - not cause any memory inside a Rust allocation to be modified.
+/// * `dst` 必須對寫入是[有效的][valid]，或者它必須指向所有 Rust 配置之外的記憶體，
+///   且向該記憶體寫入必須：
+///   - 不觸發陷阱，且
+///   - 不導致 Rust 配置內的任何記憶體被修改。
 ///
-/// * `dst` must be properly aligned.
+/// * `dst` 必須正確對齊。
 ///
-/// Note that even if `T` has size `0`, the pointer must be properly aligned.
+/// 請注意，即使 `T` 的大小為 `0`，指標也必須正確對齊。
 ///
 /// [valid]: self#safety
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// let mut x = 0;
@@ -2172,23 +2058,22 @@ pub unsafe fn write_volatile<T>(dst: *mut T, src: T) {
     }
 }
 
-/// Calculate an element-offset that increases a pointer's alignment.
+/// 計算可增加指標對齊的元素偏移量。
 ///
-/// Calculate an element-offset (not byte-offset) that when added to a given pointer `p`, increases `p`'s alignment to at least the given alignment `a`.
+/// 計算一個元素偏移量（而非位元組偏移量），當其加到給定指標 `p` 時，
+/// 會將 `p` 的對齊增加到至少給定的對齊 `a`。
 ///
-/// # Safety
-/// `a` must be a power of two.
+/// # 安全性
+/// `a` 必須是二的冪次。
 ///
-/// # Notes
-/// This implementation has been carefully tailored to not panic. It is UB for this to panic.
-/// The only real change that can be made here is change of `INV_TABLE_MOD_16` and associated
-/// constants.
+/// # 注意事項
+/// 此實作已謹慎設計以避免恐慌。此函式發生恐慌是未定義行為。
+/// 此處唯一可做的實際變更是更改 `INV_TABLE_MOD_16` 及相關常數。
 ///
-/// If we ever decide to make it possible to call the intrinsic with `a` that is not a
-/// power-of-two, it will probably be more prudent to just change to a naive implementation rather
-/// than trying to adapt this to accommodate that change.
+/// 若我們決定允許使用非二的冪次的 `a` 呼叫此內建函式，
+/// 可能更明智的做法是改為簡單實作，而不是嘗試調整此實作以適應該變更。
 ///
-/// Any questions go to @nagisa.
+/// 如有任何問題請聯繫 @nagisa。
 #[allow(ptr_to_integer_transmute_in_consts)]
 pub(crate) unsafe fn align_offset<T: Sized>(p: *const T, a: usize) -> usize {
     // FIXME(#75598): Direct use of these intrinsics improves codegen significantly at opt-level <=
@@ -2198,22 +2083,22 @@ pub(crate) unsafe fn align_offset<T: Sized>(p: *const T, a: usize) -> usize {
         unchecked_shr, unchecked_sub, wrapping_add, wrapping_mul, wrapping_sub,
     };
 
-    /// Calculate multiplicative modular inverse of `x` modulo `m`.
+    /// 計算 `x` 對模 `m` 的乘法模反元素。
     ///
-    /// This implementation is tailored for `align_offset` and has following preconditions:
+    /// 此實作針對 `align_offset` 進行了調整，具有以下前置條件：
     ///
-    /// * `m` is a power-of-two;
-    /// * `x < m`; (if `x ≥ m`, pass in `x % m` instead)
+    /// * `m` 是二的冪次；
+    /// * `x < m`；（若 `x ≥ m`，請傳入 `x % m`）
     ///
-    /// Implementation of this function shall not panic. Ever.
+    /// 此函式的實作永遠不得恐慌。
     #[inline]
     const unsafe fn mod_inv(x: usize, m: usize) -> usize {
-        /// Multiplicative modular inverse table modulo 2⁴ = 16.
+        /// 模 2⁴ = 16 的乘法模反元素表。
         ///
-        /// Note, that this table does not contain values where inverse does not exist (i.e., for
-        /// `0⁻¹ mod 16`, `2⁻¹ mod 16`, etc.)
+        /// 請注意，此表不包含反元素不存在的值（即，對於
+        /// `0⁻¹ mod 16`、`2⁻¹ mod 16` 等）
         const INV_TABLE_MOD_16: [u8; 8] = [1, 11, 13, 7, 9, 3, 5, 15];
-        /// Modulo for which the `INV_TABLE_MOD_16` is intended.
+        /// `INV_TABLE_MOD_16` 所適用的模數。
         const INV_TABLE_MOD: usize = 16;
 
         // SAFETY: `m` is required to be a power-of-two, hence non-zero.
@@ -2362,23 +2247,23 @@ pub(crate) unsafe fn align_offset<T: Sized>(p: *const T, a: usize) -> usize {
     usize::MAX
 }
 
-/// Compares raw pointers for equality.
+/// 比較原始指標是否相等。
 ///
-/// This is the same as using the `==` operator, but less generic:
-/// the arguments have to be `*const T` raw pointers,
-/// not anything that implements `PartialEq`.
+/// 這與使用 `==` 運算子相同，但泛型性更低：
+/// 引數必須是 `*const T` 原始指標，
+/// 而不是任何實作了 `PartialEq` 的東西。
 ///
-/// This can be used to compare `&T` references (which coerce to `*const T` implicitly)
-/// by their address rather than comparing the values they point to
-/// (which is what the `PartialEq for &T` implementation does).
+/// 這可用於透過位址比較 `&T` 參考（它們隱式強制轉型為 `*const T`），
+/// 而不是比較它們所指向的值
+/// （這是 `PartialEq for &T` 實作所做的事）。
 ///
-/// When comparing wide pointers, both the address and the metadata are tested for equality.
-/// However, note that comparing trait object pointers (`*const dyn Trait`) is unreliable: pointers
-/// to values of the same underlying type can compare inequal (because vtables are duplicated in
-/// multiple codegen units), and pointers to values of *different* underlying type can compare equal
-/// (since identical vtables can be deduplicated within a codegen unit).
+/// 在比較寬指標時，位址和元資料都會被測試是否相等。
+/// 然而，請注意比較特徵物件指標（`*const dyn Trait`）是不可靠的：
+/// 指向相同底層型別的值的指標可能比較不相等（因為 vtable 在多個程式碼生成單元中被複製），
+/// 而指向*不同*底層型別的值的指標可能比較相等
+/// （因為相同的 vtable 可以在程式碼生成單元中被去重複）。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ptr;
@@ -2396,7 +2281,7 @@ pub(crate) unsafe fn align_offset<T: Sized>(p: *const T, a: usize) -> usize {
 /// assert!(!ptr::eq(five_ref, other_five_ref));
 /// ```
 ///
-/// Slices are also compared by their length (fat pointers):
+/// 切片也透過長度進行比較（胖指標）：
 ///
 /// ```
 /// let a = [1, 2, 3];
@@ -2413,13 +2298,11 @@ pub fn eq<T: PointeeSized>(a: *const T, b: *const T) -> bool {
     a == b
 }
 
-/// Compares the *addresses* of the two pointers for equality,
-/// ignoring any metadata in fat pointers.
+/// 比較兩個指標的*位址*是否相等，忽略胖指標中的任何元資料。
 ///
-/// If the arguments are thin pointers of the same type,
-/// then this is the same as [`eq`].
+/// 若引數是相同型別的細指標，則這與 [`eq`] 相同。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ptr;
@@ -2437,18 +2320,15 @@ pub fn addr_eq<T: PointeeSized, U: PointeeSized>(p: *const T, q: *const U) -> bo
     (p as *const ()) == (q as *const ())
 }
 
-/// Compares the *addresses* of the two function pointers for equality.
+/// 比較兩個函式指標的*位址*是否相等。
 ///
-/// This is the same as `f == g`, but using this function makes clear that the potentially
-/// surprising semantics of function pointer comparison are involved.
+/// 這與 `f == g` 相同，但使用此函式明確表明涉及函式指標比較可能令人意外的語義。
 ///
-/// There are **very few guarantees** about how functions are compiled and they have no intrinsic
-/// “identity”; in particular, this comparison:
+/// 關於函式如何編譯，保證**非常少**，它們沒有固有的「身份」；特別是，此比較：
 ///
-/// * May return `true` unexpectedly, in cases where functions are equivalent.
+/// * 在函式等效的情況下，可能意外地回傳 `true`。
 ///
-///   For example, the following program is likely (but not guaranteed) to print `(true, true)`
-///   when compiled with optimization:
+///   例如，以下程式在以優化編譯時可能（但不保證）印出 `(true, true)`：
 ///
 ///   ```
 ///   let f: fn(i32) -> i32 = |x| x;
@@ -2457,28 +2337,28 @@ pub fn addr_eq<T: PointeeSized, U: PointeeSized>(p: *const T, q: *const U) -> bo
 ///   dbg!(std::ptr::fn_addr_eq(f, g), std::ptr::fn_addr_eq(f, h)); // not guaranteed to be equal
 ///   ```
 ///
-/// * May return `false` in any case.
+/// * 在任何情況下都可能回傳 `false`。
 ///
-///   This is particularly likely with generic functions but may happen with any function.
-///   (From an implementation perspective, this is possible because functions may sometimes be
-///   processed more than once by the compiler, resulting in duplicate machine code.)
+///   這對泛型函式特別可能，但也可能發生在任何函式上。
+///   （從實作角度來看，這是可能的，因為函式有時可能被編譯器處理多次，
+///   導致重複的機器碼。）
 ///
-/// Despite these false positives and false negatives, this comparison can still be useful.
-/// Specifically, if
+/// 儘管有這些假陽性和假陰性，此比較仍然可能有用。
+/// 具體而言，若
 ///
-/// * `T` is the same type as `U`, `T` is a [subtype] of `U`, or `U` is a [subtype] of `T`, and
-/// * `ptr::fn_addr_eq(f, g)` returns true,
+/// * `T` 與 `U` 是相同型別，`T` 是 `U` 的[子型別][subtype]，或 `U` 是 `T` 的[子型別][subtype]，且
+/// * `ptr::fn_addr_eq(f, g)` 回傳 true，
 ///
-/// then calling `f` and calling `g` will be equivalent.
+/// 則呼叫 `f` 和呼叫 `g` 將是等效的。
 ///
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ptr;
 ///
-/// fn a() { println!("a"); }
-/// fn b() { println!("b"); }
+/// fn a() { println!(“a”); }
+/// fn b() { println!(“b”); }
 /// assert!(!ptr::fn_addr_eq(a as fn(), b as fn()));
 /// ```
 ///
@@ -2490,13 +2370,13 @@ pub fn fn_addr_eq<T: FnPtr, U: FnPtr>(f: T, g: U) -> bool {
     f.addr() == g.addr()
 }
 
-/// Hash a raw pointer.
+/// 對原始指標進行雜湊。
 ///
-/// This can be used to hash a `&T` reference (which coerces to `*const T` implicitly)
-/// by its address rather than the value it points to
-/// (which is what the `Hash for &T` implementation does).
+/// 這可用於透過位址對 `&T` 參考（它們隱式強制轉型為 `*const T`）進行雜湊，
+/// 而不是對它所指向的值進行雜湊
+/// （這是 `Hash for &T` 實作所做的事）。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::hash::{DefaultHasher, Hash, Hasher};
@@ -2583,47 +2463,44 @@ impl<F: FnPtr> fmt::Debug for F {
     }
 }
 
-/// Creates a `const` raw pointer to a place, without creating an intermediate reference.
+/// 建立指向某個位置的 `const` 原始指標，而不建立中間參考。
 ///
-/// `addr_of!(expr)` is equivalent to `&raw const expr`. The macro is *soft-deprecated*;
-/// use `&raw const` instead.
+/// `addr_of!(expr)` 等同於 `&raw const expr`。此巨集已*軟棄用*；
+/// 請改用 `&raw const`。
 ///
-/// It is still an open question under which conditions writing through an `addr_of!`-created
-/// pointer is permitted. If the place `expr` evaluates to is based on a raw pointer, then the
-/// result of `addr_of!` inherits all permissions from that raw pointer. However, if the place is
-/// based on a reference, local variable, or `static`, then until all details are decided, the same
-/// rules as for shared references apply: it is UB to write through a pointer created with this
-/// operation, except for bytes located inside an `UnsafeCell`. Use `&raw mut` (or [`addr_of_mut`])
-/// to create a raw pointer that definitely permits mutation.
+/// 在哪些條件下允許透過 `addr_of!` 建立的指標寫入，仍是一個開放的問題。
+/// 若 `expr` 求值的位置是基於原始指標，則 `addr_of!` 的結果繼承該原始指標的所有權限。
+/// 然而，若位置是基於參考、區域變數或 `static`，則在所有細節決定之前，
+/// 與共享參考相同的規則適用：透過此操作建立的指標寫入是未定義行為，
+/// 但位於 `UnsafeCell` 內的位元組除外。
+/// 使用 `&raw mut`（或 [`addr_of_mut`]）來建立肯定允許修改的原始指標。
 ///
-/// Creating a reference with `&`/`&mut` is only allowed if the pointer is properly aligned
-/// and points to initialized data. For cases where those requirements do not hold,
-/// raw pointers should be used instead. However, `&expr as *const _` creates a reference
-/// before casting it to a raw pointer, and that reference is subject to the same rules
-/// as all other references. This macro can create a raw pointer *without* creating
-/// a reference first.
+/// 使用 `&`/`&mut` 建立參考只有在指標正確對齊且指向已初始化資料時才允許。
+/// 對於這些要求不成立的情況，應改用原始指標。
+/// 然而，`&expr as *const _` 在轉型為原始指標之前會建立一個參考，
+/// 該參考受到與所有其他參考相同的規則約束。
+/// 此巨集可以在*不*先建立參考的情況下建立原始指標。
 ///
-/// See [`addr_of_mut`] for how to create a pointer to uninitialized data.
-/// Doing that with `addr_of` would not make much sense since one could only
-/// read the data, and that would be Undefined Behavior.
+/// 請參閱 [`addr_of_mut`] 了解如何建立指向未初始化資料的指標。
+/// 使用 `addr_of` 這樣做沒有太大意義，因為只能讀取資料，
+/// 而那將是未定義行為。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The `expr` in `addr_of!(expr)` is evaluated as a place expression, but never loads from the
-/// place or requires the place to be dereferenceable. This means that `addr_of!((*ptr).field)`
-/// still requires the projection to `field` to be in-bounds, using the same rules as [`offset`].
-/// However, `addr_of!(*ptr)` is defined behavior even if `ptr` is null, dangling, or misaligned.
+/// `addr_of!(expr)` 中的 `expr` 作為位置表達式求值，但不會從該位置載入，
+/// 也不要求該位置可解參考。這意味著 `addr_of!((*ptr).field)` 仍然要求
+/// 對 `field` 的投影是在界的，使用與 [`offset`] 相同的規則。
+/// 然而，即使 `ptr` 是空值、懸垂或未對齊的，`addr_of!(*ptr)` 是已定義的行為。
 ///
-/// Note that `Deref`/`Index` coercions (and their mutable counterparts) are applied inside
-/// `addr_of!` like everywhere else, in which case a reference is created to call `Deref::deref` or
-/// `Index::index`, respectively. The statements above only apply when no such coercions are
-/// applied.
+/// 請注意，`Deref`/`Index` 強制轉換（及其可變版本）在 `addr_of!` 內部
+/// 像其他地方一樣被應用，在這種情況下會建立一個參考來分別呼叫
+/// `Deref::deref` 或 `Index::index`。上述語句只有在沒有應用此類強制轉換時才適用。
 ///
 /// [`offset`]: pointer::offset
 ///
-/// # Example
+/// # 範例
 ///
-/// **Correct usage: Creating a pointer to unaligned data**
+/// **正確用法：建立指向未對齊資料的指標**
 ///
 /// ```
 /// use std::ptr;
@@ -2640,7 +2517,7 @@ impl<F: FnPtr> fmt::Debug for F {
 /// assert_eq!(unsafe { raw_f2.read_unaligned() }, 2);
 /// ```
 ///
-/// **Incorrect usage: Out-of-bounds fields projection**
+/// **錯誤用法：越界欄位投影**
 ///
 /// ```rust,no_run
 /// use std::ptr;
@@ -2655,47 +2532,45 @@ impl<F: FnPtr> fmt::Debug for F {
 /// let fieldptr = unsafe { ptr::addr_of!((*ptr).field2) }; // Undefined Behavior ⚠️
 /// ```
 ///
-/// The field projection `.field2` would offset the pointer by 4 bytes,
-/// but the pointer is not in-bounds of an allocation for 4 bytes,
-/// so this offset is Undefined Behavior.
-/// See the [`offset`] docs for a full list of requirements for inbounds pointer arithmetic; the
-/// same requirements apply to field projections, even inside `addr_of!`. (In particular, it makes
-/// no difference whether the pointer is null or dangling.)
+/// 欄位投影 `.field2` 會將指標偏移 4 個位元組，
+/// 但指標不在 4 個位元組的配置範圍內，
+/// 所以此偏移是未定義行為。
+/// 請參閱 [`offset`] 文件了解界內指標算術的完整要求列表；
+/// 相同要求適用於欄位投影，即使在 `addr_of!` 內部也是如此。
+/// （特別是，指標是空值還是懸垂並沒有區別。）
 #[stable(feature = "raw_ref_macros", since = "1.51.0")]
 #[rustc_macro_transparency = "semiopaque"]
 pub macro addr_of($place:expr) {
     &raw const $place
 }
 
-/// Creates a `mut` raw pointer to a place, without creating an intermediate reference.
+/// 建立指向某個位置的 `mut` 原始指標，而不建立中間參考。
 ///
-/// `addr_of_mut!(expr)` is equivalent to `&raw mut expr`. The macro is *soft-deprecated*;
-/// use `&raw mut` instead.
+/// `addr_of_mut!(expr)` 等同於 `&raw mut expr`。此巨集已*軟棄用*；
+/// 請改用 `&raw mut`。
 ///
-/// Creating a reference with `&`/`&mut` is only allowed if the pointer is properly aligned
-/// and points to initialized data. For cases where those requirements do not hold,
-/// raw pointers should be used instead. However, `&mut expr as *mut _` creates a reference
-/// before casting it to a raw pointer, and that reference is subject to the same rules
-/// as all other references. This macro can create a raw pointer *without* creating
-/// a reference first.
+/// 使用 `&`/`&mut` 建立參考只有在指標正確對齊且指向已初始化資料時才允許。
+/// 對於這些要求不成立的情況，應改用原始指標。
+/// 然而，`&mut expr as *mut _` 在轉型為原始指標之前會建立一個參考，
+/// 該參考受到與所有其他參考相同的規則約束。
+/// 此巨集可以在*不*先建立參考的情況下建立原始指標。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The `expr` in `addr_of_mut!(expr)` is evaluated as a place expression, but never loads from the
-/// place or requires the place to be dereferenceable. This means that `addr_of_mut!((*ptr).field)`
-/// still requires the projection to `field` to be in-bounds, using the same rules as [`offset`].
-/// However, `addr_of_mut!(*ptr)` is defined behavior even if `ptr` is null, dangling, or misaligned.
+/// `addr_of_mut!(expr)` 中的 `expr` 作為位置表達式求值，但不會從該位置載入，
+/// 也不要求該位置可解參考。這意味著 `addr_of_mut!((*ptr).field)` 仍然要求
+/// 對 `field` 的投影是在界的，使用與 [`offset`] 相同的規則。
+/// 然而，即使 `ptr` 是空值、懸垂或未對齊的，`addr_of_mut!(*ptr)` 是已定義的行為。
 ///
-/// Note that `Deref`/`Index` coercions (and their mutable counterparts) are applied inside
-/// `addr_of_mut!` like everywhere else, in which case a reference is created to call `Deref::deref`
-/// or `Index::index`, respectively. The statements above only apply when no such coercions are
-/// applied.
+/// 請注意，`Deref`/`Index` 強制轉換（及其可變版本）在 `addr_of_mut!` 內部
+/// 像其他地方一樣被應用，在這種情況下會建立一個參考來分別呼叫
+/// `Deref::deref` 或 `Index::index`。上述語句只有在沒有應用此類強制轉換時才適用。
 ///
 /// [`offset`]: pointer::offset
 ///
-/// # Examples
+/// # 範例
 ///
-/// **Correct usage: Creating a pointer to unaligned data**
+/// **正確用法：建立指向未對齊資料的指標**
 ///
 /// ```
 /// use std::ptr;
@@ -2713,7 +2588,7 @@ pub macro addr_of($place:expr) {
 /// assert_eq!({packed.f2}, 42); // `{...}` forces copying the field instead of creating a reference.
 /// ```
 ///
-/// **Correct usage: Creating a pointer to uninitialized data**
+/// **正確用法：建立指向未初始化資料的指標**
 ///
 /// ```rust
 /// use std::{ptr, mem::MaybeUninit};
@@ -2730,7 +2605,7 @@ pub macro addr_of($place:expr) {
 /// let init = unsafe { uninit.assume_init() };
 /// ```
 ///
-/// **Incorrect usage: Out-of-bounds fields projection**
+/// **錯誤用法：越界欄位投影**
 ///
 /// ```rust,no_run
 /// use std::ptr;
@@ -2745,12 +2620,12 @@ pub macro addr_of($place:expr) {
 /// let fieldptr = unsafe { ptr::addr_of_mut!((*ptr).field2) }; // Undefined Behavior ⚠️
 /// ```
 ///
-/// The field projection `.field2` would offset the pointer by 4 bytes,
-/// but the pointer is not in-bounds of an allocation for 4 bytes,
-/// so this offset is Undefined Behavior.
-/// See the [`offset`] docs for a full list of requirements for inbounds pointer arithmetic; the
-/// same requirements apply to field projections, even inside `addr_of_mut!`. (In particular, it
-/// makes no difference whether the pointer is null or dangling.)
+/// 欄位投影 `.field2` 會將指標偏移 4 個位元組，
+/// 但指標不在 4 個位元組的配置範圍內，
+/// 所以此偏移是未定義行為。
+/// 請參閱 [`offset`] 文件了解界內指標算術的完整要求列表；
+/// 相同要求適用於欄位投影，即使在 `addr_of_mut!` 內部也是如此。
+/// （特別是，指標是空值還是懸垂並沒有區別。）
 #[stable(feature = "raw_ref_macros", since = "1.51.0")]
 #[rustc_macro_transparency = "semiopaque"]
 pub macro addr_of_mut($place:expr) {

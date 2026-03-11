@@ -10,27 +10,25 @@ use crate::slice::{self, SliceIndex};
 use crate::ub_checks::assert_unsafe_precondition;
 use crate::{fmt, hash, intrinsics, mem, ptr};
 
-/// `*mut T` but non-zero and [covariant].
+/// `*mut T` 但非零且[協變（covariant）][covariant]。
 ///
-/// This is often the correct thing to use when building data structures using
-/// raw pointers, but is ultimately more dangerous to use because of its additional
-/// properties. If you're not sure if you should use `NonNull<T>`, just use `*mut T`!
+/// 在使用原始指標建立資料結構時，這通常是正確的選擇，但由於其額外屬性，
+/// 使用起來最終更加危險。如果您不確定是否應該使用 `NonNull<T>`，就使用 `*mut T`！
 ///
-/// Unlike `*mut T`, the pointer must always be non-null, even if the pointer
-/// is never dereferenced. This is so that enums may use this forbidden value
-/// as a discriminant -- `Option<NonNull<T>>` has the same size as `*mut T`.
-/// However the pointer may still dangle if it isn't dereferenced.
+/// 與 `*mut T` 不同，指標必須始終非 null，即使指標從未被解參考。
+/// 這樣列舉（enum）就可以使用這個禁止值作為判別子（discriminant）——
+/// `Option<NonNull<T>>` 與 `*mut T` 具有相同的大小。
+/// 然而，如果指標沒有被解參考，它仍然可能是懸垂指標（dangling pointer）。
 ///
-/// Unlike `*mut T`, `NonNull<T>` is covariant over `T`. This is usually the correct
-/// choice for most data structures and safe abstractions, such as `Box`, `Rc`, `Arc`, `Vec`,
-/// and `LinkedList`.
+/// 與 `*mut T` 不同，`NonNull<T>` 對 `T` 是協變（covariant）的。
+/// 這通常是大多數資料結構和安全抽象的正確選擇，例如 `Box`、`Rc`、`Arc`、`Vec` 和 `LinkedList`。
 ///
-/// In rare cases, if your type exposes a way to mutate the value of `T` through a `NonNull<T>`,
-/// and you need to prevent unsoundness from variance (for example, if `T` could be a reference
-/// with a shorter lifetime), you should add a field to make your type invariant, such as
-/// `PhantomData<Cell<T>>` or `PhantomData<&'a mut T>`.
+/// 在少數情況下，如果您的型別公開了一種通過 `NonNull<T>` 修改 `T` 值的方式，
+/// 並且您需要防止來自協變性的不健全性（例如，如果 `T` 可能是具有較短生命週期的參考），
+/// 您應該添加一個欄位使您的型別不變（invariant），例如
+/// `PhantomData<Cell<T>>` 或 `PhantomData<&'a mut T>`。
 ///
-/// Example of a type that must be invariant:
+/// 必須是不變（invariant）的型別範例：
 /// ```rust
 /// use std::cell::Cell;
 /// use std::marker::PhantomData;
@@ -40,19 +38,17 @@ use crate::{fmt, hash, intrinsics, mem, ptr};
 /// }
 /// ```
 ///
-/// Notice that `NonNull<T>` has a `From` instance for `&T`. However, this does
-/// not change the fact that mutating through a (pointer derived from a) shared
-/// reference is undefined behavior unless the mutation happens inside an
-/// [`UnsafeCell<T>`]. The same goes for creating a mutable reference from a shared
-/// reference. When using this `From` instance without an `UnsafeCell<T>`,
-/// it is your responsibility to ensure that `as_mut` is never called, and `as_ptr`
-/// is never used for mutation.
+/// 請注意，`NonNull<T>` 有一個 `&T` 的 `From` 實作。然而，這不會改變以下事實：
+/// 通過共享參考（或從共享參考衍生的指標）進行修改是未定義行為，
+/// 除非修改發生在 [`UnsafeCell<T>`][UnsafeCell_T] 內部。
+/// 從共享參考建立可變參考也是如此。在沒有 `UnsafeCell<T>` 的情況下使用此 `From` 實作時，
+/// 您有責任確保永遠不呼叫 `as_mut`，且 `as_ptr` 永遠不用於修改。
 ///
-/// # Representation
+/// # 表示形式（Representation）
 ///
-/// Thanks to the [null pointer optimization],
-/// `NonNull<T>` and `Option<NonNull<T>>`
-/// are guaranteed to have the same size and alignment:
+/// 多虧了[空指標最佳化][null pointer optimization]，
+/// `NonNull<T>` 和 `Option<NonNull<T>>`
+/// 保證具有相同的大小和對齊方式：
 ///
 /// ```
 /// use std::ptr::NonNull;
@@ -66,6 +62,7 @@ use crate::{fmt, hash, intrinsics, mem, ptr};
 ///
 /// [covariant]: https://doc.rust-lang.org/reference/subtyping.html
 /// [`PhantomData`]: crate::marker::PhantomData
+/// [UnsafeCell_T]: crate::cell::UnsafeCell
 /// [`UnsafeCell<T>`]: crate::cell::UnsafeCell
 /// [null pointer optimization]: crate::option#representation
 #[stable(feature = "nonnull", since = "1.25.0")]
@@ -79,22 +76,22 @@ pub struct NonNull<T: PointeeSized> {
     pointer: *const T,
 }
 
-/// `NonNull` pointers are not `Send` because the data they reference may be aliased.
+/// `NonNull` 指標不是 `Send`，因為它們所參考的資料可能被別名化。
 // N.B., this impl is unnecessary, but should provide better error messages.
 #[stable(feature = "nonnull", since = "1.25.0")]
 impl<T: PointeeSized> !Send for NonNull<T> {}
 
-/// `NonNull` pointers are not `Sync` because the data they reference may be aliased.
+/// `NonNull` 指標不是 `Sync`，因為它們所參考的資料可能被別名化。
 // N.B., this impl is unnecessary, but should provide better error messages.
 #[stable(feature = "nonnull", since = "1.25.0")]
 impl<T: PointeeSized> !Sync for NonNull<T> {}
 
 impl<T: Sized> NonNull<T> {
-    /// Creates a pointer with the given address and no [provenance][crate::ptr#provenance].
+    /// 建立具有給定位址且沒有[來源資訊（provenance）][crate::ptr#provenance]的指標。
     ///
-    /// For more details, see the equivalent method on a raw pointer, [`ptr::without_provenance_mut`].
+    /// 更多詳情，請參閱原始指標上的等效方法 [`ptr::without_provenance_mut`][crate::ptr::without_provenance_mut]。
     ///
-    /// This is a [Strict Provenance][crate::ptr#strict-provenance] API.
+    /// 這是一個[嚴格來源資訊][crate::ptr#strict-provenance] API。
     #[stable(feature = "nonnull_provenance", since = "1.89.0")]
     #[rustc_const_stable(feature = "nonnull_provenance", since = "1.89.0")]
     #[must_use]
@@ -105,15 +102,13 @@ impl<T: Sized> NonNull<T> {
         unsafe { NonNull { pointer } }
     }
 
-    /// Creates a new `NonNull` that is dangling, but well-aligned.
+    /// 建立一個懸垂（dangling）但對齊良好的新 `NonNull`。
     ///
-    /// This is useful for initializing types which lazily allocate, like
-    /// `Vec::new` does.
+    /// 這對於初始化延遲配置的型別很有用，例如 `Vec::new` 所做的。
     ///
-    /// Note that the address of the returned pointer may potentially
-    /// be that of a valid pointer, which means this must not be used
-    /// as a "not yet initialized" sentinel value.
-    /// Types that lazily allocate must track initialization by some other means.
+    /// 請注意，回傳指標的位址可能是有效指標的位址，
+    /// 這意味著不能將其用作「尚未初始化」的哨兵值。
+    /// 延遲配置的型別必須通過其他方式追蹤初始化。
     ///
     /// # Examples
     ///
@@ -133,12 +128,11 @@ impl<T: Sized> NonNull<T> {
         NonNull::without_provenance(align.as_nonzero())
     }
 
-    /// Converts an address back to a mutable pointer, picking up some previously 'exposed'
-    /// [provenance][crate::ptr#provenance].
+    /// 將位址轉換回可變指標，重新取得一些先前「已公開」的[來源資訊（provenance）][crate::ptr#provenance]。
     ///
-    /// For more details, see the equivalent method on a raw pointer, [`ptr::with_exposed_provenance_mut`].
+    /// 更多詳情，請參閱原始指標上的等效方法 [`ptr::with_exposed_provenance_mut`][crate::ptr::with_exposed_provenance_mut]。
     ///
-    /// This is an [Exposed Provenance][crate::ptr#exposed-provenance] API.
+    /// 這是一個[已公開來源資訊][crate::ptr#exposed-provenance] API。
     #[stable(feature = "nonnull_provenance", since = "1.89.0")]
     #[inline]
     pub fn with_exposed_provenance(addr: NonZero<usize>) -> Self {
@@ -149,20 +143,19 @@ impl<T: Sized> NonNull<T> {
         }
     }
 
-    /// Returns a shared references to the value. In contrast to [`as_ref`], this does not require
-    /// that the value has to be initialized.
+    /// 回傳值的共享參考。與 [`as_ref`][NonNull::as_ref] 不同，這不要求值必須已初始化。
     ///
-    /// For the mutable counterpart see [`as_uninit_mut`].
+    /// 對於可變對應項，請參閱 [`as_uninit_mut`][NonNull::as_uninit_mut]。
     ///
     /// [`as_ref`]: NonNull::as_ref
     /// [`as_uninit_mut`]: NonNull::as_uninit_mut
     ///
     /// # Safety
     ///
-    /// When calling this method, you have to ensure that
-    /// the pointer is [convertible to a reference](crate::ptr#pointer-to-reference-conversion).
-    /// Note that because the created reference is to `MaybeUninit<T>`, the
-    /// source pointer can point to uninitialized memory.
+    /// 呼叫此方法時，您必須確保
+    /// 指標[可轉換為參考](crate::ptr#pointer-to-reference-conversion)。
+    /// 請注意，由於建立的參考是 `MaybeUninit<T>`，
+    /// 來源指標可以指向未初始化的記憶體。
     #[inline]
     #[must_use]
     #[unstable(feature = "ptr_as_uninit", issue = "75402")]
@@ -172,20 +165,19 @@ impl<T: Sized> NonNull<T> {
         unsafe { &*self.cast().as_ptr() }
     }
 
-    /// Returns a unique references to the value. In contrast to [`as_mut`], this does not require
-    /// that the value has to be initialized.
+    /// 回傳值的唯一參考。與 [`as_mut`][NonNull::as_mut] 不同，這不要求值必須已初始化。
     ///
-    /// For the shared counterpart see [`as_uninit_ref`].
+    /// 對於共享對應項，請參閱 [`as_uninit_ref`][NonNull::as_uninit_ref]。
     ///
     /// [`as_mut`]: NonNull::as_mut
     /// [`as_uninit_ref`]: NonNull::as_uninit_ref
     ///
     /// # Safety
     ///
-    /// When calling this method, you have to ensure that
-    /// the pointer is [convertible to a reference](crate::ptr#pointer-to-reference-conversion).
-    /// Note that because the created reference is to `MaybeUninit<T>`, the
-    /// source pointer can point to uninitialized memory.
+    /// 呼叫此方法時，您必須確保
+    /// 指標[可轉換為參考](crate::ptr#pointer-to-reference-conversion)。
+    /// 請注意，由於建立的參考是 `MaybeUninit<T>`，
+    /// 來源指標可以指向未初始化的記憶體。
     #[inline]
     #[must_use]
     #[unstable(feature = "ptr_as_uninit", issue = "75402")]
@@ -195,7 +187,7 @@ impl<T: Sized> NonNull<T> {
         unsafe { &mut *self.cast().as_ptr() }
     }
 
-    /// Casts from a pointer-to-`T` to a pointer-to-`[T; N]`.
+    /// 從 `T` 指標轉換為 `[T; N]` 指標。
     #[inline]
     #[unstable(feature = "ptr_cast_array", issue = "144514")]
     pub const fn cast_array<const N: usize>(self) -> NonNull<[T; N]> {
@@ -204,11 +196,11 @@ impl<T: Sized> NonNull<T> {
 }
 
 impl<T: PointeeSized> NonNull<T> {
-    /// Creates a new `NonNull`.
+    /// 建立新的 `NonNull`。
     ///
     /// # Safety
     ///
-    /// `ptr` must be non-null.
+    /// `ptr` 必須非 null。
     ///
     /// # Examples
     ///
@@ -219,7 +211,7 @@ impl<T: PointeeSized> NonNull<T> {
     /// let ptr = unsafe { NonNull::new_unchecked(&mut x as *mut _) };
     /// ```
     ///
-    /// *Incorrect* usage of this function:
+    /// 此函式的*不正確*用法：
     ///
     /// ```rust,no_run
     /// use std::ptr::NonNull;
@@ -243,12 +235,12 @@ impl<T: PointeeSized> NonNull<T> {
         }
     }
 
-    /// Creates a new `NonNull` if `ptr` is non-null.
+    /// 如果 `ptr` 非 null，建立新的 `NonNull`。
     ///
-    /// # Panics during const evaluation
+    /// # 常數求值期間的恐慌
     ///
-    /// This method will panic during const evaluation if the pointer cannot be
-    /// determined to be null or not. See [`is_null`] for more information.
+    /// 如果在常數求值期間無法確定指標是否為 null，此方法將發生恐慌。
+    /// 請參閱 [`is_null`] 以獲取更多資訊。
     ///
     /// [`is_null`]: ../primitive.pointer.html#method.is_null-1
     ///
@@ -276,7 +268,7 @@ impl<T: PointeeSized> NonNull<T> {
         }
     }
 
-    /// Converts a reference to a `NonNull` pointer.
+    /// 將參考轉換為 `NonNull` 指標。
     #[stable(feature = "non_null_from_ref", since = "1.89.0")]
     #[rustc_const_stable(feature = "non_null_from_ref", since = "1.89.0")]
     #[inline]
@@ -285,7 +277,7 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: r as *const T } }
     }
 
-    /// Converts a mutable reference to a `NonNull` pointer.
+    /// 將可變參考轉換為 `NonNull` 指標。
     #[stable(feature = "non_null_from_ref", since = "1.89.0")]
     #[rustc_const_stable(feature = "non_null_from_ref", since = "1.89.0")]
     #[inline]
@@ -294,10 +286,10 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: r as *mut T } }
     }
 
-    /// Performs the same functionality as [`std::ptr::from_raw_parts`], except that a
-    /// `NonNull` pointer is returned, as opposed to a raw `*const` pointer.
+    /// 執行與 [`std::ptr::from_raw_parts`][crate::ptr::from_raw_parts] 相同的功能，
+    /// 不同之處在於回傳 `NonNull` 指標，而非原始 `*const` 指標。
     ///
-    /// See the documentation of [`std::ptr::from_raw_parts`] for more details.
+    /// 更多詳情，請參閱 [`std::ptr::from_raw_parts`][crate::ptr::from_raw_parts] 的文件。
     ///
     /// [`std::ptr::from_raw_parts`]: crate::ptr::from_raw_parts
     #[unstable(feature = "ptr_metadata", issue = "81513")]
@@ -312,9 +304,9 @@ impl<T: PointeeSized> NonNull<T> {
         }
     }
 
-    /// Decompose a (possibly wide) pointer into its data pointer and metadata components.
+    /// 將（可能是寬指標的）指標分解為其資料指標和後設資料元件。
     ///
-    /// The pointer can be later reconstructed with [`NonNull::from_raw_parts`].
+    /// 之後可以使用 [`NonNull::from_raw_parts`][NonNull::from_raw_parts] 重新構建指標。
     #[unstable(feature = "ptr_metadata", issue = "81513")]
     #[must_use = "this returns the result of the operation, \
                   without modifying the original"]
@@ -323,11 +315,11 @@ impl<T: PointeeSized> NonNull<T> {
         (self.cast(), super::metadata(self.as_ptr()))
     }
 
-    /// Gets the "address" portion of the pointer.
+    /// 取得指標的「位址」部分。
     ///
-    /// For more details, see the equivalent method on a raw pointer, [`pointer::addr`].
+    /// 更多詳情，請參閱原始指標上的等效方法 [`pointer::addr`][pointer::addr]。
     ///
-    /// This is a [Strict Provenance][crate::ptr#strict-provenance] API.
+    /// 這是一個[嚴格來源資訊][crate::ptr#strict-provenance] API。
     #[must_use]
     #[inline]
     #[stable(feature = "strict_provenance", since = "1.84.0")]
@@ -337,12 +329,13 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonZero::new_unchecked(self.as_ptr().addr()) }
     }
 
-    /// Exposes the ["provenance"][crate::ptr#provenance] part of the pointer for future use in
-    /// [`with_exposed_provenance`][NonNull::with_exposed_provenance] and returns the "address" portion.
+    /// 公開指標的 ["provenance（來源資訊）"][crate::ptr#provenance] 部分，
+    /// 以供將來在 [`with_exposed_provenance`][NonNull::with_exposed_provenance] 中使用，
+    /// 並回傳「位址」部分。
     ///
-    /// For more details, see the equivalent method on a raw pointer, [`pointer::expose_provenance`].
+    /// 更多詳情，請參閱原始指標上的等效方法 [`pointer::expose_provenance`][pointer::expose_provenance]。
     ///
-    /// This is an [Exposed Provenance][crate::ptr#exposed-provenance] API.
+    /// 這是一個[已公開來源資訊][crate::ptr#exposed-provenance] API。
     #[stable(feature = "nonnull_provenance", since = "1.89.0")]
     pub fn expose_provenance(self) -> NonZero<usize> {
         // SAFETY: The pointer is guaranteed by the type to be non-null,
@@ -350,12 +343,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonZero::new_unchecked(self.as_ptr().expose_provenance()) }
     }
 
-    /// Creates a new pointer with the given address and the [provenance][crate::ptr#provenance] of
-    /// `self`.
+    /// 以給定的位址和 `self` 的[來源資訊（provenance）][crate::ptr#provenance]建立新指標。
     ///
-    /// For more details, see the equivalent method on a raw pointer, [`pointer::with_addr`].
+    /// 更多詳情，請參閱原始指標上的等效方法 [`pointer::with_addr`][pointer::with_addr]。
     ///
-    /// This is a [Strict Provenance][crate::ptr#strict-provenance] API.
+    /// 這是一個[嚴格來源資訊][crate::ptr#strict-provenance] API。
     #[must_use]
     #[inline]
     #[stable(feature = "strict_provenance", since = "1.84.0")]
@@ -364,12 +356,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull::new_unchecked(self.as_ptr().with_addr(addr.get()) as *mut _) }
     }
 
-    /// Creates a new pointer by mapping `self`'s address to a new one, preserving the
-    /// [provenance][crate::ptr#provenance] of `self`.
+    /// 透過將 `self` 的位址映射到新位址來建立新指標，同時保留 `self` 的[來源資訊（provenance）][crate::ptr#provenance]。
     ///
-    /// For more details, see the equivalent method on a raw pointer, [`pointer::map_addr`].
+    /// 更多詳情，請參閱原始指標上的等效方法 [`pointer::map_addr`][pointer::map_addr]。
     ///
-    /// This is a [Strict Provenance][crate::ptr#strict-provenance] API.
+    /// 這是一個[嚴格來源資訊][crate::ptr#strict-provenance] API。
     #[must_use]
     #[inline]
     #[stable(feature = "strict_provenance", since = "1.84.0")]
@@ -377,7 +368,7 @@ impl<T: PointeeSized> NonNull<T> {
         self.with_addr(f(self.addr()))
     }
 
-    /// Acquires the underlying `*mut` pointer.
+    /// 取得底層 `*mut` 指標。
     ///
     /// # Examples
     ///
@@ -408,18 +399,17 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { mem::transmute::<Self, *mut T>(self) }
     }
 
-    /// Returns a shared reference to the value. If the value may be uninitialized, [`as_uninit_ref`]
-    /// must be used instead.
+    /// 回傳值的共享參考。如果值可能未初始化，則必須改用 [`as_uninit_ref`][NonNull::as_uninit_ref]。
     ///
-    /// For the mutable counterpart see [`as_mut`].
+    /// 對於可變對應項，請參閱 [`as_mut`][NonNull::as_mut]。
     ///
     /// [`as_uninit_ref`]: NonNull::as_uninit_ref
     /// [`as_mut`]: NonNull::as_mut
     ///
     /// # Safety
     ///
-    /// When calling this method, you have to ensure that
-    /// the pointer is [convertible to a reference](crate::ptr#pointer-to-reference-conversion).
+    /// 呼叫此方法時，您必須確保
+    /// 指標[可轉換為參考](crate::ptr#pointer-to-reference-conversion)。
     ///
     /// # Examples
     ///
@@ -445,18 +435,17 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { &*self.as_ptr().cast_const() }
     }
 
-    /// Returns a unique reference to the value. If the value may be uninitialized, [`as_uninit_mut`]
-    /// must be used instead.
+    /// 回傳值的唯一參考。如果值可能未初始化，則必須改用 [`as_uninit_mut`][NonNull::as_uninit_mut]。
     ///
-    /// For the shared counterpart see [`as_ref`].
+    /// 對於共享對應項，請參閱 [`as_ref`][NonNull::as_ref]。
     ///
     /// [`as_uninit_mut`]: NonNull::as_uninit_mut
     /// [`as_ref`]: NonNull::as_ref
     ///
     /// # Safety
     ///
-    /// When calling this method, you have to ensure that
-    /// the pointer is [convertible to a reference](crate::ptr#pointer-to-reference-conversion).
+    /// 呼叫此方法時，您必須確保
+    /// 指標[可轉換為參考](crate::ptr#pointer-to-reference-conversion)。
     /// # Examples
     ///
     /// ```
@@ -482,7 +471,7 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { &mut *self.as_ptr() }
     }
 
-    /// Casts to a pointer of another type.
+    /// 轉換為另一種型別的指標。
     ///
     /// # Examples
     ///
@@ -505,10 +494,10 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: self.as_ptr() as *mut U } }
     }
 
-    /// Try to cast to a pointer of another type by checking alignment.
+    /// 嘗試透過檢查對齊方式將指標轉換為另一種型別。
     ///
-    /// If the pointer is properly aligned to the target type, it will be
-    /// cast to the target type. Otherwise, `None` is returned.
+    /// 如果指標對目標型別的對齊方式正確，則會將其轉換為目標型別。
+    /// 否則，回傳 `None`。
     ///
     /// # Examples
     ///
@@ -532,26 +521,22 @@ impl<T: PointeeSized> NonNull<T> {
         if self.is_aligned_to(align_of::<U>()) { Some(self.cast()) } else { None }
     }
 
-    /// Adds an offset to a pointer.
+    /// 將偏移量加到指標上。
     ///
-    /// `count` is in units of T; e.g., a `count` of 3 represents a pointer
-    /// offset of `3 * size_of::<T>()` bytes.
+    /// `count` 以 T 為單位；例如，`count` 為 3 代表指標偏移 `3 * size_of::<T>()` 個位元組。
     ///
     /// # Safety
     ///
-    /// If any of the following conditions are violated, the result is Undefined Behavior:
+    /// 如果違反以下任何條件，結果是未定義行為（Undefined Behavior）：
     ///
-    /// * The computed offset, `count * size_of::<T>()` bytes, must not overflow `isize`.
+    /// * 計算出的偏移量 `count * size_of::<T>()` 個位元組不得溢位 `isize`。
     ///
-    /// * If the computed offset is non-zero, then `self` must be derived from a pointer to some
-    ///   [allocation], and the entire memory range between `self` and the result must be in
-    ///   bounds of that allocation. In particular, this range must not "wrap around" the edge
-    ///   of the address space.
+    /// * 如果計算出的偏移量為非零，則 `self` 必須衍生自某個[配置（allocation）][allocation]的指標，
+    ///   且 `self` 和結果之間的整個記憶體範圍必須在該配置的邊界內。
+    ///   特別是，此範圍不得「繞回」位址空間的邊緣。
     ///
-    /// Allocations can never be larger than `isize::MAX` bytes, so if the computed offset
-    /// stays in bounds of the allocation, it is guaranteed to satisfy the first requirement.
-    /// This implies, for instance, that `vec.as_ptr().add(vec.len())` (for `vec: Vec<T>`) is always
-    /// safe.
+    /// 配置永遠不能大於 `isize::MAX` 個位元組，因此如果計算出的偏移量保持在配置的邊界內，
+    /// 保證滿足第一個要求。例如，這意味著 `vec.as_ptr().add(vec.len())`（對於 `vec: Vec<T>`）始終是安全的。
     ///
     /// [allocation]: crate::ptr#allocation
     ///
@@ -584,16 +569,14 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: intrinsics::offset(self.as_ptr(), count) } }
     }
 
-    /// Calculates the offset from a pointer in bytes.
+    /// 計算從指標開始的位元組偏移量。
     ///
-    /// `count` is in units of **bytes**.
+    /// `count` 以**位元組**為單位。
     ///
-    /// This is purely a convenience for casting to a `u8` pointer and
-    /// using [offset][pointer::offset] on it. See that method for documentation
-    /// and safety requirements.
+    /// 這純粹是將指標轉換為 `u8` 指標並在其上使用 [offset][pointer::offset] 的便利方法。
+    /// 請參閱該方法的文件和安全要求。
     ///
-    /// For non-`Sized` pointees this operation changes only the data pointer,
-    /// leaving the metadata untouched.
+    /// 對於非 `Sized` 被指標型別，此操作只改變資料指標，後設資料保持不變。
     #[must_use]
     #[inline(always)]
     #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -608,26 +591,22 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: self.as_ptr().byte_offset(count) } }
     }
 
-    /// Adds an offset to a pointer (convenience for `.offset(count as isize)`).
+    /// 將偏移量加到指標上（`.offset(count as isize)` 的便利方法）。
     ///
-    /// `count` is in units of T; e.g., a `count` of 3 represents a pointer
-    /// offset of `3 * size_of::<T>()` bytes.
+    /// `count` 以 T 為單位；例如，`count` 為 3 代表指標偏移 `3 * size_of::<T>()` 個位元組。
     ///
     /// # Safety
     ///
-    /// If any of the following conditions are violated, the result is Undefined Behavior:
+    /// 如果違反以下任何條件，結果是未定義行為（Undefined Behavior）：
     ///
-    /// * The computed offset, `count * size_of::<T>()` bytes, must not overflow `isize`.
+    /// * 計算出的偏移量 `count * size_of::<T>()` 個位元組不得溢位 `isize`。
     ///
-    /// * If the computed offset is non-zero, then `self` must be derived from a pointer to some
-    ///   [allocation], and the entire memory range between `self` and the result must be in
-    ///   bounds of that allocation. In particular, this range must not "wrap around" the edge
-    ///   of the address space.
+    /// * 如果計算出的偏移量為非零，則 `self` 必須衍生自某個[配置（allocation）][allocation]的指標，
+    ///   且 `self` 和結果之間的整個記憶體範圍必須在該配置的邊界內。
+    ///   特別是，此範圍不得「繞回」位址空間的邊緣。
     ///
-    /// Allocations can never be larger than `isize::MAX` bytes, so if the computed offset
-    /// stays in bounds of the allocation, it is guaranteed to satisfy the first requirement.
-    /// This implies, for instance, that `vec.as_ptr().add(vec.len())` (for `vec: Vec<T>`) is always
-    /// safe.
+    /// 配置永遠不能大於 `isize::MAX` 個位元組，因此如果計算出的偏移量保持在配置的邊界內，
+    /// 保證滿足第一個要求。例如，這意味著 `vec.as_ptr().add(vec.len())`（對於 `vec: Vec<T>`）始終是安全的。
     ///
     /// [allocation]: crate::ptr#allocation
     ///
@@ -660,16 +639,14 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: intrinsics::offset(self.as_ptr(), count) } }
     }
 
-    /// Calculates the offset from a pointer in bytes (convenience for `.byte_offset(count as isize)`).
+    /// 計算從指標開始的位元組偏移量（`.byte_offset(count as isize)` 的便利方法）。
     ///
-    /// `count` is in units of bytes.
+    /// `count` 以位元組為單位。
     ///
-    /// This is purely a convenience for casting to a `u8` pointer and
-    /// using [`add`][NonNull::add] on it. See that method for documentation
-    /// and safety requirements.
+    /// 這純粹是將指標轉換為 `u8` 指標並在其上使用 [`add`][NonNull::add] 的便利方法。
+    /// 請參閱該方法的文件和安全要求。
     ///
-    /// For non-`Sized` pointees this operation changes only the data pointer,
-    /// leaving the metadata untouched.
+    /// 對於非 `Sized` 被指標型別，此操作只改變資料指標，後設資料保持不變。
     #[must_use]
     #[inline(always)]
     #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -684,27 +661,22 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: self.as_ptr().byte_add(count) } }
     }
 
-    /// Subtracts an offset from a pointer (convenience for
-    /// `.offset((count as isize).wrapping_neg())`).
+    /// 從指標中減去偏移量（`.offset((count as isize).wrapping_neg())` 的便利方法）。
     ///
-    /// `count` is in units of T; e.g., a `count` of 3 represents a pointer
-    /// offset of `3 * size_of::<T>()` bytes.
+    /// `count` 以 T 為單位；例如，`count` 為 3 代表指標偏移 `3 * size_of::<T>()` 個位元組。
     ///
     /// # Safety
     ///
-    /// If any of the following conditions are violated, the result is Undefined Behavior:
+    /// 如果違反以下任何條件，結果是未定義行為（Undefined Behavior）：
     ///
-    /// * The computed offset, `count * size_of::<T>()` bytes, must not overflow `isize`.
+    /// * 計算出的偏移量 `count * size_of::<T>()` 個位元組不得溢位 `isize`。
     ///
-    /// * If the computed offset is non-zero, then `self` must be derived from a pointer to some
-    ///   [allocation], and the entire memory range between `self` and the result must be in
-    ///   bounds of that allocation. In particular, this range must not "wrap around" the edge
-    ///   of the address space.
+    /// * 如果計算出的偏移量為非零，則 `self` 必須衍生自某個[配置（allocation）][allocation]的指標，
+    ///   且 `self` 和結果之間的整個記憶體範圍必須在該配置的邊界內。
+    ///   特別是，此範圍不得「繞回」位址空間的邊緣。
     ///
-    /// Allocations can never be larger than `isize::MAX` bytes, so if the computed offset
-    /// stays in bounds of the allocation, it is guaranteed to satisfy the first requirement.
-    /// This implies, for instance, that `vec.as_ptr().add(vec.len())` (for `vec: Vec<T>`) is always
-    /// safe.
+    /// 配置永遠不能大於 `isize::MAX` 個位元組，因此如果計算出的偏移量保持在配置的邊界內，
+    /// 保證滿足第一個要求。例如，這意味著 `vec.as_ptr().add(vec.len())`（對於 `vec: Vec<T>`）始終是安全的。
     ///
     /// [allocation]: crate::ptr#allocation
     ///
@@ -741,17 +713,14 @@ impl<T: PointeeSized> NonNull<T> {
         }
     }
 
-    /// Calculates the offset from a pointer in bytes (convenience for
-    /// `.byte_offset((count as isize).wrapping_neg())`).
+    /// 計算從指標開始的位元組偏移量（`.byte_offset((count as isize).wrapping_neg())` 的便利方法）。
     ///
-    /// `count` is in units of bytes.
+    /// `count` 以位元組為單位。
     ///
-    /// This is purely a convenience for casting to a `u8` pointer and
-    /// using [`sub`][NonNull::sub] on it. See that method for documentation
-    /// and safety requirements.
+    /// 這純粹是將指標轉換為 `u8` 指標並在其上使用 [`sub`][NonNull::sub] 的便利方法。
+    /// 請參閱該方法的文件和安全要求。
     ///
-    /// For non-`Sized` pointees this operation changes only the data pointer,
-    /// leaving the metadata untouched.
+    /// 對於非 `Sized` 被指標型別，此操作只改變資料指標，後設資料保持不變。
     #[must_use]
     #[inline(always)]
     #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -766,46 +735,40 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { NonNull { pointer: self.as_ptr().byte_sub(count) } }
     }
 
-    /// Calculates the distance between two pointers within the same allocation. The returned value is in
-    /// units of T: the distance in bytes divided by `size_of::<T>()`.
+    /// 計算同一配置（allocation）內兩個指標之間的距離。回傳值以 T 為單位：
+    /// 位元組距離除以 `size_of::<T>()`。
     ///
-    /// This is equivalent to `(self as isize - origin as isize) / (size_of::<T>() as isize)`,
-    /// except that it has a lot more opportunities for UB, in exchange for the compiler
-    /// better understanding what you are doing.
+    /// 這等同於 `(self as isize - origin as isize) / (size_of::<T>() as isize)`，
+    /// 只是有更多產生未定義行為（UB）的可能，以換取編譯器更好地理解您的操作。
     ///
-    /// The primary motivation of this method is for computing the `len` of an array/slice
-    /// of `T` that you are currently representing as a "start" and "end" pointer
-    /// (and "end" is "one past the end" of the array).
-    /// In that case, `end.offset_from(start)` gets you the length of the array.
+    /// 此方法的主要動機是計算您目前以「開始」和「結束」指標表示的
+    /// `T` 陣列/切片的 `len`（「結束」是陣列的「末尾之後一個位置」）。
+    /// 在這種情況下，`end.offset_from(start)` 可以得到陣列的長度。
     ///
-    /// All of the following safety requirements are trivially satisfied for this usecase.
+    /// 以下所有安全要求對於此使用情境均可輕鬆滿足。
     ///
     /// [`offset`]: #method.offset
     ///
     /// # Safety
     ///
-    /// If any of the following conditions are violated, the result is Undefined Behavior:
+    /// 如果違反以下任何條件，結果是未定義行為（Undefined Behavior）：
     ///
-    /// * `self` and `origin` must either
+    /// * `self` 和 `origin` 必須
     ///
-    ///   * point to the same address, or
-    ///   * both be *derived from* a pointer to the same [allocation], and the memory range between
-    ///     the two pointers must be in bounds of that object. (See below for an example.)
+    ///   * 指向相同的位址，或
+    ///   * 兩者都*衍生自*指向同一[配置（allocation）][allocation]的指標，
+    ///     且兩個指標之間的記憶體範圍必須在該物件的邊界內。（請參閱下面的範例。）
     ///
-    /// * The distance between the pointers, in bytes, must be an exact multiple
-    ///   of the size of `T`.
+    /// * 兩個指標之間的距離（以位元組計）必須是 `T` 大小的精確倍數。
     ///
-    /// As a consequence, the absolute distance between the pointers, in bytes, computed on
-    /// mathematical integers (without "wrapping around"), cannot overflow an `isize`. This is
-    /// implied by the in-bounds requirement, and the fact that no allocation can be larger
-    /// than `isize::MAX` bytes.
+    /// 因此，以數學整數計算（不「繞回」）的指標之間的絕對距離（以位元組計）
+    /// 不能溢位 `isize`。這由邊界內要求和沒有配置可以大於 `isize::MAX` 位元組的事實所隱含。
     ///
-    /// The requirement for pointers to be derived from the same allocation is primarily
-    /// needed for `const`-compatibility: the distance between pointers into *different* allocated
-    /// objects is not known at compile-time. However, the requirement also exists at
-    /// runtime and may be exploited by optimizations. If you wish to compute the difference between
-    /// pointers that are not guaranteed to be from the same allocation, use `(self as isize -
-    /// origin as isize) / size_of::<T>()`.
+    /// 指標必須衍生自同一配置的要求主要是為了 `const` 相容性：
+    /// 指向*不同*已配置物件的指標之間的距離在編譯期是未知的。
+    /// 然而，此要求在執行期也存在，並可能被最佳化所利用。
+    /// 如果您希望計算不保證來自同一配置的指標之間的差值，
+    /// 請使用 `(self as isize - origin as isize) / size_of::<T>()`。
     // FIXME: recommend `addr()` instead of `as usize` once that is stable.
     ///
     /// [`add`]: #method.add
@@ -813,11 +776,11 @@ impl<T: PointeeSized> NonNull<T> {
     ///
     /// # Panics
     ///
-    /// This function panics if `T` is a Zero-Sized Type ("ZST").
+    /// 如果 `T` 是零大小型別（"ZST"），此函式會發生恐慌。
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::ptr::NonNull;
@@ -833,7 +796,7 @@ impl<T: PointeeSized> NonNull<T> {
     /// }
     /// ```
     ///
-    /// *Incorrect* usage:
+    /// *不正確*的用法：
     ///
     /// ```rust,no_run
     /// use std::ptr::NonNull;
@@ -863,15 +826,12 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { self.as_ptr().offset_from(origin.as_ptr()) }
     }
 
-    /// Calculates the distance between two pointers within the same allocation. The returned value is in
-    /// units of **bytes**.
+    /// 計算同一配置（allocation）內兩個指標之間的距離。回傳值以**位元組**為單位。
     ///
-    /// This is purely a convenience for casting to a `u8` pointer and
-    /// using [`offset_from`][NonNull::offset_from] on it. See that method for
-    /// documentation and safety requirements.
+    /// 這純粹是將指標轉換為 `u8` 指標並在其上使用 [`offset_from`][NonNull::offset_from] 的便利方法。
+    /// 請參閱該方法的文件和安全要求。
     ///
-    /// For non-`Sized` pointees this operation considers only the data pointers,
-    /// ignoring the metadata.
+    /// 對於非 `Sized` 被指標型別，此操作只考慮資料指標，忽略後設資料。
     #[inline(always)]
     #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
     #[stable(feature = "non_null_convenience", since = "1.80.0")]
@@ -883,21 +843,16 @@ impl<T: PointeeSized> NonNull<T> {
 
     // N.B. `wrapping_offset``, `wrapping_add`, etc are not implemented because they can wrap to null
 
-    /// Calculates the distance between two pointers within the same allocation, *where it's known that
-    /// `self` is equal to or greater than `origin`*. The returned value is in
-    /// units of T: the distance in bytes is divided by `size_of::<T>()`.
+    /// 計算同一配置（allocation）內兩個指標之間的距離，*已知 `self` 等於或大於 `origin`*。
+    /// 回傳值以 T 為單位：位元組距離除以 `size_of::<T>()`。
     ///
-    /// This computes the same value that [`offset_from`](#method.offset_from)
-    /// would compute, but with the added precondition that the offset is
-    /// guaranteed to be non-negative.  This method is equivalent to
-    /// `usize::try_from(self.offset_from(origin)).unwrap_unchecked()`,
-    /// but it provides slightly more information to the optimizer, which can
-    /// sometimes allow it to optimize slightly better with some backends.
+    /// 這計算與 [`offset_from`](#method.offset_from) 相同的值，
+    /// 但添加了偏移量保證為非負數的前置條件。此方法等同於
+    /// `usize::try_from(self.offset_from(origin)).unwrap_unchecked()`，
+    /// 但向最佳化器提供稍多資訊，有時可以讓某些後端進行稍好的最佳化。
     ///
-    /// This method can be though of as recovering the `count` that was passed
-    /// to [`add`](#method.add) (or, with the parameters in the other order,
-    /// to [`sub`](#method.sub)).  The following are all equivalent, assuming
-    /// that their safety preconditions are met:
+    /// 可以將此方法視為恢復傳遞給 [`add`](#method.add)（或者以相反的參數順序，
+    /// 傳遞給 [`sub`](#method.sub)）的 `count`。假設安全前置條件均已滿足，以下所有內容都是等效的：
     /// ```rust
     /// # unsafe fn blah(ptr: std::ptr::NonNull<u32>, origin: std::ptr::NonNull<u32>, count: usize) -> bool { unsafe {
     /// ptr.offset_from_unsigned(origin) == count
@@ -910,19 +865,18 @@ impl<T: PointeeSized> NonNull<T> {
     ///
     /// # Safety
     ///
-    /// - The distance between the pointers must be non-negative (`self >= origin`)
+    /// - 兩個指標之間的距離必須為非負數（`self >= origin`）
     ///
-    /// - *All* the safety conditions of [`offset_from`](#method.offset_from)
-    ///   apply to this method as well; see it for the full details.
+    /// - [`offset_from`](#method.offset_from) 的*所有*安全條件同樣適用於此方法；
+    ///   請參閱其完整詳情。
     ///
-    /// Importantly, despite the return type of this method being able to represent
-    /// a larger offset, it's still *not permitted* to pass pointers which differ
-    /// by more than `isize::MAX` *bytes*.  As such, the result of this method will
-    /// always be less than or equal to `isize::MAX as usize`.
+    /// 重要的是，儘管此方法的回傳型別能夠表示更大的偏移量，
+    /// 但傳遞相差超過 `isize::MAX` *位元組*的指標仍然*不允許*。
+    /// 因此，此方法的結果將始終小於或等於 `isize::MAX as usize`。
     ///
     /// # Panics
     ///
-    /// This function panics if `T` is a Zero-Sized Type ("ZST").
+    /// 如果 `T` 是零大小型別（"ZST"），此函式會發生恐慌。
     ///
     /// # Examples
     ///
@@ -954,16 +908,13 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { self.as_ptr().offset_from_unsigned(subtracted.as_ptr()) }
     }
 
-    /// Calculates the distance between two pointers within the same allocation, *where it's known that
-    /// `self` is equal to or greater than `origin`*. The returned value is in
-    /// units of **bytes**.
+    /// 計算同一配置（allocation）內兩個指標之間的距離，*已知 `self` 等於或大於 `origin`*。
+    /// 回傳值以**位元組**為單位。
     ///
-    /// This is purely a convenience for casting to a `u8` pointer and
-    /// using [`offset_from_unsigned`][NonNull::offset_from_unsigned] on it.
-    /// See that method for documentation and safety requirements.
+    /// 這純粹是將指標轉換為 `u8` 指標並在其上使用 [`offset_from_unsigned`][NonNull::offset_from_unsigned] 的便利方法。
+    /// 請參閱該方法的文件和安全要求。
     ///
-    /// For non-`Sized` pointees this operation considers only the data pointers,
-    /// ignoring the metadata.
+    /// 對於非 `Sized` 被指標型別，此操作只考慮資料指標，忽略後設資料。
     #[inline(always)]
     #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
     #[stable(feature = "ptr_sub_ptr", since = "1.87.0")]
@@ -973,10 +924,9 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { self.as_ptr().byte_offset_from_unsigned(origin.as_ptr()) }
     }
 
-    /// Reads the value from `self` without moving it. This leaves the
-    /// memory in `self` unchanged.
+    /// 從 `self` 讀取值而不移動它。這使 `self` 中的記憶體保持不變。
     ///
-    /// See [`ptr::read`] for safety concerns and examples.
+    /// 請參閱 [`ptr::read`][crate::ptr::read()] 的安全注意事項和範例。
     ///
     /// [`ptr::read`]: crate::ptr::read()
     #[inline]
@@ -991,14 +941,12 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::read(self.as_ptr()) }
     }
 
-    /// Performs a volatile read of the value from `self` without moving it. This
-    /// leaves the memory in `self` unchanged.
+    /// 對 `self` 中的值進行揮發性讀取而不移動它。
+    /// 這使 `self` 中的記憶體保持不變。
     ///
-    /// Volatile operations are intended to act on I/O memory, and are guaranteed
-    /// to not be elided or reordered by the compiler across other volatile
-    /// operations.
+    /// 揮發性操作旨在對 I/O 記憶體進行操作，且保證編譯器不會在其他揮發性操作之間消除或重新排序它們。
     ///
-    /// See [`ptr::read_volatile`] for safety concerns and examples.
+    /// 請參閱 [`ptr::read_volatile`][crate::ptr::read_volatile()] 的安全注意事項和範例。
     ///
     /// [`ptr::read_volatile`]: crate::ptr::read_volatile()
     #[inline]
@@ -1012,12 +960,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::read_volatile(self.as_ptr()) }
     }
 
-    /// Reads the value from `self` without moving it. This leaves the
-    /// memory in `self` unchanged.
+    /// 從 `self` 讀取值而不移動它。這使 `self` 中的記憶體保持不變。
     ///
-    /// Unlike `read`, the pointer may be unaligned.
+    /// 與 `read` 不同，指標可能是未對齊的。
     ///
-    /// See [`ptr::read_unaligned`] for safety concerns and examples.
+    /// 請參閱 [`ptr::read_unaligned`][crate::ptr::read_unaligned()] 的安全注意事項和範例。
     ///
     /// [`ptr::read_unaligned`]: crate::ptr::read_unaligned()
     #[inline]
@@ -1032,12 +979,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::read_unaligned(self.as_ptr()) }
     }
 
-    /// Copies `count * size_of::<T>()` bytes from `self` to `dest`. The source
-    /// and destination may overlap.
+    /// 從 `self` 複製 `count * size_of::<T>()` 個位元組到 `dest`。來源和目的地可能重疊。
     ///
-    /// NOTE: this has the *same* argument order as [`ptr::copy`].
+    /// 注意：此方法的參數順序與 [`ptr::copy`][crate::ptr::copy()] *相同*。
     ///
-    /// See [`ptr::copy`] for safety concerns and examples.
+    /// 請參閱 [`ptr::copy`][crate::ptr::copy()] 的安全注意事項和範例。
     ///
     /// [`ptr::copy`]: crate::ptr::copy()
     #[inline(always)]
@@ -1052,12 +998,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::copy(self.as_ptr(), dest.as_ptr(), count) }
     }
 
-    /// Copies `count * size_of::<T>()` bytes from `self` to `dest`. The source
-    /// and destination may *not* overlap.
+    /// 從 `self` 複製 `count * size_of::<T>()` 個位元組到 `dest`。來源和目的地*不得*重疊。
     ///
-    /// NOTE: this has the *same* argument order as [`ptr::copy_nonoverlapping`].
+    /// 注意：此方法的參數順序與 [`ptr::copy_nonoverlapping`][crate::ptr::copy_nonoverlapping()] *相同*。
     ///
-    /// See [`ptr::copy_nonoverlapping`] for safety concerns and examples.
+    /// 請參閱 [`ptr::copy_nonoverlapping`][crate::ptr::copy_nonoverlapping()] 的安全注意事項和範例。
     ///
     /// [`ptr::copy_nonoverlapping`]: crate::ptr::copy_nonoverlapping()
     #[inline(always)]
@@ -1072,12 +1017,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::copy_nonoverlapping(self.as_ptr(), dest.as_ptr(), count) }
     }
 
-    /// Copies `count * size_of::<T>()` bytes from `src` to `self`. The source
-    /// and destination may overlap.
+    /// 從 `src` 複製 `count * size_of::<T>()` 個位元組到 `self`。來源和目的地可能重疊。
     ///
-    /// NOTE: this has the *opposite* argument order of [`ptr::copy`].
+    /// 注意：此方法的參數順序與 [`ptr::copy`][crate::ptr::copy()] *相反*。
     ///
-    /// See [`ptr::copy`] for safety concerns and examples.
+    /// 請參閱 [`ptr::copy`][crate::ptr::copy()] 的安全注意事項和範例。
     ///
     /// [`ptr::copy`]: crate::ptr::copy()
     #[inline(always)]
@@ -1092,12 +1036,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::copy(src.as_ptr(), self.as_ptr(), count) }
     }
 
-    /// Copies `count * size_of::<T>()` bytes from `src` to `self`. The source
-    /// and destination may *not* overlap.
+    /// 從 `src` 複製 `count * size_of::<T>()` 個位元組到 `self`。來源和目的地*不得*重疊。
     ///
-    /// NOTE: this has the *opposite* argument order of [`ptr::copy_nonoverlapping`].
+    /// 注意：此方法的參數順序與 [`ptr::copy_nonoverlapping`][crate::ptr::copy_nonoverlapping()] *相反*。
     ///
-    /// See [`ptr::copy_nonoverlapping`] for safety concerns and examples.
+    /// 請參閱 [`ptr::copy_nonoverlapping`][crate::ptr::copy_nonoverlapping()] 的安全注意事項和範例。
     ///
     /// [`ptr::copy_nonoverlapping`]: crate::ptr::copy_nonoverlapping()
     #[inline(always)]
@@ -1112,9 +1055,9 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::copy_nonoverlapping(src.as_ptr(), self.as_ptr(), count) }
     }
 
-    /// Executes the destructor (if any) of the pointed-to value.
+    /// 執行被指標值的解構子（destructor）（如果有的話）。
     ///
-    /// See [`ptr::drop_in_place`] for safety concerns and examples.
+    /// 請參閱 [`ptr::drop_in_place`][crate::ptr::drop_in_place()] 的安全注意事項和範例。
     ///
     /// [`ptr::drop_in_place`]: crate::ptr::drop_in_place()
     #[inline(always)]
@@ -1128,10 +1071,9 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::drop_in_place(self.as_ptr()) }
     }
 
-    /// Overwrites a memory location with the given value without reading or
-    /// dropping the old value.
+    /// 用給定值覆寫記憶體位置，而不讀取或丟棄舊值。
     ///
-    /// See [`ptr::write`] for safety concerns and examples.
+    /// 請參閱 [`ptr::write`][crate::ptr::write()] 的安全注意事項和範例。
     ///
     /// [`ptr::write`]: crate::ptr::write()
     #[inline(always)]
@@ -1146,10 +1088,9 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::write(self.as_ptr(), val) }
     }
 
-    /// Invokes memset on the specified pointer, setting `count * size_of::<T>()`
-    /// bytes of memory starting at `self` to `val`.
+    /// 在指定指標上呼叫 memset，將從 `self` 開始的 `count * size_of::<T>()` 個位元組記憶體設定為 `val`。
     ///
-    /// See [`ptr::write_bytes`] for safety concerns and examples.
+    /// 請參閱 [`ptr::write_bytes`][crate::ptr::write_bytes()] 的安全注意事項和範例。
     ///
     /// [`ptr::write_bytes`]: crate::ptr::write_bytes()
     #[inline(always)]
@@ -1165,14 +1106,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::write_bytes(self.as_ptr(), val, count) }
     }
 
-    /// Performs a volatile write of a memory location with the given value without
-    /// reading or dropping the old value.
+    /// 對記憶體位置執行揮發性寫入，使用給定值而不讀取或丟棄舊值。
     ///
-    /// Volatile operations are intended to act on I/O memory, and are guaranteed
-    /// to not be elided or reordered by the compiler across other volatile
-    /// operations.
+    /// 揮發性操作旨在對 I/O 記憶體進行操作，且保證編譯器不會在其他揮發性操作之間消除或重新排序它們。
     ///
-    /// See [`ptr::write_volatile`] for safety concerns and examples.
+    /// 請參閱 [`ptr::write_volatile`][crate::ptr::write_volatile()] 的安全注意事項和範例。
     ///
     /// [`ptr::write_volatile`]: crate::ptr::write_volatile()
     #[inline(always)]
@@ -1186,12 +1124,11 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::write_volatile(self.as_ptr(), val) }
     }
 
-    /// Overwrites a memory location with the given value without reading or
-    /// dropping the old value.
+    /// 用給定值覆寫記憶體位置，而不讀取或丟棄舊值。
     ///
-    /// Unlike `write`, the pointer may be unaligned.
+    /// 與 `write` 不同，指標可能是未對齊的。
     ///
-    /// See [`ptr::write_unaligned`] for safety concerns and examples.
+    /// 請參閱 [`ptr::write_unaligned`][crate::ptr::write_unaligned()] 的安全注意事項和範例。
     ///
     /// [`ptr::write_unaligned`]: crate::ptr::write_unaligned()
     #[inline(always)]
@@ -1206,10 +1143,9 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::write_unaligned(self.as_ptr(), val) }
     }
 
-    /// Replaces the value at `self` with `src`, returning the old
-    /// value, without dropping either.
+    /// 將 `self` 處的值替換為 `src`，回傳舊值，而不丟棄任何一個。
     ///
-    /// See [`ptr::replace`] for safety concerns and examples.
+    /// 請參閱 [`ptr::replace`][crate::ptr::replace()] 的安全注意事項和範例。
     ///
     /// [`ptr::replace`]: crate::ptr::replace()
     #[inline(always)]
@@ -1223,11 +1159,10 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::replace(self.as_ptr(), src) }
     }
 
-    /// Swaps the values at two mutable locations of the same type, without
-    /// deinitializing either. They may overlap, unlike `mem::swap` which is
-    /// otherwise equivalent.
+    /// 交換相同型別的兩個可變位置的值，而不對任何一個去初始化。
+    /// 它們可能重疊，而 `mem::swap` 本身是等效的但不允許重疊。
     ///
-    /// See [`ptr::swap`] for safety concerns and examples.
+    /// 請參閱 [`ptr::swap`][crate::ptr::swap()] 的安全注意事項和範例。
     ///
     /// [`ptr::swap`]: crate::ptr::swap()
     #[inline(always)]
@@ -1241,34 +1176,29 @@ impl<T: PointeeSized> NonNull<T> {
         unsafe { ptr::swap(self.as_ptr(), with.as_ptr()) }
     }
 
-    /// Computes the offset that needs to be applied to the pointer in order to make it aligned to
-    /// `align`.
+    /// 計算需要對指標應用的偏移量，使其對齊至 `align`。
     ///
-    /// If it is not possible to align the pointer, the implementation returns
-    /// `usize::MAX`.
+    /// 如果無法對齊指標，實作回傳 `usize::MAX`。
     ///
-    /// The offset is expressed in number of `T` elements, and not bytes.
+    /// 偏移量以 `T` 元素數量（而非位元組）表示。
     ///
-    /// There are no guarantees whatsoever that offsetting the pointer will not overflow or go
-    /// beyond the allocation that the pointer points into. It is up to the caller to ensure that
-    /// the returned offset is correct in all terms other than alignment.
+    /// 不保證偏移指標不會溢位或超出指標所指向的配置。
+    /// 呼叫者有責任確保回傳的偏移量在對齊之外的所有方面都是正確的。
     ///
-    /// When this is called during compile-time evaluation (which is unstable), the implementation
-    /// may return `usize::MAX` in cases where that can never happen at runtime. This is because the
-    /// actual alignment of pointers is not known yet during compile-time, so an offset with
-    /// guaranteed alignment can sometimes not be computed. For example, a buffer declared as `[u8;
-    /// N]` might be allocated at an odd or an even address, but at compile-time this is not yet
-    /// known, so the execution has to be correct for either choice. It is therefore impossible to
-    /// find an offset that is guaranteed to be 2-aligned. (This behavior is subject to change, as usual
-    /// for unstable APIs.)
+    /// 在編譯期求值期間呼叫此方法時（這是不穩定的），在執行期永遠不會發生的情況下，
+    /// 實作可能回傳 `usize::MAX`。這是因為在編譯期，指標的實際對齊方式尚未確定，
+    /// 因此有時無法計算出具有保證對齊的偏移量。例如，宣告為 `[u8; N]` 的緩衝區
+    /// 可能在奇數或偶數位址上分配，但在編譯期這還不知道，
+    /// 因此執行必須對兩種選擇都正確。因此，不可能找到保證 2 對齊的偏移量。
+    /// （此行為可能會改變，與不穩定 API 的通常情況一樣。）
     ///
     /// # Panics
     ///
-    /// The function panics if `align` is not a power-of-two.
+    /// 如果 `align` 不是 2 的冪次，函式會發生恐慌。
     ///
     /// # Examples
     ///
-    /// Accessing adjacent `u8` as `u16`
+    /// 將相鄰的 `u8` 作為 `u16` 存取
     ///
     /// ```
     /// use std::ptr::NonNull;
@@ -1304,7 +1234,7 @@ impl<T: PointeeSized> NonNull<T> {
         }
     }
 
-    /// Returns whether the pointer is properly aligned for `T`.
+    /// 回傳指標對 `T` 的對齊方式是否正確。
     ///
     /// # Examples
     ///
@@ -1331,14 +1261,13 @@ impl<T: PointeeSized> NonNull<T> {
         self.as_ptr().is_aligned()
     }
 
-    /// Returns whether the pointer is aligned to `align`.
+    /// 回傳指標是否對齊至 `align`。
     ///
-    /// For non-`Sized` pointees this operation considers only the data pointer,
-    /// ignoring the metadata.
+    /// 對於非 `Sized` 被指標型別，此操作只考慮資料指標，忽略後設資料。
     ///
     /// # Panics
     ///
-    /// The function panics if `align` is not a power-of-two (this includes 0).
+    /// 如果 `align` 不是 2 的冪次（包括 0），函式會發生恐慌。
     ///
     /// # Examples
     ///
@@ -1370,7 +1299,7 @@ impl<T: PointeeSized> NonNull<T> {
 }
 
 impl<T> NonNull<T> {
-    /// Casts from a type to its maybe-uninitialized version.
+    /// 從型別轉換為其可能未初始化的版本。
     #[must_use]
     #[inline(always)]
     #[unstable(feature = "cast_maybe_uninit", issue = "145036")]
@@ -1379,10 +1308,9 @@ impl<T> NonNull<T> {
     }
 }
 impl<T> NonNull<MaybeUninit<T>> {
-    /// Casts from a maybe-uninitialized type to its initialized version.
+    /// 從可能未初始化的型別轉換為其已初始化的版本。
     ///
-    /// This is always safe, since UB can only occur if the pointer is read
-    /// before being initialized.
+    /// 這始終是安全的，因為 UB 只有在指標在初始化之前被讀取時才會發生。
     #[must_use]
     #[inline(always)]
     #[unstable(feature = "cast_maybe_uninit", issue = "145036")]
@@ -1392,12 +1320,12 @@ impl<T> NonNull<MaybeUninit<T>> {
 }
 
 impl<T> NonNull<[T]> {
-    /// Creates a non-null raw slice from a thin pointer and a length.
+    /// 從細指標和長度建立非 null 原始切片。
     ///
-    /// The `len` argument is the number of **elements**, not the number of bytes.
+    /// `len` 參數是**元素**的數量，而不是位元組數。
     ///
-    /// This function is safe, but dereferencing the return value is unsafe.
-    /// See the documentation of [`slice::from_raw_parts`] for slice safety requirements.
+    /// 此函式是安全的，但對回傳值解參考是不安全的。
+    /// 請參閱 [`slice::from_raw_parts`][crate::slice::from_raw_parts] 的文件了解切片安全要求。
     ///
     /// # Examples
     ///
@@ -1411,8 +1339,8 @@ impl<T> NonNull<[T]> {
     /// assert_eq!(unsafe { slice.as_ref()[2] }, 7);
     /// ```
     ///
-    /// (Note that this example artificially demonstrates a use of this method,
-    /// but `let slice = NonNull::from(&x[..]);` would be a better way to write code like this.)
+    /// （請注意，此範例人為地演示了此方法的用途，
+    /// 但 `let slice = NonNull::from(&x[..]);` 是撰寫此類程式碼的更好方式。）
     #[stable(feature = "nonnull_slice_from_raw_parts", since = "1.70.0")]
     #[rustc_const_stable(feature = "const_slice_from_raw_parts_mut", since = "1.83.0")]
     #[must_use]
@@ -1422,12 +1350,11 @@ impl<T> NonNull<[T]> {
         unsafe { Self::new_unchecked(super::slice_from_raw_parts_mut(data.as_ptr(), len)) }
     }
 
-    /// Returns the length of a non-null raw slice.
+    /// 回傳非 null 原始切片的長度。
     ///
-    /// The returned value is the number of **elements**, not the number of bytes.
+    /// 回傳值是**元素**的數量，而不是位元組數。
     ///
-    /// This function is safe, even when the non-null raw slice cannot be dereferenced to a slice
-    /// because the pointer does not have a valid address.
+    /// 此函式是安全的，即使當非 null 原始切片因指標沒有有效位址而無法解參考為切片時亦然。
     ///
     /// # Examples
     ///
@@ -1445,7 +1372,7 @@ impl<T> NonNull<[T]> {
         self.as_ptr().len()
     }
 
-    /// Returns `true` if the non-null raw slice has a length of 0.
+    /// 若非 null 原始切片的長度為 0，則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -1463,9 +1390,9 @@ impl<T> NonNull<[T]> {
         self.len() == 0
     }
 
-    /// Returns a non-null pointer to the slice's buffer.
+    /// 回傳指向切片緩衝區的非 null 指標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(slice_ptr_get)]
@@ -1481,9 +1408,9 @@ impl<T> NonNull<[T]> {
         self.cast()
     }
 
-    /// Returns a raw pointer to the slice's buffer.
+    /// 回傳指向切片緩衝區的原始指標。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(slice_ptr_get)]
@@ -1500,41 +1427,35 @@ impl<T> NonNull<[T]> {
         self.as_non_null_ptr().as_ptr()
     }
 
-    /// Returns a shared reference to a slice of possibly uninitialized values. In contrast to
-    /// [`as_ref`], this does not require that the value has to be initialized.
+    /// 回傳對可能未初始化值切片的共享參考。與 [`as_ref`][NonNull::as_ref] 不同，
+    /// 此方法不要求值必須已初始化。
     ///
-    /// For the mutable counterpart see [`as_uninit_slice_mut`].
+    /// 關於可變版本，請參閱 [`as_uninit_slice_mut`][NonNull::as_uninit_slice_mut]。
     ///
-    /// [`as_ref`]: NonNull::as_ref
-    /// [`as_uninit_slice_mut`]: NonNull::as_uninit_slice_mut
+    /// # 安全性
     ///
-    /// # Safety
+    /// 呼叫此方法時，您必須確保以下所有條件均為真：
     ///
-    /// When calling this method, you have to ensure that all of the following is true:
+    /// * 指標對 `ptr.len() * size_of::<T>()` 個位元組的讀取必須是[有效的][valid]，
+    ///   且必須正確對齊。這特別意味著：
     ///
-    /// * The pointer must be [valid] for reads for `ptr.len() * size_of::<T>()` many bytes,
-    ///   and it must be properly aligned. This means in particular:
+    ///     * 此切片的整個記憶體範圍必須包含在單一配置（allocation）中！
+    ///       切片永遠不能跨越多個配置。
     ///
-    ///     * The entire memory range of this slice must be contained within a single allocation!
-    ///       Slices can never span across multiple allocations.
+    ///     * 即使是零長度切片，指標也必須對齊。原因之一是列舉（enum）佈局優化
+    ///       可能依賴參考（包含任意長度的切片）對齊且非 null 來與其他資料區分。
+    ///       您可以使用 [`NonNull::dangling()`] 獲取可用作零長度切片 `data` 的指標。
     ///
-    ///     * The pointer must be aligned even for zero-length slices. One
-    ///       reason for this is that enum layout optimizations may rely on references
-    ///       (including slices of any length) being aligned and non-null to distinguish
-    ///       them from other data. You can obtain a pointer that is usable as `data`
-    ///       for zero-length slices using [`NonNull::dangling()`].
+    /// * 切片的總大小 `ptr.len() * size_of::<T>()` 不得超過 `isize::MAX`。
+    ///   請參閱 [`pointer::offset`] 的安全性文件。
     ///
-    /// * The total size `ptr.len() * size_of::<T>()` of the slice must be no larger than `isize::MAX`.
-    ///   See the safety documentation of [`pointer::offset`].
+    /// * 您必須遵守 Rust 的別名規則，因為回傳的生命週期 `'a` 是任意選擇的，
+    ///   不一定反映資料的實際生命週期。特別是，在此參考存在期間，
+    ///   指標所指向的記憶體不得被修改（除了 `UnsafeCell` 內部）。
     ///
-    /// * You must enforce Rust's aliasing rules, since the returned lifetime `'a` is
-    ///   arbitrarily chosen and does not necessarily reflect the actual lifetime of the data.
-    ///   In particular, while this reference exists, the memory the pointer points to must
-    ///   not get mutated (except inside `UnsafeCell`).
+    /// 即使此方法的結果未被使用，上述條件也適用！
     ///
-    /// This applies even if the result of this method is unused!
-    ///
-    /// See also [`slice::from_raw_parts`].
+    /// 另請參閱 [`slice::from_raw_parts`]。
     ///
     /// [valid]: crate::ptr#safety
     #[inline]
@@ -1545,41 +1466,35 @@ impl<T> NonNull<[T]> {
         unsafe { slice::from_raw_parts(self.cast().as_ptr(), self.len()) }
     }
 
-    /// Returns a unique reference to a slice of possibly uninitialized values. In contrast to
-    /// [`as_mut`], this does not require that the value has to be initialized.
+    /// 回傳對可能未初始化值切片的唯一參考。與 [`as_mut`][NonNull::as_mut] 不同，
+    /// 此方法不要求值必須已初始化。
     ///
-    /// For the shared counterpart see [`as_uninit_slice`].
+    /// 關於共享版本，請參閱 [`as_uninit_slice`][NonNull::as_uninit_slice]。
     ///
-    /// [`as_mut`]: NonNull::as_mut
-    /// [`as_uninit_slice`]: NonNull::as_uninit_slice
+    /// # 安全性
     ///
-    /// # Safety
+    /// 呼叫此方法時，您必須確保以下所有條件均為真：
     ///
-    /// When calling this method, you have to ensure that all of the following is true:
+    /// * 指標對 `ptr.len() * size_of::<T>()` 個位元組的讀取和寫入必須是[有效的][valid]，
+    ///   且必須正確對齊。這特別意味著：
     ///
-    /// * The pointer must be [valid] for reads and writes for `ptr.len() * size_of::<T>()`
-    ///   many bytes, and it must be properly aligned. This means in particular:
+    ///     * 此切片的整個記憶體範圍必須包含在單一配置（allocation）中！
+    ///       切片永遠不能跨越多個配置。
     ///
-    ///     * The entire memory range of this slice must be contained within a single allocation!
-    ///       Slices can never span across multiple allocations.
+    ///     * 即使是零長度切片，指標也必須對齊。原因之一是列舉（enum）佈局優化
+    ///       可能依賴參考（包含任意長度的切片）對齊且非 null 來與其他資料區分。
+    ///       您可以使用 [`NonNull::dangling()`] 獲取可用作零長度切片 `data` 的指標。
     ///
-    ///     * The pointer must be aligned even for zero-length slices. One
-    ///       reason for this is that enum layout optimizations may rely on references
-    ///       (including slices of any length) being aligned and non-null to distinguish
-    ///       them from other data. You can obtain a pointer that is usable as `data`
-    ///       for zero-length slices using [`NonNull::dangling()`].
+    /// * 切片的總大小 `ptr.len() * size_of::<T>()` 不得超過 `isize::MAX`。
+    ///   請參閱 [`pointer::offset`] 的安全性文件。
     ///
-    /// * The total size `ptr.len() * size_of::<T>()` of the slice must be no larger than `isize::MAX`.
-    ///   See the safety documentation of [`pointer::offset`].
+    /// * 您必須遵守 Rust 的別名規則，因為回傳的生命週期 `'a` 是任意選擇的，
+    ///   不一定反映資料的實際生命週期。特別是，在此參考存在期間，
+    ///   指標所指向的記憶體不得透過任何其他指標被存取（讀取或寫入）。
     ///
-    /// * You must enforce Rust's aliasing rules, since the returned lifetime `'a` is
-    ///   arbitrarily chosen and does not necessarily reflect the actual lifetime of the data.
-    ///   In particular, while this reference exists, the memory the pointer points to must
-    ///   not get accessed (read or written) through any other pointer.
+    /// 即使此方法的結果未被使用，上述條件也適用！
     ///
-    /// This applies even if the result of this method is unused!
-    ///
-    /// See also [`slice::from_raw_parts_mut`].
+    /// 另請參閱 [`slice::from_raw_parts_mut`]。
     ///
     /// [valid]: crate::ptr#safety
     ///
@@ -1609,11 +1524,10 @@ impl<T> NonNull<[T]> {
         unsafe { slice::from_raw_parts_mut(self.cast().as_ptr(), self.len()) }
     }
 
-    /// Returns a raw pointer to an element or subslice, without doing bounds
-    /// checking.
+    /// 回傳指向元素或子切片的原始指標，不進行邊界檢查。
     ///
-    /// Calling this method with an out-of-bounds index or when `self` is not dereferenceable
-    /// is *[undefined behavior]* even if the resulting pointer is not used.
+    /// 使用超出邊界的索引呼叫此方法，或當 `self` 無法解參考時，
+    /// 即使最終的指標未被使用，也是*[未定義行為（undefined behavior）][undefined behavior]*。
     ///
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
@@ -1731,9 +1645,9 @@ impl<T: PointeeSized> const From<Unique<T>> for NonNull<T> {
 #[stable(feature = "nonnull", since = "1.25.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T: PointeeSized> const From<&mut T> for NonNull<T> {
-    /// Converts a `&mut T` to a `NonNull<T>`.
+    /// 將 `&mut T` 轉換為 `NonNull<T>`。
     ///
-    /// This conversion is safe and infallible since references cannot be null.
+    /// 此轉換是安全且不可失敗的，因為參考不能為 null。
     #[inline]
     fn from(r: &mut T) -> Self {
         NonNull::from_mut(r)
@@ -1743,9 +1657,9 @@ impl<T: PointeeSized> const From<&mut T> for NonNull<T> {
 #[stable(feature = "nonnull", since = "1.25.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T: PointeeSized> const From<&T> for NonNull<T> {
-    /// Converts a `&T` to a `NonNull<T>`.
+    /// 將 `&T` 轉換為 `NonNull<T>`。
     ///
-    /// This conversion is safe and infallible since references cannot be null.
+    /// 此轉換是安全且不可失敗的，因為參考不能為 null。
     #[inline]
     fn from(r: &T) -> Self {
         NonNull::from_ref(r)
