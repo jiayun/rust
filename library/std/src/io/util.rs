@@ -8,22 +8,22 @@ use crate::io::{
     self, BorrowedCursor, BufRead, IoSlice, IoSliceMut, Read, Seek, SeekFrom, SizeHint, Write,
 };
 
-/// `Empty` ignores any data written via [`Write`], and will always be empty
-/// (returning zero bytes) when read via [`Read`].
+/// `Empty` 會忽略任何透過 [`Write`] 寫入的資料，並且在透過 [`Read`] 讀取時
+/// 永遠為空（回傳零位元組）。
 ///
-/// This struct is generally created by calling [`empty()`]. Please
-/// see the documentation of [`empty()`] for more details.
+/// 此結構體通常透過呼叫 [`empty()`] 來建立。請參閱
+/// [`empty()`] 的文件以了解更多詳細資訊。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[non_exhaustive]
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Empty;
 
-/// Creates a value that is always at EOF for reads, and ignores all data written.
+/// 建立一個讀取時永遠處於 EOF、並忽略所有寫入資料的值。
 ///
-/// All calls to [`write`] on the returned instance will return [`Ok(buf.len())`]
-/// and the contents of the buffer will not be inspected.
+/// 對回傳實例的所有 [`write`] 呼叫都將回傳 [`Ok(buf.len())`]，
+/// 且緩衝區的內容不會被檢查。
 ///
-/// All calls to [`read`] from the returned reader will return [`Ok(0)`].
+/// 對回傳讀取器的所有 [`read`] 呼叫都將回傳 [`Ok(0)`]。
 ///
 /// [`Ok(buf.len())`]: Ok
 /// [`Ok(0)`]: Ok
@@ -31,7 +31,7 @@ pub struct Empty;
 /// [`write`]: Write::write
 /// [`read`]: Read::read
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// use std::io::{self, Write};
@@ -234,21 +234,20 @@ impl Write for &Empty {
     }
 }
 
-/// A reader which yields one byte over and over and over and over and over and...
+/// 一個反覆產生同一位元組的讀取器...
 ///
-/// This struct is generally created by calling [`repeat()`]. Please
-/// see the documentation of [`repeat()`] for more details.
+/// 此結構體通常透過呼叫 [`repeat()`] 來建立。請參閱
+/// [`repeat()`] 的文件以了解更多詳細資訊。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Repeat {
     byte: u8,
 }
 
-/// Creates an instance of a reader that infinitely repeats one byte.
+/// 建立一個無限重複單一位元組的讀取器實例。
 ///
-/// All reads from this reader will succeed by filling the specified buffer with
-/// the given byte.
+/// 從此讀取器的所有讀取都會成功，方式是以給定的位元組填充指定的緩衝區。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::io::{self, Read};
@@ -292,12 +291,12 @@ impl Read for Repeat {
         self.read_buf(buf)
     }
 
-    /// This function is not supported by `io::Repeat`, because there's no end of its data
+    /// 此函式不被 `io::Repeat` 支援，因為其資料沒有終點
     fn read_to_end(&mut self, _: &mut Vec<u8>) -> io::Result<usize> {
         Err(io::Error::from(io::ErrorKind::OutOfMemory))
     }
 
-    /// This function is not supported by `io::Repeat`, because there's no end of its data
+    /// 此函式不被 `io::Repeat` 支援，因為其資料沒有終點
     fn read_to_string(&mut self, _: &mut String) -> io::Result<usize> {
         Err(io::Error::from(io::ErrorKind::OutOfMemory))
     }
@@ -336,24 +335,24 @@ impl fmt::Debug for Repeat {
     }
 }
 
-/// A writer which will move data into the void.
+/// 一個將資料送入虛空的寫入器。
 ///
-/// This struct is generally created by calling [`sink()`]. Please
-/// see the documentation of [`sink()`] for more details.
+/// 此結構體通常透過呼叫 [`sink()`] 來建立。請參閱
+/// [`sink()`] 的文件以了解更多詳細資訊。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[non_exhaustive]
 #[derive(Copy, Clone, Debug, Default)]
 pub struct Sink;
 
-/// Creates an instance of a writer which will successfully consume all data.
+/// 建立一個能成功消耗所有資料的寫入器實例。
 ///
-/// All calls to [`write`] on the returned instance will return [`Ok(buf.len())`]
-/// and the contents of the buffer will not be inspected.
+/// 對回傳實例的所有 [`write`] 呼叫都將回傳 [`Ok(buf.len())`]，
+/// 且緩衝區的內容不會被檢查。
 ///
 /// [`write`]: Write::write
 /// [`Ok(buf.len())`]: Ok
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// use std::io::{self, Write};

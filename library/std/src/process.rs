@@ -1,12 +1,11 @@
-//! A module for working with processes.
+//! 用於操作行程的模組。
 //!
-//! This module is mostly concerned with spawning and interacting with child
-//! processes, but it also provides [`abort`] and [`exit`] for terminating the
-//! current process.
+//! 此模組主要用於產生和與子行程互動，但也提供了 [`abort`] 和 [`exit`] 來終止
+//! 目前的行程。
 //!
-//! # Spawning a process
+//! # 產生行程
 //!
-//! The [`Command`] struct is used to configure and spawn processes:
+//! [`Command`] 結構體用於配置和產生行程：
 //!
 //! ```no_run
 //! use std::process::Command;
@@ -19,18 +18,15 @@
 //! assert_eq!(b"Hello world\n", output.stdout.as_slice());
 //! ```
 //!
-//! Several methods on [`Command`], such as [`spawn`] or [`output`], can be used
-//! to spawn a process. In particular, [`output`] spawns the child process and
-//! waits until the process terminates, while [`spawn`] will return a [`Child`]
-//! that represents the spawned child process.
+//! [`Command`] 上的幾個方法，例如 [`spawn`] 或 [`output`]，可用於產生一個行程。
+//! 特別是，[`output`] 會產生子行程並等待行程終止，而 [`spawn`] 則會回傳一個
+//! 代表已產生子行程的 [`Child`]。
 //!
-//! # Handling I/O
+//! # 處理 I/O
 //!
-//! The [`stdout`], [`stdin`], and [`stderr`] of a child process can be
-//! configured by passing an [`Stdio`] to the corresponding method on
-//! [`Command`]. Once spawned, they can be accessed from the [`Child`]. For
-//! example, piping output from one command into another command can be done
-//! like so:
+//! 子行程的 [`stdout`]、[`stdin`] 和 [`stderr`] 可以通過將 [`Stdio`] 傳遞給
+//! [`Command`] 上對應的方法來配置。一旦產生，可以從 [`Child`] 中存取它們。
+//! 例如，將一個指令的輸出透過管道傳遞到另一個指令可以這樣做：
 //!
 //! ```no_run
 //! use std::process::{Command, Stdio};
@@ -58,8 +54,8 @@
 //! assert_eq!(b"Oh no, a typo!\n", output.stdout.as_slice());
 //! ```
 //!
-//! Note that [`ChildStderr`] and [`ChildStdout`] implement [`Read`] and
-//! [`ChildStdin`] implements [`Write`]:
+//! 注意 [`ChildStderr`] 和 [`ChildStdout`] 實作了 [`Read`]，而
+//! [`ChildStdin`] 實作了 [`Write`]：
 //!
 //! ```no_run
 //! use std::process::{Command, Stdio};
@@ -88,46 +84,37 @@
 //! assert_eq!(b"test", output.stdout.as_slice());
 //! ```
 //!
-//! # Windows argument splitting
+//! # Windows 引數分割
 //!
-//! On Unix systems arguments are passed to a new process as an array of strings,
-//! but on Windows arguments are passed as a single commandline string and it is
-//! up to the child process to parse it into an array. Therefore the parent and
-//! child processes must agree on how the commandline string is encoded.
+//! 在 Unix 系統上，引數以字串陣列的形式傳遞給新行程，但在 Windows 上，引數作為
+//! 單一命令列字串傳遞，由子行程負責將其解析為陣列。因此，父行程和子行程必須就
+//! 命令列字串的編碼方式達成一致。
 //!
-//! Most programs use the standard C run-time `argv`, which in practice results
-//! in consistent argument handling. However, some programs have their own way of
-//! parsing the commandline string. In these cases using [`arg`] or [`args`] may
-//! result in the child process seeing a different array of arguments than the
-//! parent process intended.
+//! 大多數程式使用標準 C 執行時期的 `argv`，在實踐中這會產生一致的引數處理方式。
+//! 然而，某些程式有自己的命令列字串解析方式。在這些情況下，使用 [`arg`] 或
+//! [`args`] 可能會導致子行程看到的引數陣列與父行程預期的不同。
 //!
-//! Two ways of mitigating this are:
+//! 兩種緩解方式：
 //!
-//! * Validate untrusted input so that only a safe subset is allowed.
-//! * Use [`raw_arg`] to build a custom commandline. This bypasses the escaping
-//!   rules used by [`arg`] so should be used with due caution.
+//! * 驗證不受信任的輸入，使其只允許安全的子集。
+//! * 使用 [`raw_arg`] 建立自訂命令列。這會繞過 [`arg`] 所使用的轉義規則，
+//!   因此應謹慎使用。
 //!
-//! `cmd.exe` and `.bat` files use non-standard argument parsing and are especially
-//! vulnerable to malicious input as they may be used to run arbitrary shell
-//! commands. Untrusted arguments should be restricted as much as possible.
-//! For examples on handling this see [`raw_arg`].
+//! `cmd.exe` 和 `.bat` 檔案使用非標準的引數解析，特別容易受到惡意輸入的攻擊，
+//! 因為它們可能被用來執行任意 shell 指令。不受信任的引數應盡可能加以限制。
+//! 有關處理此問題的範例，請參見 [`raw_arg`]。
 //!
-//! ### Batch file special handling
+//! ### 批次檔案特殊處理
 //!
-//! On Windows, `Command` uses the Windows API function [`CreateProcessW`] to
-//! spawn new processes. An undocumented feature of this function is that
-//! when given a `.bat` file as the application to run, it will automatically
-//! convert that into running `cmd.exe /c` with the batch file as the next argument.
+//! 在 Windows 上，`Command` 使用 Windows API 函式 [`CreateProcessW`] 來產生新行程。
+//! 此函式的一個未記錄的特性是，當給定 `.bat` 檔案作為要執行的應用程式時，它會自動
+//! 將其轉換為以批次檔案作為下一個引數執行 `cmd.exe /c`。
 //!
-//! For historical reasons Rust currently preserves this behavior when using
-//! [`Command::new`], and escapes the arguments according to `cmd.exe` rules.
-//! Due to the complexity of `cmd.exe` argument handling, it might not be
-//! possible to safely escape some special characters, and using them will result
-//! in an error being returned at process spawn. The set of unescapeable
-//! special characters might change between releases.
+//! 由於歷史原因，Rust 目前在使用 [`Command::new`] 時保留此行為，並根據 `cmd.exe`
+//! 規則轉義引數。由於 `cmd.exe` 引數處理的複雜性，可能無法安全地轉義某些特殊字元，
+//! 使用它們將在行程產生時回傳錯誤。不可轉義的特殊字元集可能在版本之間有所變化。
 //!
-//! Also note that running batch scripts in this way may be removed in the
-//! future and so should not be relied upon.
+//! 另請注意，以這種方式執行批次腳本在未來可能會被移除，因此不應依賴此行為。
 //!
 //! [`spawn`]: Command::spawn
 //! [`output`]: Command::output
@@ -169,35 +156,28 @@ use crate::path::Path;
 use crate::sys::{AsInner, AsInnerMut, FromInner, IntoInner, process as imp};
 use crate::{fmt, format_args_nl, fs, str};
 
-/// Representation of a running or exited child process.
+/// 正在執行或已退出的子行程的表示。
 ///
-/// This structure is used to represent and manage child processes. A child
-/// process is created via the [`Command`] struct, which configures the
-/// spawning process and can itself be constructed using a builder-style
-/// interface.
+/// 此結構體用於表示和管理子行程。子行程通過 [`Command`] 結構體建立，該結構體
+/// 配置產生行程，並且可以使用建造者模式介面來構建。
 ///
-/// There is no implementation of [`Drop`] for child processes,
-/// so if you do not ensure the `Child` has exited then it will continue to
-/// run, even after the `Child` handle to the child process has gone out of
-/// scope.
+/// 子行程沒有實作 [`Drop`]，因此如果你不確保 `Child` 已退出，它將繼續執行，
+/// 即使 `Child` 對子行程的控制代碼已超出作用域。
 ///
-/// Calling [`wait`] (or other functions that wrap around it) will make
-/// the parent process wait until the child has actually exited before
-/// continuing.
+/// 呼叫 [`wait`]（或其他封裝它的函式）將使父行程等待，直到子行程實際退出後
+/// 才繼續。
 ///
-/// # Warning
+/// # 警告
 ///
-/// On some systems, calling [`wait`] or similar is necessary for the OS to
-/// release resources. A process that terminated but has not been waited on is
-/// still around as a "zombie". Leaving too many zombies around may exhaust
-/// global resources (for example process IDs).
+/// 在某些系統上，呼叫 [`wait`] 或類似函式對於作業系統釋放資源是必要的。已終止
+/// 但尚未被等待的行程仍以「殭屍」形式存在。留下太多殭屍行程可能耗盡全域資源
+/// （例如行程 ID）。
 ///
-/// The standard library does *not* automatically wait on child processes (not
-/// even if the `Child` is dropped), it is up to the application developer to do
-/// so. As a consequence, dropping `Child` handles without waiting on them first
-/// is not recommended in long-running applications.
+/// 標準函式庫*不會*自動等待子行程（即使 `Child` 被丟棄也不會），這取決於應用程式
+/// 開發者來完成。因此，在長時間執行的應用程式中，不建議在不先等待的情況下丟棄
+/// `Child` 控制代碼。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```should_panic
 /// use std::process::Command;
@@ -218,44 +198,41 @@ use crate::{fmt, format_args_nl, fs, str};
 pub struct Child {
     pub(crate) handle: imp::Process,
 
-    /// The handle for writing to the child's standard input (stdin), if it
-    /// has been captured. You might find it helpful to do
+    /// 用於寫入子行程標準輸入（stdin）的控制代碼（若已捕獲）。你可能會發現這樣做
+    /// 很有幫助：
     ///
     /// ```ignore (incomplete)
     /// let stdin = child.stdin.take().expect("handle present");
     /// ```
     ///
-    /// to avoid partially moving the `child` and thus blocking yourself from calling
-    /// functions on `child` while using `stdin`.
+    /// 以避免部分移動 `child`，從而在使用 `stdin` 時阻礙自己呼叫 `child` 上的函式。
     #[stable(feature = "process", since = "1.0.0")]
     pub stdin: Option<ChildStdin>,
 
-    /// The handle for reading from the child's standard output (stdout), if it
-    /// has been captured. You might find it helpful to do
+    /// 用於從子行程標準輸出（stdout）讀取的控制代碼（若已捕獲）。你可能會發現這樣做
+    /// 很有幫助：
     ///
     /// ```ignore (incomplete)
     /// let stdout = child.stdout.take().expect("handle present");
     /// ```
     ///
-    /// to avoid partially moving the `child` and thus blocking yourself from calling
-    /// functions on `child` while using `stdout`.
+    /// 以避免部分移動 `child`，從而在使用 `stdout` 時阻礙自己呼叫 `child` 上的函式。
     #[stable(feature = "process", since = "1.0.0")]
     pub stdout: Option<ChildStdout>,
 
-    /// The handle for reading from the child's standard error (stderr), if it
-    /// has been captured. You might find it helpful to do
+    /// 用於從子行程標準錯誤（stderr）讀取的控制代碼（若已捕獲）。你可能會發現這樣做
+    /// 很有幫助：
     ///
     /// ```ignore (incomplete)
     /// let stderr = child.stderr.take().expect("handle present");
     /// ```
     ///
-    /// to avoid partially moving the `child` and thus blocking yourself from calling
-    /// functions on `child` while using `stderr`.
+    /// 以避免部分移動 `child`，從而在使用 `stderr` 時阻礙自己呼叫 `child` 上的函式。
     #[stable(feature = "process", since = "1.0.0")]
     pub stderr: Option<ChildStderr>,
 }
 
-/// Allows extension traits within `std`.
+/// 允許 `std` 中的擴充特徵。
 #[unstable(feature = "sealed", issue = "none")]
 impl crate::sealed::Sealed for Child {}
 
@@ -294,22 +271,21 @@ impl fmt::Debug for Child {
     }
 }
 
-/// The pipes connected to a spawned process.
+/// 連接到已產生行程的管道。
 ///
-/// Used to pass pipe handles between this module and [`imp`].
+/// 用於在此模組和 [`imp`] 之間傳遞管道控制代碼。
 pub(crate) struct StdioPipes {
     pub stdin: Option<imp::ChildPipe>,
     pub stdout: Option<imp::ChildPipe>,
     pub stderr: Option<imp::ChildPipe>,
 }
 
-/// A handle to a child process's standard input (stdin).
+/// 子行程標準輸入（stdin）的控制代碼。
 ///
-/// This struct is used in the [`stdin`] field on [`Child`].
+/// 此結構體用於 [`Child`] 上的 [`stdin`] 欄位。
 ///
-/// When an instance of `ChildStdin` is [dropped], the `ChildStdin`'s underlying
-/// file handle will be closed. If the child process was blocked on input prior
-/// to being dropped, it will become unblocked after dropping.
+/// 當 `ChildStdin` 的實例被[丟棄][dropped]時，`ChildStdin` 的底層檔案控制代碼將被關閉。
+/// 如果子行程在被丟棄之前因等待輸入而阻塞，它將在丟棄後解除阻塞。
 ///
 /// [`stdin`]: Child::stdin
 /// [dropped]: Drop
@@ -390,12 +366,11 @@ impl fmt::Debug for ChildStdin {
     }
 }
 
-/// A handle to a child process's standard output (stdout).
+/// 子行程標準輸出（stdout）的控制代碼。
 ///
-/// This struct is used in the [`stdout`] field on [`Child`].
+/// 此結構體用於 [`Child`] 上的 [`stdout`] 欄位。
 ///
-/// When an instance of `ChildStdout` is [dropped], the `ChildStdout`'s
-/// underlying file handle will be closed.
+/// 當 `ChildStdout` 的實例被[丟棄][dropped]時，`ChildStdout` 的底層檔案控制代碼將被關閉。
 ///
 /// [`stdout`]: Child::stdout
 /// [dropped]: Drop
@@ -460,12 +435,11 @@ impl fmt::Debug for ChildStdout {
     }
 }
 
-/// A handle to a child process's stderr.
+/// 子行程標準錯誤（stderr）的控制代碼。
 ///
-/// This struct is used in the [`stderr`] field on [`Child`].
+/// 此結構體用於 [`Child`] 上的 [`stderr`] 欄位。
 ///
-/// When an instance of `ChildStderr` is [dropped], the `ChildStderr`'s
-/// underlying file handle will be closed.
+/// 當 `ChildStderr` 的實例被[丟棄][dropped]時，`ChildStderr` 的底層檔案控制代碼將被關閉。
 ///
 /// [`stderr`]: Child::stderr
 /// [dropped]: Drop
@@ -530,13 +504,10 @@ impl fmt::Debug for ChildStderr {
     }
 }
 
-/// A process builder, providing fine-grained control
-/// over how a new process should be spawned.
+/// 一個行程建造者，提供對新行程產生方式的精細控制。
 ///
-/// A default configuration can be
-/// generated using `Command::new(program)`, where `program` gives a path to the
-/// program to be executed. Additional builder methods allow the configuration
-/// to be changed (for example, by adding arguments) prior to spawning:
+/// 可以使用 `Command::new(program)` 生成預設配置，其中 `program` 提供要執行程式的
+/// 路徑。額外的建造者方法允許在產生之前更改配置（例如，添加引數）：
 ///
 /// ```
 /// # if cfg!(not(all(target_vendor = "apple", not(target_os = "macos")))) {
@@ -559,8 +530,8 @@ impl fmt::Debug for ChildStderr {
 /// # }
 /// ```
 ///
-/// `Command` can be reused to spawn multiple processes. The builder methods
-/// change the command without needing to immediately spawn the process.
+/// `Command` 可以重複使用來產生多個行程。建造者方法可以在不需要立即產生行程的情況下
+/// 更改指令。
 ///
 /// ```no_run
 /// use std::process::Command;
@@ -571,8 +542,7 @@ impl fmt::Debug for ChildStderr {
 /// let hello_2 = echo_hello.output().expect("failed to execute process");
 /// ```
 ///
-/// Similarly, you can call builder methods after spawning a process and then
-/// spawn a new process with the modified settings.
+/// 同樣，你可以在產生行程後呼叫建造者方法，然後使用修改後的設定產生新行程。
 ///
 /// ```no_run
 /// use std::process::Command;
@@ -596,43 +566,36 @@ pub struct Command {
     inner: imp::Command,
 }
 
-/// Allows extension traits within `std`.
+/// 允許 `std` 中的擴充特徵。
 #[unstable(feature = "sealed", issue = "none")]
 impl crate::sealed::Sealed for Command {}
 
 impl Command {
-    /// Constructs a new `Command` for launching the program at
-    /// path `program`, with the following default configuration:
+    /// 建構一個用於啟動路徑 `program` 處程式的新 `Command`，具有以下預設配置：
     ///
-    /// * No arguments to the program
-    /// * Inherit the current process's environment
-    /// * Inherit the current process's working directory
-    /// * Inherit stdin/stdout/stderr for [`spawn`] or [`status`], but create pipes for [`output`]
+    /// * 不向程式傳遞任何引數
+    /// * 繼承目前行程的環境
+    /// * 繼承目前行程的工作目錄
+    /// * 對於 [`spawn`] 或 [`status`] 繼承 stdin/stdout/stderr，但對於 [`output`] 建立管道
     ///
     /// [`spawn`]: Self::spawn
     /// [`status`]: Self::status
     /// [`output`]: Self::output
     ///
-    /// Builder methods are provided to change these defaults and
-    /// otherwise configure the process.
+    /// 提供了建造者方法來更改這些預設值並對行程進行其他配置。
     ///
-    /// If `program` is not an absolute path, the `PATH` will be searched in
-    /// an OS-defined way.
+    /// 如果 `program` 不是絕對路徑，則將以作業系統定義的方式搜尋 `PATH`。
     ///
-    /// The search path to be used may be controlled by setting the
-    /// `PATH` environment variable on the Command,
-    /// but this has some implementation limitations on Windows
-    /// (see issue #37519).
+    /// 可以通過在 Command 上設定 `PATH` 環境變數來控制要使用的搜尋路徑，
+    /// 但這在 Windows 上有一些實作限制（見 issue #37519）。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Note on Windows: For executable files with the .exe extension,
-    /// it can be omitted when specifying the program for this Command.
-    /// However, if the file has a different extension,
-    /// a filename including the extension needs to be provided,
-    /// otherwise the file won't be found.
+    /// Windows 注意事項：對於具有 .exe 副檔名的可執行檔案，在為此 Command 指定程式時
+    /// 可以省略副檔名。但是，如果檔案具有不同的副檔名，則需要提供包含副檔名的檔案名，
+    /// 否則將找不到該檔案。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -642,12 +605,11 @@ impl Command {
     ///     .expect("sh command failed to start");
     /// ```
     ///
-    /// # Caveats
+    /// # 注意事項
     ///
-    /// [`Command::new`] is only intended to accept the path of the program. If you pass a program
-    /// path along with arguments like `Command::new("ls -l").spawn()`, it will try to search for
-    /// `ls -l` literally. The arguments need to be passed separately, such as via [`arg`] or
-    /// [`args`].
+    /// [`Command::new`] 只接受程式的路徑。如果你傳遞一個程式路徑加上引數，例如
+    /// `Command::new("ls -l").spawn()`，它將嘗試字面地搜尋 `ls -l`。引數需要單獨傳遞，
+    /// 例如通過 [`arg`] 或 [`args`]。
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -665,9 +627,9 @@ impl Command {
         Command { inner: imp::Command::new(program.as_ref()) }
     }
 
-    /// Adds an argument to pass to the program.
+    /// 新增一個要傳遞給程式的引數。
     ///
-    /// Only one argument can be passed per use. So instead of:
+    /// 每次使用只能傳遞一個引數。因此，不要這樣做：
     ///
     /// ```no_run
     /// # std::process::Command::new("sh")
@@ -675,7 +637,7 @@ impl Command {
     /// # ;
     /// ```
     ///
-    /// usage would be:
+    /// 正確的用法是：
     ///
     /// ```no_run
     /// # std::process::Command::new("sh")
@@ -684,35 +646,30 @@ impl Command {
     /// # ;
     /// ```
     ///
-    /// To pass multiple arguments see [`args`].
+    /// 要傳遞多個引數，請參見 [`args`]。
     ///
     /// [`args`]: Command::args
     ///
-    /// Note that the argument is not passed through a shell, but given
-    /// literally to the program. This means that shell syntax like quotes,
-    /// escaped characters, word splitting, glob patterns, variable substitution,
-    /// etc. have no effect.
+    /// 請注意，引數不通過 shell 傳遞，而是直接字面傳遞給程式。這意味著 shell 語法
+    /// 如引號、轉義字元、詞語分割、glob 模式、變數替換等均不起作用。
     ///
     /// <div class="warning">
     ///
-    /// On Windows, use caution with untrusted inputs. Most applications use the
-    /// standard convention for decoding arguments passed to them. These are safe to
-    /// use with `arg`. However, some applications such as `cmd.exe` and `.bat` files
-    /// use a non-standard way of decoding arguments. They are therefore vulnerable
-    /// to malicious input.
+    /// 在 Windows 上，對不受信任的輸入要謹慎。大多數應用程式使用標準慣例來解碼傳遞
+    /// 給它們的引數。這些與 `arg` 一起使用是安全的。但是，某些應用程式（例如 `cmd.exe`
+    /// 和 `.bat` 檔案）使用非標準方式解碼引數，因此容易受到惡意輸入的攻擊。
     ///
-    /// In the case of `cmd.exe` this is especially important because a malicious
-    /// argument can potentially run arbitrary shell commands.
+    /// 對於 `cmd.exe`，這尤其重要，因為惡意引數可能會執行任意 shell 指令。
     ///
-    /// See [Windows argument splitting][windows-args] for more details
-    /// or [`raw_arg`] for manually implementing non-standard argument encoding.
+    /// 有關更多詳細資訊，請參見 [Windows 引數分割][windows-args]，或使用 [`raw_arg`]
+    /// 手動實作非標準引數編碼。
     ///
     /// [`raw_arg`]: crate::os::windows::process::CommandExt::raw_arg
     /// [windows-args]: crate::process#windows-argument-splitting
     ///
     /// </div>
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -729,37 +686,32 @@ impl Command {
         self
     }
 
-    /// Adds multiple arguments to pass to the program.
+    /// 新增多個要傳遞給程式的引數。
     ///
-    /// To pass a single argument see [`arg`].
+    /// 要傳遞單個引數，請參見 [`arg`]。
     ///
     /// [`arg`]: Command::arg
     ///
-    /// Note that the arguments are not passed through a shell, but given
-    /// literally to the program. This means that shell syntax like quotes,
-    /// escaped characters, word splitting, glob patterns, variable substitution, etc.
-    /// have no effect.
+    /// 請注意，引數不通過 shell 傳遞，而是直接字面傳遞給程式。這意味著 shell 語法
+    /// 如引號、轉義字元、詞語分割、glob 模式、變數替換等均不起作用。
     ///
     /// <div class="warning">
     ///
-    /// On Windows, use caution with untrusted inputs. Most applications use the
-    /// standard convention for decoding arguments passed to them. These are safe to
-    /// use with `arg`. However, some applications such as `cmd.exe` and `.bat` files
-    /// use a non-standard way of decoding arguments. They are therefore vulnerable
-    /// to malicious input.
+    /// 在 Windows 上，對不受信任的輸入要謹慎。大多數應用程式使用標準慣例來解碼傳遞
+    /// 給它們的引數。這些與 `arg` 一起使用是安全的。但是，某些應用程式（例如 `cmd.exe`
+    /// 和 `.bat` 檔案）使用非標準方式解碼引數，因此容易受到惡意輸入的攻擊。
     ///
-    /// In the case of `cmd.exe` this is especially important because a malicious
-    /// argument can potentially run arbitrary shell commands.
+    /// 對於 `cmd.exe`，這尤其重要，因為惡意引數可能會執行任意 shell 指令。
     ///
-    /// See [Windows argument splitting][windows-args] for more details
-    /// or [`raw_arg`] for manually implementing non-standard argument encoding.
+    /// 有關更多詳細資訊，請參見 [Windows 引數分割][windows-args]，或使用 [`raw_arg`]
+    /// 手動實作非標準引數編碼。
     ///
     /// [`raw_arg`]: crate::os::windows::process::CommandExt::raw_arg
     /// [windows-args]: crate::process#windows-argument-splitting
     ///
     /// </div>
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -781,21 +733,19 @@ impl Command {
         self
     }
 
-    /// Inserts or updates an explicit environment variable mapping.
+    /// 插入或更新一個明確的環境變數映射。
     ///
-    /// This method allows you to add an environment variable mapping to the spawned process or
-    /// overwrite a previously set value. You can use [`Command::envs`] to set multiple environment
-    /// variables simultaneously.
+    /// 此方法允許你向已產生的行程新增環境變數映射，或覆蓋之前設定的值。你可以使用
+    /// [`Command::envs`] 同時設定多個環境變數。
     ///
-    /// Child processes will inherit environment variables from their parent process by default.
-    /// Environment variables explicitly set using [`Command::env`] take precedence over inherited
-    /// variables. You can disable environment variable inheritance entirely using
-    /// [`Command::env_clear`] or for a single key using [`Command::env_remove`].
+    /// 子行程預設會從父行程繼承環境變數。使用 [`Command::env`] 明確設定的環境變數
+    /// 優先於繼承的變數。你可以使用 [`Command::env_clear`] 完全停用環境變數繼承，
+    /// 或使用 [`Command::env_remove`] 停用單個鍵的繼承。
     ///
-    /// Note that environment variable names are case-insensitive (but
-    /// case-preserving) on Windows and case-sensitive on all other platforms.
+    /// 請注意，環境變數名稱在 Windows 上不區分大小寫（但保留大小寫），在所有其他
+    /// 平台上區分大小寫。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -815,21 +765,19 @@ impl Command {
         self
     }
 
-    /// Inserts or updates multiple explicit environment variable mappings.
+    /// 插入或更新多個明確的環境變數映射。
     ///
-    /// This method allows you to add multiple environment variable mappings to the spawned process
-    /// or overwrite previously set values. You can use [`Command::env`] to set a single environment
-    /// variable.
+    /// 此方法允許你向已產生的行程新增多個環境變數映射，或覆蓋之前設定的值。你可以使用
+    /// [`Command::env`] 設定單個環境變數。
     ///
-    /// Child processes will inherit environment variables from their parent process by default.
-    /// Environment variables explicitly set using [`Command::envs`] take precedence over inherited
-    /// variables. You can disable environment variable inheritance entirely using
-    /// [`Command::env_clear`] or for a single key using [`Command::env_remove`].
+    /// 子行程預設會從父行程繼承環境變數。使用 [`Command::envs`] 明確設定的環境變數
+    /// 優先於繼承的變數。你可以使用 [`Command::env_clear`] 完全停用環境變數繼承，
+    /// 或使用 [`Command::env_remove`] 停用單個鍵的繼承。
     ///
-    /// Note that environment variable names are case-insensitive (but case-preserving) on Windows
-    /// and case-sensitive on all other platforms.
+    /// 請注意，環境變數名稱在 Windows 上不區分大小寫（但保留大小寫），在所有其他
+    /// 平台上區分大小寫。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -862,23 +810,21 @@ impl Command {
         self
     }
 
-    /// Removes an explicitly set environment variable and prevents inheriting it from a parent
-    /// process.
+    /// 移除一個明確設定的環境變數，並防止從父行程繼承它。
     ///
-    /// This method will remove the explicit value of an environment variable set via
-    /// [`Command::env`] or [`Command::envs`]. In addition, it will prevent the spawned child
-    /// process from inheriting that environment variable from its parent process.
+    /// 此方法將移除通過 [`Command::env`] 或 [`Command::envs`] 設定的環境變數的明確值。
+    /// 此外，它將防止已產生的子行程從其父行程繼承該環境變數。
     ///
-    /// After calling [`Command::env_remove`], the value associated with its key from
-    /// [`Command::get_envs`] will be [`None`].
+    /// 呼叫 [`Command::env_remove`] 後，從 [`Command::get_envs`] 中與其鍵相關聯的值
+    /// 將為 [`None`]。
     ///
-    /// To clear all explicitly set environment variables and disable all environment variable
-    /// inheritance, you can use [`Command::env_clear`].
+    /// 要清除所有明確設定的環境變數並停用所有環境變數繼承，你可以使用
+    /// [`Command::env_clear`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Prevent any inherited `GIT_DIR` variable from changing the target of the `git` command,
-    /// while allowing all other variables, like `GIT_AUTHOR_NAME`.
+    /// 防止任何繼承的 `GIT_DIR` 變數更改 `git` 指令的目標，同時允許所有其他變數，
+    /// 例如 `GIT_AUTHOR_NAME`。
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -895,22 +841,19 @@ impl Command {
         self
     }
 
-    /// Clears all explicitly set environment variables and prevents inheriting any parent process
-    /// environment variables.
+    /// 清除所有明確設定的環境變數，並防止繼承任何父行程的環境變數。
     ///
-    /// This method will remove all explicitly added environment variables set via [`Command::env`]
-    /// or [`Command::envs`]. In addition, it will prevent the spawned child process from inheriting
-    /// any environment variable from its parent process.
+    /// 此方法將移除通過 [`Command::env`] 或 [`Command::envs`] 設定的所有明確新增的
+    /// 環境變數。此外，它將防止已產生的子行程從其父行程繼承任何環境變數。
     ///
-    /// After calling [`Command::env_clear`], the iterator from [`Command::get_envs`] will be
-    /// empty.
+    /// 呼叫 [`Command::env_clear`] 後，來自 [`Command::get_envs`] 的疊代器將為空。
     ///
-    /// You can use [`Command::env_remove`] to clear a single mapping.
+    /// 你可以使用 [`Command::env_remove`] 清除單個映射。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// The behavior of `sort` is affected by `LANG` and `LC_*` environment variables.
-    /// Clearing the environment makes `sort`'s behavior independent of the parent processes' language.
+    /// `sort` 的行為受 `LANG` 和 `LC_*` 環境變數的影響。清除環境使 `sort` 的行為
+    /// 獨立於父行程的語言設定。
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -927,17 +870,15 @@ impl Command {
         self
     }
 
-    /// Sets the working directory for the child process.
+    /// 設定子行程的工作目錄。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// If the program path is relative (e.g., `"./script.sh"`), it's ambiguous
-    /// whether it should be interpreted relative to the parent's working
-    /// directory or relative to `current_dir`. The behavior in this case is
-    /// platform specific and unstable, and it's recommended to use
-    /// [`canonicalize`] to get an absolute program path instead.
+    /// 如果程式路徑是相對路徑（例如 `"./script.sh"`），則該路徑應相對於父行程的
+    /// 工作目錄還是相對於 `current_dir` 來解釋是不明確的。在這種情況下的行為是
+    /// 平台特定且不穩定的，建議使用 [`canonicalize`] 來獲取絕對程式路徑。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -955,10 +896,10 @@ impl Command {
         self
     }
 
-    /// Configuration for the child process's standard input (stdin) handle.
+    /// 子行程標準輸入（stdin）控制代碼的配置。
     ///
-    /// Defaults to [`inherit`] when used with [`spawn`] or [`status`], and
-    /// defaults to [`piped`] when used with [`output`].
+    /// 與 [`spawn`] 或 [`status`] 一起使用時預設為 [`inherit`]，與 [`output`] 一起使用時
+    /// 預設為 [`piped`]。
     ///
     /// [`inherit`]: Stdio::inherit
     /// [`piped`]: Stdio::piped
@@ -966,7 +907,7 @@ impl Command {
     /// [`status`]: Self::status
     /// [`output`]: Self::output
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -982,10 +923,10 @@ impl Command {
         self
     }
 
-    /// Configuration for the child process's standard output (stdout) handle.
+    /// 子行程標準輸出（stdout）控制代碼的配置。
     ///
-    /// Defaults to [`inherit`] when used with [`spawn`] or [`status`], and
-    /// defaults to [`piped`] when used with [`output`].
+    /// 與 [`spawn`] 或 [`status`] 一起使用時預設為 [`inherit`]，與 [`output`] 一起使用時
+    /// 預設為 [`piped`]。
     ///
     /// [`inherit`]: Stdio::inherit
     /// [`piped`]: Stdio::piped
@@ -993,7 +934,7 @@ impl Command {
     /// [`status`]: Self::status
     /// [`output`]: Self::output
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -1009,10 +950,10 @@ impl Command {
         self
     }
 
-    /// Configuration for the child process's standard error (stderr) handle.
+    /// 子行程標準錯誤（stderr）控制代碼的配置。
     ///
-    /// Defaults to [`inherit`] when used with [`spawn`] or [`status`], and
-    /// defaults to [`piped`] when used with [`output`].
+    /// 與 [`spawn`] 或 [`status`] 一起使用時預設為 [`inherit`]，與 [`output`] 一起使用時
+    /// 預設為 [`piped`]。
     ///
     /// [`inherit`]: Stdio::inherit
     /// [`piped`]: Stdio::piped
@@ -1020,7 +961,7 @@ impl Command {
     /// [`status`]: Self::status
     /// [`output`]: Self::output
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -1036,11 +977,11 @@ impl Command {
         self
     }
 
-    /// Executes the command as a child process, returning a handle to it.
+    /// 將指令作為子行程執行，並回傳其控制代碼。
     ///
-    /// By default, stdin, stdout and stderr are inherited from the parent.
+    /// 預設情況下，stdin、stdout 和 stderr 從父行程繼承。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -1054,15 +995,12 @@ impl Command {
         self.inner.spawn(imp::Stdio::Inherit, true).map(Child::from_inner)
     }
 
-    /// Executes the command as a child process, waiting for it to finish and
-    /// collecting all of its output.
+    /// 將指令作為子行程執行，等待其完成並收集所有輸出。
     ///
-    /// By default, stdout and stderr are captured (and used to provide the
-    /// resulting output). Stdin is not inherited from the parent and any
-    /// attempt by the child process to read from the stdin stream will result
-    /// in the stream immediately closing.
+    /// 預設情況下，stdout 和 stderr 被捕獲（並用於提供結果輸出）。stdin 不從父行程繼承，
+    /// 子行程嘗試從 stdin 串流讀取的任何操作都將導致串流立即關閉。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```should_panic
     /// use std::process::Command;
@@ -1084,12 +1022,11 @@ impl Command {
         Ok(Output { status: ExitStatus(status), stdout, stderr })
     }
 
-    /// Executes a command as a child process, waiting for it to finish and
-    /// collecting its status.
+    /// 將指令作為子行程執行，等待其完成並收集其狀態。
     ///
-    /// By default, stdin, stdout and stderr are inherited from the parent.
+    /// 預設情況下，stdin、stdout 和 stderr 從父行程繼承。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```should_panic
     /// use std::process::Command;
@@ -1111,9 +1048,9 @@ impl Command {
             .and_then(|mut p| p.wait())
     }
 
-    /// Returns the path to the program that was given to [`Command::new`].
+    /// 回傳傳遞給 [`Command::new`] 的程式路徑。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::process::Command;
@@ -1127,13 +1064,12 @@ impl Command {
         self.inner.get_program()
     }
 
-    /// Returns an iterator of the arguments that will be passed to the program.
+    /// 回傳將傳遞給程式的引數疊代器。
     ///
-    /// This does not include the path to the program as the first argument;
-    /// it only includes the arguments specified with [`Command::arg`] and
-    /// [`Command::args`].
+    /// 這不包括作為第一個引數的程式路徑；它只包括通過 [`Command::arg`] 和
+    /// [`Command::args`] 指定的引數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -1149,23 +1085,20 @@ impl Command {
         CommandArgs { inner: self.inner.get_args() }
     }
 
-    /// Returns an iterator of the environment variables explicitly set for the child process.
+    /// 回傳為子行程明確設定的環境變數疊代器。
     ///
-    /// Environment variables explicitly set using [`Command::env`], [`Command::envs`], and
-    /// [`Command::env_remove`] can be retrieved with this method.
+    /// 使用 [`Command::env`]、[`Command::envs`] 和 [`Command::env_remove`] 明確設定的
+    /// 環境變數可以通過此方法檢索。
     ///
-    /// Note that this output does not include environment variables inherited from the parent
-    /// process.
+    /// 請注意，此輸出不包括從父行程繼承的環境變數。
     ///
-    /// Each element is a tuple key/value pair `(&OsStr, Option<&OsStr>)`. A [`None`] value
-    /// indicates its key was explicitly removed via [`Command::env_remove`]. The associated key for
-    /// the [`None`] value will no longer inherit from its parent process.
+    /// 每個元素是鍵/值對的元組 `(&OsStr, Option<&OsStr>)`。[`None`] 值表示其鍵已通過
+    /// [`Command::env_remove`] 明確移除。與 [`None`] 值相關聯的鍵將不再從其父行程繼承。
     ///
-    /// An empty iterator can indicate that no explicit mappings were added or that
-    /// [`Command::env_clear`] was called. After calling [`Command::env_clear`], the child process
-    /// will not inherit any environment variables from its parent process.
+    /// 空疊代器可以表示沒有新增明確映射，或者呼叫了 [`Command::env_clear`]。呼叫
+    /// [`Command::env_clear`] 後，子行程將不會從其父行程繼承任何環境變數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -1184,11 +1117,11 @@ impl Command {
         CommandEnvs { iter: self.inner.get_envs() }
     }
 
-    /// Returns the working directory for the child process.
+    /// 回傳子行程的工作目錄。
     ///
-    /// This returns [`None`] if the working directory will not be changed.
+    /// 如果工作目錄不會被更改，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -1205,13 +1138,12 @@ impl Command {
         self.inner.get_current_dir()
     }
 
-    /// Returns whether the environment will be cleared for the child process.
+    /// 回傳子行程的環境是否將被清除。
     ///
-    /// This returns `true` if [`Command::env_clear`] was called, and `false` otherwise.
-    /// When `true`, the child process will not inherit any environment variables from
-    /// its parent process.
+    /// 如果呼叫了 [`Command::env_clear`] 則回傳 `true`，否則回傳 `false`。
+    /// 當為 `true` 時，子行程將不會從其父行程繼承任何環境變數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(command_resolved_envs)]
@@ -1232,16 +1164,14 @@ impl Command {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl fmt::Debug for Command {
-    /// Format the program and arguments of a Command for display. Any
-    /// non-utf8 data is lossily converted using the utf8 replacement
-    /// character.
+    /// 格式化 Command 的程式和引數以供顯示。任何非 UTF-8 資料都會使用 UTF-8
+    /// 替換字元進行有損轉換。
     ///
-    /// The default format approximates a shell invocation of the program along with its
-    /// arguments. It does not include most of the other command properties. The output is not guaranteed to work
-    /// (e.g. due to lack of shell-escaping or differences in path resolution).
-    /// On some platforms you can use [the alternate syntax] to show more fields.
+    /// 預設格式近似於程式及其引數的 shell 呼叫。它不包括大多數其他指令屬性。
+    /// 輸出不保證能正常工作（例如，由於缺少 shell 轉義或路徑解析差異）。
+    /// 在某些平台上，你可以使用[替換語法][the alternate syntax]來顯示更多欄位。
     ///
-    /// Note that the debug implementation is platform-specific.
+    /// 請注意，除錯實作是平台特定的。
     ///
     /// [the alternate syntax]: fmt#sign0
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -1263,10 +1193,9 @@ impl AsInnerMut<imp::Command> for Command {
     }
 }
 
-/// An iterator over the command arguments.
+/// 指令引數的疊代器。
 ///
-/// This struct is created by [`Command::get_args`]. See its documentation for
-/// more.
+/// 此結構體由 [`Command::get_args`] 建立。請參見其文件了解更多。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "command_access", since = "1.57.0")]
 #[derive(Debug)]
@@ -1295,11 +1224,11 @@ impl<'a> ExactSizeIterator for CommandArgs<'a> {
     }
 }
 
-/// An iterator over the command environment variables.
+/// 指令環境變數的疊代器。
 ///
-/// This struct is created by
-/// [`Command::get_envs`][crate::process::Command::get_envs]. See its
-/// documentation for more.
+/// 此結構體由
+/// [`Command::get_envs`][crate::process::Command::get_envs] 建立。請參見其
+/// 文件了解更多。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "command_access", since = "1.57.0")]
 pub struct CommandEnvs<'a> {
@@ -1337,47 +1266,42 @@ impl<'a> fmt::Debug for CommandEnvs<'a> {
     }
 }
 
-/// The output of a finished process.
+/// 已完成行程的輸出。
 ///
-/// This is returned in a Result by either the [`output`] method of a
-/// [`Command`], or the [`wait_with_output`] method of a [`Child`]
-/// process.
+/// 這由 [`Command`] 的 [`output`] 方法或 [`Child`] 行程的
+/// [`wait_with_output`] 方法在 Result 中回傳。
 ///
 /// [`output`]: Command::output
 /// [`wait_with_output`]: Child::wait_with_output
 #[derive(PartialEq, Eq, Clone)]
 #[stable(feature = "process", since = "1.0.0")]
 pub struct Output {
-    /// The status (exit code) of the process.
+    /// 行程的狀態（退出碼）。
     #[stable(feature = "process", since = "1.0.0")]
     pub status: ExitStatus,
-    /// The data that the process wrote to stdout.
+    /// 行程寫入 stdout 的資料。
     #[stable(feature = "process", since = "1.0.0")]
     pub stdout: Vec<u8>,
-    /// The data that the process wrote to stderr.
+    /// 行程寫入 stderr 的資料。
     #[stable(feature = "process", since = "1.0.0")]
     pub stderr: Vec<u8>,
 }
 
 impl Output {
-    /// Returns an error if a nonzero exit status was received.
+    /// 如果收到非零退出狀態，則回傳錯誤。
     ///
-    /// If the [`Command`] exited successfully,
-    /// `self` is returned.
+    /// 如果 [`Command`] 成功退出，則回傳 `self`。
     ///
-    /// This is equivalent to calling [`exit_ok`](ExitStatus::exit_ok)
-    /// on [`Output.status`](Output::status).
+    /// 這等同於在 [`Output.status`](Output::status) 上呼叫
+    /// [`exit_ok`](ExitStatus::exit_ok)。
     ///
-    /// Note that this will throw away the [`Output::stderr`] field in the error case.
-    /// If the child process outputs useful informantion to stderr, you can:
-    /// * Use `cmd.stderr(Stdio::inherit())` to forward the
-    ///   stderr child process to the parent's stderr,
-    ///   usually printing it to console where the user can see it.
-    ///   This is usually correct for command-line applications.
-    /// * Capture `stderr` using a custom error type.
-    ///   This is usually correct for libraries.
+    /// 請注意，在錯誤情況下，這將丟棄 [`Output::stderr`] 欄位。如果子行程向 stderr
+    /// 輸出有用的資訊，你可以：
+    /// * 使用 `cmd.stderr(Stdio::inherit())` 將子行程的 stderr 轉發到父行程的 stderr，
+    ///   通常將其列印到使用者可以看到的控制台。這通常適用於命令列應用程式。
+    /// * 使用自訂錯誤型別捕獲 `stderr`。這通常適用於函式庫。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(exit_status_error)]
@@ -1418,8 +1342,8 @@ impl fmt::Debug for Output {
     }
 }
 
-/// Describes what to do with a standard I/O stream for a child process when
-/// passed to the [`stdin`], [`stdout`], and [`stderr`] methods of [`Command`].
+/// 描述傳遞給 [`Command`] 的 [`stdin`]、[`stdout`] 和 [`stderr`] 方法時，
+/// 應如何處理子行程的標準 I/O 串流。
 ///
 /// [`stdin`]: Command::stdin
 /// [`stdout`]: Command::stdout
@@ -1428,11 +1352,11 @@ impl fmt::Debug for Output {
 pub struct Stdio(imp::Stdio);
 
 impl Stdio {
-    /// A new pipe should be arranged to connect the parent and child processes.
+    /// 應建立一個新管道來連接父行程和子行程。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// With stdout:
+    /// 使用 stdout：
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -1447,7 +1371,7 @@ impl Stdio {
     /// // Nothing echoed to console
     /// ```
     ///
-    /// With stdin:
+    /// 使用 stdin：
     ///
     /// ```no_run
     /// use std::io::Write;
@@ -1468,11 +1392,9 @@ impl Stdio {
     /// assert_eq!(String::from_utf8_lossy(&output.stdout), "!dlrow ,olleH");
     /// ```
     ///
-    /// Writing more than a pipe buffer's worth of input to stdin without also reading
-    /// stdout and stderr at the same time may cause a deadlock.
-    /// This is an issue when running any program that doesn't guarantee that it reads
-    /// its entire stdin before writing more than a pipe buffer's worth of output.
-    /// The size of a pipe buffer varies on different targets.
+    /// 在不同時讀取 stdout 和 stderr 的情況下，向 stdin 寫入超過管道緩衝區容量的輸入
+    /// 可能會導致死結。當執行任何不保證在寫入超過管道緩衝區容量的輸出之前讀取其完整
+    /// stdin 的程式時，這都是一個問題。管道緩衝區的大小在不同目標上有所不同。
     ///
     #[must_use]
     #[stable(feature = "process", since = "1.0.0")]
@@ -1480,11 +1402,11 @@ impl Stdio {
         Stdio(imp::Stdio::MakePipe)
     }
 
-    /// The child inherits from the corresponding parent descriptor.
+    /// 子行程從對應的父行程描述符繼承。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// With stdout:
+    /// 使用 stdout：
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -1499,7 +1421,7 @@ impl Stdio {
     /// // "Hello, world!" echoed to console
     /// ```
     ///
-    /// With stdin:
+    /// 使用 stdin：
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -1520,12 +1442,11 @@ impl Stdio {
         Stdio(imp::Stdio::Inherit)
     }
 
-    /// This stream will be ignored. This is the equivalent of attaching the
-    /// stream to `/dev/null`.
+    /// 此串流將被忽略。這等同於將串流附加到 `/dev/null`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// With stdout:
+    /// 使用 stdout：
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -1540,7 +1461,7 @@ impl Stdio {
     /// // Nothing echoed to console
     /// ```
     ///
-    /// With stdin:
+    /// 使用 stdin：
     ///
     /// ```no_run
     /// use std::process::{Command, Stdio};
@@ -1560,9 +1481,9 @@ impl Stdio {
         Stdio(imp::Stdio::Null)
     }
 
-    /// Returns `true` if this requires [`Command`] to create a new pipe.
+    /// 如果這需要 [`Command`] 建立新管道，則回傳 `true`。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// #![feature(stdio_makes_pipe)]
@@ -1592,11 +1513,11 @@ impl fmt::Debug for Stdio {
 
 #[stable(feature = "stdio_from", since = "1.20.0")]
 impl From<ChildStdin> for Stdio {
-    /// Converts a [`ChildStdin`] into a [`Stdio`].
+    /// 將 [`ChildStdin`] 轉換為 [`Stdio`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// `ChildStdin` will be converted to `Stdio` using `Stdio::from` under the hood.
+    /// `ChildStdin` 將在底層使用 `Stdio::from` 轉換為 `Stdio`。
     ///
     /// ```rust,no_run
     /// use std::process::{Command, Stdio};
@@ -1621,11 +1542,11 @@ impl From<ChildStdin> for Stdio {
 
 #[stable(feature = "stdio_from", since = "1.20.0")]
 impl From<ChildStdout> for Stdio {
-    /// Converts a [`ChildStdout`] into a [`Stdio`].
+    /// 將 [`ChildStdout`] 轉換為 [`Stdio`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// `ChildStdout` will be converted to `Stdio` using `Stdio::from` under the hood.
+    /// `ChildStdout` 將在底層使用 `Stdio::from` 轉換為 `Stdio`。
     ///
     /// ```rust,no_run
     /// use std::process::{Command, Stdio};
@@ -1650,9 +1571,9 @@ impl From<ChildStdout> for Stdio {
 
 #[stable(feature = "stdio_from", since = "1.20.0")]
 impl From<ChildStderr> for Stdio {
-    /// Converts a [`ChildStderr`] into a [`Stdio`].
+    /// 將 [`ChildStderr`] 轉換為 [`Stdio`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust,no_run
     /// use std::process::{Command, Stdio};
@@ -1681,11 +1602,11 @@ impl From<ChildStderr> for Stdio {
 
 #[stable(feature = "stdio_from", since = "1.20.0")]
 impl From<fs::File> for Stdio {
-    /// Converts a [`File`](fs::File) into a [`Stdio`].
+    /// 將 [`File`](fs::File) 轉換為 [`Stdio`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// `File` will be converted to `Stdio` using `Stdio::from` under the hood.
+    /// `File` 將在底層使用 `Stdio::from` 轉換為 `Stdio`。
     ///
     /// ```rust,no_run
     /// use std::fs::File;
@@ -1708,9 +1629,9 @@ impl From<fs::File> for Stdio {
 
 #[stable(feature = "stdio_from_stdio", since = "1.74.0")]
 impl From<io::Stdout> for Stdio {
-    /// Redirect command stdout/stderr to our stdout
+    /// 將指令的 stdout/stderr 重定向到我們的 stdout
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(exit_status_error)]
@@ -1739,9 +1660,9 @@ impl From<io::Stdout> for Stdio {
 
 #[stable(feature = "stdio_from_stdio", since = "1.74.0")]
 impl From<io::Stderr> for Stdio {
-    /// Redirect command stdout/stderr to our stderr
+    /// 將指令的 stdout/stderr 重定向到我們的 stderr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(exit_status_error)]
@@ -1780,27 +1701,22 @@ impl From<io::PipeReader> for Stdio {
     }
 }
 
-/// Describes the result of a process after it has terminated.
+/// 描述行程終止後的結果。
 ///
-/// This `struct` is used to represent the exit status or other termination of a child process.
-/// Child processes are created via the [`Command`] struct and their exit
-/// status is exposed through the [`status`] method, or the [`wait`] method
-/// of a [`Child`] process.
+/// 此 `struct` 用於表示子行程的退出狀態或其他終止情況。子行程通過 [`Command`] 結構體
+/// 建立，其退出狀態通過 [`status`] 方法或 [`Child`] 行程的 [`wait`] 方法公開。
 ///
-/// An `ExitStatus` represents every possible disposition of a process.  On Unix this
-/// is the **wait status**.  It is *not* simply an *exit status* (a value passed to `exit`).
+/// `ExitStatus` 代表行程的每一種可能處置。在 Unix 上這是**等待狀態**。它*不*僅僅是
+/// 一個*退出狀態*（傳遞給 `exit` 的值）。
 ///
-/// For proper error reporting of failed processes, print the value of `ExitStatus` or
-/// `ExitStatusError` using their implementations of [`Display`](crate::fmt::Display).
+/// 為了正確報告失敗行程的錯誤，請使用 [`Display`](crate::fmt::Display) 的實作列印
+/// `ExitStatus` 或 `ExitStatusError` 的值。
 ///
-/// # Differences from `ExitCode`
+/// # 與 `ExitCode` 的區別
 ///
-/// [`ExitCode`] is intended for terminating the currently running process, via
-/// the `Termination` trait, in contrast to `ExitStatus`, which represents the
-/// termination of a child process. These APIs are separate due to platform
-/// compatibility differences and their expected usage; it is not generally
-/// possible to exactly reproduce an `ExitStatus` from a child for the current
-/// process after the fact.
+/// [`ExitCode`] 旨在通過 `Termination` 特徵終止目前執行的行程，而 `ExitStatus` 則
+/// 表示子行程的終止。這些 API 由於平台相容性差異和預期用途而分開；通常不可能在事後
+/// 為目前行程精確地重現來自子行程的 `ExitStatus`。
 ///
 /// [`status`]: Command::status
 /// [`wait`]: Child::wait
@@ -1813,7 +1729,7 @@ impl From<io::PipeReader> for Stdio {
 #[stable(feature = "process", since = "1.0.0")]
 pub struct ExitStatus(imp::ExitStatus);
 
-/// The default value is one which indicates successful completion.
+/// 預設值是表示成功完成的值。
 #[stable(feature = "process_exitstatus_default", since = "1.73.0")]
 impl Default for ExitStatus {
     fn default() -> Self {
@@ -1822,14 +1738,14 @@ impl Default for ExitStatus {
     }
 }
 
-/// Allows extension traits within `std`.
+/// 允許 `std` 中的擴充特徵。
 #[unstable(feature = "sealed", issue = "none")]
 impl crate::sealed::Sealed for ExitStatus {}
 
 impl ExitStatus {
-    /// Was termination successful?  Returns a `Result`.
+    /// 終止是否成功？回傳一個 `Result`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(exit_status_error)]
@@ -1850,10 +1766,9 @@ impl ExitStatus {
         self.0.exit_ok().map_err(ExitStatusError)
     }
 
-    /// Was termination successful? Signal termination is not considered a
-    /// success, and success is defined as a zero exit status.
+    /// 終止是否成功？訊號終止不被視為成功，成功定義為退出狀態為零。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust,no_run
     /// use std::process::Command;
@@ -1875,18 +1790,17 @@ impl ExitStatus {
         self.0.exit_ok().is_ok()
     }
 
-    /// Returns the exit code of the process, if any.
+    /// 回傳行程的退出碼（若有）。
     ///
-    /// In Unix terms the return value is the **exit status**: the value passed to `exit`, if the
-    /// process finished by calling `exit`.  Note that on Unix the exit status is truncated to 8
-    /// bits, and that values that didn't come from a program's call to `exit` may be invented by the
-    /// runtime system (often, for example, 255, 254, 127 or 126).
+    /// 在 Unix 術語中，回傳值是**退出狀態**：如果行程通過呼叫 `exit` 完成，則為傳遞給
+    /// `exit` 的值。請注意，在 Unix 上退出狀態被截斷為 8 位元，而不來自程式呼叫 `exit`
+    /// 的值可能由執行時期系統產生（通常例如 255、254、127 或 126）。
     ///
-    /// On Unix, this will return `None` if the process was terminated by a signal.
-    /// [`ExitStatusExt`](crate::os::unix::process::ExitStatusExt) is an
-    /// extension trait for extracting any such signal, and other details, from the `ExitStatus`.
+    /// 在 Unix 上，如果行程被訊號終止，這將回傳 `None`。
+    /// [`ExitStatusExt`](crate::os::unix::process::ExitStatusExt) 是一個擴充特徵，
+    /// 用於從 `ExitStatus` 中提取此類訊號和其他詳細資訊。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -1928,15 +1842,15 @@ impl fmt::Display for ExitStatus {
     }
 }
 
-/// Allows extension traits within `std`.
+/// 允許 `std` 中的擴充特徵。
 #[unstable(feature = "sealed", issue = "none")]
 impl crate::sealed::Sealed for ExitStatusError {}
 
-/// Describes the result of a process after it has failed
+/// 描述行程失敗後的結果
 ///
-/// Produced by the [`.exit_ok`](ExitStatus::exit_ok) method on [`ExitStatus`].
+/// 由 [`ExitStatus`] 上的 [`.exit_ok`](ExitStatus::exit_ok) 方法產生。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(exit_status_error)]
@@ -1960,26 +1874,23 @@ pub struct ExitStatusError(imp::ExitStatusError);
 
 #[unstable(feature = "exit_status_error", issue = "84908")]
 impl ExitStatusError {
-    /// Reports the exit code, if applicable, from an `ExitStatusError`.
+    /// 如果適用，從 `ExitStatusError` 中報告退出碼。
     ///
-    /// In Unix terms the return value is the **exit status**: the value passed to `exit`, if the
-    /// process finished by calling `exit`.  Note that on Unix the exit status is truncated to 8
-    /// bits, and that values that didn't come from a program's call to `exit` may be invented by the
-    /// runtime system (often, for example, 255, 254, 127 or 126).
+    /// 在 Unix 術語中，回傳值是**退出狀態**：如果行程通過呼叫 `exit` 完成，則為傳遞給
+    /// `exit` 的值。請注意，在 Unix 上退出狀態被截斷為 8 位元，而不來自程式呼叫 `exit`
+    /// 的值可能由執行時期系統產生（通常例如 255、254、127 或 126）。
     ///
-    /// On Unix, this will return `None` if the process was terminated by a signal.  If you want to
-    /// handle such situations specially, consider using methods from
-    /// [`ExitStatusExt`](crate::os::unix::process::ExitStatusExt).
+    /// 在 Unix 上，如果行程被訊號終止，這將回傳 `None`。如果你想特別處理這種情況，
+    /// 請考慮使用 [`ExitStatusExt`](crate::os::unix::process::ExitStatusExt) 中的方法。
     ///
-    /// If the process finished by calling `exit` with a nonzero value, this will return
-    /// that exit status.
+    /// 如果行程通過以非零值呼叫 `exit` 完成，這將回傳該退出狀態。
     ///
-    /// If the error was something else, it will return `None`.
+    /// 如果錯誤是其他原因，它將回傳 `None`。
     ///
-    /// If the process exited successfully (ie, by calling `exit(0)`), there is no
-    /// `ExitStatusError`.  So the return value from `ExitStatusError::code()` is always nonzero.
+    /// 如果行程成功退出（即，通過呼叫 `exit(0)`），則不存在 `ExitStatusError`。
+    /// 因此，`ExitStatusError::code()` 的回傳值始終為非零。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(exit_status_error)]
@@ -1995,15 +1906,14 @@ impl ExitStatusError {
         self.code_nonzero().map(Into::into)
     }
 
-    /// Reports the exit code, if applicable, from an `ExitStatusError`, as a [`NonZero`].
+    /// 如果適用，從 `ExitStatusError` 中報告退出碼，以 [`NonZero`] 形式回傳。
     ///
-    /// This is exactly like [`code()`](Self::code), except that it returns a <code>[NonZero]<[i32]></code>.
+    /// 這與 [`code()`](Self::code) 完全相同，只是它回傳 <code>[NonZero]<[i32]></code>。
     ///
-    /// Plain `code`, returning a plain integer, is provided because it is often more convenient.
-    /// The returned value from `code()` is indeed also nonzero; use `code_nonzero()` when you want
-    /// a type-level guarantee of nonzeroness.
+    /// 提供普通的 `code`（回傳普通整數）是因為它通常更方便。`code()` 的回傳值實際上也是
+    /// 非零的；當你需要型別層面的非零保證時，請使用 `code_nonzero()`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(exit_status_error)]
@@ -2021,7 +1931,7 @@ impl ExitStatusError {
         self.0.code()
     }
 
-    /// Converts an `ExitStatusError` (back) to an `ExitStatus`.
+    /// 將 `ExitStatusError` 轉換（回）為 `ExitStatus`。
     #[must_use]
     pub fn into_status(&self) -> ExitStatus {
         ExitStatus(self.0.into())
@@ -2045,43 +1955,32 @@ impl fmt::Display for ExitStatusError {
 #[unstable(feature = "exit_status_error", issue = "84908")]
 impl crate::error::Error for ExitStatusError {}
 
-/// This type represents the status code the current process can return
-/// to its parent under normal termination.
+/// 此型別代表目前行程在正常終止時可以回傳給父行程的狀態碼。
 ///
-/// `ExitCode` is intended to be consumed only by the standard library (via
-/// [`Termination::report()`]). For forwards compatibility with potentially
-/// unusual targets, this type currently does not provide `Eq`, `Hash`, or
-/// access to the raw value. This type does provide `PartialEq` for
-/// comparison, but note that there may potentially be multiple failure
-/// codes, some of which will _not_ compare equal to `ExitCode::FAILURE`.
-/// The standard library provides the canonical `SUCCESS` and `FAILURE`
-/// exit codes as well as `From<u8> for ExitCode` for constructing other
-/// arbitrary exit codes.
+/// `ExitCode` 旨在僅由標準函式庫（通過 [`Termination::report()`]）使用。為了與
+/// 可能不尋常的目標保持向前相容性，此型別目前不提供 `Eq`、`Hash` 或對原始值的存取。
+/// 此型別確實提供 `PartialEq` 用於比較，但請注意，可能存在多個失敗碼，其中一些將
+/// _不會_與 `ExitCode::FAILURE` 比較相等。標準函式庫提供了規範的 `SUCCESS` 和
+/// `FAILURE` 退出碼，以及 `From<u8> for ExitCode` 用於建構其他任意退出碼。
 ///
-/// # Portability
+/// # 可攜性
 ///
-/// Numeric values used in this type don't have portable meanings, and
-/// different platforms may mask different amounts of them.
+/// 此型別中使用的數值沒有可攜式含義，不同平台可能會遮蔽不同數量的位元。
 ///
-/// For the platform's canonical successful and unsuccessful codes, see
-/// the [`SUCCESS`] and [`FAILURE`] associated items.
+/// 有關平台的規範成功和失敗碼，請參見 [`SUCCESS`] 和 [`FAILURE`] 關聯項目。
 ///
 /// [`SUCCESS`]: ExitCode::SUCCESS
 /// [`FAILURE`]: ExitCode::FAILURE
 ///
-/// # Differences from `ExitStatus`
+/// # 與 `ExitStatus` 的區別
 ///
-/// `ExitCode` is intended for terminating the currently running process, via
-/// the `Termination` trait, in contrast to [`ExitStatus`], which represents the
-/// termination of a child process. These APIs are separate due to platform
-/// compatibility differences and their expected usage; it is not generally
-/// possible to exactly reproduce an `ExitStatus` from a child for the current
-/// process after the fact.
+/// `ExitCode` 旨在通過 `Termination` 特徵終止目前執行的行程，而 [`ExitStatus`] 則
+/// 表示子行程的終止。這些 API 由於平台相容性差異和預期用途而分開；通常不可能在事後
+/// 為目前行程精確地重現來自子行程的 `ExitStatus`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// `ExitCode` can be returned from the `main` function of a crate, as it implements
-/// [`Termination`]:
+/// `ExitCode` 可以從 crate 的 `main` 函式回傳，因為它實作了 [`Termination`]：
 ///
 /// ```
 /// use std::process::ExitCode;
@@ -2099,45 +1998,41 @@ impl crate::error::Error for ExitStatusError {}
 #[stable(feature = "process_exitcode", since = "1.61.0")]
 pub struct ExitCode(imp::ExitCode);
 
-/// Allows extension traits within `std`.
+/// 允許 `std` 中的擴充特徵。
 #[unstable(feature = "sealed", issue = "none")]
 impl crate::sealed::Sealed for ExitCode {}
 
 #[stable(feature = "process_exitcode", since = "1.61.0")]
 impl ExitCode {
-    /// The canonical `ExitCode` for successful termination on this platform.
+    /// 此平台上成功終止的規範 `ExitCode`。
     ///
-    /// Note that a `()`-returning `main` implicitly results in a successful
-    /// termination, so there's no need to return this from `main` unless
-    /// you're also returning other possible codes.
+    /// 請注意，回傳 `()` 的 `main` 隱式地產生成功終止，因此除非你也要回傳其他可能的碼，
+    /// 否則不需要從 `main` 回傳這個值。
     #[stable(feature = "process_exitcode", since = "1.61.0")]
     pub const SUCCESS: ExitCode = ExitCode(imp::ExitCode::SUCCESS);
 
-    /// The canonical `ExitCode` for unsuccessful termination on this platform.
+    /// 此平台上不成功終止的規範 `ExitCode`。
     ///
-    /// If you're only returning this and `SUCCESS` from `main`, consider
-    /// instead returning `Err(_)` and `Ok(())` respectively, which will
-    /// return the same codes (but will also `eprintln!` the error).
+    /// 如果你只從 `main` 回傳此值和 `SUCCESS`，請考慮改為分別回傳 `Err(_)` 和 `Ok(())`，
+    /// 這將回傳相同的碼（但也會 `eprintln!` 錯誤）。
     #[stable(feature = "process_exitcode", since = "1.61.0")]
     pub const FAILURE: ExitCode = ExitCode(imp::ExitCode::FAILURE);
 
-    /// Exit the current process with the given `ExitCode`.
+    /// 以給定的 `ExitCode` 退出目前行程。
     ///
-    /// Note that this has the same caveats as [`process::exit()`][exit], namely that this function
-    /// terminates the process immediately, so no destructors on the current stack or any other
-    /// thread's stack will be run. Also see those docs for some important notes on interop with C
-    /// code. If a clean shutdown is needed, it is recommended to simply return this ExitCode from
-    /// the `main` function, as demonstrated in the [type documentation](#examples).
+    /// 請注意，這與 [`process::exit()`][exit] 有相同的注意事項，即此函式立即終止行程，
+    /// 因此目前堆疊或任何其他執行緒堆疊上的解構函式都不會執行。另請參見這些文件中關於
+    /// 與 C 程式碼互通的一些重要說明。如果需要乾淨關閉，建議只需從 `main` 函式回傳此
+    /// ExitCode，如[型別文件](#examples)中所示。
     ///
-    /// # Differences from `process::exit()`
+    /// # 與 `process::exit()` 的區別
     ///
-    /// `process::exit()` accepts any `i32` value as the exit code for the process; however, there
-    /// are platforms that only use a subset of that value (see [`process::exit` platform-specific
-    /// behavior][exit#platform-specific-behavior]). `ExitCode` exists because of this; only
-    /// `ExitCode`s that are supported by a majority of our platforms can be created, so those
-    /// problems don't exist (as much) with this method.
+    /// `process::exit()` 接受任何 `i32` 值作為行程的退出碼；然而，有些平台只使用該值的
+    /// 子集（見 [`process::exit` 平台特定行為][exit#platform-specific-behavior]）。
+    /// `ExitCode` 正是因此而存在；只有大多數平台支援的 `ExitCode` 才能被建立，因此
+    /// 這些問題在此方法中（大部分）不存在。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(exitcode_exit_method)]
@@ -2172,7 +2067,7 @@ impl ExitCode {
     // representation of an ExitCode
     //
     // More info: https://internals.rust-lang.org/t/mini-pre-rfc-redesigning-process-exitstatus/5426
-    /// Converts an `ExitCode` into an i32
+    /// 將 `ExitCode` 轉換為 i32
     #[unstable(
         feature = "process_exitcode_internals",
         reason = "exposed only for libstd",
@@ -2185,7 +2080,7 @@ impl ExitCode {
     }
 }
 
-/// The default value is [`ExitCode::SUCCESS`]
+/// 預設值為 [`ExitCode::SUCCESS`]
 #[stable(feature = "process_exitcode_default", since = "1.75.0")]
 impl Default for ExitCode {
     fn default() -> Self {
@@ -2195,7 +2090,7 @@ impl Default for ExitCode {
 
 #[stable(feature = "process_exitcode", since = "1.61.0")]
 impl From<u8> for ExitCode {
-    /// Constructs an `ExitCode` from an arbitrary u8 value.
+    /// 從任意 u8 值建構一個 `ExitCode`。
     fn from(code: u8) -> Self {
         ExitCode(imp::ExitCode::from(code))
     }
@@ -2215,14 +2110,13 @@ impl FromInner<imp::ExitCode> for ExitCode {
 }
 
 impl Child {
-    /// Forces the child process to exit. If the child has already exited, `Ok(())`
-    /// is returned.
+    /// 強制子行程退出。如果子行程已經退出，則回傳 `Ok(())`。
     ///
-    /// The mapping to [`ErrorKind`]s is not part of the compatibility contract of the function.
+    /// 到 [`ErrorKind`] 的映射不是函式相容性合約的一部分。
     ///
-    /// This is equivalent to sending a SIGKILL on Unix platforms.
+    /// 這等同於在 Unix 平台上發送 SIGKILL。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -2243,9 +2137,9 @@ impl Child {
         self.handle.kill()
     }
 
-    /// Returns the OS-assigned process identifier associated with this child.
+    /// 回傳與此子行程相關聯的作業系統分配的行程識別符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -2264,16 +2158,13 @@ impl Child {
         self.handle.id()
     }
 
-    /// Waits for the child to exit completely, returning the status that it
-    /// exited with. This function will continue to have the same return value
-    /// after it has been called at least once.
+    /// 等待子行程完全退出，回傳其退出時的狀態。此函式在至少被呼叫一次後，將繼續
+    /// 有相同的回傳值。
     ///
-    /// The stdin handle to the child process, if any, will be closed
-    /// before waiting. This helps avoid deadlock: it ensures that the
-    /// child does not block waiting for input from the parent, while
-    /// the parent waits for the child to exit.
+    /// 子行程的 stdin 控制代碼（若有）將在等待之前關閉。這有助於避免死結：它確保子行程
+    /// 不會在等待父行程輸入時阻塞，而父行程則等待子行程退出。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -2292,22 +2183,17 @@ impl Child {
         self.handle.wait().map(ExitStatus)
     }
 
-    /// Attempts to collect the exit status of the child if it has already
-    /// exited.
+    /// 嘗試收集子行程的退出狀態（若它已退出）。
     ///
-    /// This function will not block the calling thread and will only
-    /// check to see if the child process has exited or not. If the child has
-    /// exited then on Unix the process ID is reaped. This function is
-    /// guaranteed to repeatedly return a successful exit status so long as the
-    /// child has already exited.
+    /// 此函式不會阻塞呼叫執行緒，只會檢查子行程是否已退出。如果子行程已退出，
+    /// 則在 Unix 上會回收行程 ID。只要子行程已退出，此函式保證重複回傳成功的退出狀態。
     ///
-    /// If the child has exited, then `Ok(Some(status))` is returned. If the
-    /// exit status is not available at this time then `Ok(None)` is returned.
-    /// If an error occurs, then that error is returned.
+    /// 如果子行程已退出，則回傳 `Ok(Some(status))`。如果此時退出狀態不可用，
+    /// 則回傳 `Ok(None)`。如果發生錯誤，則回傳該錯誤。
     ///
-    /// Note that unlike `wait`, this function will not attempt to drop stdin.
+    /// 請注意，與 `wait` 不同，此函式不會嘗試丟棄 stdin。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::process::Command;
@@ -2330,21 +2216,17 @@ impl Child {
         Ok(self.handle.try_wait()?.map(ExitStatus))
     }
 
-    /// Simultaneously waits for the child to exit and collect all remaining
-    /// output on the stdout/stderr handles, returning an `Output`
-    /// instance.
+    /// 同時等待子行程退出，並收集 stdout/stderr 控制代碼上的所有剩餘輸出，
+    /// 回傳一個 `Output` 實例。
     ///
-    /// The stdin handle to the child process, if any, will be closed
-    /// before waiting. This helps avoid deadlock: it ensures that the
-    /// child does not block waiting for input from the parent, while
-    /// the parent waits for the child to exit.
+    /// 子行程的 stdin 控制代碼（若有）將在等待之前關閉。這有助於避免死結：它確保子行程
+    /// 不會在等待父行程輸入時阻塞，而父行程則等待子行程退出。
     ///
-    /// By default, stdin, stdout and stderr are inherited from the parent.
-    /// In order to capture the output into this `Result<Output>` it is
-    /// necessary to create new pipes between parent and child. Use
-    /// `stdout(Stdio::piped())` or `stderr(Stdio::piped())`, respectively.
+    /// 預設情況下，stdin、stdout 和 stderr 從父行程繼承。為了將輸出捕獲到此
+    /// `Result<Output>` 中，有必要在父行程和子行程之間建立新的管道。分別使用
+    /// `stdout(Stdio::piped())` 或 `stderr(Stdio::piped())`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```should_panic
     /// use std::process::{Command, Stdio};
@@ -2388,19 +2270,15 @@ impl Child {
     }
 }
 
-/// Terminates the current process with the specified exit code.
+/// 以指定的退出碼終止目前行程。
 ///
-/// This function will never return and will immediately terminate the current
-/// process. The exit code is passed through to the underlying OS and will be
-/// available for consumption by another process.
+/// 此函式永遠不會回傳，並將立即終止目前行程。退出碼被傳遞給底層作業系統，
+/// 並可供其他行程使用。
 ///
-/// Note that because this function never returns, and that it terminates the
-/// process, no destructors on the current stack or any other thread's stack
-/// will be run. If a clean shutdown is needed it is recommended to only call
-/// this function at a known point where there are no more destructors left
-/// to run; or, preferably, simply return a type implementing [`Termination`]
-/// (such as [`ExitCode`] or `Result`) from the `main` function and avoid this
-/// function altogether:
+/// 請注意，由於此函式永遠不會回傳，且它會終止行程，因此目前堆疊或任何其他執行緒
+/// 堆疊上的解構函式都不會執行。如果需要乾淨關閉，建議只在已知沒有更多解構函式需要
+/// 執行的位置呼叫此函式；或者，最好是從 `main` 函式回傳一個實作 [`Termination`]
+/// 的型別（例如 [`ExitCode`] 或 `Result`），完全避免使用此函式：
 ///
 /// ```
 /// # use std::io::Error as MyError;
@@ -2410,23 +2288,19 @@ impl Child {
 /// }
 /// ```
 ///
-/// In its current implementation, this function will execute exit handlers registered with `atexit`
-/// as well as other platform-specific exit handlers (e.g. `fini` sections of ELF shared objects).
-/// This means that Rust requires that all exit handlers are safe to execute at any time. In
-/// particular, if an exit handler cleans up some state that might be concurrently accessed by other
-/// threads, it is required that the exit handler performs suitable synchronization with those
-/// threads. (The alternative to this requirement would be to not run exit handlers at all, which is
-/// considered undesirable. Note that returning from `main` also calls `exit`, so making `exit` an
-/// unsafe operation is not an option.)
+/// 在其目前的實作中，此函式將執行通過 `atexit` 註冊的退出處理程式以及其他平台特定的
+/// 退出處理程式（例如 ELF 共享物件的 `fini` 區段）。這意味著 Rust 要求所有退出處理
+/// 程式在任何時候都可以安全執行。特別是，如果退出處理程式清理了可能被其他執行緒並行
+/// 存取的某些狀態，則退出處理程式需要與這些執行緒執行適當的同步。（此要求的替代方案
+/// 是完全不執行退出處理程式，但這被認為是不可取的。請注意，從 `main` 回傳也會呼叫
+/// `exit`，因此將 `exit` 設為 unsafe 操作不是一個選項。）
 ///
-/// ## Platform-specific behavior
+/// ## 平台特定行為
 ///
-/// **Unix**: On Unix-like platforms, it is unlikely that all 32 bits of `exit`
-/// will be visible to a parent process inspecting the exit code. On most
-/// Unix-like platforms, only the eight least-significant bits are considered.
+/// **Unix**：在類 Unix 平台上，父行程檢查退出碼時不太可能看到 `exit` 的全部 32 位元。
+/// 在大多數類 Unix 平台上，只考慮八個最低有效位元。
 ///
-/// For example, the exit code for this example will be `0` on Linux, but `256`
-/// on Windows:
+/// 例如，此範例的退出碼在 Linux 上將為 `0`，但在 Windows 上為 `256`：
 ///
 /// ```no_run
 /// use std::process;
@@ -2434,27 +2308,24 @@ impl Child {
 /// process::exit(0x0100);
 /// ```
 ///
-/// ### Safe interop with C code
+/// ### 與 C 程式碼的安全互通
 ///
-/// On Unix, this function is currently implemented using the `exit` C function [`exit`][C-exit]. As
-/// of C23, the C standard does not permit multiple threads to call `exit` concurrently. Rust
-/// mitigates this with a lock, but if C code calls `exit`, that can still cause undefined behavior.
-/// Note that returning from `main` is equivalent to calling `exit`.
+/// 在 Unix 上，此函式目前使用 `exit` C 函式 [`exit`][C-exit] 來實作。從 C23 開始，
+/// C 標準不允許多個執行緒並行呼叫 `exit`。Rust 使用鎖來緩解這個問題，但如果 C 程式碼
+/// 呼叫 `exit`，這仍然可能導致未定義行為。請注意，從 `main` 回傳等同於呼叫 `exit`。
 ///
-/// Therefore, it is undefined behavior to have two concurrent threads perform the following
-/// without synchronization:
-/// - One thread calls Rust's `exit` function or returns from Rust's `main` function
-/// - Another thread calls the C function `exit` or `quick_exit`, or returns from C's `main` function
+/// 因此，如果兩個並行執行緒在沒有同步的情況下執行以下操作，則為未定義行為：
+/// - 一個執行緒呼叫 Rust 的 `exit` 函式或從 Rust 的 `main` 函式回傳
+/// - 另一個執行緒呼叫 C 函式 `exit` 或 `quick_exit`，或從 C 的 `main` 函式回傳
 ///
-/// Note that if a binary contains multiple copies of the Rust runtime (e.g., when combining
-/// multiple `cdylib` or `staticlib`), they each have their own separate lock, so from the
-/// perspective of code running in one of the Rust runtimes, the "outside" Rust code is basically C
-/// code, and concurrent `exit` again causes undefined behavior.
+/// 請注意，如果二進位檔包含多個 Rust 執行時期副本（例如，組合多個 `cdylib` 或
+/// `staticlib` 時），它們各自有獨立的鎖，因此從在其中一個 Rust 執行時期中執行的程式碼
+/// 的角度來看，「外部」Rust 程式碼基本上是 C 程式碼，並行的 `exit` 再次導致未定義行為。
 ///
-/// Individual C implementations might provide more guarantees than the standard and permit concurrent
-/// calls to `exit`; consult the documentation of your C implementation for details.
+/// 個別 C 實作可能提供比標準更多的保證，並允許並行呼叫 `exit`；請查閱你的 C 實作
+/// 文件以了解詳情。
 ///
-/// For some of the on-going discussion to make `exit` thread-safe in C, see:
+/// 關於使 C 中的 `exit` 執行緒安全的一些持續討論，請參見：
 /// - [Rust issue #126600](https://github.com/rust-lang/rust/issues/126600)
 /// - [Austin Group Bugzilla (for POSIX)](https://austingroupbugs.net/view.php?id=1845)
 /// - [GNU C library Bugzilla](https://sourceware.org/bugzilla/show_bug.cgi?id=31997)
@@ -2467,29 +2338,23 @@ pub fn exit(code: i32) -> ! {
     crate::sys::os::exit(code)
 }
 
-/// Terminates the process in an abnormal fashion.
+/// 以異常方式終止行程。
 ///
-/// The function will never return and will immediately terminate the current
-/// process in a platform specific "abnormal" manner. As a consequence,
-/// no destructors on the current stack or any other thread's stack
-/// will be run, Rust IO buffers (eg, from `BufWriter`) will not be flushed,
-/// and C stdio buffers will (on most platforms) not be flushed.
+/// 此函式永遠不會回傳，並將以平台特定的「異常」方式立即終止目前行程。因此，
+/// 目前堆疊或任何其他執行緒堆疊上的解構函式都不會執行，Rust IO 緩衝區（例如，
+/// 來自 `BufWriter`）不會被刷新，C stdio 緩衝區（在大多數平台上）也不會被刷新。
 ///
-/// This is in contrast to the default behavior of [`panic!`] which unwinds
-/// the current thread's stack and calls all destructors.
-/// When `panic="abort"` is set, either as an argument to `rustc` or in a
-/// crate's Cargo.toml, [`panic!`] and `abort` are similar. However,
-/// [`panic!`] will still call the [panic hook] while `abort` will not.
+/// 這與 [`panic!`] 的預設行為相反，後者展開目前執行緒的堆疊並呼叫所有解構函式。
+/// 當 `panic="abort"` 被設定（無論是作為 `rustc` 的引數還是在 crate 的 Cargo.toml 中），
+/// [`panic!`] 和 `abort` 是相似的。但是，[`panic!`] 仍然會呼叫[恐慌鉤子][panic hook]，
+/// 而 `abort` 不會。
 ///
-/// If a clean shutdown is needed it is recommended to only call
-/// this function at a known point where there are no more destructors left
-/// to run.
+/// 如果需要乾淨關閉，建議只在已知沒有更多解構函式需要執行的已知位置呼叫此函式。
 ///
-/// The process's termination will be similar to that from the C `abort()`
-/// function.  On Unix, the process will terminate with signal `SIGABRT`, which
-/// typically means that the shell prints "Aborted".
+/// 行程的終止將類似於 C 的 `abort()` 函式。在 Unix 上，行程將以訊號 `SIGABRT` 終止，
+/// 這通常意味著 shell 列印「Aborted」。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::process;
@@ -2503,8 +2368,7 @@ pub fn exit(code: i32) -> ! {
 /// }
 /// ```
 ///
-/// The `abort` function terminates the process, so the destructor will not
-/// get run on the example below:
+/// `abort` 函式終止行程，因此以下範例中的解構函式不會被執行：
 ///
 /// ```no_run
 /// use std::process;
@@ -2533,9 +2397,9 @@ pub fn abort() -> ! {
     crate::sys::abort_internal();
 }
 
-/// Returns the OS-assigned process identifier associated with this process.
+/// 回傳與此行程相關聯的作業系統分配的行程識別符。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::process;
@@ -2548,19 +2412,16 @@ pub fn id() -> u32 {
     crate::sys::os::getpid()
 }
 
-/// A trait for implementing arbitrary return types in the `main` function.
+/// 用於在 `main` 函式中實作任意回傳型別的特徵。
 ///
-/// The C-main function only supports returning integers.
-/// So, every type implementing the `Termination` trait has to be converted
-/// to an integer.
+/// C 的 main 函式只支援回傳整數。因此，每個實作 `Termination` 特徵的型別都必須被
+/// 轉換為整數。
 ///
-/// The default implementations are returning `libc::EXIT_SUCCESS` to indicate
-/// a successful execution. In case of a failure, `libc::EXIT_FAILURE` is returned.
+/// 預設實作回傳 `libc::EXIT_SUCCESS` 以表示成功執行。在失敗的情況下，
+/// 回傳 `libc::EXIT_FAILURE`。
 ///
-/// Because different runtimes have different specifications on the return value
-/// of the `main` function, this trait is likely to be available only on
-/// standard library's runtime for convenience. Other runtimes are not required
-/// to provide similar functionality.
+/// 由於不同的執行時期對 `main` 函式的回傳值有不同的規格，此特徵為了方便起見，
+/// 可能只在標準函式庫的執行時期上可用。其他執行時期不需要提供類似的功能。
 #[cfg_attr(not(any(test, doctest)), lang = "termination")]
 #[stable(feature = "termination_trait_lib", since = "1.61.0")]
 #[rustc_on_unimplemented(on(
@@ -2569,8 +2430,7 @@ pub fn id() -> u32 {
     label = "`main` can only return types that implement `{This}`"
 ))]
 pub trait Termination {
-    /// Is called to get the representation of the value as status code.
-    /// This status code is returned to the operating system.
+    /// 被呼叫以獲取值作為狀態碼的表示。此狀態碼被回傳給作業系統。
     #[stable(feature = "termination_trait_lib", since = "1.61.0")]
     fn report(self) -> ExitCode;
 }

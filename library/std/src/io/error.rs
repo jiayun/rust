@@ -20,28 +20,26 @@ use repr_unpacked::Repr;
 
 use crate::{error, fmt, result, sys};
 
-/// A specialized [`Result`] type for I/O operations.
+/// 專用於 I/O 操作的特化 [`Result`] 型別。
 ///
-/// This type is broadly used across [`std::io`] for any operation which may
-/// produce an error.
+/// 此型別廣泛用於 [`std::io`] 中任何可能產生錯誤的操作。
 ///
-/// This type alias is generally used to avoid writing out [`io::Error`] directly and
-/// is otherwise a direct mapping to [`Result`].
+/// 此型別別名通常用於避免直接書寫 [`io::Error`]，
+/// 其他方面則直接對應至 [`Result`]。
 ///
-/// While usual Rust style is to import types directly, aliases of [`Result`]
-/// often are not, to make it easier to distinguish between them. [`Result`] is
-/// generally assumed to be [`std::result::Result`][`Result`], and so users of this alias
-/// will generally use `io::Result` instead of shadowing the [prelude]'s import
-/// of [`std::result::Result`][`Result`].
+/// 雖然一般 Rust 慣例是直接匯入型別，但 [`Result`] 的別名通常不這樣做，
+/// 以便更容易區分它們。[`Result`] 一般被假設為 [`std::result::Result`][`Result`]，
+/// 因此此別名的使用者通常會使用 `io::Result`，而非遮蔽 [prelude] 匯入的
+/// [`std::result::Result`][`Result`]。
 ///
 /// [`std::io`]: crate::io
 /// [`io::Error`]: Error
 /// [`Result`]: crate::result::Result
 /// [prelude]: crate::prelude
 ///
-/// # Examples
+/// # 範例
 ///
-/// A convenience function that bubbles an `io::Result` to its caller:
+/// 一個將 `io::Result` 向上傳播給呼叫者的便利函式：
 ///
 /// ```
 /// use std::io;
@@ -58,12 +56,10 @@ use crate::{error, fmt, result, sys};
 #[doc(search_unbox)]
 pub type Result<T> = result::Result<T, Error>;
 
-/// The error type for I/O operations of the [`Read`], [`Write`], [`Seek`], and
-/// associated traits.
+/// [`Read`]、[`Write`]、[`Seek`] 及相關 trait 的 I/O 操作錯誤型別。
 ///
-/// Errors mostly originate from the underlying OS, but custom instances of
-/// `Error` can be created with crafted error messages and a particular value of
-/// [`ErrorKind`].
+/// 錯誤大多來自底層作業系統，但也可以透過自訂錯誤訊息和特定的
+/// [`ErrorKind`] 值來建立 `Error` 的自訂實例。
 ///
 /// [`Read`]: crate::io::Read
 /// [`Write`]: crate::io::Write
@@ -80,7 +76,7 @@ impl fmt::Debug for Error {
     }
 }
 
-/// Common errors constants for use in std
+/// std 中使用的常見錯誤常數
 #[allow(dead_code)]
 impl Error {
     pub(crate) const INVALID_UTF8: Self =
@@ -109,7 +105,7 @@ impl Error {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl From<alloc::ffi::NulError> for Error {
-    /// Converts a [`alloc::ffi::NulError`] into a [`Error`].
+    /// 將 [`alloc::ffi::NulError`] 轉換為 [`Error`]。
     fn from(_: alloc::ffi::NulError) -> Error {
         const_error!(ErrorKind::InvalidInput, "data provided contains a nul byte")
     }
@@ -117,10 +113,10 @@ impl From<alloc::ffi::NulError> for Error {
 
 #[stable(feature = "io_error_from_try_reserve", since = "1.78.0")]
 impl From<alloc::collections::TryReserveError> for Error {
-    /// Converts `TryReserveError` to an error with [`ErrorKind::OutOfMemory`].
+    /// 將 `TryReserveError` 轉換為帶有 [`ErrorKind::OutOfMemory`] 的錯誤。
     ///
-    /// `TryReserveError` won't be available as the error `source()`,
-    /// but this may change in the future.
+    /// `TryReserveError` 不會作為錯誤的 `source()` 提供，
+    /// 但這在未來可能會改變。
     fn from(_: alloc::collections::TryReserveError) -> Error {
         // ErrorData::Custom allocates, which isn't great for handling OOM errors.
         ErrorKind::OutOfMemory.into()
@@ -137,12 +133,11 @@ enum ErrorData<C> {
     Custom(C),
 }
 
-/// The type of raw OS error codes returned by [`Error::raw_os_error`].
+/// [`Error::raw_os_error`] 回傳的原始作業系統錯誤碼型別。
 ///
-/// This is an [`i32`] on all currently supported platforms, but platforms
-/// added in the future (such as UEFI) may use a different primitive type like
-/// [`usize`]. Use `as`or [`into`] conversions where applicable to ensure maximum
-/// portability.
+/// 在目前所有支援的平台上，此型別為 [`i32`]，但未來新增的平台
+///（例如 UEFI）可能使用不同的基本型別，例如 [`usize`]。
+/// 請在適用情況下使用 `as` 或 [`into`] 轉換以確保最大可攜性。
 ///
 /// [`into`]: Into::into
 #[unstable(feature = "raw_os_error_ty", issue = "107792")]
@@ -171,12 +166,11 @@ pub struct SimpleMessage {
     pub message: &'static str,
 }
 
-/// Creates a new I/O error from a known kind of error and a string literal.
+/// 從已知的錯誤類型和字串字面值建立新的 I/O 錯誤。
 ///
-/// Contrary to [`Error::new`], this macro does not allocate and can be used in
-/// `const` contexts.
+/// 與 [`Error::new`] 不同，此巨集不進行記憶體配置，可在 `const` 上下文中使用。
 ///
-/// # Example
+/// # 範例
 /// ```
 /// #![feature(io_const_error)]
 /// use std::io::{const_error, Error, ErrorKind};
@@ -206,225 +200,210 @@ struct Custom {
     error: Box<dyn error::Error + Send + Sync>,
 }
 
-/// A list specifying general categories of I/O error.
+/// 指定 I/O 錯誤一般分類的列表。
 ///
-/// This list is intended to grow over time and it is not recommended to
-/// exhaustively match against it.
+/// 此列表預計會隨時間增長，不建議對其進行窮舉匹配。
 ///
-/// It is used with the [`io::Error`] type.
+/// 它與 [`io::Error`] 型別一起使用。
 ///
 /// [`io::Error`]: Error
 ///
-/// # Handling errors and matching on `ErrorKind`
+/// # 處理錯誤與匹配 `ErrorKind`
 ///
-/// In application code, use `match` for the `ErrorKind` values you are
-/// expecting; use `_` to match "all other errors".
+/// 在應用程式程式碼中，對你預期的 `ErrorKind` 值使用 `match`；
+/// 使用 `_` 匹配「所有其他錯誤」。
 ///
-/// In comprehensive and thorough tests that want to verify that a test doesn't
-/// return any known incorrect error kind, you may want to cut-and-paste the
-/// current full list of errors from here into your test code, and then match
-/// `_` as the correct case. This seems counterintuitive, but it will make your
-/// tests more robust. In particular, if you want to verify that your code does
-/// produce an unrecognized error kind, the robust solution is to check for all
-/// the recognized error kinds and fail in those cases.
+/// 在想要驗證測試不會回傳任何已知不正確錯誤類型的全面測試中，
+/// 你可能需要將此處的當前完整錯誤列表複製貼上到你的測試程式碼中，
+/// 然後將 `_` 作為正確的情況進行匹配。這看起來違反直覺，
+/// 但它會讓你的測試更加健壯。特別是，如果你想要驗證你的程式碼
+/// 確實產生了無法識別的錯誤類型，健壯的解決方案是檢查所有
+/// 已識別的錯誤類型，並在那些情況下失敗。
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[stable(feature = "rust1", since = "1.0.0")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "io_errorkind")]
 #[allow(deprecated)]
 #[non_exhaustive]
 pub enum ErrorKind {
-    /// An entity was not found, often a file.
+    /// 找不到實體，通常是檔案。
     #[stable(feature = "rust1", since = "1.0.0")]
     NotFound,
-    /// The operation lacked the necessary privileges to complete.
+    /// 操作缺乏完成所需的必要權限。
     #[stable(feature = "rust1", since = "1.0.0")]
     PermissionDenied,
-    /// The connection was refused by the remote server.
+    /// 連線被遠端伺服器拒絕。
     #[stable(feature = "rust1", since = "1.0.0")]
     ConnectionRefused,
-    /// The connection was reset by the remote server.
+    /// 連線被遠端伺服器重置。
     #[stable(feature = "rust1", since = "1.0.0")]
     ConnectionReset,
-    /// The remote host is not reachable.
+    /// 遠端主機無法連線。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     HostUnreachable,
-    /// The network containing the remote host is not reachable.
+    /// 包含遠端主機的網路無法連線。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     NetworkUnreachable,
-    /// The connection was aborted (terminated) by the remote server.
+    /// 連線被遠端伺服器中止（終止）。
     #[stable(feature = "rust1", since = "1.0.0")]
     ConnectionAborted,
-    /// The network operation failed because it was not connected yet.
+    /// 網路操作因尚未連線而失敗。
     #[stable(feature = "rust1", since = "1.0.0")]
     NotConnected,
-    /// A socket address could not be bound because the address is already in
-    /// use elsewhere.
+    /// 無法綁定 socket 位址，因為該位址已被其他地方使用。
     #[stable(feature = "rust1", since = "1.0.0")]
     AddrInUse,
-    /// A nonexistent interface was requested or the requested address was not
-    /// local.
+    /// 請求了不存在的介面，或請求的位址不在本機上。
     #[stable(feature = "rust1", since = "1.0.0")]
     AddrNotAvailable,
-    /// The system's networking is down.
+    /// 系統的網路功能已關閉。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     NetworkDown,
-    /// The operation failed because a pipe was closed.
+    /// 操作因管道已關閉而失敗。
     #[stable(feature = "rust1", since = "1.0.0")]
     BrokenPipe,
-    /// An entity already exists, often a file.
+    /// 實體已存在，通常是檔案。
     #[stable(feature = "rust1", since = "1.0.0")]
     AlreadyExists,
-    /// The operation needs to block to complete, but the blocking operation was
-    /// requested to not occur.
+    /// 操作需要阻塞才能完成，但阻塞操作被要求不發生。
     #[stable(feature = "rust1", since = "1.0.0")]
     WouldBlock,
-    /// A filesystem object is, unexpectedly, not a directory.
+    /// 檔案系統物件出乎意料地不是目錄。
     ///
-    /// For example, a filesystem path was specified where one of the intermediate directory
-    /// components was, in fact, a plain file.
+    /// 例如，指定了一個檔案系統路徑，但其中一個中間目錄
+    /// 元件實際上是一個普通檔案。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     NotADirectory,
-    /// The filesystem object is, unexpectedly, a directory.
+    /// 檔案系統物件出乎意料地是目錄。
     ///
-    /// A directory was specified when a non-directory was expected.
+    /// 在預期非目錄的地方指定了目錄。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     IsADirectory,
-    /// A non-empty directory was specified where an empty directory was expected.
+    /// 在預期空目錄的地方指定了非空目錄。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     DirectoryNotEmpty,
-    /// The filesystem or storage medium is read-only, but a write operation was attempted.
+    /// 檔案系統或儲存媒體是唯讀的，但嘗試了寫入操作。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     ReadOnlyFilesystem,
-    /// Loop in the filesystem or IO subsystem; often, too many levels of symbolic links.
+    /// 檔案系統或 IO 子系統中的迴圈；通常是符號連結層級過多。
     ///
-    /// There was a loop (or excessively long chain) resolving a filesystem object
-    /// or file IO object.
+    /// 在解析檔案系統物件或檔案 IO 物件時出現迴圈（或過長的鏈）。
     ///
-    /// On Unix this is usually the result of a symbolic link loop; or, of exceeding the
-    /// system-specific limit on the depth of symlink traversal.
+    /// 在 Unix 上，這通常是符號連結迴圈的結果；或超過了
+    /// 系統特定的符號連結遍歷深度限制。
     #[unstable(feature = "io_error_more", issue = "86442")]
     FilesystemLoop,
-    /// Stale network file handle.
+    /// 過期的網路檔案控制代碼。
     ///
-    /// With some network filesystems, notably NFS, an open file (or directory) can be invalidated
-    /// by problems with the network or server.
+    /// 在某些網路檔案系統（尤其是 NFS）中，已開啟的檔案（或目錄）
+    /// 可能因網路或伺服器問題而失效。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     StaleNetworkFileHandle,
-    /// A parameter was incorrect.
+    /// 參數不正確。
     #[stable(feature = "rust1", since = "1.0.0")]
     InvalidInput,
-    /// Data not valid for the operation were encountered.
+    /// 遇到了對操作無效的資料。
     ///
-    /// Unlike [`InvalidInput`], this typically means that the operation
-    /// parameters were valid, however the error was caused by malformed
-    /// input data.
+    /// 與 [`InvalidInput`] 不同，這通常意味著操作參數是有效的，
+    /// 但錯誤是由格式錯誤的輸入資料造成的。
     ///
-    /// For example, a function that reads a file into a string will error with
-    /// `InvalidData` if the file's contents are not valid UTF-8.
+    /// 例如，將檔案讀取到字串的函式，如果檔案內容不是有效的 UTF-8，
+    /// 將會以 `InvalidData` 錯誤回傳。
     ///
     /// [`InvalidInput`]: ErrorKind::InvalidInput
     #[stable(feature = "io_invalid_data", since = "1.2.0")]
     InvalidData,
-    /// The I/O operation's timeout expired, causing it to be canceled.
+    /// I/O 操作的逾時已到期，導致其被取消。
     #[stable(feature = "rust1", since = "1.0.0")]
     TimedOut,
-    /// An error returned when an operation could not be completed because a
-    /// call to [`write`] returned [`Ok(0)`].
+    /// 當操作因對 [`write`][write] 的呼叫回傳 [`Ok(0)`][Ok] 而無法完成時回傳的錯誤。
     ///
-    /// This typically means that an operation could only succeed if it wrote a
-    /// particular number of bytes but only a smaller number of bytes could be
-    /// written.
+    /// 這通常意味著操作只有在寫入特定數量的位元組時才能成功，
+    /// 但只能寫入較少數量的位元組。
     ///
     /// [`write`]: crate::io::Write::write
     /// [`Ok(0)`]: Ok
     #[stable(feature = "rust1", since = "1.0.0")]
     WriteZero,
-    /// The underlying storage (typically, a filesystem) is full.
+    /// 底層儲存（通常是檔案系統）已滿。
     ///
-    /// This does not include out of quota errors.
+    /// 這不包括超出配額的錯誤。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     StorageFull,
-    /// Seek on unseekable file.
+    /// 對不可定址的檔案進行定址操作。
     ///
-    /// Seeking was attempted on an open file handle which is not suitable for seeking - for
-    /// example, on Unix, a named pipe opened with `File::open`.
+    /// 嘗試對不適合定址的已開啟檔案控制代碼進行定址 —— 例如，
+    /// 在 Unix 上，以 `File::open` 開啟的具名管道。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     NotSeekable,
-    /// Filesystem quota or some other kind of quota was exceeded.
+    /// 超過了檔案系統配額或其他類型的配額。
     #[stable(feature = "io_error_quota_exceeded", since = "1.85.0")]
     QuotaExceeded,
-    /// File larger than allowed or supported.
+    /// 檔案大於允許或支援的大小。
     ///
-    /// This might arise from a hard limit of the underlying filesystem or file access API, or from
-    /// an administratively imposed resource limitation.  Simple disk full, and out of quota, have
-    /// their own errors.
+    /// 這可能來自底層檔案系統或檔案存取 API 的硬性限制，或來自
+    /// 管理員強制設定的資源限制。單純的磁碟已滿和超出配額有各自的錯誤。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     FileTooLarge,
-    /// Resource is busy.
+    /// 資源忙碌中。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     ResourceBusy,
-    /// Executable file is busy.
+    /// 可執行檔忙碌中。
     ///
-    /// An attempt was made to write to a file which is also in use as a running program.  (Not all
-    /// operating systems detect this situation.)
+    /// 嘗試寫入一個同時作為執行中程式使用的檔案。（並非所有
+    /// 作業系統都能偵測到此情況。）
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     ExecutableFileBusy,
-    /// Deadlock (avoided).
+    /// 死結（已避免）。
     ///
-    /// A file locking operation would result in deadlock.  This situation is typically detected, if
-    /// at all, on a best-effort basis.
+    /// 檔案鎖定操作將導致死結。此情況通常在偵測到時（如果有的話）
+    /// 是以盡力而為的方式處理。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     Deadlock,
-    /// Cross-device or cross-filesystem (hard) link or rename.
+    /// 跨裝置或跨檔案系統的（硬）連結或重新命名。
     #[stable(feature = "io_error_crosses_devices", since = "1.85.0")]
     CrossesDevices,
-    /// Too many (hard) links to the same filesystem object.
+    /// 對同一個檔案系統物件有太多（硬）連結。
     ///
-    /// The filesystem does not support making so many hardlinks to the same file.
+    /// 檔案系統不支援對同一個檔案建立這麼多硬連結。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     TooManyLinks,
-    /// A filename was invalid.
+    /// 檔案名稱無效。
     ///
-    /// This error can also occur if a length limit for a name was exceeded.
+    /// 如果超過了名稱的長度限制，也可能發生此錯誤。
     #[stable(feature = "io_error_invalid_filename", since = "1.87.0")]
     InvalidFilename,
-    /// Program argument list too long.
+    /// 程式引數列表過長。
     ///
-    /// When trying to run an external program, a system or process limit on the size of the
-    /// arguments would have been exceeded.
+    /// 嘗試執行外部程式時，將會超過系統或行程對引數大小的限制。
     #[stable(feature = "io_error_a_bit_more", since = "1.83.0")]
     ArgumentListTooLong,
-    /// This operation was interrupted.
+    /// 此操作被中斷。
     ///
-    /// Interrupted operations can typically be retried.
+    /// 被中斷的操作通常可以重試。
     #[stable(feature = "rust1", since = "1.0.0")]
     Interrupted,
 
-    /// This operation is unsupported on this platform.
+    /// 此操作在此平台上不受支援。
     ///
-    /// This means that the operation can never succeed.
+    /// 這意味著該操作永遠無法成功。
     #[stable(feature = "unsupported_error", since = "1.53.0")]
     Unsupported,
 
     // ErrorKinds which are primarily categorisations for OS error
     // codes should be added above.
     //
-    /// An error returned when an operation could not be completed because an
-    /// "end of file" was reached prematurely.
+    /// 當操作因提前到達「檔案結尾」而無法完成時回傳的錯誤。
     ///
-    /// This typically means that an operation could only succeed if it read a
-    /// particular number of bytes but only a smaller number of bytes could be
-    /// read.
+    /// 這通常意味著操作只有在讀取特定數量的位元組時才能成功，
+    /// 但只能讀取較少數量的位元組。
     #[stable(feature = "read_exact", since = "1.6.0")]
     UnexpectedEof,
 
-    /// An operation could not be completed, because it failed
-    /// to allocate enough memory.
+    /// 操作因無法配置足夠的記憶體而無法完成。
     #[stable(feature = "out_of_memory_error", since = "1.54.0")]
     OutOfMemory,
 
-    /// The operation was partially successful and needs to be checked
-    /// later on due to not blocking.
+    /// 操作已部分成功，因為沒有阻塞，需要稍後再檢查。
     #[unstable(feature = "io_error_inprogress", issue = "130840")]
     InProgress,
 
@@ -432,24 +411,23 @@ pub enum ErrorKind {
     // of) OS error codes, should be added just above this comment.
     // `Other` and `Uncategorized` should remain at the end:
     //
-    /// A custom error that does not fall under any other I/O error kind.
+    /// 不屬於任何其他 I/O 錯誤類型的自訂錯誤。
     ///
-    /// This can be used to construct your own [`Error`]s that do not match any
-    /// [`ErrorKind`].
+    /// 這可用於建立不匹配任何 [`ErrorKind`] 的自訂 [`Error`]。
     ///
-    /// This [`ErrorKind`] is not used by the standard library.
+    /// 此 [`ErrorKind`] 不被標準函式庫使用。
     ///
-    /// Errors from the standard library that do not fall under any of the I/O
-    /// error kinds cannot be `match`ed on, and will only match a wildcard (`_`) pattern.
-    /// New [`ErrorKind`]s might be added in the future for some of those.
+    /// 來自標準函式庫且不屬於任何 I/O 錯誤類型的錯誤無法被 `match`，
+    /// 只會匹配萬用字元（`_`）模式。
+    /// 未來可能會為其中一些錯誤新增新的 [`ErrorKind`]。
     #[stable(feature = "rust1", since = "1.0.0")]
     Other,
 
-    /// Any I/O error from the standard library that's not part of this list.
+    /// 任何不在此列表中的標準函式庫 I/O 錯誤。
     ///
-    /// Errors that are `Uncategorized` now may move to a different or a new
-    /// [`ErrorKind`] variant in the future. It is not recommended to match
-    /// an error against `Uncategorized`; use a wildcard match (`_`) instead.
+    /// 目前為 `Uncategorized` 的錯誤將來可能會移至不同或新的
+    /// [`ErrorKind`] 變體。不建議將錯誤與 `Uncategorized` 進行匹配；
+    /// 請改用萬用字元匹配（`_`）。
     #[unstable(feature = "io_error_uncategorized", issue = "none")]
     #[doc(hidden)]
     Uncategorized,
@@ -509,11 +487,11 @@ impl ErrorKind {
 
 #[stable(feature = "io_errorkind_display", since = "1.60.0")]
 impl fmt::Display for ErrorKind {
-    /// Shows a human-readable description of the `ErrorKind`.
+    /// 顯示 `ErrorKind` 的人類可讀描述。
     ///
-    /// This is similar to `impl Display for Error`, but doesn't require first converting to Error.
+    /// 這類似於 `impl Display for Error`，但不需要先轉換為 Error。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::io::ErrorKind;
     /// assert_eq!("entity not found", ErrorKind::NotFound.to_string());
@@ -523,15 +501,15 @@ impl fmt::Display for ErrorKind {
     }
 }
 
-/// Intended for use for errors not exposed to the user, where allocating onto
-/// the heap (for normal construction via Error::new) is too costly.
+/// 用於不向使用者公開的錯誤，在這些情況下在堆積上配置記憶體
+///（透過 Error::new 的一般建構方式）成本過高。
 #[stable(feature = "io_error_from_errorkind", since = "1.14.0")]
 impl From<ErrorKind> for Error {
-    /// Converts an [`ErrorKind`] into an [`Error`].
+    /// 將 [`ErrorKind`] 轉換為 [`Error`]。
     ///
-    /// This conversion creates a new error with a simple representation of error kind.
+    /// 此轉換建立一個具有錯誤類型簡單表示的新錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{Error, ErrorKind};
@@ -547,18 +525,15 @@ impl From<ErrorKind> for Error {
 }
 
 impl Error {
-    /// Creates a new I/O error from a known kind of error as well as an
-    /// arbitrary error payload.
+    /// 從已知的錯誤類型和任意錯誤酬載建立新的 I/O 錯誤。
     ///
-    /// This function is used to generically create I/O errors which do not
-    /// originate from the OS itself. The `error` argument is an arbitrary
-    /// payload which will be contained in this [`Error`].
+    /// 此函式用於通用地建立不源自作業系統本身的 I/O 錯誤。
+    /// `error` 引數是任意酬載，將被包含在此 [`Error`] 中。
     ///
-    /// Note that this function allocates memory on the heap.
-    /// If no extra payload is required, use the `From` conversion from
-    /// `ErrorKind`.
+    /// 請注意，此函式會在堆積上配置記憶體。
+    /// 如果不需要額外的酬載，請使用來自 `ErrorKind` 的 `From` 轉換。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{Error, ErrorKind};
@@ -582,13 +557,12 @@ impl Error {
         Self::_new(kind, error.into())
     }
 
-    /// Creates a new I/O error from an arbitrary error payload.
+    /// 從任意錯誤酬載建立新的 I/O 錯誤。
     ///
-    /// This function is used to generically create I/O errors which do not
-    /// originate from the OS itself. It is a shortcut for [`Error::new`]
-    /// with [`ErrorKind::Other`].
+    /// 此函式用於通用地建立不源自作業系統本身的 I/O 錯誤。
+    /// 它是使用 [`ErrorKind::Other`] 呼叫 [`Error::new`] 的快捷方式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Error;
@@ -611,16 +585,15 @@ impl Error {
         Error { repr: Repr::new_custom(Box::new(Custom { kind, error })) }
     }
 
-    /// Creates a new I/O error from a known kind of error as well as a constant
-    /// message.
+    /// 從已知的錯誤類型和常數訊息建立新的 I/O 錯誤。
     ///
-    /// This function does not allocate.
+    /// 此函式不進行記憶體配置。
     ///
-    /// You should not use this directly, and instead use the `const_error!`
-    /// macro: `io::const_error!(ErrorKind::Something, "some_message")`.
+    /// 你不應該直接使用此函式，而應使用 `const_error!` 巨集：
+    /// `io::const_error!(ErrorKind::Something, "some_message")`。
     ///
-    /// This function should maybe change to `from_static_message<const MSG: &'static
-    /// str>(kind: ErrorKind)` in the future, when const generics allow that.
+    /// 未來當 const 泛型允許時，此函式可能會改為
+    /// `from_static_message<const MSG: &'static str>(kind: ErrorKind)`。
     #[inline]
     #[doc(hidden)]
     #[unstable(feature = "io_const_error_internals", issue = "none")]
@@ -628,18 +601,16 @@ impl Error {
         Self { repr: Repr::new_simple_message(msg) }
     }
 
-    /// Returns an error representing the last OS error which occurred.
+    /// 回傳代表最後發生的作業系統錯誤的錯誤。
     ///
-    /// This function reads the value of `errno` for the target platform (e.g.
-    /// `GetLastError` on Windows) and will return a corresponding instance of
-    /// [`Error`] for the error code.
+    /// 此函式讀取目標平台的 `errno` 值（例如 Windows 上的 `GetLastError`），
+    /// 並回傳對應錯誤碼的 [`Error`] 實例。
     ///
-    /// This should be called immediately after a call to a platform function,
-    /// otherwise the state of the error value is indeterminate. In particular,
-    /// other standard library functions may call platform functions that may
-    /// (or may not) reset the error value even if they succeed.
+    /// 應在呼叫平台函式後立即呼叫此函式，否則錯誤值的狀態是不確定的。
+    /// 特別是，其他標準函式庫函式可能會呼叫平台函式，
+    /// 即使它們成功也可能（或可能不）重置錯誤值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Error;
@@ -656,11 +627,11 @@ impl Error {
         Error::from_raw_os_error(sys::io::errno())
     }
 
-    /// Creates a new instance of an [`Error`] from a particular OS error code.
+    /// 從特定的作業系統錯誤碼建立 [`Error`] 的新實例。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// On Linux:
+    /// 在 Linux 上：
     ///
     /// ```
     /// # if cfg!(target_os = "linux") {
@@ -671,7 +642,7 @@ impl Error {
     /// # }
     /// ```
     ///
-    /// On Windows:
+    /// 在 Windows 上：
     ///
     /// ```
     /// # if cfg!(windows) {
@@ -688,16 +659,15 @@ impl Error {
         Error { repr: Repr::new_os(code) }
     }
 
-    /// Returns the OS error that this error represents (if any).
+    /// 回傳此錯誤所表示的作業系統錯誤（如果有的話）。
     ///
-    /// If this [`Error`] was constructed via [`last_os_error`] or
-    /// [`from_raw_os_error`], then this function will return [`Some`], otherwise
-    /// it will return [`None`].
+    /// 如果此 [`Error`] 是透過 [`last_os_error`] 或 [`from_raw_os_error`] 建構的，
+    /// 則此函式將回傳 [`Some`]，否則回傳 [`None`]。
     ///
     /// [`last_os_error`]: Error::last_os_error
     /// [`from_raw_os_error`]: Error::from_raw_os_error
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{Error, ErrorKind};
@@ -729,14 +699,14 @@ impl Error {
         }
     }
 
-    /// Returns a reference to the inner error wrapped by this error (if any).
+    /// 回傳此錯誤所包裝的內部錯誤的參考（如果有的話）。
     ///
-    /// If this [`Error`] was constructed via [`new`] then this function will
-    /// return [`Some`], otherwise it will return [`None`].
+    /// 如果此 [`Error`] 是透過 [`new`] 建構的，則此函式將回傳 [`Some`]，
+    /// 否則回傳 [`None`]。
     ///
     /// [`new`]: Error::new
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{Error, ErrorKind};
@@ -768,15 +738,14 @@ impl Error {
         }
     }
 
-    /// Returns a mutable reference to the inner error wrapped by this error
-    /// (if any).
+    /// 回傳此錯誤所包裝的內部錯誤的可變參考（如果有的話）。
     ///
-    /// If this [`Error`] was constructed via [`new`] then this function will
-    /// return [`Some`], otherwise it will return [`None`].
+    /// 如果此 [`Error`] 是透過 [`new`] 建構的，則此函式將回傳 [`Some`]，
+    /// 否則回傳 [`None`]。
     ///
     /// [`new`]: Error::new
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{Error, ErrorKind};
@@ -842,16 +811,15 @@ impl Error {
         }
     }
 
-    /// Consumes the `Error`, returning its inner error (if any).
+    /// 消耗 `Error`，回傳其內部錯誤（如果有的話）。
     ///
-    /// If this [`Error`] was constructed via [`new`] or [`other`],
-    /// then this function will return [`Some`],
-    /// otherwise it will return [`None`].
+    /// 如果此 [`Error`] 是透過 [`new`] 或 [`other`] 建構的，
+    /// 則此函式將回傳 [`Some`]，否則回傳 [`None`]。
     ///
     /// [`new`]: Error::new
     /// [`other`]: Error::other
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{Error, ErrorKind};
@@ -883,21 +851,19 @@ impl Error {
         }
     }
 
-    /// Attempts to downcast the custom boxed error to `E`.
+    /// 嘗試將自訂的 boxed 錯誤向下轉型為 `E`。
     ///
-    /// If this [`Error`] contains a custom boxed error,
-    /// then it would attempt downcasting on the boxed error,
-    /// otherwise it will return [`Err`].
+    /// 如果此 [`Error`] 包含自訂的 boxed 錯誤，
+    /// 則會嘗試對 boxed 錯誤進行向下轉型，否則回傳 [`Err`]。
     ///
-    /// If the custom boxed error has the same type as `E`, it will return [`Ok`],
-    /// otherwise it will also return [`Err`].
+    /// 如果自訂的 boxed 錯誤與 `E` 具有相同的型別，則回傳 [`Ok`]，
+    /// 否則也回傳 [`Err`]。
     ///
-    /// This method is meant to be a convenience routine for calling
-    /// `Box<dyn Error + Sync + Send>::downcast` on the custom boxed error, returned by
-    /// [`Error::into_inner`].
+    /// 此方法旨在作為對 [`Error::into_inner`] 回傳的自訂 boxed 錯誤
+    /// 呼叫 `Box<dyn Error + Sync + Send>::downcast` 的便利常式。
     ///
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fmt;
@@ -973,16 +939,16 @@ impl Error {
         }
     }
 
-    /// Returns the corresponding [`ErrorKind`] for this error.
+    /// 回傳此錯誤對應的 [`ErrorKind`]。
     ///
-    /// This may be a value set by Rust code constructing custom `io::Error`s,
-    /// or if this `io::Error` was sourced from the operating system,
-    /// it will be a value inferred from the system's error encoding.
-    /// See [`last_os_error`] for more details.
+    /// 這可能是由建構自訂 `io::Error` 的 Rust 程式碼設定的值，
+    /// 或者如果此 `io::Error` 來源於作業系統，
+    /// 則是從系統的錯誤編碼推斷出的值。
+    /// 詳情請參閱 [`last_os_error`]。
     ///
     /// [`last_os_error`]: Error::last_os_error
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{Error, ErrorKind};

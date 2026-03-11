@@ -1,112 +1,93 @@
-//! Collection types.
+//! 集合型別。
 //!
-//! Rust's standard collection library provides efficient implementations of the
-//! most common general purpose programming data structures. By using the
-//! standard implementations, it should be possible for two libraries to
-//! communicate without significant data conversion.
+//! Rust 的標準集合函式庫提供了最常見通用程式設計資料結構的高效實作。
+//! 透過使用標準實作，兩個函式庫應該能夠在不需要大量資料轉換的情況下進行溝通。
 //!
-//! To get this out of the way: you should probably just use [`Vec`] or [`HashMap`].
-//! These two collections cover most use cases for generic data storage and
-//! processing. They are exceptionally good at doing what they do. All the other
-//! collections in the standard library have specific use cases where they are
-//! the optimal choice, but these cases are borderline *niche* in comparison.
-//! Even when `Vec` and `HashMap` are technically suboptimal, they're probably a
-//! good enough choice to get started.
+//! 先說結論：你大概只需要用 [`Vec`] 或 [`HashMap`]。
+//! 這兩個集合涵蓋了大多數通用資料儲存和處理的使用情境。
+//! 它們在各自的工作上表現卓越。標準函式庫中的其他集合都有特定的使用情境，
+//! 在那些情境下它們是最佳選擇，但相比之下這些情境幾乎可說是*小眾*的。
+//! 即使 `Vec` 和 `HashMap` 在技術上不是最佳選擇，它們作為起步也足夠好了。
 //!
-//! Rust's collections can be grouped into four major categories:
+//! Rust 的集合可以分為四大類：
 //!
-//! * Sequences: [`Vec`], [`VecDeque`], [`LinkedList`]
-//! * Maps: [`HashMap`], [`BTreeMap`]
-//! * Sets: [`HashSet`], [`BTreeSet`]
-//! * Misc: [`BinaryHeap`]
+//! * 序列：[`Vec`]、[`VecDeque`]、[`LinkedList`]
+//! * 映射：[`HashMap`]、[`BTreeMap`]
+//! * 集合：[`HashSet`]、[`BTreeSet`]
+//! * 其他：[`BinaryHeap`]
 //!
-//! # When Should You Use Which Collection?
+//! # 何時該使用哪種集合？
 //!
-//! These are fairly high-level and quick break-downs of when each collection
-//! should be considered. Detailed discussions of strengths and weaknesses of
-//! individual collections can be found on their own documentation pages.
+//! 以下是何時應考慮使用各集合的高階快速摘要。
+//! 各集合的優缺點詳細討論可以在它們各自的文件頁面中找到。
 //!
-//! ### Use a [`Vec`] when:
-//! * You want to collect items up to be processed or sent elsewhere later, and
-//!   don't care about any properties of the actual values being stored.
-//! * You want a sequence of elements in a particular order, and will only be
-//!   appending to (or near) the end.
-//! * You want a stack.
-//! * You want a resizable array.
-//! * You want a heap-allocated array.
+//! ### 使用 [`Vec`] 的時機：
+//! * 你想收集項目以便稍後處理或傳送到其他地方，
+//!   且不在意儲存的實際值有什麼屬性。
+//! * 你想要一個特定順序的元素序列，且只會在尾端（或接近尾端）附加。
+//! * 你想要一個堆疊。
+//! * 你想要一個可調整大小的陣列。
+//! * 你想要一個在堆積上配置的陣列。
 //!
-//! ### Use a [`VecDeque`] when:
-//! * You want a [`Vec`] that supports efficient insertion at both ends of the
-//!   sequence.
-//! * You want a queue.
-//! * You want a double-ended queue (deque).
+//! ### 使用 [`VecDeque`] 的時機：
+//! * 你想要一個支援在序列兩端高效插入的 [`Vec`]。
+//! * 你想要一個佇列。
+//! * 你想要一個雙端佇列（deque）。
 //!
-//! ### Use a [`LinkedList`] when:
-//! * You want a [`Vec`] or [`VecDeque`] of unknown size, and can't tolerate
-//!   amortization.
-//! * You want to efficiently split and append lists.
-//! * You are *absolutely* certain you *really*, *truly*, want a doubly linked
-//!   list.
+//! ### 使用 [`LinkedList`] 的時機：
+//! * 你想要一個大小未知的 [`Vec`] 或 [`VecDeque`]，且無法容忍攤銷成本。
+//! * 你想要高效地分割和附加串列。
+//! * 你*絕對*確定你*真的*、*確實*想要一個雙向連結串列。
 //!
-//! ### Use a [`HashMap`] when:
-//! * You want to associate arbitrary keys with an arbitrary value.
-//! * You want a cache.
-//! * You want a map, with no extra functionality.
+//! ### 使用 [`HashMap`] 的時機：
+//! * 你想要將任意鍵與任意值關聯。
+//! * 你想要一個快取。
+//! * 你想要一個映射，不需要額外功能。
 //!
-//! ### Use a [`BTreeMap`] when:
-//! * You want a map sorted by its keys.
-//! * You want to be able to get a range of entries on-demand.
-//! * You're interested in what the smallest or largest key-value pair is.
-//! * You want to find the largest or smallest key that is smaller or larger
-//!   than something.
+//! ### 使用 [`BTreeMap`] 的時機：
+//! * 你想要一個按鍵排序的映射。
+//! * 你想要能夠按需取得一個範圍的項目。
+//! * 你對最小或最大的鍵值對感興趣。
+//! * 你想要找到比某值小或大的最大或最小鍵。
 //!
-//! ### Use the `Set` variant of any of these `Map`s when:
-//! * You just want to remember which keys you've seen.
-//! * There is no meaningful value to associate with your keys.
-//! * You just want a set.
+//! ### 使用任何 `Map` 的 `Set` 變體的時機：
+//! * 你只想記住你見過哪些鍵。
+//! * 沒有有意義的值可以與你的鍵關聯。
+//! * 你只想要一個集合。
 //!
-//! ### Use a [`BinaryHeap`] when:
+//! ### 使用 [`BinaryHeap`] 的時機：
 //!
-//! * You want to store a bunch of elements, but only ever want to process the
-//!   "biggest" or "most important" one at any given time.
-//! * You want a priority queue.
+//! * 你想要儲存一堆元素，但在任何時候只想處理「最大」或「最重要」的那個。
+//! * 你想要一個優先佇列。
 //!
-//! # Performance
+//! # 效能
 //!
-//! Choosing the right collection for the job requires an understanding of what
-//! each collection is good at. Here we briefly summarize the performance of
-//! different collections for certain important operations. For further details,
-//! see each type's documentation, and note that the names of actual methods may
-//! differ from the tables below on certain collections.
+//! 為工作選擇正確的集合需要了解每個集合擅長什麼。在此我們簡要總結不同集合
+//! 在某些重要操作上的效能。更多詳情請參閱各型別的文件，並注意實際方法名稱
+//! 在某些集合上可能與下表不同。
 //!
-//! Throughout the documentation, we will adhere to the following conventions
-//! for operation notation:
+//! 在整份文件中，我們將遵循以下操作表示慣例：
 //!
-//! * The collection's size is denoted by `n`.
-//! * If a second collection is involved, its size is denoted by `m`.
-//! * Item indices are denoted by `i`.
-//! * Operations which have an *amortized* cost are suffixed with a `*`.
-//! * Operations with an *expected* cost are suffixed with a `~`.
+//! * 集合的大小以 `n` 表示。
+//! * 如果涉及第二個集合，其大小以 `m` 表示。
+//! * 項目索引以 `i` 表示。
+//! * 具有*攤銷*成本的操作以 `*` 後綴標示。
+//! * 具有*期望*成本的操作以 `~` 後綴標示。
 //!
-//! Calling operations that add to a collection will occasionally require a
-//! collection to be resized - an extra operation that takes *O*(*n*) time.
+//! 呼叫向集合新增元素的操作偶爾會需要調整集合大小——
+//! 一個額外的操作，耗時 *O*(*n*)。
 //!
-//! *Amortized* costs are calculated to account for the time cost of such resize
-//! operations *over a sufficiently large series of operations*. An individual
-//! operation may be slower or faster due to the sporadic nature of collection
-//! resizing, however the average cost per operation will approach the amortized
-//! cost.
+//! *攤銷*成本的計算考慮了*在足夠大量的操作序列中*此類調整大小操作的時間成本。
+//! 由於集合調整大小的偶發性質，單一操作可能更快或更慢，
+//! 但每次操作的平均成本將趨近於攤銷成本。
 //!
-//! Rust's collections never automatically shrink, so removal operations aren't
-//! amortized.
+//! Rust 的集合永遠不會自動縮小，因此移除操作不會被攤銷。
 //!
-//! [`HashMap`] uses *expected* costs. It is theoretically possible, though very
-//! unlikely, for [`HashMap`] to experience significantly worse performance than
-//! the expected cost. This is due to the probabilistic nature of hashing - i.e.
-//! it is possible to generate a duplicate hash given some input key that will
-//! require extra computation to correct.
+//! [`HashMap`] 使用*期望*成本。理論上 [`HashMap`] 可能（儘管極不可能）
+//! 經歷比期望成本差得多的效能。這是由於雜湊的機率性質——
+//! 即有可能對某些輸入鍵產生重複的雜湊值，需要額外的計算來修正。
 //!
-//! ## Cost of Collection Operations
+//! ## 集合操作的成本
 //!
 //!
 //! |                | get(i)                 | insert(i)               | remove(i)              | append(Vec(m))    | split_off(i)           | range           | append       |
@@ -117,93 +98,67 @@
 //! | [`HashMap`]    | *O*(1)~                | *O*(1)~*                | *O*(1)~                | N/A               | N/A                    | N/A             | N/A          |
 //! | [`BTreeMap`]   | *O*(log(*n*))          | *O*(log(*n*))           | *O*(log(*n*))          | N/A               | N/A                    | *O*(log(*n*))   | *O*(*n*+*m*) |
 //!
-//! Note that where ties occur, [`Vec`] is generally going to be faster than
-//! [`VecDeque`], and [`VecDeque`] is generally going to be faster than
-//! [`LinkedList`].
+//! 請注意，在效能相當的情況下，[`Vec`] 通常會比 [`VecDeque`] 快，
+//! 而 [`VecDeque`] 通常會比 [`LinkedList`] 快。
 //!
-//! For Sets, all operations have the cost of the equivalent Map operation.
+//! 對於集合（Set），所有操作的成本與對應的映射（Map）操作相同。
 //!
-//! # Correct and Efficient Usage of Collections
+//! # 正確且高效地使用集合
 //!
-//! Of course, knowing which collection is the right one for the job doesn't
-//! instantly permit you to use it correctly. Here are some quick tips for
-//! efficient and correct usage of the standard collections in general. If
-//! you're interested in how to use a specific collection in particular, consult
-//! its documentation for detailed discussion and code examples.
+//! 當然，知道哪個集合適合工作並不能立即讓你正確使用它。以下是一些關於
+//! 高效且正確使用標準集合的快速提示。如果你對如何使用特定集合感興趣，
+//! 請查閱其文件以獲得詳細討論和程式碼範例。
 //!
-//! ## Capacity Management
+//! ## 容量管理
 //!
-//! Many collections provide several constructors and methods that refer to
-//! "capacity". These collections are generally built on top of an array.
-//! Optimally, this array would be exactly the right size to fit only the
-//! elements stored in the collection, but for the collection to do this would
-//! be very inefficient. If the backing array was exactly the right size at all
-//! times, then every time an element is inserted, the collection would have to
-//! grow the array to fit it. Due to the way memory is allocated and managed on
-//! most computers, this would almost surely require allocating an entirely new
-//! array and copying every single element from the old one into the new one.
-//! Hopefully you can see that this wouldn't be very efficient to do on every
-//! operation.
+//! 許多集合提供了多個涉及「容量」的建構式和方法。這些集合通常建立在陣列之上。
+//! 理想情況下，這個陣列的大小應該剛好能容納集合中儲存的元素，
+//! 但讓集合這樣做會非常沒有效率。如果後備陣列始終是剛好的大小，
+//! 那麼每次插入元素時，集合都必須增長陣列來容納它。
+//! 由於大多數電腦上記憶體配置和管理的方式，這幾乎肯定需要配置一個全新的陣列，
+//! 並將舊陣列中的每個元素都複製到新陣列中。
+//! 希望你能看出在每次操作都這樣做是多麼沒有效率。
 //!
-//! Most collections therefore use an *amortized* allocation strategy. They
-//! generally let themselves have a fair amount of unoccupied space so that they
-//! only have to grow on occasion. When they do grow, they allocate a
-//! substantially larger array to move the elements into so that it will take a
-//! while for another grow to be required. While this strategy is great in
-//! general, it would be even better if the collection *never* had to resize its
-//! backing array. Unfortunately, the collection itself doesn't have enough
-//! information to do this itself. Therefore, it is up to us programmers to give
-//! it hints.
+//! 因此，大多數集合使用*攤銷*配置策略。它們通常讓自己保有相當多的未佔用空間，
+//! 這樣只需要偶爾增長。當它們增長時，會配置一個大得多的陣列來移動元素，
+//! 這樣需要再次增長的時間就會延後很多。雖然這個策略通常很好，
+//! 但如果集合*永遠*不需要調整其後備陣列的大小會更好。
+//! 不幸的是，集合本身沒有足夠的資訊來自行做到這一點。
+//! 因此，需要我們程式設計師給它提示。
 //!
-//! Any `with_capacity` constructor will instruct the collection to allocate
-//! enough space for the specified number of elements. Ideally this will be for
-//! exactly that many elements, but some implementation details may prevent
-//! this. See collection-specific documentation for details. In general, use
-//! `with_capacity` when you know exactly how many elements will be inserted, or
-//! at least have a reasonable upper-bound on that number.
+//! 任何 `with_capacity` 建構式都會指示集合為指定數量的元素配置足夠的空間。
+//! 理想情況下這會剛好是那麼多元素，但某些實作細節可能會阻止這一點。
+//! 詳情請參閱特定集合的文件。一般來說，當你確切知道將插入多少元素，
+//! 或至少有該數量的合理上界時，使用 `with_capacity`。
 //!
-//! When anticipating a large influx of elements, the `reserve` family of
-//! methods can be used to hint to the collection how much room it should make
-//! for the coming items. As with `with_capacity`, the precise behavior of
-//! these methods will be specific to the collection of interest.
+//! 當預期會有大量元素湧入時，可以使用 `reserve` 系列方法來提示集合
+//! 應該為即將到來的項目準備多少空間。與 `with_capacity` 一樣，
+//! 這些方法的確切行為取決於特定的集合。
 //!
-//! For optimal performance, collections will generally avoid shrinking
-//! themselves. If you believe that a collection will not soon contain any more
-//! elements, or just really need the memory, the `shrink_to_fit` method prompts
-//! the collection to shrink the backing array to the minimum size capable of
-//! holding its elements.
+//! 為了最佳效能，集合通常會避免自行縮小。如果你認為集合不會很快再包含更多元素，
+//! 或者確實需要釋放記憶體，`shrink_to_fit` 方法會提示集合將後備陣列
+//! 縮小到能容納其元素的最小大小。
 //!
-//! Finally, if ever you're interested in what the actual capacity of the
-//! collection is, most collections provide a `capacity` method to query this
-//! information on demand. This can be useful for debugging purposes, or for
-//! use with the `reserve` methods.
+//! 最後，如果你對集合的實際容量感興趣，大多數集合提供了 `capacity` 方法
+//! 來按需查詢此資訊。這對於除錯目的或搭配 `reserve` 方法使用都很有用。
 //!
-//! ## Iterators
+//! ## 疊代器
 //!
-//! [Iterators][crate::iter]
-//! are a powerful and robust mechanism used throughout Rust's
-//! standard libraries. Iterators provide a sequence of values in a generic,
-//! safe, efficient and convenient way. The contents of an iterator are usually
-//! *lazily* evaluated, so that only the values that are actually needed are
-//! ever actually produced, and no allocation need be done to temporarily store
-//! them. Iterators are primarily consumed using a `for` loop, although many
-//! functions also take iterators where a collection or sequence of values is
-//! desired.
+//! [疊代器][crate::iter]是 Rust 標準函式庫中廣泛使用的強大且穩健的機制。
+//! 疊代器以通用、安全、高效且方便的方式提供一系列的值。
+//! 疊代器的內容通常是*惰性*求值的，因此只有實際需要的值才會被產生，
+//! 且不需要配置記憶體來暫時儲存它們。疊代器主要透過 `for` 迴圈來消費，
+//! 儘管許多函式也在需要集合或值序列的地方接受疊代器。
 //!
-//! All of the standard collections provide several iterators for performing
-//! bulk manipulation of their contents. The three primary iterators almost
-//! every collection should provide are `iter`, `iter_mut`, and `into_iter`.
-//! Some of these are not provided on collections where it would be unsound or
-//! unreasonable to provide them.
+//! 所有標準集合都提供了多個疊代器來對其內容進行批量操作。
+//! 幾乎每個集合都應提供的三個主要疊代器是 `iter`、`iter_mut` 和 `into_iter`。
+//! 在提供它們會不健全或不合理的集合上，某些疊代器不會被提供。
 //!
-//! `iter` provides an iterator of immutable references to all the contents of a
-//! collection in the most "natural" order. For sequence collections like [`Vec`],
-//! this means the items will be yielded in increasing order of index starting
-//! at 0. For ordered collections like [`BTreeMap`], this means that the items
-//! will be yielded in sorted order. For unordered collections like [`HashMap`],
-//! the items will be yielded in whatever order the internal representation made
-//! most convenient. This is great for reading through all the contents of the
-//! collection.
+//! `iter` 以最「自然」的順序提供集合所有內容的不可變參照疊代器。
+//! 對於序列集合如 [`Vec`]，這意味著項目將按索引遞增順序產生，從 0 開始。
+//! 對於有序集合如 [`BTreeMap`]，這意味著項目將按排序順序產生。
+//! 對於無序集合如 [`HashMap`]，項目將按內部表示最方便的順序產生。
+//! 這非常適合讀取集合的所有內容。
 //!
 //! ```
 //! let vec = vec![1, 2, 3, 4];
@@ -212,8 +167,8 @@
 //! }
 //! ```
 //!
-//! `iter_mut` provides an iterator of *mutable* references in the same order as
-//! `iter`. This is great for mutating all the contents of the collection.
+//! `iter_mut` 以與 `iter` 相同的順序提供*可變*參照的疊代器。
+//! 這非常適合修改集合的所有內容。
 //!
 //! ```
 //! let mut vec = vec![1, 2, 3, 4];
@@ -222,15 +177,12 @@
 //! }
 //! ```
 //!
-//! `into_iter` transforms the actual collection into an iterator over its
-//! contents by-value. This is great when the collection itself is no longer
-//! needed, and the values are needed elsewhere. Using `extend` with `into_iter`
-//! is the main way that contents of one collection are moved into another.
-//! `extend` automatically calls `into_iter`, and takes any <code>T: [IntoIterator]</code>.
-//! Calling `collect` on an iterator itself is also a great way to convert one
-//! collection into another. Both of these methods should internally use the
-//! capacity management tools discussed in the previous section to do this as
-//! efficiently as possible.
+//! `into_iter` 將實際集合轉換為按值疊代其內容的疊代器。
+//! 這在不再需要集合本身，而在其他地方需要其值時非常有用。
+//! 使用 `extend` 搭配 `into_iter` 是將一個集合的內容移動到另一個集合的主要方式。
+//! `extend` 會自動呼叫 `into_iter`，並接受任何 <code>T: [IntoIterator]</code>。
+//! 在疊代器上呼叫 `collect` 也是將一個集合轉換為另一個集合的好方法。
+//! 這兩個方法都應在內部使用前一節討論的容量管理工具，以盡可能高效地完成操作。
 //!
 //! ```
 //! let mut vec1 = vec![1, 2, 3, 4];
@@ -245,12 +197,10 @@
 //! let buf: VecDeque<_> = vec.into_iter().collect();
 //! ```
 //!
-//! Iterators also provide a series of *adapter* methods for performing common
-//! threads to sequences. Among the adapters are functional favorites like `map`,
-//! `fold`, `skip` and `take`. Of particular interest to collections is the
-//! `rev` adapter, which reverses any iterator that supports this operation. Most
-//! collections provide reversible iterators as the way to iterate over them in
-//! reverse order.
+//! 疊代器還提供了一系列*轉接器*方法，用於對序列執行常見操作。
+//! 轉接器中包括函式程式設計中常用的 `map`、`fold`、`skip` 和 `take`。
+//! 對集合來說特別有用的是 `rev` 轉接器，它可以反轉任何支援此操作的疊代器。
+//! 大多數集合提供可反轉的疊代器，作為以反向順序疊代它們的方式。
 //!
 //! ```
 //! let vec = vec![1, 2, 3, 4];
@@ -259,49 +209,39 @@
 //! }
 //! ```
 //!
-//! Several other collection methods also return iterators to yield a sequence
-//! of results but avoid allocating an entire collection to store the result in.
-//! This provides maximum flexibility as
-//! [`collect`][crate::iter::Iterator::collect] or
-//! [`extend`][crate::iter::Extend::extend] can be called to
-//! "pipe" the sequence into any collection if desired. Otherwise, the sequence
-//! can be looped over with a `for` loop. The iterator can also be discarded
-//! after partial use, preventing the computation of the unused items.
+//! 其他一些集合方法也會回傳疊代器來產生一系列結果，
+//! 但避免配置整個集合來儲存結果。這提供了最大的靈活性，
+//! 因為可以呼叫 [`collect`][crate::iter::Iterator::collect] 或
+//! [`extend`][crate::iter::Extend::extend] 來將序列「導入」到任何集合中。
+//! 否則，也可以用 `for` 迴圈疊代序列。
+//! 疊代器也可以在部分使用後被丟棄，防止計算未使用的項目。
 //!
-//! ## Entries
+//! ## 項目（Entry）
 //!
-//! The `entry` API is intended to provide an efficient mechanism for
-//! manipulating the contents of a map conditionally on the presence of a key or
-//! not. The primary motivating use case for this is to provide efficient
-//! accumulator maps. For instance, if one wishes to maintain a count of the
-//! number of times each key has been seen, they will have to perform some
-//! conditional logic on whether this is the first time the key has been seen or
-//! not. Normally, this would require a `find` followed by an `insert`,
-//! effectively duplicating the search effort on each insertion.
+//! `entry` API 旨在提供一種高效的機制，根據鍵是否存在來有條件地操作映射的內容。
+//! 其主要的使用情境是提供高效的累加器映射。例如，如果想要維護每個鍵被看到次數
+//! 的計數，就需要根據這是否是第一次看到該鍵來執行一些條件邏輯。
+//! 通常，這需要先 `find` 再 `insert`，實際上在每次插入時都重複了搜尋的工作。
 //!
-//! When a user calls `map.entry(key)`, the map will search for the key and
-//! then yield a variant of the `Entry` enum.
+//! 當使用者呼叫 `map.entry(key)` 時，映射會搜尋該鍵，然後產生 `Entry` 列舉的
+//! 一個變體。
 //!
-//! If a `Vacant(entry)` is yielded, then the key *was not* found. In this case
-//! the only valid operation is to `insert` a value into the entry. When this is
-//! done, the vacant entry is consumed and converted into a mutable reference to
-//! the value that was inserted. This allows for further manipulation of the
-//! value beyond the lifetime of the search itself. This is useful if complex
-//! logic needs to be performed on the value regardless of whether the value was
-//! just inserted.
+//! 如果產生了 `Vacant(entry)`，則該鍵*未被*找到。在這種情況下，
+//! 唯一有效的操作是將一個值 `insert` 到該項目中。完成後，
+//! 空項目會被消費並轉換為指向被插入值的可變參照。
+//! 這允許在搜尋本身的生命週期之外進一步操作該值。
+//! 如果無論值是否剛被插入都需要對值執行複雜邏輯，這就很有用。
 //!
-//! If an `Occupied(entry)` is yielded, then the key *was* found. In this case,
-//! the user has several options: they can `get`, `insert` or `remove` the
-//! value of the occupied entry. Additionally, they can convert the occupied
-//! entry into a mutable reference to its value, providing symmetry to the
-//! vacant `insert` case.
+//! 如果產生了 `Occupied(entry)`，則該鍵*已被*找到。在這種情況下，
+//! 使用者有幾個選項：可以 `get`、`insert` 或 `remove` 已佔用項目的值。
+//! 此外，還可以將已佔用項目轉換為指向其值的可變參照，
+//! 與空項目的 `insert` 情況形成對稱。
 //!
-//! ### Examples
+//! ### 範例
 //!
-//! Here are the two primary ways in which `entry` is used. First, a simple
-//! example where the logic performed on the values is trivial.
+//! 以下是使用 `entry` 的兩種主要方式。首先，一個對值執行簡單邏輯的範例。
 //!
-//! #### Counting the number of times each character in a string occurs
+//! #### 計算字串中每個字元出現的次數
 //!
 //! ```
 //! use std::collections::btree_map::BTreeMap;
@@ -321,11 +261,10 @@
 //! }
 //! ```
 //!
-//! When the logic to be performed on the value is more complex, we may simply
-//! use the `entry` API to ensure that the value is initialized and perform the
-//! logic afterwards.
+//! 當要對值執行的邏輯更複雜時，我們可以簡單地使用 `entry` API
+//! 來確保值已被初始化，然後再執行後續邏輯。
 //!
-//! #### Tracking the inebriation of customers at a bar
+//! #### 追蹤酒吧顧客的醉酒程度
 //!
 //! ```
 //! use std::collections::btree_map::BTreeMap;
@@ -358,10 +297,9 @@
 //! }
 //! ```
 //!
-//! # Insert and complex keys
+//! # 插入與複雜鍵
 //!
-//! If we have a more complex key, calls to `insert` will
-//! not update the value of the key. For example:
+//! 如果我們有一個更複雜的鍵，呼叫 `insert` 不會更新鍵的值。例如：
 //!
 //! ```
 //! use std::cmp::Ordering;
@@ -442,7 +380,7 @@ mod hash;
 
 #[stable(feature = "rust1", since = "1.0.0")]
 pub mod hash_map {
-    //! A hash map implemented with quadratic probing and SIMD lookup.
+    //! 使用二次探測和 SIMD 查找實作的雜湊映射。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub use super::hash::map::*;
     #[stable(feature = "hashmap_build_hasher", since = "1.7.0")]
@@ -453,7 +391,7 @@ pub mod hash_map {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 pub mod hash_set {
-    //! A hash set implemented as a `HashMap` where the value is `()`.
+    //! 以 `HashMap`（值為 `()`）實作的雜湊集合。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub use super::hash::set::*;
 }

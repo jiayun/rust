@@ -1,8 +1,7 @@
-//! Standard library macros
+//! 標準函式庫巨集
 //!
-//! This module contains a set of macros which are exported from the standard
-//! library. Each macro is available for use when linking against the standard
-//! library.
+//! 本模組包含一組從標準函式庫匯出的巨集。連結標準函式庫時，
+//! 每個巨集都可以使用。
 // ignore-tidy-dbg
 
 #[doc = include_str!("../../core/src/macros/panic.md")]
@@ -19,18 +18,16 @@ macro_rules! panic {
     };
 }
 
-/// Prints to the standard output.
+/// 列印到標準輸出。
 ///
-/// Equivalent to the [`println!`] macro except that a newline is not printed at
-/// the end of the message.
+/// 與 [`println!`] 巨集相同，但不會在訊息結尾列印換行符。
 ///
-/// Note that stdout is frequently line-buffered by default so it may be
-/// necessary to use [`io::stdout().flush()`][flush] to ensure the output is emitted
-/// immediately.
+/// 請注意，stdout 預設通常是行緩衝的，因此可能需要使用
+/// [`io::stdout().flush()`][flush] 來確保輸出立即發送。
 ///
-/// The `print!` macro will lock the standard output on each call. If you call
-/// `print!` within a hot loop, this behavior may be the bottleneck of the loop.
-/// To avoid this, lock stdout with [`io::stdout().lock()`][lock]:
+/// `print!` 巨集每次呼叫都會鎖定標準輸出。如果你在高頻迴圈中呼叫 `print!`，
+/// 此行為可能成為迴圈的瓶頸。若要避免此問題，請使用
+/// [`io::stdout().lock()`][lock] 鎖定 stdout：
 /// ```
 /// use std::io::{stdout, Write};
 ///
@@ -38,11 +35,9 @@ macro_rules! panic {
 /// write!(lock, "hello world").unwrap();
 /// ```
 ///
-/// Use `print!` only for the primary output of your program. Use
-/// [`eprint!`] instead to print error and progress messages.
+/// `print!` 僅用於程式的主要輸出。列印錯誤和進度訊息請改用 [`eprint!`]。
 ///
-/// See the formatting documentation in [`std::fmt`](crate::fmt)
-/// for details of the macro argument syntax.
+/// 有關巨集引數語法的詳細資訊，請參閱 [`std::fmt`](crate::fmt) 中的格式化文件。
 ///
 /// [flush]: crate::io::Write::flush
 /// [`println!`]: crate::println
@@ -51,12 +46,11 @@ macro_rules! panic {
 ///
 /// # Panics
 ///
-/// Panics if writing to `io::stdout()` fails.
+/// 如果寫入 `io::stdout()` 失敗則會 panic。
 ///
-/// Writing to non-blocking stdout can cause an error, which will lead
-/// this macro to panic.
+/// 寫入非阻塞的 stdout 可能會導致錯誤，進而使此巨集 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::io::{self, Write};
@@ -85,17 +79,17 @@ macro_rules! print {
     }};
 }
 
-/// Prints to the standard output, with a newline.
+/// 列印到標準輸出，並附加換行符。
 ///
-/// On all platforms, the newline is the LINE FEED character (`\n`/`U+000A`) alone
-/// (no additional CARRIAGE RETURN (`\r`/`U+000D`)).
+/// 在所有平台上，換行符僅為 LINE FEED 字元（`\n`/`U+000A`），
+/// 不含額外的 CARRIAGE RETURN（`\r`/`U+000D`）。
 ///
-/// This macro uses the same syntax as [`format!`], but writes to the standard output instead.
-/// See [`std::fmt`] for more information.
+/// 此巨集使用與 [`format!`] 相同的語法，但輸出到標準輸出。
+/// 詳情請參閱 [`std::fmt`]。
 ///
-/// The `println!` macro will lock the standard output on each call. If you call
-/// `println!` within a hot loop, this behavior may be the bottleneck of the loop.
-/// To avoid this, lock stdout with [`io::stdout().lock()`][lock]:
+/// `println!` 巨集每次呼叫都會鎖定標準輸出。如果你在高頻迴圈中呼叫 `println!`，
+/// 此行為可能成為迴圈的瓶頸。若要避免此問題，請使用
+/// [`io::stdout().lock()`][lock] 鎖定 stdout：
 /// ```
 /// use std::io::{stdout, Write};
 ///
@@ -103,11 +97,9 @@ macro_rules! print {
 /// writeln!(lock, "hello world").unwrap();
 /// ```
 ///
-/// Use `println!` only for the primary output of your program. Use
-/// [`eprintln!`] instead to print error and progress messages.
+/// `println!` 僅用於程式的主要輸出。列印錯誤和進度訊息請改用 [`eprintln!`]。
 ///
-/// See the formatting documentation in [`std::fmt`](crate::fmt)
-/// for details of the macro argument syntax.
+/// 有關巨集引數語法的詳細資訊，請參閱 [`std::fmt`](crate::fmt) 中的格式化文件。
 ///
 /// [`std::fmt`]: crate::fmt
 /// [`eprintln!`]: crate::eprintln
@@ -115,17 +107,16 @@ macro_rules! print {
 ///
 /// # Panics
 ///
-/// Panics if writing to [`io::stdout`] fails.
+/// 如果寫入 [`io::stdout`] 失敗則會 panic。
 ///
-/// Writing to non-blocking stdout can cause an error, which will lead
-/// this macro to panic.
+/// 寫入非阻塞的 stdout 可能會導致錯誤，進而使此巨集 panic。
 ///
 /// [`io::stdout`]: crate::io::stdout
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
-/// println!(); // prints just a newline
+/// println!(); // 僅列印一個換行符
 /// println!("hello there!");
 /// println!("format {} arguments", "some");
 /// let local_variable = "some";
@@ -144,29 +135,25 @@ macro_rules! println {
     }};
 }
 
-/// Prints to the standard error.
+/// 列印到標準錯誤輸出。
 ///
-/// Equivalent to the [`print!`] macro, except that output goes to
-/// [`io::stderr`] instead of [`io::stdout`]. See [`print!`] for
-/// example usage.
+/// 與 [`print!`] 巨集相同，但輸出到 [`io::stderr`] 而非 [`io::stdout`]。
+/// 使用範例請參閱 [`print!`]。
 ///
-/// Use `eprint!` only for error and progress messages. Use `print!`
-/// instead for the primary output of your program.
+/// `eprint!` 僅用於錯誤和進度訊息。程式的主要輸出請改用 `print!`。
 ///
 /// [`io::stderr`]: crate::io::stderr
 /// [`io::stdout`]: crate::io::stdout
 ///
-/// See the formatting documentation in [`std::fmt`](crate::fmt)
-/// for details of the macro argument syntax.
+/// 有關巨集引數語法的詳細資訊，請參閱 [`std::fmt`](crate::fmt) 中的格式化文件。
 ///
 /// # Panics
 ///
-/// Panics if writing to `io::stderr` fails.
+/// 如果寫入 `io::stderr` 失敗則會 panic。
 ///
-/// Writing to non-blocking stderr can cause an error, which will lead
-/// this macro to panic.
+/// 寫入非阻塞的 stderr 可能會導致錯誤，進而使此巨集 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// eprint!("Error: Could not complete task");
@@ -181,17 +168,14 @@ macro_rules! eprint {
     }};
 }
 
-/// Prints to the standard error, with a newline.
+/// 列印到標準錯誤輸出，並附加換行符。
 ///
-/// Equivalent to the [`println!`] macro, except that output goes to
-/// [`io::stderr`] instead of [`io::stdout`]. See [`println!`] for
-/// example usage.
+/// 與 [`println!`] 巨集相同，但輸出到 [`io::stderr`] 而非 [`io::stdout`]。
+/// 使用範例請參閱 [`println!`]。
 ///
-/// Use `eprintln!` only for error and progress messages. Use `println!`
-/// instead for the primary output of your program.
+/// `eprintln!` 僅用於錯誤和進度訊息。程式的主要輸出請改用 `println!`。
 ///
-/// See the formatting documentation in [`std::fmt`](crate::fmt)
-/// for details of the macro argument syntax.
+/// 有關巨集引數語法的詳細資訊，請參閱 [`std::fmt`](crate::fmt) 中的格式化文件。
 ///
 /// [`io::stderr`]: crate::io::stderr
 /// [`io::stdout`]: crate::io::stdout
@@ -199,12 +183,11 @@ macro_rules! eprint {
 ///
 /// # Panics
 ///
-/// Panics if writing to `io::stderr` fails.
+/// 如果寫入 `io::stderr` 失敗則會 panic。
 ///
-/// Writing to non-blocking stderr can cause an error, which will lead
-/// this macro to panic.
+/// 寫入非阻塞的 stderr 可能會導致錯誤，進而使此巨集 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// eprintln!("Error: Could not complete task");
@@ -222,51 +205,43 @@ macro_rules! eprintln {
     }};
 }
 
-/// Prints and returns the value of a given expression for quick and dirty
-/// debugging.
+/// 列印並回傳給定表達式的值，用於快速簡易的除錯。
 ///
-/// An example:
+/// 範例：
 ///
 /// ```rust
 /// let a = 2;
 /// let b = dbg!(a * 2) + 1;
-/// //      ^-- prints: [src/main.rs:2:9] a * 2 = 4
+/// //      ^-- 列印：[src/main.rs:2:9] a * 2 = 4
 /// assert_eq!(b, 5);
 /// ```
 ///
-/// The macro works by using the `Debug` implementation of the type of
-/// the given expression to print the value to [stderr] along with the
-/// source location of the macro invocation as well as the source code
-/// of the expression.
+/// 此巨集使用給定表達式型別的 `Debug` 實作，將值連同巨集呼叫的原始碼位置
+/// 以及表達式的原始碼一起列印到 [stderr]。
 ///
-/// Invoking the macro on an expression moves and takes ownership of it
-/// before returning the evaluated expression unchanged. If the type
-/// of the expression does not implement `Copy` and you don't want
-/// to give up ownership, you can instead borrow with `dbg!(&expr)`
-/// for some expression `expr`.
+/// 對表達式呼叫此巨集會移動並取得其所有權，然後原封不動地回傳求值後的表達式。
+/// 如果表達式的型別未實作 `Copy` 且你不想放棄所有權，
+/// 可以改用 `dbg!(&expr)` 來借用。
 ///
-/// The `dbg!` macro works exactly the same in release builds.
-/// This is useful when debugging issues that only occur in release
-/// builds or when debugging in release mode is significantly faster.
+/// `dbg!` 巨集在 release 建構中的行為完全相同。
+/// 這在除錯僅在 release 建構中出現的問題，或在 release 模式下除錯速度
+/// 明顯更快時很有用。
 ///
-/// Note that the macro is intended as a debugging tool and therefore you
-/// should avoid having uses of it in version control for long periods
-/// (other than in tests and similar).
-/// Debug output from production code is better done with other facilities
-/// such as the [`debug!`] macro from the [`log`] crate.
+/// 請注意，此巨集旨在作為除錯工具，因此你應避免在版本控制中長期保留它的使用
+/// （測試和類似情況除外）。正式程式碼的除錯輸出最好使用其他工具，
+/// 例如 [`log`] crate 的 [`debug!`] 巨集。
 ///
-/// # Stability
+/// # 穩定性
 ///
-/// The exact output printed by this macro should not be relied upon
-/// and is subject to future changes.
+/// 此巨集列印的確切輸出不應被依賴，且可能在未來變更。
 ///
 /// # Panics
 ///
-/// Panics if writing to `io::stderr` fails.
+/// 如果寫入 `io::stderr` 失敗則會 panic。
 ///
-/// # Further examples
+/// # 更多範例
 ///
-/// With a method call:
+/// 搭配方法呼叫：
 ///
 /// ```rust
 /// fn foo(n: usize) {
@@ -278,13 +253,13 @@ macro_rules! eprintln {
 /// foo(3)
 /// ```
 ///
-/// This prints to [stderr]:
+/// 這會列印到 [stderr]：
 ///
 /// ```text,ignore
 /// [src/main.rs:2:22] n.checked_sub(4) = None
 /// ```
 ///
-/// Naive factorial implementation:
+/// 簡單的階乘實作：
 ///
 /// ```rust
 /// fn factorial(n: u32) -> u32 {
@@ -298,7 +273,7 @@ macro_rules! eprintln {
 /// dbg!(factorial(4));
 /// ```
 ///
-/// This prints to [stderr]:
+/// 這會列印到 [stderr]：
 ///
 /// ```text,ignore
 /// [src/main.rs:2:8] n <= 1 = false
@@ -312,35 +287,32 @@ macro_rules! eprintln {
 /// [src/main.rs:9:1] factorial(4) = 24
 /// ```
 ///
-/// The `dbg!(..)` macro moves the input:
+/// `dbg!(..)` 巨集會移動輸入：
 ///
 /// ```compile_fail
-/// /// A wrapper around `usize` which importantly is not Copyable.
+/// /// 一個包裝 `usize` 的結構體，重點是它不可 Copy。
 /// #[derive(Debug)]
 /// struct NoCopy(usize);
 ///
 /// let a = NoCopy(42);
-/// let _ = dbg!(a); // <-- `a` is moved here.
-/// let _ = dbg!(a); // <-- `a` is moved again; error!
+/// let _ = dbg!(a); // <-- `a` 在此被移動。
+/// let _ = dbg!(a); // <-- `a` 再次被移動；錯誤！
 /// ```
 ///
-/// You can also use `dbg!()` without a value to just print the
-/// file and line whenever it's reached.
+/// 你也可以不帶值使用 `dbg!()`，僅在到達時列印檔案和行號。
 ///
-/// Finally, if you want to `dbg!(..)` multiple values, it will treat them as
-/// a tuple (and return it, too):
+/// 最後，如果你想 `dbg!(..)` 多個值，它會將它們視為元組（並回傳元組）：
 ///
 /// ```
 /// assert_eq!(dbg!(1usize, 2u32), (1, 2));
 /// ```
 ///
-/// However, a single argument with a trailing comma will still not be treated
-/// as a tuple, following the convention of ignoring trailing commas in macro
-/// invocations. You can use a 1-tuple directly if you need one:
+/// 然而，帶有尾隨逗號的單一引數仍不會被視為元組，
+/// 這遵循了巨集呼叫中忽略尾隨逗號的慣例。如果你需要 1 元組，請直接使用：
 ///
 /// ```
-/// assert_eq!(1, dbg!(1u32,)); // trailing comma ignored
-/// assert_eq!((1,), dbg!((1u32,))); // 1-tuple
+/// assert_eq!(1, dbg!(1u32,)); // 尾隨逗號被忽略
+/// assert_eq!((1,), dbg!((1u32,))); // 1 元組
 /// ```
 ///
 /// [stderr]: https://en.wikipedia.org/wiki/Standard_streams#Standard_error_(stderr)

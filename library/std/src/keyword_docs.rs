@@ -1,12 +1,10 @@
 #[doc(keyword = "as")]
 //
-/// Cast between types, rename an import, or qualify paths to associated items.
+/// 在型別之間轉型、重新命名匯入，或限定關聯項目的路徑。
 ///
-/// # Type casting
+/// # 型別轉型
 ///
-/// `as` is most commonly used to turn primitive types into other primitive types, but it has other
-/// uses that include turning pointers into addresses, addresses into pointers, and pointers into
-/// other pointers.
+/// `as` 最常用於將基本型別轉換為其他基本型別，但它還有其他用途，包括將指標轉換為位址、將位址轉換為指標，以及將指標轉換為其他指標。
 ///
 /// ```rust
 /// let thing1: u8 = 89.0 as u8;
@@ -16,25 +14,15 @@
 /// assert_eq!(true as u8 + thing2 as u8, 100);
 /// ```
 ///
-/// In general, any cast that can be performed via ascribing the type can also be done using `as`,
-/// so instead of writing `let x: u32 = 123`, you can write `let x = 123 as u32` (note: `let x: u32
-/// = 123` would be best in that situation). The same is not true in the other direction, however;
-/// explicitly using `as` allows a few more coercions that aren't allowed implicitly, such as
-/// changing the type of a raw pointer or turning closures into raw pointers.
+/// 一般而言，任何可以透過標記型別來執行的轉型，也都可以使用 `as` 來完成。因此，除了寫 `let x: u32 = 123`，你也可以寫 `let x = 123 as u32`（注意：在那種情況下，`let x: u32 = 123` 會是最佳寫法）。然而反過來則不然；明確使用 `as` 允許一些隱式不允許的強制轉換，例如改變原始指標的型別或將閉包轉換為原始指標。
 ///
-/// `as` can be seen as the primitive for `From` and `Into`: `as` only works  with primitives
-/// (`u8`, `bool`, `str`, pointers, ...) whereas `From` and `Into`  also works with types like
-/// `String` or `Vec`.
+/// `as` 可以被視為 `From` 和 `Into` 的基本原語：`as` 只適用於基本型別（`u8`、`bool`、`str`、指標等），而 `From` 和 `Into` 也適用於 `String` 或 `Vec` 等型別。
 ///
-/// `as` can also be used with the `_` placeholder when the destination type can be inferred. Note
-/// that this can cause inference breakage and usually such code should use an explicit type for
-/// both clarity and stability. This is most useful when converting pointers using `as *const _` or
-/// `as *mut _` though the [`cast`][const-cast] method is recommended over `as *const _` and it is
-/// [the same][mut-cast] for `as *mut _`: those methods make the intent clearer.
+/// `as` 也可以與 `_` 佔位符一起使用，當目標型別可以被推斷時。請注意，這可能會導致推斷失敗，通常此類程式碼應使用明確的型別以求清晰和穩定。這在使用 `as *const _` 或 `as *mut _` 轉換指標時最為有用，不過建議使用 [`cast`][const-cast] 方法而非 `as *const _`，對於 `as *mut _` 也是[一樣的][mut-cast]：那些方法讓意圖更加清晰。
 ///
-/// # Renaming imports
+/// # 重新命名匯入
 ///
-/// `as` is also used to rename imports in [`use`] and [`extern crate`][`crate`] statements:
+/// `as` 也用於在 [`use`] 和 [`extern crate`][`crate`] 陳述句中重新命名匯入：
 ///
 /// ```
 /// # #[allow(unused_imports)]
@@ -42,28 +30,15 @@
 /// // Now you can use the names `memory` and `network` to refer to `std::mem` and `std::net`.
 /// ```
 ///
-/// # Qualifying paths
+/// # 限定路徑
 ///
-/// You'll also find with `From` and `Into`, and indeed all traits, that `as` is used for the
-/// _fully qualified path_, a means of disambiguating associated items, i.e. functions,
-/// constants, and types.  For example, if you have a type which implements two traits with identical
-/// method names (e.g. `Into::<u32>::into` and `Into::<u64>::into`), you can clarify which method
-/// you'll use with `<MyThing as Into<u32>>::into(my_thing)`[^as-use-from].  This is quite verbose,
-/// but fortunately, Rust's type inference usually saves you from needing this, although it is
-/// occasionally necessary, especially with methods that return a generic type like `Into::into` or
-/// methods that don't take `self`.  It's more common to use in macros where it can provide necessary
-/// hygiene.
+/// 你也會發現在 `From` 和 `Into`，乃至所有 trait 中，`as` 被用於_完全限定路徑_，這是一種消除關聯項目歧義的方式，即函式、常數和型別。例如，如果你有一個型別實作了兩個具有相同方法名稱的 trait（例如 `Into::<u32>::into` 和 `Into::<u64>::into`），你可以用 `<MyThing as Into<u32>>::into(my_thing)`[^as-use-from] 來說明你要使用哪個方法。這相當冗長，但幸運的是，Rust 的型別推斷通常能讓你不需要這樣做，雖然偶爾還是必要的，特別是對於回傳泛型型別如 `Into::into` 的方法，或不接受 `self` 的方法。在巨集中使用更為常見，因為它可以提供必要的衛生性。
 ///
-/// [^as-use-from]: You should probably never use this syntax with `Into` and instead write
-/// `T::from(my_thing)`.  It just happens that there aren't any great examples for this syntax in
-/// the standard library.  Also, at time of writing, the compiler tends to suggest fully-qualified
-/// paths to fix ambiguous `Into::into` calls, so the example should hopefully be familiar.
+/// [^as-use-from]: 你可能永遠不應該對 `Into` 使用此語法，而應改寫 `T::from(my_thing)`。只是剛好在標準函式庫中沒有很好的例子來說明這個語法。另外，在撰寫本文時，編譯器傾向於建議使用完全限定路徑來修正有歧義的 `Into::into` 呼叫，所以這個範例應該讓人感到熟悉。
 ///
-/// # Further reading
+/// # 延伸閱讀
 ///
-/// For more information on what `as` is capable of, see the Reference on [type cast expressions],
-/// [renaming imported entities], [renaming `extern` crates]
-/// and [qualified paths].
+/// 關於 `as` 的更多功能，請參閱 Reference 中的[型別轉型表達式][type cast expressions]、[重新命名已匯入的實體][renaming imported entities]、[重新命名 `extern` crate][renaming `extern` crates] 以及[限定路徑][qualified paths]。
 ///
 /// [type cast expressions]: ../reference/expressions/operator-expr.html#type-cast-expressions
 /// [renaming imported entities]: https://doc.rust-lang.org/reference/items/use-declarations.html#as-renames
@@ -77,10 +52,9 @@ mod as_keyword {}
 
 #[doc(keyword = "break")]
 //
-/// Exit early from a loop or labelled block.
+/// 從迴圈或有標籤的區塊提前退出。
 ///
-/// When `break` is encountered, execution of the associated loop body is
-/// immediately terminated.
+/// 當遇到 `break` 時，相關迴圈主體的執行會立即終止。
 ///
 /// ```rust
 /// let mut last = 0;
@@ -96,8 +70,7 @@ mod as_keyword {}
 /// println!("{last}");
 /// ```
 ///
-/// A break expression is normally associated with the innermost loop enclosing the
-/// `break` but a label can be used to specify which enclosing loop is affected.
+/// break 表達式通常與包含 `break` 的最內層迴圈關聯，但可以使用標籤來指定受影響的外層迴圈。
 ///
 /// ```rust
 /// 'outer: for i in 1..=5 {
@@ -118,10 +91,7 @@ mod as_keyword {}
 /// println!("Bye.");
 /// ```
 ///
-/// When associated with `loop`, a break expression may be used to return a value from that loop.
-/// This is only valid with `loop` and not with any other type of loop.
-/// If no value is specified for `break;` it returns `()`.
-/// Every `break` within a loop must return the same type.
+/// 當與 `loop` 關聯時，break 表達式可用於從該迴圈回傳一個值。這只對 `loop` 有效，對其他任何類型的迴圈無效。如果 `break;` 未指定值，則回傳 `()`。迴圈中的每個 `break` 必須回傳相同的型別。
 ///
 /// ```rust
 /// let (mut a, mut b) = (1, 1);
@@ -138,8 +108,7 @@ mod as_keyword {}
 /// println!("{result}");
 /// ```
 ///
-/// It is also possible to exit from any *labelled* block returning the value early.
-/// If no value is specified for `break;` it returns `()`.
+/// 也可以從任何*有標籤的*區塊提前退出並回傳值。如果 `break;` 未指定值，則回傳 `()`。
 ///
 /// ```rust
 /// let inputs = vec!["Cow", "Cat", "Dog", "Snake", "Cod"];
@@ -165,8 +134,7 @@ mod as_keyword {}
 /// println!("{:?}", results)
 /// ```
 ///
-/// For more details consult the [Reference on "break expression"] and the [Reference on "break and
-/// loop values"].
+/// 如需更多細節，請參閱 [Reference 中的「break 表達式」][Reference on "break expression"] 和 [Reference 中的「break 與迴圈值」][Reference on "break and loop values"]。
 ///
 /// [Reference on "break expression"]: ../reference/expressions/loop-expr.html#break-expressions
 /// [Reference on "break and loop values"]:
@@ -175,14 +143,11 @@ mod break_keyword {}
 
 #[doc(keyword = "const")]
 //
-/// Compile-time constants, compile-time blocks, compile-time evaluable functions, and raw pointers.
+/// 編譯期常數、編譯期區塊、可在編譯期求值的函式，以及原始指標。
 ///
-/// ## Compile-time constants
+/// ## 編譯期常數
 ///
-/// Sometimes a certain value is used many times throughout a program, and it can become
-/// inconvenient to copy it over and over. What's more, it's not always possible or desirable to
-/// make it a variable that gets carried around to each function that needs it. In these cases, the
-/// `const` keyword provides a convenient alternative to code duplication:
+/// 有時某個值在程式中被多次使用，反覆複製會變得不方便。更何況，將它設為一個傳遞給每個需要它的函式的變數，並不總是可行或合適的。在這些情況下，`const` 關鍵字提供了一個方便的替代方案，避免程式碼重複：
 ///
 /// ```rust
 /// const THING: u32 = 0xABAD1DEA;
@@ -190,58 +155,41 @@ mod break_keyword {}
 /// let foo = 123 + THING;
 /// ```
 ///
-/// Constants must be explicitly typed; unlike with `let`, you can't ignore their type and let the
-/// compiler figure it out. Any constant value can be defined in a `const`, which in practice happens
-/// to be most things that would be reasonable to have in a constant (barring `const fn`s). For
-/// example, you can't have a [`File`] as a `const`.
+/// 常數必須明確標注型別；與 `let` 不同，你不能忽略其型別並讓編譯器推斷。任何常數值都可以定義在 `const` 中，實際上這涵蓋了大多數在常數中合理存在的值（除了 `const fn` 外）。例如，你不能將 [`File`] 作為 `const`。
 ///
 /// [`File`]: crate::fs::File
 ///
-/// The only lifetime allowed in a constant is `'static`, which is the lifetime that encompasses
-/// all others in a Rust program. For example, if you wanted to define a constant string, it would
-/// look like this:
+/// 常數中唯一允許的生命週期是 `'static`，它涵蓋了 Rust 程式中的所有其他生命週期。例如，如果你想定義一個常數字串，會像這樣：
 ///
 /// ```rust
 /// const WORDS: &'static str = "hello rust!";
 /// ```
 ///
-/// Thanks to static lifetime elision, you usually don't have to explicitly use `'static`:
+/// 由於靜態生命週期省略，通常不需要明確使用 `'static`：
 ///
 /// ```rust
 /// const WORDS: &str = "hello convenience!";
 /// ```
 ///
-/// `const` items look remarkably similar to `static` items, which introduces some confusion as
-/// to which one should be used at which times. To put it simply, constants are inlined wherever
-/// they're used, making using them identical to simply replacing the name of the `const` with its
-/// value. Static variables, on the other hand, point to a single location in memory, which all
-/// accesses share. This means that, unlike with constants, they can't have destructors, and act as
-/// a single value across the entire codebase.
+/// `const` 項目看起來與 `static` 項目非常相似，這讓人對何時應使用哪個感到困惑。簡單來說，常數會在其被使用的地方內聯，使得使用它們等同於直接用 `const` 的值替換其名稱。另一方面，靜態變數指向記憶體中的單一位置，所有存取都共享該位置。這意味著，與常數不同，它們不能有解構子，並且在整個程式碼庫中充當單一值。
 ///
-/// Constants, like statics, should always be in `SCREAMING_SNAKE_CASE`.
+/// 常數和靜態項目一樣，應始終使用 `SCREAMING_SNAKE_CASE` 命名。
 ///
-/// For more detail on `const`, see the [Rust Book] or the [Reference].
+/// 關於 `const` 的更多細節，請參閱 [Rust Book] 或 [Reference]。
 ///
-/// ## Compile-time blocks
+/// ## 編譯期區塊
 ///
-/// The `const` keyword can also be used to define a block of code that is evaluated at compile time.
-/// This is useful for ensuring certain computations are completed before optimizations happen, as well as
-/// before runtime. For more details, see the [Reference][const-blocks].
+/// `const` 關鍵字也可用於定義在編譯期求值的程式碼區塊。這對於確保某些計算在最佳化發生之前以及在執行期之前完成很有用。如需更多細節，請參閱 [Reference][const-blocks]。
 ///
-/// ## Compile-time evaluable functions
+/// ## 可在編譯期求值的函式
 ///
-/// The other main use of the `const` keyword is in `const fn`. This marks a function as being
-/// callable in the body of a `const` or `static` item and in array initializers (commonly called
-/// "const contexts"). `const fn` are restricted in the set of operations they can perform, to
-/// ensure that they can be evaluated at compile-time. See the [Reference][const-eval] for more
-/// detail.
+/// `const` 關鍵字的另一個主要用途是在 `const fn` 中。這將函式標記為可在 `const` 或 `static` 項目的主體以及陣列初始化器（通常稱為「const 上下文」）中呼叫。`const fn` 在可執行的操作集合上受到限制，以確保它們能在編譯期求值。請參閱 [Reference][const-eval] 以了解更多細節。
 ///
-/// Turning a `fn` into a `const fn` has no effect on run-time uses of that function.
+/// 將 `fn` 轉換為 `const fn` 對該函式在執行期的使用沒有任何影響。
 ///
-/// ## Other uses of `const`
+/// ## `const` 的其他用途
 ///
-/// The `const` keyword is also used in raw pointers in combination with `mut`, as seen in `*const
-/// T` and `*mut T`. More about `const` as used in raw pointers can be read at the Rust docs for the [pointer primitive].
+/// `const` 關鍵字也與 `mut` 結合用於原始指標，如 `*const T` 和 `*mut T` 所示。關於 `const` 在原始指標中的更多用法，可以閱讀 Rust 文件中關於[指標基本型別][pointer primitive]的說明。
 ///
 /// [pointer primitive]: pointer
 /// [Rust Book]: ../book/ch03-01-variables-and-mutability.html#constants
@@ -252,10 +200,9 @@ mod const_keyword {}
 
 #[doc(keyword = "continue")]
 //
-/// Skip to the next iteration of a loop.
+/// 跳至迴圈的下一次疊代。
 ///
-/// When `continue` is encountered, the current iteration is terminated, returning control to the
-/// loop head, typically continuing with the next iteration.
+/// 當遇到 `continue` 時，目前的疊代會終止，將控制權交還給迴圈頭，通常繼續進行下一次疊代。
 ///
 /// ```rust
 /// // Printing odd numbers by skipping even ones
@@ -267,8 +214,7 @@ mod const_keyword {}
 /// }
 /// ```
 ///
-/// Like `break`, `continue` is normally associated with the innermost enclosing loop, but labels
-/// may be used to specify the affected loop.
+/// 與 `break` 一樣，`continue` 通常與最內層的外圍迴圈關聯，但可以使用標籤來指定受影響的迴圈。
 ///
 /// ```rust
 /// // Print Odd numbers under 30 with unit <= 5
@@ -285,19 +231,16 @@ mod const_keyword {}
 /// }
 /// ```
 ///
-/// See [continue expressions] from the reference for more details.
+/// 如需更多細節，請參閱 reference 中的 [continue 表達式][continue expressions]。
 ///
 /// [continue expressions]: ../reference/expressions/loop-expr.html#continue-expressions
 mod continue_keyword {}
 
 #[doc(keyword = "crate")]
 //
-/// A Rust binary or library.
+/// 一個 Rust 二進位檔或函式庫。
 ///
-/// The primary use of the `crate` keyword is as a part of `extern crate` declarations, which are
-/// used to specify a dependency on a crate external to the one it's declared in. Crates are the
-/// fundamental compilation unit of Rust code, and can be seen as libraries or projects. More can
-/// be read about crates in the [Reference].
+/// `crate` 關鍵字的主要用途是作為 `extern crate` 宣告的一部分，用於指定對宣告所在 crate 外部 crate 的依賴。Crate 是 Rust 程式碼的基本編譯單位，可以視為函式庫或專案。關於 crate 的更多資訊可以在 [Reference] 中找到。
 ///
 /// ```rust ignore
 /// extern crate rand;
@@ -305,11 +248,9 @@ mod continue_keyword {}
 /// extern crate std; // implicitly added to the root of every Rust project
 /// ```
 ///
-/// The `as` keyword can be used to change what the crate is referred to as in your project. If a
-/// crate name includes a dash, it is implicitly imported with the dashes replaced by underscores.
+/// `as` 關鍵字可用於更改在你的專案中如何引用這個 crate。如果 crate 名稱包含連字號，它會隱式地以底線替換連字號的方式匯入。
 ///
-/// `crate` can also be used as in conjunction with `pub` to signify that the item it's attached to
-/// is public only to other members of the same crate it's in.
+/// `crate` 也可以與 `pub` 結合使用，表示附加的項目只對同一 crate 中的其他成員公開。
 ///
 /// ```rust
 /// # #[allow(unused_imports)]
@@ -320,25 +261,20 @@ mod continue_keyword {}
 /// }
 /// ```
 ///
-/// `crate` is also used to represent the absolute path of a module, where `crate` refers to the
-/// root of the current crate. For instance, `crate::foo::bar` refers to the name `bar` inside the
-/// module `foo`, from anywhere else in the same crate.
+/// `crate` 也用於表示模組的絕對路徑，其中 `crate` 指向目前 crate 的根。例如，`crate::foo::bar` 在同一 crate 中的任何地方都指的是模組 `foo` 中名為 `bar` 的名稱。
 ///
 /// [Reference]: ../reference/items/extern-crates.html
 mod crate_keyword {}
 
 #[doc(keyword = "else")]
 //
-/// What expression to evaluate when an [`if`] condition evaluates to [`false`].
+/// 當 [`if`] 條件求值為 [`false`] 時要求值的表達式。
 ///
-/// `else` expressions are optional. When no else expressions are supplied it is assumed to evaluate
-/// to the unit type `()`.
+/// `else` 表達式是可選的。當沒有提供 else 表達式時，假設其求值為單元型別 `()`。
 ///
-/// The type that the `else` blocks evaluate to must be compatible with the type that the `if` block
-/// evaluates to.
+/// `else` 區塊求值的型別必須與 `if` 區塊求值的型別相容。
 ///
-/// As can be seen below, `else` must be followed by either: `if`, `if let`, or a block `{}` and it
-/// will return the value of that expression.
+/// 如下所示，`else` 後面必須跟著：`if`、`if let` 或一個區塊 `{}`，並且它將回傳該表達式的值。
 ///
 /// ```rust
 /// let result = if true == false {
@@ -353,7 +289,7 @@ mod crate_keyword {}
 /// };
 /// ```
 ///
-/// Here's another example but here we do not try and return an expression:
+/// 這是另一個範例，但在這裡我們不嘗試回傳表達式：
 ///
 /// ```rust
 /// if true == false {
@@ -367,12 +303,11 @@ mod crate_keyword {}
 /// }
 /// ```
 ///
-/// The above is _still_ an expression but it will always evaluate to `()`.
+/// 上述程式碼_仍然_是一個表達式，但它總是求值為 `()`。
 ///
-/// There is possibly no limit to the number of `else` blocks that could follow an `if` expression
-/// however if you have several then a [`match`] expression might be preferable.
+/// 跟在 `if` 表達式後面的 `else` 區塊數量可能沒有限制，但如果你有多個，使用 [`match`] 表達式可能更合適。
 ///
-/// Read more about control flow in the [Rust Book].
+/// 在 [Rust Book] 中閱讀更多關於控制流程的資訊。
 ///
 /// [Rust Book]: ../book/ch03-05-control-flow.html#handling-multiple-conditions-with-else-if
 /// [`match`]: keyword.match.html
@@ -382,12 +317,9 @@ mod else_keyword {}
 
 #[doc(keyword = "enum")]
 //
-/// A type that can be any one of several variants.
+/// 一種可以是多個變體之一的型別。
 ///
-/// Enums in Rust are similar to those of other compiled languages like C, but have important
-/// differences that make them considerably more powerful. What Rust calls enums are more commonly
-/// known as [Algebraic Data Types][ADT] if you're coming from a functional programming background.
-/// The important detail is that each enum variant can have data to go along with it.
+/// Rust 中的列舉與 C 等其他編譯型語言的列舉相似，但有重要的差異，使其更加強大。如果你有函數式程式設計背景，Rust 所稱的列舉更常被稱為[代數資料型別][ADT]。重要的是，每個列舉變體都可以附帶資料。
 ///
 /// ```rust
 /// # struct Coord;
@@ -415,20 +347,11 @@ mod else_keyword {}
 /// enum EmptyEnum { }
 /// ```
 ///
-/// The first enum shown is the usual kind of enum you'd find in a C-style language. The second
-/// shows off a hypothetical example of something storing location data, with `Coord` being any
-/// other type that's needed, for example a struct. The third example demonstrates the kind of
-/// data a variant can store, ranging from nothing, to a tuple, to an anonymous struct.
+/// 第一個列舉是你在 C 風格語言中會看到的那種列舉。第二個展示了一個儲存位置資料的假設性範例，其中 `Coord` 是任何其他需要的型別，例如一個結構體。第三個範例展示了變體可以儲存的資料種類，從無到元組，再到匿名結構體。
 ///
-/// Instantiating enum variants involves explicitly using the enum's name as its namespace,
-/// followed by one of its variants. `SimpleEnum::SecondVariant` would be an example from above.
-/// When data follows along with a variant, such as with rust's built-in [`Option`] type, the data
-/// is added as the type describes, for example `Option::Some(123)`. The same follows with
-/// struct-like variants, with things looking like `ComplexEnum::LotsOfThings { usual_struct_stuff:
-/// true, blah: "hello!".to_string(), }`. Empty Enums are similar to [`!`] in that they cannot be
-/// instantiated at all, and are used mainly to mess with the type system in interesting ways.
+/// 實例化列舉變體需要明確使用列舉名稱作為命名空間，後接其中一個變體。以上範例中 `SimpleEnum::SecondVariant` 就是一個例子。當資料伴隨著變體出現時，例如 Rust 內建的 [`Option`] 型別，資料會按型別描述的方式添加，例如 `Option::Some(123)`。結構體類型的變體也是如此，看起來像 `ComplexEnum::LotsOfThings { usual_struct_stuff: true, blah: "hello!".to_string(), }`。空列舉與 [`!`] 類似，完全無法實例化，主要用於以有趣的方式與型別系統互動。
 ///
-/// For more information, take a look at the [Rust Book] or the [Reference]
+/// 如需更多資訊，請參閱 [Rust Book] 或 [Reference]
 ///
 /// [ADT]: https://en.wikipedia.org/wiki/Algebraic_data_type
 /// [Rust Book]: ../book/ch06-01-defining-an-enum.html
@@ -437,16 +360,11 @@ mod enum_keyword {}
 
 #[doc(keyword = "extern")]
 //
-/// Link to or import external code.
+/// 連結或匯入外部程式碼。
 ///
-/// The `extern` keyword is used in two places in Rust. One is in conjunction with the [`crate`]
-/// keyword to make your Rust code aware of other Rust crates in your project, i.e., `extern crate
-/// lazy_static;`. The other use is in foreign function interfaces (FFI).
+/// `extern` 關鍵字在 Rust 中有兩個用途。一是與 [`crate`] 關鍵字結合，讓你的 Rust 程式碼能感知專案中的其他 Rust crate，即 `extern crate lazy_static;`。另一個用途是在外部函式介面（FFI）中。
 ///
-/// `extern` is used in two different contexts within FFI. The first is in the form of external
-/// blocks, for declaring function interfaces that Rust code can call foreign code by. This use
-/// of `extern` is unsafe, since we are asserting to the compiler that all function declarations
-/// are correct. If they are not, using these items may lead to undefined behavior.
+/// `extern` 在 FFI 中有兩種不同的使用情境。第一種是以外部區塊的形式，用於宣告 Rust 程式碼可以呼叫外部程式碼的函式介面。這種 `extern` 的使用是不安全的，因為我們在向編譯器斷言所有函式宣告都是正確的。如果不正確，使用這些項目可能會導致未定義行為。
 ///
 /// ```rust ignore
 /// // SAFETY: The function declarations given below are in
@@ -457,12 +375,9 @@ mod enum_keyword {}
 /// }
 /// ```
 ///
-/// This code would attempt to link with `libmy_c_library.so` on unix-like systems and
-/// `my_c_library.dll` on Windows at runtime, and panic if it can't find something to link to. Rust
-/// code could then use `my_c_function` as if it were any other unsafe Rust function. Working with
-/// non-Rust languages and FFI is inherently unsafe, so wrappers are usually built around C APIs.
+/// 這段程式碼在 Unix 類系統上會嘗試與 `libmy_c_library.so` 連結，在 Windows 上則是 `my_c_library.dll`，如果找不到可連結的目標則會 panic。然後 Rust 程式碼可以像使用任何其他不安全 Rust 函式一樣使用 `my_c_function`。使用非 Rust 語言和 FFI 本質上是不安全的，所以通常會在 C API 外面建立包裝器。
 ///
-/// The mirror use case of FFI is also done via the `extern` keyword:
+/// FFI 的鏡像用例也是透過 `extern` 關鍵字完成的：
 ///
 /// ```rust
 /// #[unsafe(no_mangle)]
@@ -471,10 +386,9 @@ mod enum_keyword {}
 /// }
 /// ```
 ///
-/// If compiled as a dylib, the resulting .so could then be linked to from a C library, and the
-/// function could be used as if it was from any other library.
+/// 如果編譯為動態函式庫，產生的 .so 就可以從 C 函式庫連結，函式可以像來自任何其他函式庫一樣使用。
 ///
-/// For more information on FFI, check the [Rust book] or the [Reference].
+/// 關於 FFI 的更多資訊，請參閱 [Rust book] 或 [Reference]。
 ///
 /// [Rust book]:
 /// ../book/ch19-01-unsafe-rust.html#using-extern-functions-to-call-external-code
@@ -484,26 +398,22 @@ mod extern_keyword {}
 
 #[doc(keyword = "false")]
 //
-/// A value of type [`bool`] representing logical **false**.
+/// 一個型別為 [`bool`] 的值，代表邏輯上的**假**。
 ///
-/// `false` is the logical opposite of [`true`].
+/// `false` 是 [`true`] 的邏輯相反。
 ///
-/// See the documentation for [`true`] for more information.
+/// 如需更多資訊，請參閱 [`true`] 的文件。
 ///
 /// [`true`]: keyword.true.html
 mod false_keyword {}
 
 #[doc(keyword = "fn")]
 //
-/// A function or function pointer.
+/// 一個函式或函式指標。
 ///
-/// Functions are the primary way code is executed within Rust. Function blocks, usually just
-/// called functions, can be defined in a variety of different places and be assigned many
-/// different attributes and modifiers.
+/// 函式是 Rust 中執行程式碼的主要方式。函式區塊，通常直接稱為函式，可以在各種不同的地方定義，並被賦予許多不同的屬性和修飾符。
 ///
-/// Standalone functions that just sit within a module not attached to anything else are common,
-/// but most functions will end up being inside [`impl`] blocks, either on another type itself, or
-/// as a trait impl for that type.
+/// 單獨存在於模組中、未附加到任何其他東西的獨立函式很常見，但大多數函式最終會位於 [`impl`] 區塊中，要麼在另一個型別本身上，要麼作為該型別的 trait 實作。
 ///
 /// ```rust
 /// fn standalone_function() {
@@ -528,9 +438,7 @@ mod false_keyword {}
 /// }
 /// ```
 ///
-/// In addition to presenting fixed types in the form of `fn name(arg: type, ..) -> return_type`,
-/// functions can also declare a list of type parameters along with trait bounds that they fall
-/// into.
+/// 除了以 `fn name(arg: type, ..) -> return_type` 的形式呈現固定型別外，函式也可以宣告一系列型別參數以及它們所符合的 trait 約束。
 ///
 /// ```rust
 /// fn generic_function<T: Clone>(x: T) -> (T, T, T) {
@@ -544,15 +452,11 @@ mod false_keyword {}
 /// }
 /// ```
 ///
-/// Declaring trait bounds in the angle brackets is functionally identical to using a `where`
-/// clause. It's up to the programmer to decide which works better in each situation, but `where`
-/// tends to be better when things get longer than one line.
+/// 在角括號中宣告 trait 約束與使用 `where` 子句在功能上完全相同。由程式設計師決定在每種情況下哪種方式更好，但當內容超過一行時，`where` 往往更好。
 ///
-/// Along with being made public via `pub`, `fn` can also have an [`extern`] added for use in
-/// FFI.
+/// 除了透過 `pub` 公開之外，`fn` 也可以加上 [`extern`] 以用於 FFI。
 ///
-/// For more information on the various types of functions and how they're used, consult the [Rust
-/// book] or the [Reference].
+/// 關於各種類型的函式及其用途的更多資訊，請參閱 [Rust book] 或 [Reference]。
 ///
 /// [`impl`]: keyword.impl.html
 /// [`extern`]: keyword.extern.html
@@ -562,19 +466,15 @@ mod fn_keyword {}
 
 #[doc(keyword = "for")]
 //
-/// Iteration with [`in`], trait implementation with [`impl`], or [higher-ranked trait bounds]
-/// (`for<'a>`).
+/// 使用 [`in`] 疊代、使用 [`impl`] 實作 trait，或使用[高階 trait 約束][higher-ranked trait bounds]（`for<'a>`）。
 ///
-/// The `for` keyword is used in many syntactic locations:
+/// `for` 關鍵字在許多語法位置中使用：
 ///
-/// * `for` is used in for-in-loops (see below).
-/// * `for` is used when implementing traits as in `impl Trait for Type` (see [`impl`] for more info
-///   on that).
-/// * `for` is also used for [higher-ranked trait bounds] as in `for<'a> &'a T: PartialEq<i32>`.
+/// * `for` 用於 for-in 迴圈（見下文）。
+/// * `for` 用於實作 trait，如 `impl Trait for Type`（關於更多資訊請參閱 [`impl`]）。
+/// * `for` 也用於[高階 trait 約束][higher-ranked trait bounds]，如 `for<'a> &'a T: PartialEq<i32>`。
 ///
-/// for-in-loops, or to be more precise, iterator loops, are a simple syntactic sugar over a common
-/// practice within Rust, which is to loop over anything that implements [`IntoIterator`] until the
-/// iterator returned by `.into_iter()` returns `None` (or the loop body uses `break`).
+/// for-in 迴圈，或更精確地說，疊代器迴圈，是 Rust 中一種常見做法的簡單語法糖：對任何實作 [`IntoIterator`] 的東西進行迴圈，直到 `.into_iter()` 回傳的疊代器回傳 `None`（或迴圈主體使用 `break`）。
 ///
 /// ```rust
 /// for i in 0..5 {
@@ -595,12 +495,9 @@ mod fn_keyword {}
 /// }
 /// ```
 ///
-/// As shown in the example above, `for` loops (along with all other loops) can be tagged, using
-/// similar syntax to lifetimes (only visually similar, entirely distinct in practice). Giving the
-/// same tag to `break` breaks the tagged loop, which is useful for inner loops. It is definitely
-/// not a goto.
+/// 如上例所示，`for` 迴圈（以及所有其他迴圈）可以被標記，使用與生命週期類似的語法（僅視覺上相似，實際上完全不同）。對 `break` 使用相同的標籤會中斷被標記的迴圈，這對內層迴圈很有用。它絕對不是 goto。
 ///
-/// A `for` loop expands as shown:
+/// `for` 迴圈展開如下所示：
 ///
 /// ```rust
 /// # fn code() { }
@@ -626,11 +523,11 @@ mod fn_keyword {}
 /// }
 /// ```
 ///
-/// More details on the functionality shown can be seen at the [`IntoIterator`] docs.
+/// 關於所示功能的更多細節，請參閱 [`IntoIterator`] 文件。
 ///
-/// For more information on for-loops, see the [Rust book] or the [Reference].
+/// 關於 for 迴圈的更多資訊，請參閱 [Rust book] 或 [Reference]。
 ///
-/// See also, [`loop`], [`while`].
+/// 另請參閱 [`loop`]、[`while`]。
 ///
 /// [`in`]: keyword.in.html
 /// [`impl`]: keyword.impl.html
@@ -644,10 +541,9 @@ mod for_keyword {}
 
 #[doc(keyword = "if")]
 //
-/// Evaluate a block if a condition holds.
+/// 當條件成立時對一個區塊求值。
 ///
-/// `if` is a familiar construct to most programmers, and is the main way you'll often do logic in
-/// your code. However, unlike in most languages, `if` blocks can also act as expressions.
+/// `if` 是大多數程式設計師熟悉的構造，也是你在程式碼中最常用來實作邏輯的主要方式。然而，與大多數語言不同，`if` 區塊也可以作為表達式使用。
 ///
 /// ```rust
 /// # let rude = true;
@@ -668,11 +564,7 @@ mod for_keyword {}
 /// }
 /// ```
 ///
-/// Shown above are the three typical forms an `if` block comes in. First is the usual kind of
-/// thing you'd see in many languages, with an optional `else` block. Second uses `if` as an
-/// expression, which is only possible if all branches return the same type. An `if` expression can
-/// be used everywhere you'd expect. The third kind of `if` block is an `if let` block, which
-/// behaves similarly to using a `match` expression:
+/// 上面展示了 `if` 區塊的三種典型形式。第一種是你在許多語言中會看到的那種，帶有可選的 `else` 區塊。第二種將 `if` 用作表達式，只有當所有分支回傳相同型別時才可能。`if` 表達式可以在你預期的任何地方使用。第三種 `if` 區塊是 `if let` 區塊，其行為與使用 `match` 表達式相似：
 ///
 /// ```rust
 /// if let Some(x) = Some(123) {
@@ -693,7 +585,7 @@ mod for_keyword {}
 /// }
 /// ```
 ///
-/// Each kind of `if` expression can be mixed and matched as needed.
+/// 每種 `if` 表達式都可以根據需要混合搭配使用。
 ///
 /// ```rust
 /// if true == false {
@@ -707,10 +599,9 @@ mod for_keyword {}
 /// }
 /// ```
 ///
-/// The `if` keyword is used in one other place in Rust, namely as a part of pattern matching
-/// itself, allowing patterns such as `Some(x) if x > 200` to be used.
+/// `if` 關鍵字在 Rust 中還有另一個用途，即作為模式配對本身的一部分，允許使用如 `Some(x) if x > 200` 這樣的模式。
 ///
-/// For more information on `if` expressions, see the [Rust book] or the [Reference].
+/// 關於 `if` 表達式的更多資訊，請參閱 [Rust book] 或 [Reference]。
 ///
 /// [Rust book]: ../book/ch03-05-control-flow.html#if-expressions
 /// [Reference]: ../reference/expressions/if-expr.html
@@ -718,24 +609,19 @@ mod if_keyword {}
 
 #[doc(keyword = "impl")]
 //
-/// Implementations of functionality for a type, or a type implementing some functionality.
+/// 為型別實作功能，或一個型別實作某些功能。
 ///
-/// There are two uses of the keyword `impl`:
-///  * An `impl` block is an item that is used to implement some functionality for a type.
-///  * An `impl Trait` in a type-position can be used to designate a type that implements a trait called `Trait`.
+/// `impl` 關鍵字有兩種用途：
+///  * `impl` 區塊是用於為型別實作某些功能的項目。
+///  * 在型別位置的 `impl Trait` 可用於指定一個實作了名為 `Trait` 的 trait 的型別。
 ///
-/// # Implementing Functionality for a Type
+/// # 為型別實作功能
 ///
-/// The `impl` keyword is primarily used to define implementations on types. Inherent
-/// implementations are standalone, while trait implementations are used to implement traits for
-/// types, or other traits.
+/// `impl` 關鍵字主要用於在型別上定義實作。固有實作是獨立的，而 trait 實作用於為型別或其他 trait 實作 trait。
 ///
-/// An implementation consists of definitions of functions and consts. A function defined in an
-/// `impl` block can be standalone, meaning it would be called like `Vec::new()`. If the function
-/// takes `self`, `&self`, or `&mut self` as its first argument, it can also be called using
-/// method-call syntax, a familiar feature to any object-oriented programmer, like `vec.len()`.
+/// 實作由函式和常數的定義組成。在 `impl` 區塊中定義的函式可以是獨立的，意味著它會像 `Vec::new()` 一樣被呼叫。如果函式的第一個參數為 `self`、`&self` 或 `&mut self`，它也可以使用方法呼叫語法，這對任何物件導向程式設計師來說都是熟悉的功能，例如 `vec.len()`。
 ///
-/// ## Inherent Implementations
+/// ## 固有實作
 ///
 /// ```rust
 /// struct Example {
@@ -757,10 +643,9 @@ mod if_keyword {}
 /// }
 /// ```
 ///
-/// It matters little where an inherent implementation is defined;
-/// its functionality is in scope wherever its implementing type is.
+/// 固有實作定義在哪裡並不重要；其功能在實作型別所在的任何地方都在作用域內。
 ///
-/// ## Trait Implementations
+/// ## Trait 實作
 ///
 /// ```rust
 /// struct Example {
@@ -778,19 +663,13 @@ mod if_keyword {}
 /// }
 /// ```
 ///
-/// It matters little where a trait implementation is defined;
-/// its functionality can be brought into scope by importing the trait it implements.
+/// Trait 實作定義在哪裡並不重要；透過匯入它所實作的 trait，其功能可以被引入作用域。
 ///
-/// For more information on implementations, see the [Rust book][book1] or the [Reference].
+/// 關於實作的更多資訊，請參閱 [Rust book][book1] 或 [Reference]。
 ///
-/// # Designating a Type that Implements Some Functionality
+/// # 指定實作某些功能的型別
 ///
-/// The other use of the `impl` keyword is in `impl Trait` syntax, which can be understood to mean
-/// "any (or some) concrete type that implements Trait".
-/// It can be used as the type of a variable declaration,
-/// in [argument position](https://rust-lang.github.io/rfcs/1951-expand-impl-trait.html)
-/// or in [return position](https://rust-lang.github.io/rfcs/3425-return-position-impl-trait-in-traits.html).
-/// One pertinent use case is in working with closures, which have unnameable types.
+/// `impl` 關鍵字的另一個用途是在 `impl Trait` 語法中，可以理解為「任何（或某個）實作了 Trait 的具體型別」。它可以用作變數宣告的型別，在[參數位置](https://rust-lang.github.io/rfcs/1951-expand-impl-trait.html)或在[回傳位置](https://rust-lang.github.io/rfcs/3425-return-position-impl-trait-in-traits.html)使用。一個相關的使用案例是在處理閉包時，閉包具有無法命名的型別。
 ///
 /// ```rust
 /// fn thing_returning_closure() -> impl Fn(i32) -> bool {
@@ -799,7 +678,7 @@ mod if_keyword {}
 /// }
 /// ```
 ///
-/// For more information on `impl Trait` syntax, see the [Rust book][book2].
+/// 關於 `impl Trait` 語法的更多資訊，請參閱 [Rust book][book2]。
 ///
 /// [book1]: ../book/ch05-03-method-syntax.html
 /// [Reference]: ../reference/items/implementations.html
@@ -808,42 +687,39 @@ mod impl_keyword {}
 
 #[doc(keyword = "in")]
 //
-/// Iterate over a series of values with [`for`].
+/// 使用 [`for`] 疊代一系列值。
 ///
-/// The expression immediately following `in` must implement the [`IntoIterator`] trait.
+/// 緊跟在 `in` 後面的表達式必須實作 [`IntoIterator`] trait。
 ///
-/// ## Literal Examples:
+/// ## 字面範例：
 ///
-///    * `for _ in 1..3 {}` - Iterate over an exclusive range up to but excluding 3.
-///    * `for _ in 1..=3 {}` - Iterate over an inclusive range up to and including 3.
+///    * `for _ in 1..3 {}` - 疊代一個不含上界 3 的半開區間。
+///    * `for _ in 1..=3 {}` - 疊代一個包含上界 3 的閉合區間。
 ///
-/// (Read more about [range patterns])
+/// （閱讀更多關於[範圍模式][range patterns]的資訊）
 ///
 /// [`IntoIterator`]: ../book/ch13-04-performance.html
 /// [range patterns]: ../reference/patterns.html?highlight=range#range-patterns
 /// [`for`]: keyword.for.html
 ///
-/// The other use of `in` is with the keyword `pub`. It allows users to declare an item as visible
-/// only within a given scope.
+/// `in` 的另一個用途是與 `pub` 關鍵字結合使用。它允許使用者將項目宣告為只在特定作用域內可見。
 ///
-/// ## Literal Example:
+/// ## 字面範例：
 ///
-///    * `pub(in crate::outer_mod) fn outer_mod_visible_fn() {}` - fn is visible in `outer_mod`
+///    * `pub(in crate::outer_mod) fn outer_mod_visible_fn() {}` - fn 在 `outer_mod` 中可見
 ///
-/// Starting with the 2018 edition, paths for `pub(in path)` must start with `crate`, `self` or
-/// `super`. The 2015 edition may also use paths starting with `::` or modules from the crate root.
+/// 從 2018 版本開始，`pub(in path)` 的路徑必須以 `crate`、`self` 或 `super` 開頭。2015 版本也可以使用以 `::` 開頭的路徑或來自 crate 根的模組。
 ///
-/// For more information, see the [Reference].
+/// 如需更多資訊，請參閱 [Reference]。
 ///
 /// [Reference]: ../reference/visibility-and-privacy.html#pubin-path-pubcrate-pubsuper-and-pubself
 mod in_keyword {}
 
 #[doc(keyword = "let")]
 //
-/// Bind a value to a variable.
+/// 將值綁定到變數。
 ///
-/// The primary use for the `let` keyword is in `let` statements, which are used to introduce a new
-/// set of variables into the current scope, as given by a pattern.
+/// `let` 關鍵字的主要用途是在 `let` 陳述句中，用於根據模式將一組新變數引入當前作用域。
 ///
 /// ```rust
 /// # #![allow(unused_assignments)]
@@ -867,18 +743,11 @@ mod in_keyword {}
 /// assert!(a);
 /// ```
 ///
-/// The pattern is most commonly a single variable, which means no pattern matching is done and
-/// the expression given is bound to the variable. Apart from that, patterns used in `let` bindings
-/// can be as complicated as needed, given that the pattern is exhaustive. See the [Rust
-/// book][book1] for more information on pattern matching. The type of the pattern is optionally
-/// given afterwards, but if left blank is automatically inferred by the compiler if possible.
+/// 模式最常見的是單一變數，這意味著不進行模式配對，給定的表達式被綁定到變數。除此之外，在 `let` 綁定中使用的模式可以根據需要變得複雜，只要模式是窮盡的。關於模式配對的更多資訊，請參閱 [Rust book][book1]。模式的型別可以在之後選擇性地給出，如果留空，則在可能的情況下由編譯器自動推斷。
 ///
-/// Variables in Rust are immutable by default, and require the `mut` keyword to be made mutable.
+/// Rust 中的變數預設是不可變的，需要 `mut` 關鍵字才能使其可變。
 ///
-/// Multiple variables can be defined with the same name, known as shadowing. This doesn't affect
-/// the original variable in any way beyond being unable to directly access it beyond the point of
-/// shadowing. It continues to remain in scope, getting dropped only when it falls out of scope.
-/// Shadowed variables don't need to have the same type as the variables shadowing them.
+/// 可以用相同名稱定義多個變數，這稱為遮蔽（shadowing）。這對原始變數沒有任何影響，除了在遮蔽點之後無法直接存取它。它繼續留在作用域中，只有當它超出作用域時才會被丟棄。被遮蔽的變數不需要與遮蔽它們的變數具有相同的型別。
 ///
 /// ```rust
 /// let shadowing_example = true;
@@ -888,12 +757,9 @@ mod in_keyword {}
 /// shadowing_example += " something else!"; // not shadowing
 /// ```
 ///
-/// Other places the `let` keyword is used include along with [`if`], in the form of `if let`
-/// expressions. They're useful if the pattern being matched isn't exhaustive, such as with
-/// enumerations. `while let` also exists, which runs a loop with a pattern matched value until
-/// that pattern can't be matched.
+/// `let` 關鍵字的其他使用場合包括與 [`if`] 結合，以 `if let` 表達式的形式。當被配對的模式不是窮盡的時，它們很有用，例如列舉。`while let` 也存在，它以模式配對的值執行迴圈，直到該模式無法配對為止。
 ///
-/// For more information on the `let` keyword, see the [Rust book][book2] or the [Reference]
+/// 關於 `let` 關鍵字的更多資訊，請參閱 [Rust book][book2] 或 [Reference]
 ///
 /// [book1]: ../book/ch06-02-match.html
 /// [`if`]: keyword.if.html
@@ -903,10 +769,9 @@ mod let_keyword {}
 
 #[doc(keyword = "loop")]
 //
-/// Loop indefinitely.
+/// 無限迴圈。
 ///
-/// `loop` is used to define the simplest kind of loop supported in Rust. It runs the code inside
-/// it until the code uses `break` or the program exits.
+/// `loop` 用於定義 Rust 支援的最簡單的迴圈類型。它會執行其中的程式碼，直到程式碼使用 `break` 或程式退出為止。
 ///
 /// ```rust
 /// loop {
@@ -925,8 +790,7 @@ mod let_keyword {}
 /// assert_eq!(i, 128);
 /// ```
 ///
-/// Unlike the other kinds of loops in Rust (`while`, `while let`, and `for`), loops can be used as
-/// expressions that return values via `break`.
+/// 與 Rust 中其他類型的迴圈（`while`、`while let` 和 `for`）不同，迴圈可以作為透過 `break` 回傳值的表達式使用。
 ///
 /// ```rust
 /// let mut i = 1;
@@ -939,12 +803,11 @@ mod let_keyword {}
 /// assert_eq!(something, 128);
 /// ```
 ///
-/// Every `break` in a loop has to have the same type. When it's not explicitly giving something,
-/// `break;` returns `()`.
+/// 迴圈中的每個 `break` 必須具有相同的型別。當沒有明確給出值時，`break;` 回傳 `()`。
 ///
-/// For more information on `loop` and loops in general, see the [Reference].
+/// 關於 `loop` 和迴圈的更多資訊，請參閱 [Reference]。
 ///
-/// See also, [`for`], [`while`].
+/// 另請參閱 [`for`]、[`while`]。
 ///
 /// [`for`]: keyword.for.html
 /// [`while`]: keyword.while.html
@@ -953,12 +816,9 @@ mod loop_keyword {}
 
 #[doc(keyword = "match")]
 //
-/// Control flow based on pattern matching.
+/// 基於模式配對的控制流程。
 ///
-/// `match` can be used to run code conditionally. Every pattern must
-/// be handled exhaustively either explicitly or by using wildcards like
-/// `_` in the `match`. Since `match` is an expression, values can also be
-/// returned.
+/// `match` 可用於條件性地執行程式碼。每個模式必須被窮盡地處理，要麼明確地列出，要麼在 `match` 中使用像 `_` 這樣的萬用字元。由於 `match` 是一個表達式，值也可以被回傳。
 ///
 /// ```rust
 /// let opt = Option::None::<usize>;
@@ -978,8 +838,7 @@ mod loop_keyword {}
 /// }
 /// ```
 ///
-/// `match` can be used to gain access to the inner members of an enum
-/// and use them directly.
+/// `match` 可用於存取列舉的內部成員並直接使用它們。
 ///
 /// ```rust
 /// enum Outer {
@@ -996,17 +855,16 @@ mod loop_keyword {}
 /// }
 /// ```
 ///
-/// For more information on `match` and matching in general, see the [Reference].
+/// 關於 `match` 和配對的更多資訊，請參閱 [Reference]。
 ///
 /// [Reference]: ../reference/expressions/match-expr.html
 mod match_keyword {}
 
 #[doc(keyword = "mod")]
 //
-/// Organize code into [modules].
+/// 將程式碼組織成[模組][modules]。
 ///
-/// Use `mod` to create new [modules] to encapsulate code, including other
-/// modules:
+/// 使用 `mod` 建立新的[模組][modules]來封裝程式碼，包括其他模組：
 ///
 /// ```
 /// mod foo {
@@ -1017,11 +875,9 @@ mod match_keyword {}
 /// }
 /// ```
 ///
-/// Like [`struct`]s and [`enum`]s, a module and its content are private by
-/// default, inaccessible to code outside of the module.
+/// 與 [`struct`] 和 [`enum`] 一樣，模組及其內容預設是私有的，模組外部的程式碼無法存取。
 ///
-/// To learn more about allowing access, see the documentation for the [`pub`]
-/// keyword.
+/// 要了解更多關於允許存取的資訊，請參閱 [`pub`] 關鍵字的文件。
 ///
 /// [`enum`]: keyword.enum.html
 /// [`pub`]: keyword.pub.html
@@ -1031,10 +887,9 @@ mod mod_keyword {}
 
 #[doc(keyword = "move")]
 //
-/// Capture a [closure]'s environment by value.
+/// 以值捕獲[閉包][closure]的環境。
 ///
-/// `move` converts any variables captured by reference or mutable reference
-/// to variables captured by value.
+/// `move` 將任何以參照或可變參照捕獲的變數轉換為以值捕獲的變數。
 ///
 /// ```rust
 /// let data = vec![1, 2, 3];
@@ -1043,10 +898,7 @@ mod mod_keyword {}
 /// // data is no longer available, it is owned by the closure
 /// ```
 ///
-/// Note: `move` closures may still implement [`Fn`] or [`FnMut`], even though
-/// they capture variables by `move`. This is because the traits implemented by
-/// a closure type are determined by *what* the closure does with captured
-/// values, not *how* it captures them:
+/// 注意：`move` 閉包仍然可以實作 [`Fn`] 或 [`FnMut`]，即使它們透過 `move` 捕獲變數。這是因為閉包型別所實作的 trait 是由閉包對捕獲值*做了什麼*決定的，而不是由*如何*捕獲它們決定的：
 ///
 /// ```rust
 /// fn create_fn() -> impl Fn() {
@@ -1058,7 +910,7 @@ mod mod_keyword {}
 /// fn_plain();
 /// ```
 ///
-/// `move` is often used when [threads] are involved.
+/// `move` 在涉及[執行緒][threads]時經常使用。
 ///
 /// ```rust
 /// let data = vec![1, 2, 3];
@@ -1070,7 +922,7 @@ mod mod_keyword {}
 /// // data was moved to the spawned thread, so we cannot use it here
 /// ```
 ///
-/// `move` is also valid before an async block.
+/// `move` 也可以在 async 區塊前使用。
 ///
 /// ```rust
 /// let capture = "hello".to_owned();
@@ -1079,8 +931,7 @@ mod mod_keyword {}
 /// };
 /// ```
 ///
-/// For more information on the `move` keyword, see the [closures][closure] section
-/// of the Rust book or the [threads] section.
+/// 關於 `move` 關鍵字的更多資訊，請參閱 Rust book 的[閉包][closure]章節或[執行緒][threads]章節。
 ///
 /// [closure]: ../book/ch13-01-closures.html
 /// [threads]: ../book/ch16-01-threads.html#using-move-closures-with-threads
@@ -1088,11 +939,9 @@ mod move_keyword {}
 
 #[doc(keyword = "mut")]
 //
-/// A mutable variable, reference, or pointer.
+/// 可變的變數、參照或指標。
 ///
-/// `mut` can be used in several situations. The first is mutable variables,
-/// which can be used anywhere you can bind a value to a variable name. Some
-/// examples:
+/// `mut` 可以在幾種情況下使用。第一種是可變變數，可以在任何可以將值綁定到變數名的地方使用。一些範例：
 ///
 /// ```rust
 /// // A mutable variable in the parameter list of a function.
@@ -1110,9 +959,7 @@ mod move_keyword {}
 /// assert_eq!(a, 6);
 /// ```
 ///
-/// The second is mutable references. They can be created from `mut` variables
-/// and must be unique: no other variables can have a mutable reference, nor a
-/// shared reference.
+/// 第二種是可變參照。它們可以從 `mut` 變數建立，且必須是唯一的：沒有其他變數可以持有可變參照，也不能持有共享參照。
 ///
 /// ```rust
 /// // Taking a mutable reference.
@@ -1136,24 +983,20 @@ mod move_keyword {}
 /// mut_ref_v.push(2);
 /// ```
 ///
-/// Mutable raw pointers work much like mutable references, with the added
-/// possibility of not pointing to a valid object. The syntax is `*mut Type`.
+/// 可變原始指標的工作方式與可變參照非常相似，但增加了可能不指向有效物件的可能性。語法是 `*mut Type`。
 ///
-/// More information on mutable references and pointers can be found in the [Reference].
+/// 關於可變參照和指標的更多資訊，可以在 [Reference] 中找到。
 ///
 /// [Reference]: ../reference/types/pointer.html#mutable-references-mut
 mod mut_keyword {}
 
 #[doc(keyword = "pub")]
 //
-/// Make an item visible to others.
+/// 讓項目對外可見。
 ///
-/// The keyword `pub` makes any module, function, or data structure accessible from inside
-/// of external modules. The `pub` keyword may also be used in a `use` declaration to re-export
-/// an identifier from a namespace.
+/// `pub` 關鍵字讓任何模組、函式或資料結構可以從外部模組的內部存取。`pub` 關鍵字也可以在 `use` 宣告中使用，以從命名空間重新匯出識別符號。
 ///
-/// For more information on the `pub` keyword, please see the visibility section
-/// of the [reference] and for some examples, see [Rust by Example].
+/// 關於 `pub` 關鍵字的更多資訊，請參閱 [reference] 的可見性章節，以及一些範例，請參閱 [Rust by Example]。
 ///
 /// [reference]:../reference/visibility-and-privacy.html?highlight=pub#visibility-and-privacy
 /// [Rust by Example]:../rust-by-example/mod/visibility.html
@@ -1161,14 +1004,11 @@ mod pub_keyword {}
 
 #[doc(keyword = "ref")]
 //
-/// Bind by reference during pattern matching.
+/// 在模式配對期間以參照方式綁定。
 ///
-/// `ref` annotates pattern bindings to make them borrow rather than move.
-/// It is **not** a part of the pattern as far as matching is concerned: it does
-/// not affect *whether* a value is matched, only *how* it is matched.
+/// `ref` 標注模式綁定，使其借用而非移動。就配對而言，它**不是**模式的一部分：它不影響值是否被配對，只影響*如何*被配對。
 ///
-/// By default, [`match`] statements consume all they can, which can sometimes
-/// be a problem, when you don't really need the value to be moved and owned:
+/// 預設情況下，[`match`] 陳述句會盡可能地消耗值，當你實際上不需要值被移動和擁有時，這有時會是個問題：
 ///
 /// ```compile_fail,E0382
 /// let maybe_name = Some(String::from("Alice"));
@@ -1181,8 +1021,7 @@ mod pub_keyword {}
 /// println!("Hello again, {}", maybe_name.unwrap_or("world".into()));
 /// ```
 ///
-/// Using the `ref` keyword, the value is only borrowed, not moved, making it
-/// available for use after the [`match`] statement:
+/// 使用 `ref` 關鍵字，值只會被借用而非移動，使其在 [`match`] 陳述句之後仍可使用：
 ///
 /// ```
 /// let maybe_name = Some(String::from("Alice"));
@@ -1197,13 +1036,11 @@ mod pub_keyword {}
 ///
 /// # `&` vs `ref`
 ///
-/// - `&` denotes that your pattern expects a reference to an object. Hence `&`
-/// is a part of said pattern: `&Foo` matches different objects than `Foo` does.
+/// - `&` 表示你的模式期望一個物件的參照。因此 `&` 是該模式的一部分：`&Foo` 配對與 `Foo` 不同的物件。
 ///
-/// - `ref` indicates that you want a reference to an unpacked value. It is not
-/// matched against: `Foo(ref foo)` matches the same objects as `Foo(foo)`.
+/// - `ref` 表示你想要一個未打包值的參照。它不用於配對：`Foo(ref foo)` 配對與 `Foo(foo)` 相同的物件。
 ///
-/// See also the [Reference] for more information.
+/// 如需更多資訊，請參閱 [Reference]。
 ///
 /// [`match`]: keyword.match.html
 /// [Reference]: ../reference/patterns.html#identifier-patterns
@@ -1211,9 +1048,9 @@ mod ref_keyword {}
 
 #[doc(keyword = "return")]
 //
-/// Returns a value from a function.
+/// 從函式回傳一個值。
 ///
-/// A `return` marks the end of an execution path in a function:
+/// `return` 標記函式中執行路徑的結束：
 ///
 /// ```
 /// fn foo() -> i32 {
@@ -1222,8 +1059,7 @@ mod ref_keyword {}
 /// assert_eq!(foo(), 3);
 /// ```
 ///
-/// `return` is not needed when the returned value is the last expression in the
-/// function. In this case the `;` is omitted:
+/// 當回傳的值是函式中的最後一個表達式時，不需要 `return`。在這種情況下，省略 `;`：
 ///
 /// ```
 /// fn foo() -> i32 {
@@ -1232,7 +1068,7 @@ mod ref_keyword {}
 /// assert_eq!(foo(), 3);
 /// ```
 ///
-/// `return` returns from the function immediately (an "early return"):
+/// `return` 立即從函式回傳（「提前回傳」）：
 ///
 /// ```no_run
 /// use std::fs::File;
@@ -1263,8 +1099,7 @@ mod ref_keyword {}
 /// }
 /// ```
 ///
-/// Within [closures] and [`async`] blocks, `return` returns a value from within the closure or
-/// `async` block, not from the parent function:
+/// 在[閉包][closures]和 [`async`] 區塊中，`return` 從閉包或 `async` 區塊內回傳值，而不是從父函式回傳：
 ///
 /// ```rust
 /// fn foo() -> i32 {
@@ -1288,24 +1123,18 @@ mod return_keyword {}
 
 #[doc(keyword = "become")]
 //
-/// Perform a tail-call of a function.
+/// 執行函式的尾呼叫。
 ///
 /// <div class="warning">
 ///
-/// `feature(explicit_tail_calls)` is currently incomplete and may not work properly.
+/// `feature(explicit_tail_calls)` 目前尚未完整，可能無法正常運作。
 /// </div>
 ///
-/// When tail calling a function, instead of its stack frame being added to the
-/// stack, the stack frame of the caller is directly replaced with the callee's.
-/// This means that as long as a loop in a call graph only uses tail calls, the
-/// stack growth will be bounded.
+/// 當尾呼叫一個函式時，被呼叫者的堆疊框架不會被加入堆疊，而是直接取代呼叫者的堆疊框架。這意味著，只要呼叫圖中的迴圈只使用尾呼叫，堆疊增長就會是有界的。
 ///
-/// This is useful for writing functional-style code (since it prevents recursion
-/// from exhausting resources) or for code optimization (since a tail call
-/// *might* be cheaper than a normal call, tail calls can be used in a similar
-/// manner to computed goto).
+/// 這對於撰寫函數式風格的程式碼很有用（因為它防止遞迴耗盡資源），或用於程式碼最佳化（因為尾呼叫*可能*比普通呼叫更廉價，尾呼叫可以以類似計算跳轉的方式使用）。
 ///
-/// Example of using `become` to implement functional-style `fold`:
+/// 使用 `become` 實作函數式風格 `fold` 的範例：
 /// ```
 /// #![feature(explicit_tail_calls)]
 /// #![expect(incomplete_features)]
@@ -1320,11 +1149,7 @@ mod return_keyword {}
 /// }
 /// ```
 ///
-/// Compilers can already perform "tail call optimization" -- they can replace normal
-/// calls with tail calls, although there are no guarantees that this will be done.
-/// However, to perform TCO, the call needs to be the last thing that happens
-/// in the functions and be returned from it. This requirement is often broken
-/// by drop code for locals, which is run after computing the return expression:
+/// 編譯器已經可以執行「尾呼叫最佳化」（TCO）-- 它們可以用尾呼叫替換普通呼叫，雖然不保證一定會這樣做。然而，為了執行 TCO，呼叫需要是函式中最後發生的事情，並從中回傳。這個要求經常被局部變數的解構程式碼打破，解構程式碼在計算回傳表達式後執行：
 ///
 /// ```
 /// fn example() {
@@ -1345,21 +1170,17 @@ mod return_keyword {}
 /// fn help() {}
 /// ```
 ///
-/// For this reason, `become` also changes the drop order, such that locals are
-/// dropped *before* evaluating the call.
+/// 因此，`become` 也改變了解構順序，使得局部變數在求值呼叫*之前*被解構。
 ///
-/// In order to guarantee that the compiler can perform a tail call, `become`
-/// currently has these requirements:
-/// 1. callee and caller must have the same ABI, arguments, and return type
-/// 2. callee and caller must not have varargs
-/// 3. caller must not be marked with `#[track_caller]`
-///    - callee is allowed to be marked with `#[track_caller]` as otherwise
-///      adding `#[track_caller]` would be a breaking change. if callee is
-///      marked with `#[track_caller]` a tail call is not guaranteed.
-/// 4. callee and caller cannot be a closure
-///    (unless it's coerced to a function pointer)
+/// 為了保證編譯器可以執行尾呼叫，`become` 目前有以下要求：
+/// 1. 被呼叫者和呼叫者必須具有相同的 ABI、參數和回傳型別
+/// 2. 被呼叫者和呼叫者不能有可變參數
+/// 3. 呼叫者不能標記 `#[track_caller]`
+///    - 允許被呼叫者標記 `#[track_caller]`，因為否則添加 `#[track_caller]` 會是破壞性變更。如果被呼叫者標記了 `#[track_caller]`，則不保證尾呼叫。
+/// 4. 被呼叫者和呼叫者不能是閉包
+///    （除非它被強制轉換為函式指標）
 ///
-/// It is possible to tail-call a function pointer:
+/// 可以對函式指標進行尾呼叫：
 /// ```
 /// #![feature(explicit_tail_calls)]
 /// #![expect(incomplete_features)]
@@ -1390,20 +1211,18 @@ mod become_keyword {}
 
 #[doc(keyword = "self")]
 //
-/// The receiver of a method, or the current module.
+/// 方法的接收者，或目前的模組。
 ///
-/// `self` is used in two situations: referencing the current module and marking
-/// the receiver of a method.
+/// `self` 在兩種情況下使用：引用目前的模組和標記方法的接收者。
 ///
-/// In paths, `self` can be used to refer to the current module, either in a
-/// [`use`] statement or in a path to access an element:
+/// 在路徑中，`self` 可以用於引用目前的模組，無論是在 [`use`] 陳述句中還是在存取元素的路徑中：
 ///
 /// ```
 /// # #![allow(unused_imports)]
 /// use std::io::{self, Read};
 /// ```
 ///
-/// Is functionally the same as:
+/// 功能上等同於：
 ///
 /// ```
 /// # #![allow(unused_imports)]
@@ -1411,7 +1230,7 @@ mod become_keyword {}
 /// use std::io::Read;
 /// ```
 ///
-/// Using `self` to access an element in the current module:
+/// 使用 `self` 存取目前模組中的元素：
 ///
 /// ```
 /// # #![allow(dead_code)]
@@ -1422,9 +1241,7 @@ mod become_keyword {}
 /// }
 /// ```
 ///
-/// `self` as the current receiver for a method allows to omit the parameter
-/// type most of the time. With the exception of this particularity, `self` is
-/// used much like any other parameter:
+/// `self` 作為方法的目前接收者，大多數時候允許省略參數型別。除了這個特殊性之外，`self` 的使用方式與任何其他參數非常相似：
 ///
 /// ```
 /// struct Foo(i32);
@@ -1474,8 +1291,7 @@ mod become_keyword {}
 /// assert_eq!(foo.0, 2);
 /// ```
 ///
-/// Note that this automatic conversion when calling `foo.method()` is not
-/// limited to the examples above. See the [Reference] for more information.
+/// 請注意，呼叫 `foo.method()` 時的這種自動轉換不限於上述範例。如需更多資訊，請參閱 [Reference]。
 ///
 /// [`use`]: keyword.use.html
 /// [Reference]: ../reference/items/associated-items.html#methods
@@ -1487,10 +1303,9 @@ mod self_keyword {}
 #[doc(alias = "Self")]
 #[doc(keyword = "SelfTy")]
 //
-/// The implementing type within a [`trait`] or [`impl`] block, or the current type within a type
-/// definition.
+/// [`trait`] 或 [`impl`] 區塊中的實作型別，或型別定義中的目前型別。
 ///
-/// Within a type definition:
+/// 在型別定義中：
 ///
 /// ```
 /// # #![allow(dead_code)]
@@ -1501,7 +1316,7 @@ mod self_keyword {}
 /// }
 /// ```
 ///
-/// In an [`impl`] block:
+/// 在 [`impl`] 區塊中：
 ///
 /// ```
 /// struct Foo(i32);
@@ -1515,7 +1330,7 @@ mod self_keyword {}
 /// assert_eq!(Foo::new().0, Foo(0).0);
 /// ```
 ///
-/// Generic parameters are implicit with `Self`:
+/// 泛型參數在 `Self` 中是隱式的：
 ///
 /// ```
 /// # #![allow(dead_code)]
@@ -1530,7 +1345,7 @@ mod self_keyword {}
 /// }
 /// ```
 ///
-/// In a [`trait`] definition and related [`impl`] block:
+/// 在 [`trait`] 定義和相關的 [`impl`] 區塊中：
 ///
 /// ```
 /// trait Example {
@@ -1554,22 +1369,15 @@ mod self_upper_keyword {}
 
 #[doc(keyword = "static")]
 //
-/// A static item is a value which is valid for the entire duration of your
-/// program (a `'static` lifetime).
+/// 靜態項目是在程式整個執行期間有效的值（`'static` 生命週期）。
 ///
-/// On the surface, `static` items seem very similar to [`const`]s: both contain
-/// a value, both require type annotations and both can only be initialized with
-/// constant functions and values. However, `static`s are notably different in
-/// that they represent a location in memory. That means that you can have
-/// references to `static` items and potentially even modify them, making them
-/// essentially global variables.
+/// 表面上，`static` 項目看起來與 [`const`] 非常相似：兩者都包含一個值，都需要型別標注，都只能用常數函式和值初始化。然而，`static` 的顯著不同之處在於它們代表記憶體中的一個位置。這意味著你可以持有對 `static` 項目的參照，甚至可能修改它們，使它們本質上成為全域變數。
 ///
-/// Static items do not call [`drop`] at the end of the program.
+/// 靜態項目在程式結束時不會呼叫 [`drop`]。
 ///
-/// There are two types of `static` items: those declared in association with
-/// the [`mut`] keyword and those without.
+/// `static` 項目有兩種類型：與 [`mut`] 關鍵字一起宣告的和沒有的。
 ///
-/// Static items cannot be moved:
+/// 靜態項目不能被移動：
 ///
 /// ```rust,compile_fail,E0507
 /// static VEC: Vec<u32> = vec![];
@@ -1582,12 +1390,9 @@ mod self_upper_keyword {}
 /// move_vec(VEC);
 /// ```
 ///
-/// # Simple `static`s
+/// # 簡單的 `static`
 ///
-/// Accessing non-[`mut`] `static` items is considered safe, but some
-/// restrictions apply. Most notably, the type of a `static` value needs to
-/// implement the [`Sync`] trait, ruling out interior mutability containers
-/// like [`RefCell`]. See the [Reference] for more information.
+/// 存取非 [`mut`] 的 `static` 項目被認為是安全的，但有一些限制。最值得注意的是，`static` 值的型別需要實作 [`Sync`] trait，這排除了像 [`RefCell`] 這樣的內部可變性容器。如需更多資訊，請參閱 [Reference]。
 ///
 /// ```rust
 /// static FOO: [i32; 5] = [1, 2, 3, 4, 5];
@@ -1600,22 +1405,15 @@ mod self_upper_keyword {}
 /// println!("{FOO:?}");
 /// ```
 ///
-/// # Mutable `static`s
+/// # 可變的 `static`
 ///
-/// If a `static` item is declared with the [`mut`] keyword, then it is allowed
-/// to be modified by the program. However, accessing mutable `static`s can
-/// cause undefined behavior in a number of ways, for example due to data races
-/// in a multithreaded context. As such, all accesses to mutable `static`s
-/// require an [`unsafe`] block.
+/// 如果 `static` 項目以 [`mut`] 關鍵字宣告，則允許程式修改它。然而，存取可變 `static` 可能在多種情況下造成未定義行為，例如在多執行緒環境中的資料競爭。因此，所有對可變 `static` 的存取都需要一個 [`unsafe`] 區塊。
 ///
-/// When possible, it's often better to use a non-mutable `static` with an
-/// interior mutable type such as [`Mutex`], [`OnceLock`], or an [atomic].
+/// 在可能的情況下，使用帶有內部可變型別（如 [`Mutex`]、[`OnceLock`] 或[原子類型][atomic]）的非可變 `static` 通常更好。
 ///
-/// Despite their unsafety, mutable `static`s are necessary in many contexts:
-/// they can be used to represent global state shared by the whole program or in
-/// [`extern`] blocks to bind to variables from C libraries.
+/// 儘管它們不安全，可變 `static` 在許多情境中是必要的：它們可用於表示整個程式共享的全域狀態，或在 [`extern`] 區塊中綁定到 C 函式庫的變數。
 ///
-/// In an [`extern`] block:
+/// 在 [`extern`] 區塊中：
 ///
 /// ```rust,no_run
 /// # #![allow(dead_code)]
@@ -1624,8 +1422,7 @@ mod self_upper_keyword {}
 /// }
 /// ```
 ///
-/// Mutable `static`s, just like simple `static`s, have some restrictions that
-/// apply to them. See the [Reference] for more information.
+/// 可變 `static` 就像簡單的 `static` 一樣，有一些適用的限制。如需更多資訊，請參閱 [Reference]。
 ///
 /// [`const`]: keyword.const.html
 /// [`extern`]: keyword.extern.html
@@ -1640,10 +1437,9 @@ mod static_keyword {}
 
 #[doc(keyword = "struct")]
 //
-/// A type that is composed of other types.
+/// 一種由其他型別組成的型別。
 ///
-/// Structs in Rust come in three flavors: Structs with named fields, tuple structs, and unit
-/// structs.
+/// Rust 中的結構體有三種形式：具名欄位的結構體、元組結構體和單元結構體。
 ///
 /// ```rust
 /// struct Regular {
@@ -1657,28 +1453,15 @@ mod static_keyword {}
 /// struct Unit;
 /// ```
 ///
-/// Regular structs are the most commonly used. Each field defined within them has a name and a
-/// type, and once defined can be accessed using `example_struct.field` syntax. The fields of a
-/// struct share its mutability, so `foo.bar = 2;` would only be valid if `foo` was mutable. Adding
-/// `pub` to a field makes it visible to code in other modules, as well as allowing it to be
-/// directly accessed and modified.
+/// 一般結構體是最常用的。其中定義的每個欄位都有名稱和型別，定義後可以使用 `example_struct.field` 語法存取。結構體的欄位共享其可變性，所以 `foo.bar = 2;` 只有在 `foo` 是可變的情況下才有效。對欄位加上 `pub` 使其對其他模組中的程式碼可見，同時允許直接存取和修改。
 ///
-/// Tuple structs are similar to regular structs, but its fields have no names. They are used like
-/// tuples, with deconstruction possible via `let TupleStruct(x, y) = foo;` syntax. For accessing
-/// individual variables, the same syntax is used as with regular tuples, namely `foo.0`, `foo.1`,
-/// etc, starting at zero.
+/// 元組結構體與一般結構體相似，但其欄位沒有名稱。它們像元組一樣使用，可以透過 `let TupleStruct(x, y) = foo;` 語法解構。存取個別變數時，使用與一般元組相同的語法，即從零開始的 `foo.0`、`foo.1` 等。
 ///
-/// Unit structs are most commonly used as marker. They have a size of zero bytes, but unlike empty
-/// enums they can be instantiated, making them isomorphic to the unit type `()`. Unit structs are
-/// useful when you need to implement a trait on something, but don't need to store any data inside
-/// it.
+/// 單元結構體最常用作標記。它們的大小為零位元組，但與空列舉不同，它們可以被實例化，使它們與單元型別 `()` 同構。當你需要在某些東西上實作 trait，但不需要在其中儲存任何資料時，單元結構體很有用。
 ///
-/// # Instantiation
+/// # 實例化
 ///
-/// Structs can be instantiated in different ways, all of which can be mixed and
-/// matched as needed. The most common way to make a new struct is via a constructor method such as
-/// `new()`, but when that isn't available (or you're writing the constructor itself), struct
-/// literal syntax is used:
+/// 結構體可以以不同方式實例化，所有這些方式都可以根據需要混合搭配。建立新結構體最常見的方式是透過建構方法如 `new()`，但當這不可用時（或你正在撰寫建構函式本身），會使用結構體字面值語法：
 ///
 /// ```rust
 /// # struct Foo { field1: f32, field2: String, etc: bool }
@@ -1689,13 +1472,9 @@ mod static_keyword {}
 /// };
 /// ```
 ///
-/// It's only possible to directly instantiate a struct using struct literal syntax when all of its
-/// fields are visible to you.
+/// 只有當所有欄位對你可見時，才能使用結構體字面值語法直接實例化結構體。
 ///
-/// There are a handful of shortcuts provided to make writing constructors more convenient, most
-/// common of which is the Field Init shorthand. When there is a variable and a field of the same
-/// name, the assignment can be simplified from `field: field` into simply `field`. The following
-/// example of a hypothetical constructor demonstrates this:
+/// 有一些快捷方式可以讓撰寫建構函式更方便，最常見的是欄位初始化簡寫。當有一個變數和一個同名的欄位時，賦值可以從 `field: field` 簡化為僅 `field`。以下假設的建構函式範例示範了這一點：
 ///
 /// ```rust
 /// struct User {
@@ -1713,9 +1492,7 @@ mod static_keyword {}
 /// }
 /// ```
 ///
-/// Another shortcut for struct instantiation is available, used when you need to make a new
-/// struct that has the same values as most of a previous struct of the same type, called struct
-/// update syntax:
+/// 另一個結構體實例化的快捷方式是結構體更新語法，當你需要建立一個與同型別的前一個結構體大部分值相同的新結構體時使用：
 ///
 /// ```rust
 /// # struct Foo { field1: String, field2: () }
@@ -1726,20 +1503,15 @@ mod static_keyword {}
 /// };
 /// ```
 ///
-/// Tuple structs are instantiated in the same way as tuples themselves, except with the struct's
-/// name as a prefix: `Foo(123, false, 0.1)`.
+/// 元組結構體的實例化方式與元組本身相同，除了使用結構體名稱作為前綴：`Foo(123, false, 0.1)`。
 ///
-/// Empty structs are instantiated with just their name, and don't need anything else. `let thing =
-/// EmptyStruct;`
+/// 空結構體只用名稱實例化，不需要其他任何東西。`let thing = EmptyStruct;`
 ///
-/// # Style conventions
+/// # 風格慣例
 ///
-/// Structs are always written in UpperCamelCase, with few exceptions. While the trailing comma on a
-/// struct's list of fields can be omitted, it's usually kept for convenience in adding and
-/// removing fields down the line.
+/// 結構體始終以 UpperCamelCase 書寫，少數例外。雖然結構體欄位清單末尾的逗號可以省略，但通常保留它以便以後方便添加和移除欄位。
 ///
-/// For more information on structs, take a look at the [Rust Book][book] or the
-/// [Reference][reference].
+/// 關於結構體的更多資訊，請參閱 [Rust Book][book] 或 [Reference][reference]。
 ///
 /// [`PhantomData`]: marker::PhantomData
 /// [book]: ../book/ch05-01-defining-structs.html
@@ -1748,7 +1520,7 @@ mod struct_keyword {}
 
 #[doc(keyword = "super")]
 //
-/// The parent of the current [module].
+/// 目前[模組][module]的父模組。
 ///
 /// ```rust
 /// # #![allow(dead_code)]
@@ -1763,10 +1535,9 @@ mod struct_keyword {}
 /// }
 /// ```
 ///
-/// It is also possible to use `super` multiple times: `super::super::foo`,
-/// going up the ancestor chain.
+/// 也可以多次使用 `super`：`super::super::foo`，沿祖先鏈向上。
 ///
-/// See the [Reference] for more information.
+/// 如需更多資訊，請參閱 [Reference]。
 ///
 /// [module]: ../reference/items/modules.html
 /// [Reference]: ../reference/paths.html#super
@@ -1774,32 +1545,25 @@ mod super_keyword {}
 
 #[doc(keyword = "trait")]
 //
-/// A common interface for a group of types.
+/// 一組型別的共同介面。
 ///
-/// A `trait` is like an interface that data types can implement. When a type
-/// implements a trait it can be treated abstractly as that trait using generics
-/// or trait objects.
+/// `trait` 就像一個資料型別可以實作的介面。當一個型別實作了 trait，就可以使用泛型或 trait 物件將其抽象地視為該 trait。
 ///
-/// Traits can be made up of three varieties of associated items:
+/// Trait 可以由三種關聯項目組成：
 ///
-/// - functions and methods
-/// - types
-/// - constants
+/// - 函式和方法
+/// - 型別
+/// - 常數
 ///
-/// Traits may also contain additional type parameters. Those type parameters
-/// or the trait itself can be constrained by other traits.
+/// Trait 也可以包含額外的型別參數。這些型別參數或 trait 本身可以被其他 trait 約束。
 ///
-/// Traits can serve as markers or carry other logical semantics that
-/// aren't expressed through their items. When a type implements that
-/// trait it is promising to uphold its contract. [`Send`] and [`Sync`] are two
-/// such marker traits present in the standard library.
+/// Trait 可以作為標記或攜帶其他未透過其項目表達的邏輯語義。當一個型別實作該 trait 時，它承諾遵守其契約。[`Send`] 和 [`Sync`] 是標準函式庫中兩個這樣的標記 trait。
 ///
-/// See the [Reference][Ref-Traits] for a lot more information on traits.
+/// 有關 trait 的更多資訊，請參閱 [Reference][Ref-Traits]。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Traits are declared using the `trait` keyword. Types can implement them
-/// using [`impl`] `Trait` [`for`] `Type`:
+/// Trait 使用 `trait` 關鍵字宣告。型別可以使用 [`impl`] `Trait` [`for`] `Type` 實作它們：
 ///
 /// ```rust
 /// trait Zero {
@@ -1820,7 +1584,7 @@ mod super_keyword {}
 /// assert!(!4.is_zero());
 /// ```
 ///
-/// With an associated type:
+/// 帶有關聯型別：
 ///
 /// ```rust
 /// trait Builder {
@@ -1830,7 +1594,7 @@ mod super_keyword {}
 /// }
 /// ```
 ///
-/// Traits can be generic, with constraints or without:
+/// Trait 可以是泛型的，帶有或不帶有約束：
 ///
 /// ```rust
 /// trait MaybeFrom<T> {
@@ -1840,8 +1604,7 @@ mod super_keyword {}
 /// }
 /// ```
 ///
-/// Traits can build upon the requirements of other traits. In the example
-/// below `Iterator` is a **supertrait** and `ThreeIterator` is a **subtrait**:
+/// Trait 可以建立在其他 trait 的要求之上。在下面的範例中，`Iterator` 是**超 trait**，`ThreeIterator` 是**子 trait**：
 ///
 /// ```rust
 /// trait ThreeIterator: Iterator {
@@ -1849,7 +1612,7 @@ mod super_keyword {}
 /// }
 /// ```
 ///
-/// Traits can be used in functions, as parameters:
+/// Trait 可以用於函式中作為參數：
 ///
 /// ```rust
 /// # #![allow(dead_code)]
@@ -1877,7 +1640,7 @@ mod super_keyword {}
 /// }
 /// ```
 ///
-/// Or as return types:
+/// 或作為回傳型別：
 ///
 /// ```rust
 /// # #![allow(dead_code)]
@@ -1886,18 +1649,13 @@ mod super_keyword {}
 /// }
 /// ```
 ///
-/// The use of the [`impl`] keyword in this position allows the function writer
-/// to hide the concrete type as an implementation detail which can change
-/// without breaking user's code.
+/// 在這個位置使用 [`impl`] 關鍵字允許函式撰寫者將具體型別隱藏為實作細節，這樣可以在不破壞使用者程式碼的情況下更改。
 ///
-/// # Trait objects
+/// # Trait 物件
 ///
-/// A *trait object* is an opaque value of another type that implements a set of
-/// traits. A trait object implements all specified traits as well as their
-/// supertraits (if any).
+/// *trait 物件*是另一個型別的不透明值，該型別實作了一組 trait。Trait 物件實作了所有指定的 trait 以及它們的超 trait（如果有的話）。
 ///
-/// The syntax is the following: `dyn BaseTrait + AutoTrait1 + ... AutoTraitN`.
-/// Only one `BaseTrait` can be used so this will not compile:
+/// 語法如下：`dyn BaseTrait + AutoTrait1 + ... AutoTraitN`。只能使用一個 `BaseTrait`，所以這將無法編譯：
 ///
 /// ```rust,compile_fail,E0225
 /// trait A {}
@@ -1906,7 +1664,7 @@ mod super_keyword {}
 /// let _: Box<dyn A + B>;
 /// ```
 ///
-/// Neither will this, which is a syntax error:
+/// 這也不行，這是一個語法錯誤：
 ///
 /// ```rust,compile_fail
 /// trait A {}
@@ -1915,7 +1673,7 @@ mod super_keyword {}
 /// let _: Box<dyn A + dyn B>;
 /// ```
 ///
-/// On the other hand, this is correct:
+/// 另一方面，這是正確的：
 ///
 /// ```rust
 /// trait A {}
@@ -1923,13 +1681,11 @@ mod super_keyword {}
 /// let _: Box<dyn A + Send + Sync>;
 /// ```
 ///
-/// The [Reference][Ref-Trait-Objects] has more information about trait objects,
-/// their limitations and the differences between editions.
+/// [Reference][Ref-Trait-Objects] 有更多關於 trait 物件的資訊，包括其限制和版本之間的差異。
 ///
-/// # Unsafe traits
+/// # 不安全 trait
 ///
-/// Some traits may be unsafe to implement. Using the [`unsafe`] keyword in
-/// front of the trait's declaration is used to mark this:
+/// 有些 trait 實作起來可能是不安全的。在 trait 宣告前使用 [`unsafe`] 關鍵字來標記這一點：
 ///
 /// ```rust
 /// unsafe trait UnsafeTrait {}
@@ -1937,9 +1693,9 @@ mod super_keyword {}
 /// unsafe impl UnsafeTrait for i32 {}
 /// ```
 ///
-/// # Differences between the 2015 and 2018 editions
+/// # 2015 和 2018 版本之間的差異
 ///
-/// In the 2015 edition the parameters pattern was not needed for traits:
+/// 在 2015 版本中，trait 不需要參數模式：
 ///
 /// ```rust,edition2015
 /// # #![allow(anonymous_parameters)]
@@ -1948,7 +1704,7 @@ mod super_keyword {}
 /// }
 /// ```
 ///
-/// This behavior is no longer valid in edition 2018.
+/// 這種行為在 2018 版本中不再有效。
 ///
 /// [`for`]: keyword.for.html
 /// [`impl`]: keyword.impl.html
@@ -1959,24 +1715,19 @@ mod trait_keyword {}
 
 #[doc(keyword = "true")]
 //
-/// A value of type [`bool`] representing logical **true**.
+/// 一個型別為 [`bool`] 的值，代表邏輯上的**真**。
 ///
-/// Logically `true` is not equal to [`false`].
+/// 邏輯上，`true` 不等於 [`false`]。
 ///
-/// ## Control structures that check for **true**
+/// ## 檢查**真**的控制結構
 ///
-/// Several of Rust's control structures will check for a `bool` condition evaluating to **true**.
+/// Rust 的幾個控制結構會檢查求值為**真**的 `bool` 條件。
 ///
-///   * The condition in an [`if`] expression must be of type `bool`.
-///     Whenever that condition evaluates to **true**, the `if` expression takes
-///     on the value of the first block. If however, the condition evaluates
-///     to `false`, the expression takes on value of the `else` block if there is one.
+///   * [`if`] 表達式中的條件必須是 `bool` 型別。每當該條件求值為**真**時，`if` 表達式取第一個區塊的值。但如果條件求值為 `false`，如果存在 `else` 區塊，表達式則取 `else` 區塊的值。
 ///
-///   * [`while`] is another control flow construct expecting a `bool`-typed condition.
-///     As long as the condition evaluates to **true**, the `while` loop will continually
-///     evaluate its associated block.
+///   * [`while`] 是另一個期望 `bool` 型別條件的控制流程構造。只要條件求值為**真**，`while` 迴圈就會持續求值其相關的區塊。
 ///
-///   * [`match`] arms can have guard clauses on them.
+///   * [`match`] 的分支可以有守衛子句。
 ///
 /// [`if`]: keyword.if.html
 /// [`while`]: keyword.while.html
@@ -1986,13 +1737,13 @@ mod true_keyword {}
 
 #[doc(keyword = "type")]
 //
-/// Define an [alias] for an existing type.
+/// 為現有型別定義[別名][alias]。
 ///
-/// The syntax is `type Name = ExistingType;`.
+/// 語法是 `type Name = ExistingType;`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// `type` does **not** create a new type:
+/// `type` **不**建立新型別：
 ///
 /// ```rust
 /// type Meters = u32;
@@ -2004,14 +1755,14 @@ mod true_keyword {}
 /// assert_eq!(m, k);
 /// ```
 ///
-/// A type can be generic:
+/// 型別可以是泛型的：
 ///
 /// ```rust
 /// # use std::sync::{Arc, Mutex};
 /// type ArcMutex<T> = Arc<Mutex<T>>;
 /// ```
 ///
-/// In traits, `type` is used to declare an [associated type]:
+/// 在 trait 中，`type` 用於宣告[關聯型別][associated type]：
 ///
 /// ```rust
 /// trait Iterator {
@@ -2038,66 +1789,44 @@ mod type_keyword {}
 
 #[doc(keyword = "unsafe")]
 //
-/// Code or interfaces whose [memory safety] cannot be verified by the type
-/// system.
+/// 型別系統無法驗證其[記憶體安全][memory safety]的程式碼或介面。
 ///
-/// The `unsafe` keyword has two uses:
-/// - to declare the existence of contracts the compiler can't check (`unsafe fn` and `unsafe
-/// trait`),
-/// - and to declare that a programmer has checked that these contracts have been upheld (`unsafe
-/// {}` and `unsafe impl`, but also `unsafe fn` -- see below).
+/// `unsafe` 關鍵字有兩種用途：
+/// - 宣告編譯器無法檢查的契約的存在（`unsafe fn` 和 `unsafe trait`），
+/// - 以及宣告程式設計師已檢查這些契約已被遵守（`unsafe {}` 和 `unsafe impl`，但也包括 `unsafe fn` -- 見下文）。
 ///
-/// # Unsafe abilities
+/// # 不安全的能力
 ///
-/// **No matter what, Safe Rust can't cause Undefined Behavior**. This is
-/// referred to as [soundness]: a well-typed program actually has the desired
-/// properties. The [Nomicon][nomicon-soundness] has a more detailed explanation
-/// on the subject.
+/// **無論如何，安全 Rust 不能導致未定義行為**。這稱為[健全性][soundness]：一個型別正確的程式實際上具有所期望的屬性。[Nomicon][nomicon-soundness] 對這個主題有更詳細的解釋。
 ///
-/// To ensure soundness, Safe Rust is restricted enough that it can be
-/// automatically checked. Sometimes, however, it is necessary to write code
-/// that is correct for reasons which are too clever for the compiler to
-/// understand. In those cases, you need to use Unsafe Rust.
+/// 為了確保健全性，安全 Rust 受到足夠的限制，可以自動檢查。然而，有時需要撰寫出於編譯器太聰明而無法理解的原因而正確的程式碼。在這些情況下，你需要使用不安全 Rust。
 ///
-/// Here are the abilities Unsafe Rust has in addition to Safe Rust:
+/// 以下是不安全 Rust 相較於安全 Rust 額外具備的能力：
 ///
-/// - Dereference [raw pointers]
-/// - Implement `unsafe` [`trait`]s
-/// - Call `unsafe` functions
-/// - Mutate [`static`]s (including [`extern`]al ones)
-/// - Access fields of [`union`]s
+/// - 解參照[原始指標][raw pointers]
+/// - 實作 `unsafe` [`trait`]
+/// - 呼叫 `unsafe` 函式
+/// - 修改 [`static`]（包括 [`extern`] 的）
+/// - 存取 [`union`] 的欄位
 ///
-/// However, this extra power comes with extra responsibilities: it is now up to
-/// you to ensure soundness. The `unsafe` keyword helps by clearly marking the
-/// pieces of code that need to worry about this.
+/// 然而，這種額外的能力伴隨著額外的責任：現在由你來確保健全性。`unsafe` 關鍵字透過清楚地標記需要注意這一點的程式碼部分來提供幫助。
 ///
-/// ## The different meanings of `unsafe`
+/// ## `unsafe` 的不同含義
 ///
-/// Not all uses of `unsafe` are equivalent: some are here to mark the existence
-/// of a contract the programmer must check, others are to say "I have checked
-/// the contract, go ahead and do this". The following
-/// [discussion on Rust Internals] has more in-depth explanations about this but
-/// here is a summary of the main points:
+/// 並非所有 `unsafe` 的使用都是等價的：有些是為了標記程式設計師必須檢查的契約的存在，其他的是說「我已經檢查了契約，可以繼續這樣做」。以下關於 [Rust Internals 的討論][discussion on Rust Internals]對此有更深入的解釋，但以下是要點摘要：
 ///
-/// - `unsafe fn`: calling this function means abiding by a contract the
-/// compiler cannot enforce.
-/// - `unsafe trait`: implementing the [`trait`] means abiding by a
-/// contract the compiler cannot enforce.
-/// - `unsafe {}`: the contract necessary to call the operations inside the
-/// block has been checked by the programmer and is guaranteed to be respected.
-/// - `unsafe impl`: the contract necessary to implement the trait has been
-/// checked by the programmer and is guaranteed to be respected.
+/// - `unsafe fn`：呼叫這個函式意味著遵守編譯器無法強制執行的契約。
+/// - `unsafe trait`：實作 [`trait`] 意味著遵守編譯器無法強制執行的契約。
+/// - `unsafe {}`：程式設計師已檢查呼叫區塊內操作所需的契約，並保證予以遵守。
+/// - `unsafe impl`：程式設計師已檢查實作 trait 所需的契約，並保證予以遵守。
 ///
-/// See the [Rustonomicon] and the [Reference] for more information.
+/// 如需更多資訊，請參閱 [Rustonomicon] 和 [Reference]。
 ///
-/// # Examples
+/// # 範例
 ///
-/// ## Marking elements as `unsafe`
+/// ## 將元素標記為 `unsafe`
 ///
-/// `unsafe` can be used on functions. Note that functions and statics declared
-/// in [`extern`] blocks are implicitly marked as `unsafe` (but not functions
-/// declared as `extern "something" fn ...`). Mutable statics are always unsafe,
-/// wherever they are declared. Methods can also be declared as `unsafe`:
+/// `unsafe` 可以用於函式。請注意，在 [`extern`] 區塊中宣告的函式和靜態項目隱式標記為 `unsafe`（但不包括宣告為 `extern "something" fn ...` 的函式）。可變靜態項目無論在哪裡宣告都是不安全的。方法也可以宣告為 `unsafe`：
 ///
 /// ```rust
 /// # #![allow(dead_code)]
@@ -2121,17 +1850,13 @@ mod type_keyword {}
 /// }
 /// ```
 ///
-/// Traits can also be declared as `unsafe`:
+/// Trait 也可以宣告為 `unsafe`：
 ///
 /// ```rust
 /// unsafe trait UnsafeTrait {}
 /// ```
 ///
-/// Since `unsafe fn` and `unsafe trait` indicate that there is a safety
-/// contract that the compiler cannot enforce, documenting it is important. The
-/// standard library has many examples of this, like the following which is an
-/// extract from [`Vec::set_len`]. The `# Safety` section explains the contract
-/// that must be fulfilled to safely call the function.
+/// 由於 `unsafe fn` 和 `unsafe trait` 表示存在編譯器無法強制執行的安全契約，因此記錄它很重要。標準函式庫有許多這樣的例子，就像以下從 [`Vec::set_len`] 擷取的片段。`# 安全性` 章節解釋了安全呼叫該函式必須滿足的契約。
 ///
 /// ```rust,ignore (stub-to-show-doc-example)
 /// /// Forces the length of the vector to `new_len`.
@@ -2148,9 +1873,9 @@ mod type_keyword {}
 /// pub unsafe fn set_len(&mut self, new_len: usize)
 /// ```
 ///
-/// ## Using `unsafe {}` blocks and `impl`s
+/// ## 使用 `unsafe {}` 區塊和 `impl`
 ///
-/// Performing `unsafe` operations requires an `unsafe {}` block:
+/// 執行 `unsafe` 操作需要一個 `unsafe {}` 區塊：
 ///
 /// ```rust
 /// # #![allow(dead_code)]
@@ -2173,11 +1898,9 @@ mod type_keyword {}
 /// unsafe { assert_eq!(*b, deref_unchecked(b)); };
 /// ```
 ///
-/// ## `unsafe` and traits
+/// ## `unsafe` 和 trait
 ///
-/// The interactions of `unsafe` and traits can be surprising, so let us contrast the
-/// two combinations of safe `fn` in `unsafe trait` and `unsafe fn` in safe trait using two
-/// examples:
+/// `unsafe` 和 trait 的互動可能出乎意料，所以讓我們用兩個例子來對比 `unsafe trait` 中的安全 `fn` 和安全 trait 中的 `unsafe fn` 這兩種組合：
 ///
 /// ```rust
 /// /// # Safety
@@ -2203,14 +1926,9 @@ mod type_keyword {}
 /// }
 /// ```
 ///
-/// Note how the safety contract of the trait is upheld by the implementation, and is itself used to
-/// uphold the safety contract of the unsafe function `unreachable_unchecked` called by
-/// `use_make_even`. `make_even` itself is a safe function because its *callers* do not have to
-/// worry about any contract, only the *implementation* of `MakeEven` is required to uphold a
-/// certain contract. `use_make_even` is safe because it can use the promise made by `MakeEven`
-/// implementations to uphold the safety contract of the `unsafe fn unreachable_unchecked` it calls.
+/// 請注意，trait 的安全契約是如何由實作來遵守的，並且本身也被用於遵守 `use_make_even` 呼叫的不安全函式 `unreachable_unchecked` 的安全契約。`make_even` 本身是一個安全函式，因為其*呼叫者*不必擔心任何契約，只有 `MakeEven` 的*實作*需要遵守特定的契約。`use_make_even` 是安全的，因為它可以使用 `MakeEven` 實作所做的承諾來遵守它呼叫的 `unsafe fn unreachable_unchecked` 的安全契約。
 ///
-/// It is also possible to have `unsafe fn` in a regular safe `trait`:
+/// 也可以在常規安全 `trait` 中擁有 `unsafe fn`：
 ///
 /// ```rust
 /// # #![feature(never_type)]
@@ -2272,24 +1990,11 @@ mod type_keyword {}
 /// }
 /// ```
 ///
-/// This time, `use_indexable` is safe because it uses a run-time check to discharge the safety
-/// contract of `idx_unchecked`. Implementing `Indexable` is safe because when writing
-/// `idx_unchecked`, we don't have to worry: our *callers* need to discharge a proof obligation
-/// (like `use_indexable` does), but the *implementation* of `get_unchecked` has no proof obligation
-/// to contend with. Of course, the implementation may choose to call other unsafe operations, and
-/// then it needs an `unsafe` *block* to indicate it discharged the proof obligations of its
-/// callees. For that purpose it can make use of the contract that all its callers must uphold --
-/// the fact that `idx < LEN`.
+/// 這次，`use_indexable` 是安全的，因為它使用執行期檢查來履行 `idx_unchecked` 的安全契約。實作 `Indexable` 是安全的，因為在撰寫 `idx_unchecked` 時，我們不需要擔心：我們的*呼叫者*需要履行一個證明義務（就像 `use_indexable` 所做的那樣），但 `get_unchecked` 的*實作*沒有需要應對的證明義務。當然，實作可以選擇呼叫其他不安全操作，這時它需要一個 `unsafe` *區塊*來表明它履行了其被呼叫者的證明義務。為此，它可以使用所有呼叫者必須遵守的契約——即 `idx < LEN` 這個事實。
 ///
-/// Note that unlike normal `unsafe fn`, an `unsafe fn` in a trait implementation does not get to
-/// just pick an arbitrary safety contract! It *has* to use the safety contract defined by the trait
-/// (or one with weaker preconditions).
+/// 請注意，與普通的 `unsafe fn` 不同，trait 實作中的 `unsafe fn` 不能只選擇任意的安全契約！它*必須*使用 trait 定義的安全契約（或具有較弱前提條件的契約）。
 ///
-/// Formally speaking, an `unsafe fn` in a trait is a function with *preconditions* that go beyond
-/// those encoded by the argument types (such as `idx < LEN`), whereas an `unsafe trait` can declare
-/// that some of its functions have *postconditions* that go beyond those encoded in the return type
-/// (such as returning an even integer). If a trait needs a function with both extra precondition
-/// and extra postcondition, then it needs an `unsafe fn` in an `unsafe trait`.
+/// 從形式上說，trait 中的 `unsafe fn` 是一個具有超越參數型別所編碼的*前提條件*的函式（如 `idx < LEN`），而 `unsafe trait` 可以宣告其某些函式具有超越回傳型別所編碼的*後置條件*（如回傳偶數整數）。如果 trait 需要一個既有額外前提條件又有額外後置條件的函式，那麼它需要在 `unsafe trait` 中使用 `unsafe fn`。
 ///
 /// [`extern`]: keyword.extern.html
 /// [`trait`]: keyword.trait.html
@@ -2307,35 +2012,25 @@ mod unsafe_keyword {}
 
 #[doc(keyword = "use")]
 //
-/// Import or rename items from other crates or modules, use values under ergonomic clones
-/// semantic, or specify precise capturing with `use<..>`.
+/// 從其他 crate 或模組匯入或重新命名項目，在符合人體工程學的複製語義下使用值，或使用 `use<..>` 指定精確捕獲。
 ///
-/// ## Importing items
+/// ## 匯入項目
 ///
-/// The `use` keyword is employed to shorten the path required to refer to a module item.
-/// The keyword may appear in modules, blocks, and even functions, typically at the top.
+/// `use` 關鍵字用於縮短引用模組項目所需的路徑。該關鍵字可以出現在模組、區塊甚至函式中，通常在頂部。
 ///
-/// The most basic usage of the keyword is `use path::to::item;`,
-/// though a number of convenient shortcuts are supported:
+/// 關鍵字最基本的用法是 `use path::to::item;`，但支援許多便捷的快捷方式：
 ///
-///   * Simultaneously binding a list of paths with a common prefix,
-///     using the glob-like brace syntax `use a::b::{c, d, e::f, g::h::i};`
-///   * Simultaneously binding a list of paths with a common prefix and their common parent module,
-///     using the [`self`] keyword, such as `use a::b::{self, c, d::e};`
-///   * Rebinding the target name as a new local name, using the syntax `use p::q::r as x;`.
-///     This can also be used with the last two features: `use a::b::{self as ab, c as abc}`.
-///   * Binding all paths matching a given prefix,
-///     using the asterisk wildcard syntax `use a::b::*;`.
-///   * Nesting groups of the previous features multiple times,
-///     such as `use a::b::{self as ab, c, d::{*, e::f}};`
-///   * Reexporting with visibility modifiers such as `pub use a::b;`
-///   * Importing with `_` to only import the methods of a trait without binding it to a name
-///     (to avoid conflict for example): `use ::std::io::Read as _;`.
+///   * 使用類似 glob 的大括號語法 `use a::b::{c, d, e::f, g::h::i};` 同時綁定具有公共前綴的路徑清單
+///   * 使用 [`self`] 關鍵字同時綁定具有公共前綴的路徑清單及其公共父模組，例如 `use a::b::{self, c, d::e};`
+///   * 使用語法 `use p::q::r as x;` 將目標名稱重新綁定為新的本地名稱。這也可以與前兩個功能結合使用：`use a::b::{self as ab, c as abc}`。
+///   * 使用星號萬用字元語法 `use a::b::*;` 綁定所有與給定前綴匹配的路徑。
+///   * 多次巢狀上述功能的群組，例如 `use a::b::{self as ab, c, d::{*, e::f}};`
+///   * 使用可見性修飾符重新匯出，例如 `pub use a::b;`
+///   * 使用 `_` 匯入以只匯入 trait 的方法而不將其綁定到名稱（例如為了避免衝突）：`use ::std::io::Read as _;`。
 ///
-/// Using path qualifiers like [`crate`], [`super`] or [`self`] is supported: `use crate::a::b;`.
+/// 支援使用路徑限定符如 [`crate`]、[`super`] 或 [`self`]：`use crate::a::b;`。
 ///
-/// Note that when the wildcard `*` is used on a type, it does not import its methods (though
-/// for `enum`s it imports the variants, as shown in the example below).
+/// 請注意，當萬用字元 `*` 用於型別時，它不會匯入其方法（但對於 `enum`，它會匯入變體，如下例所示）。
 ///
 /// ```compile_fail,edition2018
 /// enum ExampleEnum {
@@ -2358,43 +2053,35 @@ mod unsafe_keyword {}
 /// let n = new();
 /// ```
 ///
-/// For more information on `use` and paths in general, see the [Reference][ref-use-decls].
+/// 關於 `use` 和路徑的更多資訊，請參閱 [Reference][ref-use-decls]。
 ///
-/// The differences about paths and the `use` keyword between the 2015 and 2018 editions
-/// can also be found in the [Reference][ref-use-decls].
+/// 2015 和 2018 版本之間關於路徑和 `use` 關鍵字的差異，也可以在 [Reference][ref-use-decls] 中找到。
 ///
-/// ## Precise capturing
+/// ## 精確捕獲
 ///
-/// The `use<..>` syntax is used within certain `impl Trait` bounds to control which generic
-/// parameters are captured. This is important for return-position `impl Trait` (RPIT) types,
-/// as it affects borrow checking by controlling which generic parameters can be used in the
-/// hidden type.
+/// `use<..>` 語法用於某些 `impl Trait` 約束中，以控制哪些泛型參數被捕獲。這對於回傳位置的 `impl Trait`（RPIT）型別很重要，因為它透過控制哪些泛型參數可以在隱藏型別中使用來影響借用檢查。
 ///
-/// For example, the following function demonstrates an error without precise capturing in
-/// Rust 2021 and earlier editions:
+/// 例如，以下函式在 Rust 2021 和更早版本中示範了一個沒有精確捕獲的錯誤：
 ///
 /// ```rust,compile_fail,edition2021
 /// fn f(x: &()) -> impl Sized { x }
 /// ```
 ///
-/// By using `use<'_>` for precise capturing, it can be resolved:
+/// 透過使用 `use<'_>` 進行精確捕獲，可以解決這個問題：
 ///
 /// ```rust
 /// fn f(x: &()) -> impl Sized + use<'_> { x }
 /// ```
 ///
-/// This syntax specifies that the elided lifetime be captured and therefore available for
-/// use in the hidden type.
+/// 這個語法指定省略的生命週期被捕獲，因此可以在隱藏型別中使用。
 ///
-/// In Rust 2024, opaque types automatically capture all lifetime parameters in scope.
-/// `use<..>` syntax serves as an important way of opting-out of that default.
+/// 在 Rust 2024 中，不透明型別自動捕獲作用域中的所有生命週期參數。`use<..>` 語法是選擇退出該預設的重要方式。
 ///
-/// For more details about precise capturing, see the [Reference][ref-impl-trait].
+/// 關於精確捕獲的更多細節，請參閱 [Reference][ref-impl-trait]。
 ///
-/// ## Ergonomic clones
+/// ## 符合人體工程學的複製
 ///
-/// Use a values, copying its content if the value implements `Copy`, cloning the contents if the
-/// value implements `UseCloned` or moving it otherwise.
+/// 使用一個值，如果該值實作了 `Copy` 則複製其內容，如果實作了 `UseCloned` 則複製內容，否則移動它。
 ///
 /// [`crate`]: keyword.crate.html
 /// [`self`]: keyword.self.html
@@ -2405,15 +2092,13 @@ mod use_keyword {}
 
 #[doc(keyword = "where")]
 //
-/// Add constraints that must be upheld to use an item.
+/// 添加使用某個項目時必須遵守的約束。
 ///
-/// `where` allows specifying constraints on lifetime and generic parameters.
-/// The [RFC] introducing `where` contains detailed information about the
-/// keyword.
+/// `where` 允許指定對生命週期和泛型參數的約束。引入 `where` 的 [RFC] 包含關於該關鍵字的詳細資訊。
 ///
-/// # Examples
+/// # 範例
 ///
-/// `where` can be used for constraints with traits:
+/// `where` 可用於 trait 的約束：
 ///
 /// ```rust
 /// fn new<T: Default>() -> T {
@@ -2434,10 +2119,9 @@ mod use_keyword {}
 /// assert_eq!(0, new_where());
 /// ```
 ///
-/// `where` can also be used for lifetimes.
+/// `where` 也可以用於生命週期。
 ///
-/// This compiles because `longer` outlives `shorter`, thus the constraint is
-/// respected:
+/// 這可以編譯，因為 `longer` 的存活時間比 `shorter` 長，因此約束得到遵守：
 ///
 /// ```rust
 /// fn select<'short, 'long>(s1: &'short str, s2: &'long str, second: bool) -> &'short str
@@ -2458,9 +2142,7 @@ mod use_keyword {}
 /// }
 /// ```
 ///
-/// On the other hand, this will not compile because the `where 'b: 'a` clause
-/// is missing: the `'b` lifetime is not known to live at least as long as `'a`
-/// which means this function cannot ensure it always returns a valid reference:
+/// 另一方面，這將無法編譯，因為缺少 `where 'b: 'a` 子句：`'b` 生命週期不知道至少與 `'a` 一樣長，這意味著此函式無法確保它總是回傳有效的參照：
 ///
 /// ```rust,compile_fail
 /// fn select<'a, 'b>(s1: &'a str, s2: &'b str, second: bool) -> &'a str
@@ -2469,8 +2151,7 @@ mod use_keyword {}
 /// }
 /// ```
 ///
-/// `where` can also be used to express more complicated constraints that cannot
-/// be written with the `<T: Trait>` syntax:
+/// `where` 也可以用於表達無法用 `<T: Trait>` 語法撰寫的更複雜約束：
 ///
 /// ```rust
 /// fn first_or_default<I>(mut i: I) -> I::Item
@@ -2485,9 +2166,7 @@ mod use_keyword {}
 /// assert_eq!(first_or_default(Vec::<i32>::new().into_iter()), 0);
 /// ```
 ///
-/// `where` is available anywhere generic and lifetime parameters are available,
-/// as can be seen with the [`Cow`](crate::borrow::Cow) type from the standard
-/// library:
+/// `where` 在任何泛型和生命週期參數可用的地方都可以使用，如標準函式庫中的 [`Cow`](crate::borrow::Cow) 型別所示：
 ///
 /// ```rust
 /// # #![allow(dead_code)]
@@ -2505,11 +2184,9 @@ mod where_keyword {}
 
 #[doc(keyword = "while")]
 //
-/// Loop while a condition is upheld.
+/// 在條件成立時持續迴圈。
 ///
-/// A `while` expression is used for predicate loops. The `while` expression runs the conditional
-/// expression before running the loop body, then runs the loop body if the conditional
-/// expression evaluates to `true`, or exits the loop otherwise.
+/// `while` 表達式用於謂詞迴圈。`while` 表達式在執行迴圈主體之前執行條件表達式，如果條件表達式求值為 `true` 則執行迴圈主體，否則退出迴圈。
 ///
 /// ```rust
 /// let mut counter = 0;
@@ -2520,8 +2197,7 @@ mod where_keyword {}
 /// }
 /// ```
 ///
-/// Like the [`for`] expression, we can use `break` and `continue`. A `while` expression
-/// cannot break with a value and always evaluates to `()` unlike [`loop`].
+/// 與 [`for`] 表達式一樣，我們可以使用 `break` 和 `continue`。與 [`loop`] 不同，`while` 表達式不能以值中斷，且總是求值為 `()`。
 ///
 /// ```rust
 /// let mut i = 1;
@@ -2534,10 +2210,7 @@ mod where_keyword {}
 /// }
 /// ```
 ///
-/// As `if` expressions have their pattern matching variant in `if let`, so too do `while`
-/// expressions with `while let`. The `while let` expression matches the pattern against the
-/// expression, then runs the loop body if pattern matching succeeds, or exits the loop otherwise.
-/// We can use `break` and `continue` in `while let` expressions just like in `while`.
+/// 正如 `if` 表達式在 `if let` 中有其模式配對變體，`while` 表達式也有 `while let`。`while let` 表達式將模式與表達式進行配對，如果模式配對成功則執行迴圈主體，否則退出迴圈。我們可以在 `while let` 表達式中使用 `break` 和 `continue`，就像在 `while` 中一樣。
 ///
 /// ```rust
 /// let mut counter = Some(0);
@@ -2552,9 +2225,9 @@ mod where_keyword {}
 /// }
 /// ```
 ///
-/// For more information on `while` and loops in general, see the [reference].
+/// 關於 `while` 和迴圈的更多資訊，請參閱 [reference]。
 ///
-/// See also, [`for`], [`loop`].
+/// 另請參閱 [`for`]、[`loop`]。
 ///
 /// [`for`]: keyword.for.html
 /// [`loop`]: keyword.loop.html
@@ -2566,20 +2239,16 @@ mod while_keyword {}
 #[doc(alias = "promise")]
 #[doc(keyword = "async")]
 //
-/// Returns a [`Future`] instead of blocking the current thread.
+/// 回傳一個 [`Future`] 而不是阻塞目前的執行緒。
 ///
-/// Use `async` in front of `fn`, `closure`, or a `block` to turn the marked code into a `Future`.
-/// As such the code will not be run immediately, but will only be evaluated when the returned
-/// future is [`.await`]ed.
+/// 在 `fn`、`closure` 或 `block` 前面使用 `async`，將標記的程式碼轉換為 `Future`。因此，程式碼不會立即執行，只有在回傳的 future 被 [`.await`] 時才會求值。
 ///
-/// We have written an [async book] detailing `async`/`await` and trade-offs compared to using threads.
+/// 我們撰寫了一本[非同步書][async book]，詳細介紹了 `async`/`await` 以及與使用執行緒相比的取捨。
 ///
-/// ## Control Flow
-/// [`return`] statements and [`?`][try operator] operators within `async` blocks do not cause
-/// a return from the parent function; rather, they cause the `Future` returned by the block to
-/// return with that value.
+/// ## 控制流程
+/// `async` 區塊中的 [`return`] 陳述句和 [`?`][try operator] 運算符不會導致從父函式回傳；而是導致區塊回傳的 `Future` 以該值回傳。
 ///
-/// For example, the following Rust function will return `5`, causing `x` to take the [`!` type][never type]:
+/// 例如，以下 Rust 函式將回傳 `5`，導致 `x` 取得 [`!` 型別][never type]：
 /// ```rust
 /// #[expect(unused_variables)]
 /// fn example() -> i32 {
@@ -2588,8 +2257,7 @@ mod while_keyword {}
 ///     };
 /// }
 /// ```
-/// In contrast, the following asynchronous function assigns a `Future<Output = i32>` to `x`, and
-/// only returns `5` when `x` is `.await`ed:
+/// 相比之下，以下非同步函式將 `Future<Output = i32>` 賦值給 `x`，並且只有在 `x` 被 `.await` 時才回傳 `5`：
 /// ```rust
 /// async fn example() -> i32 {
 ///     let x = async {
@@ -2599,19 +2267,17 @@ mod while_keyword {}
 ///     x.await
 /// }
 /// ```
-/// Code using `?` behaves similarly - it causes the `async` block to return a [`Result`] without
-/// affecting the parent function.
+/// 使用 `?` 的程式碼行為類似——它導致 `async` 區塊回傳一個 [`Result`] 而不影響父函式。
 ///
-/// Note that you cannot use `break` or `continue` from within an `async` block to affect the
-/// control flow of a loop in the parent function.
+/// 請注意，你不能從 `async` 區塊內使用 `break` 或 `continue` 來影響父函式中迴圈的控制流程。
 ///
-/// Control flow in `async` blocks is documented further in the [async book][async book blocks].
+/// `async` 區塊中的控制流程在[非同步書][async book blocks]中有進一步說明。
 ///
-/// ## Editions
+/// ## 版本
 ///
-/// `async` is a keyword from the 2018 edition onwards.
+/// `async` 是從 2018 版本開始的關鍵字。
 ///
-/// It is available for use in stable Rust from version 1.39 onwards.
+/// 它從 1.39 版本起在穩定版 Rust 中可用。
 ///
 /// [`Future`]: future::Future
 /// [`.await`]: ../std/keyword.await.html
@@ -2625,18 +2291,17 @@ mod async_keyword {}
 
 #[doc(keyword = "await")]
 //
-/// Suspend execution until the result of a [`Future`] is ready.
+/// 暫停執行直到 [`Future`] 的結果準備就緒。
 ///
-/// `.await`ing a future will suspend the current function's execution until the executor
-/// has run the future to completion.
+/// 對一個 future 使用 `.await` 會暫停目前函式的執行，直到執行器將 future 運行至完成。
 ///
-/// Read the [async book] for details on how [`async`]/`await` and executors work.
+/// 閱讀[非同步書][async book]以了解 [`async`]/`await` 和執行器如何運作的詳情。
 ///
-/// ## Editions
+/// ## 版本
 ///
-/// `await` is a keyword from the 2018 edition onwards.
+/// `await` 是從 2018 版本開始的關鍵字。
 ///
-/// It is available for use in stable Rust from version 1.39 onwards.
+/// 它從 1.39 版本起在穩定版 Rust 中可用。
 ///
 /// [`Future`]: future::Future
 /// [async book]: https://rust-lang.github.io/async-book/
@@ -2645,48 +2310,35 @@ mod await_keyword {}
 
 #[doc(keyword = "dyn")]
 //
-/// `dyn` is a prefix of a [trait object]'s type.
+/// `dyn` 是 [trait 物件][trait object]型別的前綴。
 ///
-/// The `dyn` keyword is used to highlight that calls to methods on the associated `Trait`
-/// are [dynamically dispatched]. To use the trait this way, it must be *dyn compatible*[^1].
+/// `dyn` 關鍵字用於強調對相關 `Trait` 上方法的呼叫是[動態分派的][dynamically dispatched]。要以這種方式使用 trait，它必須是 *dyn 相容的*[^1]。
 ///
-/// Unlike generic parameters or `impl Trait`, the compiler does not know the concrete type that
-/// is being passed. That is, the type has been [erased].
-/// As such, a `dyn Trait` reference contains _two_ pointers.
-/// One pointer goes to the data (e.g., an instance of a struct).
-/// Another pointer goes to a map of method call names to function pointers
-/// (known as a virtual method table or vtable).
+/// 與泛型參數或 `impl Trait` 不同，編譯器不知道正在傳遞的具體型別。也就是說，型別已被[抹除][erased]。因此，一個 `dyn Trait` 參照包含_兩個_指標。一個指標指向資料（例如，一個結構體的實例）。另一個指標指向方法呼叫名稱到函式指標的映射（稱為虛擬方法表或 vtable）。
 ///
-/// At run-time, when a method needs to be called on the `dyn Trait`, the vtable is consulted to get
-/// the function pointer and then that function pointer is called.
+/// 在執行期，當需要在 `dyn Trait` 上呼叫方法時，會查詢 vtable 以獲取函式指標，然後呼叫該函式指標。
 ///
-/// See the Reference for more information on [trait objects][ref-trait-obj]
-/// and [dyn compatibility][ref-dyn-compat].
+/// 關於 [trait 物件][ref-trait-obj]和 [dyn 相容性][ref-dyn-compat]的更多資訊，請參閱 Reference。
 ///
-/// ## Trade-offs
+/// ## 取捨
 ///
-/// The above indirection is the additional runtime cost of calling a function on a `dyn Trait`.
-/// Methods called by dynamic dispatch generally cannot be inlined by the compiler.
+/// 上述間接層是在 `dyn Trait` 上呼叫函式的額外執行期成本。透過動態分派呼叫的方法通常無法被編譯器內聯。
 ///
-/// However, `dyn Trait` is likely to produce smaller code than `impl Trait` / generic parameters as
-/// the method won't be duplicated for each concrete type.
+/// 然而，`dyn Trait` 可能比 `impl Trait` / 泛型參數產生更小的程式碼，因為每個具體型別的方法不會被重複。
 ///
 /// [trait object]: ../book/ch17-02-trait-objects.html
 /// [dynamically dispatched]: https://en.wikipedia.org/wiki/Dynamic_dispatch
 /// [ref-trait-obj]: ../reference/types/trait-object.html
 /// [ref-dyn-compat]: ../reference/items/traits.html#dyn-compatibility
 /// [erased]: https://en.wikipedia.org/wiki/Type_erasure
-/// [^1]: Formerly known as *object safe*.
+/// [^1]: 前稱為 *object safe*。
 mod dyn_keyword {}
 
 #[doc(keyword = "union")]
 //
-/// The [Rust equivalent of a C-style union][union].
+/// [C 風格聯合在 Rust 中的等價物][union]。
 ///
-/// A `union` looks like a [`struct`] in terms of declaration, but all of its
-/// fields exist in the same memory, superimposed over one another. For instance,
-/// if we wanted some bits in memory that we sometimes interpret as a `u32` and
-/// sometimes as an `f32`, we could write:
+/// `union` 在宣告方面看起來像 [`struct`]，但其所有欄位都存在於相同的記憶體中，互相疊加。例如，如果我們想要記憶體中的一些位元，有時解釋為 `u32`，有時解釋為 `f32`，我們可以寫：
 ///
 /// ```rust
 /// union IntOrFloat {
@@ -2702,11 +2354,9 @@ mod dyn_keyword {}
 /// assert_eq!(unsafe { u.f }, 2.0);
 /// ```
 ///
-/// # Matching on unions
+/// # 對聯合進行配對
 ///
-/// It is possible to use pattern matching on `union`s. A single field name must
-/// be used and it must match the name of one of the `union`'s field.
-/// Like reading from a `union`, pattern matching on a `union` requires `unsafe`.
+/// 可以對 `union` 使用模式配對。必須使用單個欄位名稱，且必須與 `union` 某個欄位的名稱相符。與讀取 `union` 一樣，對 `union` 進行模式配對需要 `unsafe`。
 ///
 /// ```rust
 /// union IntOrFloat {
@@ -2725,10 +2375,9 @@ mod dyn_keyword {}
 /// }
 /// ```
 ///
-/// # References to union fields
+/// # 對聯合欄位的參照
 ///
-/// All fields in a `union` are all at the same place in memory which means
-/// borrowing one borrows the entire `union`, for the same lifetime:
+/// `union` 中的所有欄位都位於記憶體中的相同位置，這意味著借用一個欄位就借用了整個 `union`，具有相同的生命週期：
 ///
 /// ```rust,compile_fail,E0502
 /// union IntOrFloat {
@@ -2747,7 +2396,7 @@ mod dyn_keyword {}
 /// println!("f = {f} and i = {i}");
 /// ```
 ///
-/// See the [Reference][union] for more information on `union`s.
+/// 關於 `union` 的更多資訊，請參閱 [Reference][union]。
 ///
 /// [`struct`]: keyword.struct.html
 /// [union]: ../reference/items/unions.html

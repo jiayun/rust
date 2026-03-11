@@ -1,4 +1,4 @@
-//! The [`OsStr`] and [`OsString`] types and associated utilities.
+//! [`OsStr`] 和 [`OsString`] 型別及相關工具程式。
 
 #[cfg(test)]
 mod tests;
@@ -16,41 +16,40 @@ use crate::sys::os_str::{Buf, Slice};
 use crate::sys::{AsInner, FromInner, IntoInner};
 use crate::{cmp, fmt, slice};
 
-/// A type that can represent owned, mutable platform-native strings, but is
-/// cheaply inter-convertible with Rust strings.
+/// 一種可以表示擁有所有權、可變的平台原生字串的型別，
+/// 但可以與 Rust 字串進行低成本的相互轉換。
 ///
-/// The need for this type arises from the fact that:
+/// 此型別存在的必要性源於以下事實：
 ///
-/// * On Unix systems, strings are often arbitrary sequences of non-zero
-///   bytes, in many cases interpreted as UTF-8.
+/// * 在 Unix 系統上，字串通常是非零位元組的任意序列，
+///   在許多情況下被解讀為 UTF-8。
 ///
-/// * On Windows, strings are often arbitrary sequences of non-zero 16-bit
-///   values, interpreted as UTF-16 when it is valid to do so.
+/// * 在 Windows 上，字串通常是非零 16 位元值的任意序列，
+///   在有效時被解讀為 UTF-16。
 ///
-/// * In Rust, strings are always valid UTF-8, which may contain zeros.
+/// * 在 Rust 中，字串一律為有效的 UTF-8，其中可能包含零值位元組。
 ///
-/// `OsString` and [`OsStr`] bridge this gap by simultaneously representing Rust
-/// and platform-native string values, and in particular allowing a Rust string
-/// to be converted into an "OS" string with no cost if possible. A consequence
-/// of this is that `OsString` instances are *not* `NUL` terminated; in order
-/// to pass to e.g., Unix system call, you should create a [`CStr`].
+/// `OsString` 和 [`OsStr`] 透過同時表示 Rust 和平台原生字串值來
+/// 橋接這一差距，尤其是允許在可能的情況下以零成本將 Rust 字串
+/// 轉換為「OS」字串。由此帶來的結果是 `OsString` 的實例
+/// *不*以 `NUL` 終止；若要傳遞給如 Unix 系統呼叫，
+/// 你應該建立一個 [`CStr`]。
 ///
-/// `OsString` is to <code>&[OsStr]</code> as [`String`] is to <code>&[str]</code>: the former
-/// in each pair are owned strings; the latter are borrowed
-/// references.
+/// `OsString` 之於 <code>&[OsStr]</code>，就如同 [`String`] 之於 <code>&[str]</code>：
+/// 每對中前者是擁有所有權的字串；後者是借用的
+/// 參照。
 ///
-/// Note, `OsString` and [`OsStr`] internally do not necessarily hold strings in
-/// the form native to the platform; While on Unix, strings are stored as a
-/// sequence of 8-bit values, on Windows, where strings are 16-bit value based
-/// as just discussed, strings are also actually stored as a sequence of 8-bit
-/// values, encoded in a less-strict variant of UTF-8. This is useful to
-/// understand when handling capacity and length values.
+/// 注意，`OsString` 和 [`OsStr`] 在內部不一定以平台原生的形式儲存字串；
+/// 在 Unix 上，字串以 8 位元值序列儲存；在 Windows 上，
+/// 如前所述字串以 16 位元值為基礎，但實際上也是以 8 位元值序列儲存，
+/// 並以較不嚴格的 UTF-8 變體編碼。在處理容量和長度值時，
+/// 了解這一點很有幫助。
 ///
-/// # Capacity of `OsString`
+/// # `OsString` 的容量
 ///
-/// Capacity uses units of UTF-8 bytes for OS strings which were created from valid unicode, and
-/// uses units of bytes in an unspecified encoding for other contents. On a given target, all
-/// `OsString` and `OsStr` values use the same units for capacity, so the following will work:
+/// 對於由有效 Unicode 建立的 OS 字串，容量單位為 UTF-8 位元組；
+/// 對於其他內容，則使用未指定編碼的位元組作為單位。在特定目標上，
+/// 所有 `OsString` 和 `OsStr` 值使用相同的容量單位，因此下列程式碼可以正常運作：
 /// ```
 /// use std::ffi::{OsStr, OsString};
 ///
@@ -62,28 +61,28 @@ use crate::{cmp, fmt, slice};
 /// }
 /// ```
 ///
-/// # Creating an `OsString`
+/// # 建立 `OsString`
 ///
-/// **From a Rust string**: `OsString` implements
-/// <code>[From]<[String]></code>, so you can use <code>my_string.[into]\()</code> to
-/// create an `OsString` from a normal Rust string.
+/// **從 Rust 字串：** `OsString` 實作了
+/// <code>[From]<[String]></code>，因此你可以使用 <code>my_string.[into]\()</code>
+/// 從普通 Rust 字串建立 `OsString`。
 ///
-/// **From slices:** Just like you can start with an empty Rust
-/// [`String`] and then [`String::push_str`] some <code>&[str]</code>
-/// sub-string slices into it, you can create an empty `OsString` with
-/// the [`OsString::new`] method and then push string slices into it with the
-/// [`OsString::push`] method.
+/// **從切片：** 就像你可以從空的 Rust
+/// [`String`] 開始，然後用 [`String::push_str`] 將 <code>&[str]</code>
+/// 子字串切片推入其中，你也可以使用
+/// [`OsString::new`] 方法建立空的 `OsString`，然後使用
+/// [`OsString::push`] 方法將字串切片推入其中。
 ///
-/// # Extracting a borrowed reference to the whole OS string
+/// # 提取整個 OS 字串的借用參照
 ///
-/// You can use the [`OsString::as_os_str`] method to get an <code>&[OsStr]</code> from
-/// an `OsString`; this is effectively a borrowed reference to the
-/// whole string.
+/// 你可以使用 [`OsString::as_os_str`] 方法從
+/// `OsString` 取得 <code>&[OsStr]</code>；這實際上是對
+/// 整個字串的借用參照。
 ///
-/// # Conversions
+/// # 轉換
 ///
-/// See the [module's toplevel documentation about conversions][conversions] for a discussion on
-/// the traits which `OsString` implements for [conversions] from/to native representations.
+/// 關於 `OsString` 為[轉換][conversions]（從/到原生表示形式）所實作的 trait 討論，
+/// 請參閱[模組頂層關於轉換的說明文件][conversions]。
 ///
 /// [`CStr`]: crate::ffi::CStr
 /// [conversions]: super#conversions
@@ -94,20 +93,19 @@ pub struct OsString {
     inner: Buf,
 }
 
-/// Allows extension traits within `std`.
+/// 允許 `std` 內部的擴充 trait。
 #[unstable(feature = "sealed", issue = "none")]
 impl crate::sealed::Sealed for OsString {}
 
-/// Borrowed reference to an OS string (see [`OsString`]).
+/// OS 字串的借用參照（詳見 [`OsString`]）。
 ///
-/// This type represents a borrowed reference to a string in the operating system's preferred
-/// representation.
+/// 此型別表示以作業系統偏好的表示形式呈現的字串借用參照。
 ///
-/// `&OsStr` is to [`OsString`] as <code>&[str]</code> is to [`String`]: the
-/// former in each pair are borrowed references; the latter are owned strings.
+/// `&OsStr` 之於 [`OsString`]，就如同 <code>&[str]</code> 之於 [`String`]：
+/// 每對中前者是借用參照；後者是擁有所有權的字串。
 ///
-/// See the [module's toplevel documentation about conversions][conversions] for a discussion on
-/// the traits which `OsStr` implements for [conversions] from/to native representations.
+/// 關於 `OsStr` 為[轉換][conversions]（從/到原生表示形式）所實作的 trait 討論，
+/// 請參閱[模組頂層關於轉換的說明文件][conversions]。
 ///
 /// [conversions]: super#conversions
 #[cfg_attr(not(test), rustc_diagnostic_item = "OsStr")]
@@ -120,14 +118,14 @@ pub struct OsStr {
     inner: Slice,
 }
 
-/// Allows extension traits within `std`.
+/// 允許 `std` 內部的擴充 trait。
 #[unstable(feature = "sealed", issue = "none")]
 impl crate::sealed::Sealed for OsStr {}
 
 impl OsString {
-    /// Constructs a new empty `OsString`.
+    /// 建立一個新的空 `OsString`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -142,27 +140,27 @@ impl OsString {
         OsString { inner: Buf::from_string(String::new()) }
     }
 
-    /// Converts bytes to an `OsString` without checking that the bytes contains
-    /// valid [`OsStr`]-encoded data.
+    /// 將位元組轉換為 `OsString`，而不檢查位元組是否包含
+    /// 有效的 [`OsStr`] 編碼資料。
     ///
-    /// The byte encoding is an unspecified, platform-specific, self-synchronizing superset of UTF-8.
-    /// By being a self-synchronizing superset of UTF-8, this encoding is also a superset of 7-bit
-    /// ASCII.
+    /// 位元組編碼是未指定的、平台相關的、自同步的 UTF-8 超集。
+    /// 由於是 UTF-8 的自同步超集，此編碼同時也是 7 位元
+    /// ASCII 的超集。
     ///
-    /// See the [module's toplevel documentation about conversions][conversions] for safe,
-    /// cross-platform [conversions] from/to native representations.
+    /// 關於安全的跨平台[轉換][conversions]（從/到原生表示形式），
+    /// 請參閱[模組頂層關於轉換的說明文件][conversions]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As the encoding is unspecified, callers must pass in bytes that originated as a mixture of
-    /// validated UTF-8 and bytes from [`OsStr::as_encoded_bytes`] from within the same Rust version
-    /// built for the same target platform.  For example, reconstructing an `OsString` from bytes sent
-    /// over the network or stored in a file will likely violate these safety rules.
+    /// 由於編碼未指定，呼叫者必須傳入源自以下混合內容的位元組：
+    /// 經過驗證的 UTF-8，以及在相同 Rust 版本中針對相同目標平台建構時
+    /// 來自 [`OsStr::as_encoded_bytes`] 的位元組。例如，從透過網路傳送
+    /// 或儲存在檔案中的位元組重建 `OsString`，很可能會違反這些安全規則。
     ///
-    /// Due to the encoding being self-synchronizing, the bytes from [`OsStr::as_encoded_bytes`] can be
-    /// split either immediately before or immediately after any valid non-empty UTF-8 substring.
+    /// 由於編碼是自同步的，來自 [`OsStr::as_encoded_bytes`] 的位元組可以
+    /// 在任何有效的非空 UTF-8 子字串之前或之後立即分割。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -185,9 +183,9 @@ impl OsString {
         OsString { inner: unsafe { Buf::from_encoded_bytes_unchecked(bytes) } }
     }
 
-    /// Converts to an [`OsStr`] slice.
+    /// 轉換為 [`OsStr`] 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::{OsString, OsStr};
@@ -204,18 +202,18 @@ impl OsString {
         self
     }
 
-    /// Converts the `OsString` into a byte vector.  To convert the byte vector back into an
-    /// `OsString`, use the [`OsString::from_encoded_bytes_unchecked`] function.
+    /// 將 `OsString` 轉換為位元組向量。若要將位元組向量轉換回
+    /// `OsString`，請使用 [`OsString::from_encoded_bytes_unchecked`] 函式。
     ///
-    /// The byte encoding is an unspecified, platform-specific, self-synchronizing superset of UTF-8.
-    /// By being a self-synchronizing superset of UTF-8, this encoding is also a superset of 7-bit
-    /// ASCII.
+    /// 位元組編碼是未指定的、平台相關的、自同步的 UTF-8 超集。
+    /// 由於是 UTF-8 的自同步超集，此編碼同時也是 7 位元
+    /// ASCII 的超集。
     ///
-    /// Note: As the encoding is unspecified, any sub-slice of bytes that is not valid UTF-8 should
-    /// be treated as opaque and only comparable within the same Rust version built for the same
-    /// target platform.  For example, sending the bytes over the network or storing it in a file
-    /// will likely result in incompatible data.  See [`OsString`] for more encoding details
-    /// and [`std::ffi`] for platform-specific, specified conversions.
+    /// 注意：由於編碼未指定，任何不是有效 UTF-8 的位元組子切片都應
+    /// 視為不透明的，且只能在相同 Rust 版本針對相同目標平台建構時進行比較。
+    /// 例如，透過網路傳送這些位元組或將其儲存到檔案中，
+    /// 很可能導致不相容的資料。更多編碼細節請參閱 [`OsString`]，
+    /// 平台相關的指定轉換請參閱 [`std::ffi`]。
     ///
     /// [`std::ffi`]: crate::ffi
     #[inline]
@@ -224,11 +222,11 @@ impl OsString {
         self.inner.into_encoded_bytes()
     }
 
-    /// Converts the `OsString` into a [`String`] if it contains valid Unicode data.
+    /// 若 `OsString` 包含有效的 Unicode 資料，則將其轉換為 [`String`]。
     ///
-    /// On failure, ownership of the original `OsString` is returned.
+    /// 若失敗，原始 `OsString` 的所有權將被回傳。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -243,9 +241,9 @@ impl OsString {
         self.inner.into_string().map_err(|buf| OsString { inner: buf })
     }
 
-    /// Extends the string with the given <code>&[OsStr]</code> slice.
+    /// 以給定的 <code>&[OsStr]</code> 切片擴充字串。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -284,16 +282,15 @@ impl OsString {
         s.spec_push_to(self)
     }
 
-    /// Creates a new `OsString` with at least the given capacity.
+    /// 建立一個至少具有給定容量的新 `OsString`。
     ///
-    /// The string will be able to hold at least `capacity` length units of other
-    /// OS strings without reallocating. This method is allowed to allocate for
-    /// more units than `capacity`. If `capacity` is 0, the string will not
-    /// allocate.
+    /// 字串將能夠容納至少 `capacity` 個長度單位的其他
+    /// OS 字串而不需要重新配置記憶體。此方法允許配置超過 `capacity` 的
+    /// 單位數。若 `capacity` 為 0，字串將不會配置記憶體。
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -313,9 +310,9 @@ impl OsString {
         OsString { inner: Buf::with_capacity(capacity) }
     }
 
-    /// Truncates the `OsString` to zero length.
+    /// 將 `OsString` 截斷為零長度。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -332,11 +329,11 @@ impl OsString {
         self.inner.clear()
     }
 
-    /// Returns the capacity this `OsString` can hold without reallocating.
+    /// 回傳此 `OsString` 不需重新配置記憶體所能容納的容量。
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -351,15 +348,14 @@ impl OsString {
         self.inner.capacity()
     }
 
-    /// Reserves capacity for at least `additional` more capacity to be inserted
-    /// in the given `OsString`. Does nothing if the capacity is
-    /// already sufficient.
+    /// 為給定的 `OsString` 預留至少 `additional` 個額外容量。
+    /// 若容量已足夠則不執行任何操作。
     ///
-    /// The collection may reserve more space to speculatively avoid frequent reallocations.
+    /// 集合可能會預留更多空間以推測性地避免頻繁的重新配置。
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -374,21 +370,19 @@ impl OsString {
         self.inner.reserve(additional)
     }
 
-    /// Tries to reserve capacity for at least `additional` more length units
-    /// in the given `OsString`. The string may reserve more space to speculatively avoid
-    /// frequent reallocations. After calling `try_reserve`, capacity will be
-    /// greater than or equal to `self.len() + additional` if it returns `Ok(())`.
-    /// Does nothing if capacity is already sufficient. This method preserves
-    /// the contents even if an error occurs.
+    /// 嘗試為給定的 `OsString` 預留至少 `additional` 個額外的長度單位。
+    /// 字串可能會預留更多空間以推測性地避免頻繁的重新配置。
+    /// 呼叫 `try_reserve` 後，若回傳 `Ok(())`，容量將
+    /// 大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。即使發生錯誤，此方法也會保留內容。
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢位或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::{OsStr, OsString};
@@ -413,19 +407,18 @@ impl OsString {
         self.inner.try_reserve(additional)
     }
 
-    /// Reserves the minimum capacity for at least `additional` more capacity to
-    /// be inserted in the given `OsString`. Does nothing if the capacity is
-    /// already sufficient.
+    /// 為給定的 `OsString` 預留至少 `additional` 個額外容量所需的最小容量。
+    /// 若容量已足夠則不執行任何操作。
     ///
-    /// Note that the allocator may give the collection more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`reserve`] if future insertions are expected.
+    /// 注意，配置器可能給予集合比所要求更多的空間。因此，
+    /// 容量不一定是精確的最小值。若預期有後續的插入操作，
+    /// 請優先使用 [`reserve`]。
     ///
     /// [`reserve`]: OsString::reserve
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -440,26 +433,24 @@ impl OsString {
         self.inner.reserve_exact(additional)
     }
 
-    /// Tries to reserve the minimum capacity for at least `additional`
-    /// more length units in the given `OsString`. After calling
-    /// `try_reserve_exact`, capacity will be greater than or equal to
-    /// `self.len() + additional` if it returns `Ok(())`.
-    /// Does nothing if the capacity is already sufficient.
+    /// 嘗試為給定的 `OsString` 預留至少 `additional` 個額外長度單位所需的最小容量。
+    /// 呼叫 `try_reserve_exact` 後，若回傳 `Ok(())`，容量將
+    /// 大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不執行任何操作。
     ///
-    /// Note that the allocator may give the `OsString` more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`try_reserve`] if future insertions are expected.
+    /// 注意，配置器可能給予 `OsString` 比所要求更多的空間，
+    /// 因此容量不一定是精確的最小值。若預期有後續的插入操作，
+    /// 請優先使用 [`try_reserve`]。
     ///
     /// [`try_reserve`]: OsString::try_reserve
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢位或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::{OsStr, OsString};
@@ -484,11 +475,11 @@ impl OsString {
         self.inner.try_reserve_exact(additional)
     }
 
-    /// Shrinks the capacity of the `OsString` to match its length.
+    /// 將 `OsString` 的容量縮減至與其長度相符。
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -507,16 +498,15 @@ impl OsString {
         self.inner.shrink_to_fit()
     }
 
-    /// Shrinks the capacity of the `OsString` with a lower bound.
+    /// 以下限值縮減 `OsString` 的容量。
     ///
-    /// The capacity will remain at least as large as both the length
-    /// and the supplied value.
+    /// 容量將至少與長度和所提供的值一樣大。
     ///
-    /// If the current capacity is less than the lower limit, this is a no-op.
+    /// 若目前的容量小於下限值，此操作為無效操作（no-op）。
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -537,9 +527,9 @@ impl OsString {
         self.inner.shrink_to(min_capacity)
     }
 
-    /// Converts this `OsString` into a boxed [`OsStr`].
+    /// 將此 `OsString` 轉換為 boxed [`OsStr`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::{OsString, OsStr};
@@ -555,17 +545,17 @@ impl OsString {
         unsafe { Box::from_raw(rw) }
     }
 
-    /// Consumes and leaks the `OsString`, returning a mutable reference to the contents,
-    /// `&'a mut OsStr`.
+    /// 消耗並洩漏 `OsString`，回傳對其內容的可變參照
+    /// `&’a mut OsStr`。
     ///
-    /// The caller has free choice over the returned lifetime, including 'static.
-    /// Indeed, this function is ideally used for data that lives for the remainder of
-    /// the program’s life, as dropping the returned reference will cause a memory leak.
+    /// 呼叫者可以自由選擇回傳的生命週期，包括 `’static`。
+    /// 實際上，此函式最適合用於程式剩餘生命週期中存活的資料，
+    /// 因為 drop 回傳的參照將造成記憶體洩漏。
     ///
-    /// It does not reallocate or shrink the `OsString`, so the leaked allocation may include
-    /// unused capacity that is not part of the returned slice. If you want to discard excess
-    /// capacity, call [`into_boxed_os_str`], and then [`Box::leak`] instead.
-    /// However, keep in mind that trimming the capacity may result in a reallocation and copy.
+    /// 它不會重新配置或縮減 `OsString`，因此洩漏的配置可能包含
+    /// 不屬於回傳切片的未使用容量。若你想捨棄多餘的容量，
+    /// 請改為呼叫 [`into_boxed_os_str`]，然後再呼叫 [`Box::leak`]。
+    /// 但請注意，縮減容量可能導致重新配置和複製。
     ///
     /// [`into_boxed_os_str`]: Self::into_boxed_os_str
     #[stable(feature = "os_string_pathbuf_leak", since = "1.89.0")]
@@ -574,11 +564,11 @@ impl OsString {
         OsStr::from_inner_mut(self.inner.leak())
     }
 
-    /// Truncate the `OsString` to the specified length.
+    /// 將 `OsString` 截斷至指定長度。
     ///
     /// # Panics
-    /// Panics if `len` does not lie on a valid `OsStr` boundary
-    /// (as described in [`OsStr::slice_encoded_bytes`]).
+    /// 若 `len` 不落在有效的 `OsStr` 邊界上
+    /// （如 [`OsStr::slice_encoded_bytes`] 所述）則 panic。
     #[inline]
     #[unstable(feature = "os_string_truncate", issue = "133262")]
     pub fn truncate(&mut self, len: usize) {
@@ -587,17 +577,17 @@ impl OsString {
         unsafe { self.inner.truncate_unchecked(len) };
     }
 
-    /// Provides plumbing to `Vec::extend_from_slice` without giving full
-    /// mutable access to the `Vec`.
+    /// 為 `Vec::extend_from_slice` 提供基礎支援，而不提供對 `Vec` 的完整
+    /// 可變存取。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The slice must be valid for the platform encoding (as described in
-    /// [`OsStr::from_encoded_bytes_unchecked`]).
+    /// 切片必須對平台編碼有效（如
+    /// [`OsStr::from_encoded_bytes_unchecked`] 所述）。
     ///
-    /// This bypasses the encoding-dependent surrogate joining, so either
-    /// `self` must not end with a leading surrogate half, or `other` must not
-    /// start with a trailing surrogate half.
+    /// 這會繞過依賴編碼的代理對接合，因此
+    /// `self` 不得以前導代理半值結尾，或 `other` 不得
+    /// 以後尾代理半值開頭。
     #[inline]
     pub(crate) unsafe fn extend_from_slice_unchecked(&mut self, other: &[u8]) {
         // SAFETY: Guaranteed by caller.
@@ -607,9 +597,9 @@ impl OsString {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl From<String> for OsString {
-    /// Converts a [`String`] into an [`OsString`].
+    /// 將 [`String`] 轉換為 [`OsString`]。
     ///
-    /// This conversion does not allocate or copy memory.
+    /// 此轉換不會配置或複製記憶體。
     #[inline]
     fn from(s: String) -> OsString {
         OsString { inner: Buf::from_string(s) }
@@ -618,8 +608,8 @@ impl From<String> for OsString {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + AsRef<OsStr>> From<&T> for OsString {
-    /// Copies any value implementing <code>[AsRef]&lt;[OsStr]&gt;</code>
-    /// into a newly allocated [`OsString`].
+    /// 將任何實作 <code>[AsRef]&lt;[OsStr]&gt;</code> 的值
+    /// 複製到新配置的 [`OsString`] 中。
     fn from(s: &T) -> OsString {
         trait SpecToOsString {
             fn spec_to_os_string(&self) -> OsString;
@@ -686,7 +676,7 @@ impl ops::DerefMut for OsString {
 
 #[stable(feature = "osstring_default", since = "1.9.0")]
 impl Default for OsString {
-    /// Constructs an empty `OsString`.
+    /// 建立一個空的 `OsString`。
     #[inline]
     fn default() -> OsString {
         OsString::new()
@@ -700,10 +690,10 @@ impl Clone for OsString {
         OsString { inner: self.inner.clone() }
     }
 
-    /// Clones the contents of `source` into `self`.
+    /// 將 `source` 的內容複製到 `self` 中。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation if possible.
+    /// 此方法優先於直接將 `source.clone()` 賦值給 `self`，
+    /// 因為它在可能的情況下可避免重新配置記憶體。
     #[inline]
     fn clone_from(&mut self, source: &Self) {
         self.inner.clone_from(&source.inner)
@@ -817,9 +807,9 @@ impl fmt::Write for OsString {
 }
 
 impl OsStr {
-    /// Coerces into an `OsStr` slice.
+    /// 強制轉換為 `OsStr` 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -833,27 +823,27 @@ impl OsStr {
         s.as_ref()
     }
 
-    /// Converts a slice of bytes to an OS string slice without checking that the string contains
-    /// valid `OsStr`-encoded data.
+    /// 將位元組切片轉換為 OS 字串切片，而不檢查字串是否包含
+    /// 有效的 `OsStr` 編碼資料。
     ///
-    /// The byte encoding is an unspecified, platform-specific, self-synchronizing superset of UTF-8.
-    /// By being a self-synchronizing superset of UTF-8, this encoding is also a superset of 7-bit
-    /// ASCII.
+    /// 位元組編碼是未指定的、平台相關的、自同步的 UTF-8 超集。
+    /// 由於是 UTF-8 的自同步超集，此編碼同時也是 7 位元
+    /// ASCII 的超集。
     ///
-    /// See the [module's toplevel documentation about conversions][conversions] for safe,
-    /// cross-platform [conversions] from/to native representations.
+    /// 關於安全的跨平台[轉換][conversions]（從/到原生表示形式），
+    /// 請參閱[模組頂層關於轉換的說明文件][conversions]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// As the encoding is unspecified, callers must pass in bytes that originated as a mixture of
-    /// validated UTF-8 and bytes from [`OsStr::as_encoded_bytes`] from within the same Rust version
-    /// built for the same target platform.  For example, reconstructing an `OsStr` from bytes sent
-    /// over the network or stored in a file will likely violate these safety rules.
+    /// 由於編碼未指定，呼叫者必須傳入源自以下混合內容的位元組：
+    /// 經過驗證的 UTF-8，以及在相同 Rust 版本中針對相同目標平台建構時
+    /// 來自 [`OsStr::as_encoded_bytes`] 的位元組。例如，從透過網路傳送
+    /// 或儲存在檔案中的位元組重建 `OsStr`，很可能會違反這些安全規則。
     ///
-    /// Due to the encoding being self-synchronizing, the bytes from [`OsStr::as_encoded_bytes`] can be
-    /// split either immediately before or immediately after any valid non-empty UTF-8 substring.
+    /// 由於編碼是自同步的，來自 [`OsStr::as_encoded_bytes`] 的位元組可以
+    /// 在任何有效的非空 UTF-8 子字串之前或之後立即分割。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -894,11 +884,11 @@ impl OsStr {
         unsafe { &mut *(inner as *mut Slice as *mut OsStr) }
     }
 
-    /// Yields a <code>&[str]</code> slice if the `OsStr` is valid Unicode.
+    /// 若 `OsStr` 是有效的 Unicode，則產生 <code>&[str]</code> 切片。
     ///
-    /// This conversion may entail doing a check for UTF-8 validity.
+    /// 此轉換可能需要進行 UTF-8 有效性檢查。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -914,16 +904,16 @@ impl OsStr {
         self.inner.to_str().ok()
     }
 
-    /// Converts an `OsStr` to a <code>[Cow]<[str]></code>.
+    /// 將 `OsStr` 轉換為 <code>[Cow]<[str]></code>。
     ///
-    /// Any non-UTF-8 sequences are replaced with
-    /// [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD].
+    /// 任何非 UTF-8 序列都會被替換為
+    /// [`U+FFFD 替換字元`][U+FFFD]。
     ///
     /// [U+FFFD]: crate::char::REPLACEMENT_CHARACTER
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Calling `to_string_lossy` on an `OsStr` with invalid unicode:
+    /// 在含有無效 Unicode 的 `OsStr` 上呼叫 `to_string_lossy`：
     ///
     /// ```
     /// // Note, due to differences in how Unix and Windows represent strings,
@@ -967,9 +957,9 @@ impl OsStr {
         self.inner.to_string_lossy()
     }
 
-    /// Copies the slice into an owned [`OsString`].
+    /// 將切片複製到擁有所有權的 [`OsString`] 中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::{OsStr, OsString};
@@ -987,9 +977,9 @@ impl OsStr {
         OsString { inner: self.inner.to_owned() }
     }
 
-    /// Checks whether the `OsStr` is empty.
+    /// 檢查 `OsStr` 是否為空。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -1007,23 +997,21 @@ impl OsStr {
         self.inner.inner.is_empty()
     }
 
-    /// Returns the length of this `OsStr`.
+    /// 回傳此 `OsStr` 的長度。
     ///
-    /// Note that this does **not** return the number of bytes in the string in
-    /// OS string form.
+    /// 注意，這**不**回傳 OS 字串形式中字串的位元組數。
     ///
-    /// The length returned is that of the underlying storage used by `OsStr`.
-    /// As discussed in the [`OsString`] introduction, [`OsString`] and `OsStr`
-    /// store strings in a form best suited for cheap inter-conversion between
-    /// native-platform and Rust string forms, which may differ significantly
-    /// from both of them, including in storage size and encoding.
+    /// 回傳的長度是 `OsStr` 底層儲存的長度。
+    /// 如 [`OsString`] 簡介中所述，[`OsString`] 和 `OsStr`
+    /// 以最適合在平台原生與 Rust 字串形式之間進行低成本相互轉換的形式
+    /// 儲存字串，這可能與兩者都有顯著差異，包括儲存大小和編碼。
     ///
-    /// This number is simply useful for passing to other methods, like
-    /// [`OsString::with_capacity`] to avoid reallocations.
+    /// 這個數值主要用於傳遞給其他方法，例如
+    /// [`OsString::with_capacity`]，以避免重新配置記憶體。
     ///
-    /// See the main `OsString` documentation information about encoding and capacity units.
+    /// 關於編碼和容量單位的資訊，請參閱主要的 `OsString` 說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -1041,7 +1029,7 @@ impl OsStr {
         self.inner.inner.len()
     }
 
-    /// Converts a <code>[Box]<[OsStr]></code> into an [`OsString`] without copying or allocating.
+    /// 將 <code>[Box]<[OsStr]></code> 轉換為 [`OsString`]，不進行複製或配置記憶體。
     #[stable(feature = "into_boxed_os_str", since = "1.20.0")]
     #[must_use = "`self` will be dropped if the result is not used"]
     pub fn into_os_string(self: Box<Self>) -> OsString {
@@ -1049,18 +1037,18 @@ impl OsStr {
         OsString { inner: Buf::from_box(boxed) }
     }
 
-    /// Converts an OS string slice to a byte slice.  To convert the byte slice back into an OS
-    /// string slice, use the [`OsStr::from_encoded_bytes_unchecked`] function.
+    /// 將 OS 字串切片轉換為位元組切片。若要將位元組切片轉換回 OS
+    /// 字串切片，請使用 [`OsStr::from_encoded_bytes_unchecked`] 函式。
     ///
-    /// The byte encoding is an unspecified, platform-specific, self-synchronizing superset of UTF-8.
-    /// By being a self-synchronizing superset of UTF-8, this encoding is also a superset of 7-bit
-    /// ASCII.
+    /// 位元組編碼是未指定的、平台相關的、自同步的 UTF-8 超集。
+    /// 由於是 UTF-8 的自同步超集，此編碼同時也是 7 位元
+    /// ASCII 的超集。
     ///
-    /// Note: As the encoding is unspecified, any sub-slice of bytes that is not valid UTF-8 should
-    /// be treated as opaque and only comparable within the same Rust version built for the same
-    /// target platform.  For example, sending the slice over the network or storing it in a file
-    /// will likely result in incompatible byte slices.  See [`OsString`] for more encoding details
-    /// and [`std::ffi`] for platform-specific, specified conversions.
+    /// 注意：由於編碼未指定，任何不是有效 UTF-8 的位元組子切片都應
+    /// 視為不透明的，且只能在相同 Rust 版本針對相同目標平台建構時進行比較。
+    /// 例如，透過網路傳送切片或將其儲存到檔案中，
+    /// 很可能導致不相容的位元組切片。更多編碼細節請參閱 [`OsString`]，
+    /// 平台相關的指定轉換請參閱 [`std::ffi`]。
     ///
     /// [`std::ffi`]: crate::ffi
     #[inline]
@@ -1069,22 +1057,20 @@ impl OsStr {
         self.inner.as_encoded_bytes()
     }
 
-    /// Takes a substring based on a range that corresponds to the return value of
-    /// [`OsStr::as_encoded_bytes`].
+    /// 根據對應於 [`OsStr::as_encoded_bytes`] 回傳值的範圍取得子字串。
     ///
-    /// The range's start and end must lie on valid `OsStr` boundaries.
-    /// A valid `OsStr` boundary is one of:
-    /// - The start of the string
-    /// - The end of the string
-    /// - Immediately before a valid non-empty UTF-8 substring
-    /// - Immediately after a valid non-empty UTF-8 substring
+    /// 範圍的起始和結束必須落在有效的 `OsStr` 邊界上。
+    /// 有效的 `OsStr` 邊界為下列之一：
+    /// - 字串的起始處
+    /// - 字串的結尾處
+    /// - 緊接在有效的非空 UTF-8 子字串之前
+    /// - 緊接在有效的非空 UTF-8 子字串之後
     ///
     /// # Panics
     ///
-    /// Panics if `range` does not lie on valid `OsStr` boundaries or if it
-    /// exceeds the end of the string.
+    /// 若 `range` 不落在有效的 `OsStr` 邊界上或超出字串結尾，則 panic。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// #![feature(os_str_slice)]
@@ -1119,15 +1105,15 @@ impl OsStr {
         unsafe { Self::from_encoded_bytes_unchecked(slice) }
     }
 
-    /// Converts this string to its ASCII lower case equivalent in-place.
+    /// 就地將此字串轉換為等效的 ASCII 小寫形式。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new lowercased value without modifying the existing one, use
-    /// [`OsStr::to_ascii_lowercase`].
+    /// 若要回傳新的小寫值而不修改現有值，請使用
+    /// [`OsStr::to_ascii_lowercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -1144,15 +1130,15 @@ impl OsStr {
         self.inner.make_ascii_lowercase()
     }
 
-    /// Converts this string to its ASCII upper case equivalent in-place.
+    /// 就地將此字串轉換為等效的 ASCII 大寫形式。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new uppercased value without modifying the existing one, use
-    /// [`OsStr::to_ascii_uppercase`].
+    /// 若要回傳新的大寫值而不修改現有值，請使用
+    /// [`OsStr::to_ascii_uppercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -1169,15 +1155,14 @@ impl OsStr {
         self.inner.make_ascii_uppercase()
     }
 
-    /// Returns a copy of this string where each character is mapped to its
-    /// ASCII lower case equivalent.
+    /// 回傳此字串的副本，其中每個字元都映射至等效的 ASCII 小寫形式。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To lowercase the value in-place, use [`OsStr::make_ascii_lowercase`].
+    /// 若要就地轉換為小寫，請使用 [`OsStr::make_ascii_lowercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -1191,15 +1176,14 @@ impl OsStr {
         OsString::from_inner(self.inner.to_ascii_lowercase())
     }
 
-    /// Returns a copy of this string where each character is mapped to its
-    /// ASCII upper case equivalent.
+    /// 回傳此字串的副本，其中每個字元都映射至等效的 ASCII 大寫形式。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To uppercase the value in-place, use [`OsStr::make_ascii_uppercase`].
+    /// 若要就地轉換為大寫，請使用 [`OsStr::make_ascii_uppercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -1213,11 +1197,11 @@ impl OsStr {
         OsString::from_inner(self.inner.to_ascii_uppercase())
     }
 
-    /// Checks if all characters in this string are within the ASCII range.
+    /// 檢查此字串中所有字元是否都在 ASCII 範圍內。
     ///
-    /// An empty string returns `true`.
+    /// 空字串回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -1235,12 +1219,12 @@ impl OsStr {
         self.inner.is_ascii()
     }
 
-    /// Checks that two strings are an ASCII case-insensitive match.
+    /// 檢查兩個字串是否為 ASCII 大小寫不敏感的匹配。
     ///
-    /// Same as `to_ascii_lowercase(a) == to_ascii_lowercase(b)`,
-    /// but without allocating and copying temporaries.
+    /// 等同於 `to_ascii_lowercase(a) == to_ascii_lowercase(b)`，
+    /// 但不需要配置和複製暫時值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsString;
@@ -1254,16 +1238,14 @@ impl OsStr {
         self.inner.eq_ignore_ascii_case(&other.as_ref().inner)
     }
 
-    /// Returns an object that implements [`Display`] for safely printing an
-    /// [`OsStr`] that may contain non-Unicode data. This may perform lossy
-    /// conversion, depending on the platform.  If you would like an
-    /// implementation which escapes the [`OsStr`] please use [`Debug`]
-    /// instead.
+    /// 回傳一個實作 [`Display`] 的物件，用於安全列印可能包含
+    /// 非 Unicode 資料的 [`OsStr`]。根據平台的不同，這可能會執行有損
+    /// 轉換。如果你想要一個能跳脫 [`OsStr`] 的實作，請改用 [`Debug`]。
     ///
     /// [`Display`]: fmt::Display
     /// [`Debug`]: fmt::Debug
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -1279,11 +1261,10 @@ impl OsStr {
         Display { os_str: self }
     }
 
-    /// Returns the same string as a string slice `&OsStr`.
+    /// 以字串切片 `&OsStr` 的形式回傳相同的字串。
     ///
-    /// This method is redundant when used directly on `&OsStr`, but
-    /// it helps dereferencing other string-like types to string slices,
-    /// for example references to `Box<OsStr>` or `Arc<OsStr>`.
+    /// 直接在 `&OsStr` 上使用此方法是多餘的，但它有助於將其他
+    /// 字串類型解參照為字串切片，例如 `Box<OsStr>` 或 `Arc<OsStr>` 的參照。
     #[inline]
     #[unstable(feature = "str_as_str", issue = "130366")]
     pub const fn as_os_str(&self) -> &OsStr {
@@ -1293,7 +1274,7 @@ impl OsStr {
 
 #[stable(feature = "box_from_os_str", since = "1.17.0")]
 impl From<&OsStr> for Box<OsStr> {
-    /// Copies the string into a newly allocated <code>[Box]&lt;[OsStr]&gt;</code>.
+    /// 將字串複製到新配置的 <code>[Box]&lt;[OsStr]&gt;</code> 中。
     #[inline]
     fn from(s: &OsStr) -> Box<OsStr> {
         Box::clone_from_ref(s)
@@ -1302,7 +1283,7 @@ impl From<&OsStr> for Box<OsStr> {
 
 #[stable(feature = "box_from_mut_slice", since = "1.84.0")]
 impl From<&mut OsStr> for Box<OsStr> {
-    /// Copies the string into a newly allocated <code>[Box]&lt;[OsStr]&gt;</code>.
+    /// 將字串複製到新配置的 <code>[Box]&lt;[OsStr]&gt;</code> 中。
     #[inline]
     fn from(s: &mut OsStr) -> Box<OsStr> {
         Self::from(&*s)
@@ -1311,8 +1292,8 @@ impl From<&mut OsStr> for Box<OsStr> {
 
 #[stable(feature = "box_from_cow", since = "1.45.0")]
 impl From<Cow<'_, OsStr>> for Box<OsStr> {
-    /// Converts a `Cow<'a, OsStr>` into a <code>[Box]&lt;[OsStr]&gt;</code>,
-    /// by copying the contents if they are borrowed.
+    /// 將 `Cow<'a, OsStr>` 轉換為 <code>[Box]&lt;[OsStr]&gt;</code>，
+    /// 若內容為借用則複製之。
     #[inline]
     fn from(cow: Cow<'_, OsStr>) -> Box<OsStr> {
         match cow {
@@ -1324,8 +1305,8 @@ impl From<Cow<'_, OsStr>> for Box<OsStr> {
 
 #[stable(feature = "os_string_from_box", since = "1.18.0")]
 impl From<Box<OsStr>> for OsString {
-    /// Converts a <code>[Box]<[OsStr]></code> into an [`OsString`] without copying or
-    /// allocating.
+    /// 將 <code>[Box]<[OsStr]></code> 轉換為 [`OsString`]，不進行複製或
+    /// 配置記憶體。
     #[inline]
     fn from(boxed: Box<OsStr>) -> OsString {
         boxed.into_os_string()
@@ -1334,7 +1315,7 @@ impl From<Box<OsStr>> for OsString {
 
 #[stable(feature = "box_from_os_string", since = "1.20.0")]
 impl From<OsString> for Box<OsStr> {
-    /// Converts an [`OsString`] into a <code>[Box]<[OsStr]></code> without copying or allocating.
+    /// 將 [`OsString`] 轉換為 <code>[Box]<[OsStr]></code>，不進行複製或配置記憶體。
     #[inline]
     fn from(s: OsString) -> Box<OsStr> {
         s.into_boxed_os_str()
@@ -1361,8 +1342,8 @@ unsafe impl CloneToUninit for OsStr {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<OsString> for Arc<OsStr> {
-    /// Converts an [`OsString`] into an <code>[Arc]<[OsStr]></code> by moving the [`OsString`]
-    /// data into a new [`Arc`] buffer.
+    /// 將 [`OsString`] 轉換為 <code>[Arc]<[OsStr]></code>，透過將 [`OsString`]
+    /// 資料移入新的 [`Arc`] 緩衝區。
     #[inline]
     fn from(s: OsString) -> Arc<OsStr> {
         let arc = s.inner.into_arc();
@@ -1372,7 +1353,7 @@ impl From<OsString> for Arc<OsStr> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<&OsStr> for Arc<OsStr> {
-    /// Copies the string into a newly allocated <code>[Arc]&lt;[OsStr]&gt;</code>.
+    /// 將字串複製到新配置的 <code>[Arc]&lt;[OsStr]&gt;</code> 中。
     #[inline]
     fn from(s: &OsStr) -> Arc<OsStr> {
         let arc = s.inner.into_arc();
@@ -1382,7 +1363,7 @@ impl From<&OsStr> for Arc<OsStr> {
 
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut OsStr> for Arc<OsStr> {
-    /// Copies the string into a newly allocated <code>[Arc]&lt;[OsStr]&gt;</code>.
+    /// 將字串複製到新配置的 <code>[Arc]&lt;[OsStr]&gt;</code> 中。
     #[inline]
     fn from(s: &mut OsStr) -> Arc<OsStr> {
         Arc::from(&*s)
@@ -1391,8 +1372,8 @@ impl From<&mut OsStr> for Arc<OsStr> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<OsString> for Rc<OsStr> {
-    /// Converts an [`OsString`] into an <code>[Rc]<[OsStr]></code> by moving the [`OsString`]
-    /// data into a new [`Rc`] buffer.
+    /// 將 [`OsString`] 轉換為 <code>[Rc]<[OsStr]></code>，透過將 [`OsString`]
+    /// 資料移入新的 [`Rc`] 緩衝區。
     #[inline]
     fn from(s: OsString) -> Rc<OsStr> {
         let rc = s.inner.into_rc();
@@ -1402,7 +1383,7 @@ impl From<OsString> for Rc<OsStr> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<&OsStr> for Rc<OsStr> {
-    /// Copies the string into a newly allocated <code>[Rc]&lt;[OsStr]&gt;</code>.
+    /// 將字串複製到新配置的 <code>[Rc]&lt;[OsStr]&gt;</code> 中。
     #[inline]
     fn from(s: &OsStr) -> Rc<OsStr> {
         let rc = s.inner.into_rc();
@@ -1412,7 +1393,7 @@ impl From<&OsStr> for Rc<OsStr> {
 
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut OsStr> for Rc<OsStr> {
-    /// Copies the string into a newly allocated <code>[Rc]&lt;[OsStr]&gt;</code>.
+    /// 將字串複製到新配置的 <code>[Rc]&lt;[OsStr]&gt;</code> 中。
     #[inline]
     fn from(s: &mut OsStr) -> Rc<OsStr> {
         Rc::from(&*s)
@@ -1421,7 +1402,7 @@ impl From<&mut OsStr> for Rc<OsStr> {
 
 #[stable(feature = "cow_from_osstr", since = "1.28.0")]
 impl<'a> From<OsString> for Cow<'a, OsStr> {
-    /// Moves the string into a [`Cow::Owned`].
+    /// 將字串移入 [`Cow::Owned`]。
     #[inline]
     fn from(s: OsString) -> Cow<'a, OsStr> {
         Cow::Owned(s)
@@ -1430,7 +1411,7 @@ impl<'a> From<OsString> for Cow<'a, OsStr> {
 
 #[stable(feature = "cow_from_osstr", since = "1.28.0")]
 impl<'a> From<&'a OsStr> for Cow<'a, OsStr> {
-    /// Converts the string reference into a [`Cow::Borrowed`].
+    /// 將字串參照轉換為 [`Cow::Borrowed`]。
     #[inline]
     fn from(s: &'a OsStr) -> Cow<'a, OsStr> {
         Cow::Borrowed(s)
@@ -1439,7 +1420,7 @@ impl<'a> From<&'a OsStr> for Cow<'a, OsStr> {
 
 #[stable(feature = "cow_from_osstr", since = "1.28.0")]
 impl<'a> From<&'a OsString> for Cow<'a, OsStr> {
-    /// Converts the string reference into a [`Cow::Borrowed`].
+    /// 將字串參照轉換為 [`Cow::Borrowed`]。
     #[inline]
     fn from(s: &'a OsString) -> Cow<'a, OsStr> {
         Cow::Borrowed(s.as_os_str())
@@ -1448,8 +1429,8 @@ impl<'a> From<&'a OsString> for Cow<'a, OsStr> {
 
 #[stable(feature = "osstring_from_cow_osstr", since = "1.28.0")]
 impl<'a> From<Cow<'a, OsStr>> for OsString {
-    /// Converts a `Cow<'a, OsStr>` into an [`OsString`],
-    /// by copying the contents if they are borrowed.
+    /// 將 `Cow<'a, OsStr>` 轉換為 [`OsString`]，
+    /// 若內容為借用則複製之。
     #[inline]
     fn from(s: Cow<'a, OsStr>) -> Self {
         s.into_owned()
@@ -1460,7 +1441,7 @@ impl<'a> From<Cow<'a, OsStr>> for OsString {
 impl<'a> TryFrom<&'a OsStr> for &'a str {
     type Error = crate::str::Utf8Error;
 
-    /// Tries to convert an `&OsStr` to a `&str`.
+    /// 嘗試將 `&OsStr` 轉換為 `&str`。
     ///
     /// ```
     /// use std::ffi::OsStr;
@@ -1485,7 +1466,7 @@ impl Default for Box<OsStr> {
 
 #[stable(feature = "osstring_default", since = "1.9.0")]
 impl Default for &OsStr {
-    /// Creates an empty `OsStr`.
+    /// 建立一個空的 `OsStr`。
     #[inline]
     fn default() -> Self {
         OsStr::new("")
@@ -1619,15 +1600,14 @@ impl fmt::Debug for OsStr {
     }
 }
 
-/// Helper struct for safely printing an [`OsStr`] with [`format!`] and `{}`.
+/// 用於以 [`format!`] 和 `{}` 安全列印 [`OsStr`] 的輔助結構體。
 ///
-/// An [`OsStr`] might contain non-Unicode data. This `struct` implements the
-/// [`Display`] trait in a way that mitigates that. It is created by the
-/// [`display`](OsStr::display) method on [`OsStr`]. This may perform lossy
-/// conversion, depending on the platform. If you would like an implementation
-/// which escapes the [`OsStr`] please use [`Debug`] instead.
+/// [`OsStr`] 可能包含非 Unicode 資料。此 `struct` 以緩解此問題的方式
+/// 實作 [`Display`] trait。它由 [`OsStr`] 上的 [`display`](OsStr::display) 方法建立。
+/// 根據平台的不同，這可能會執行有損轉換。如果你想要一個能跳脫
+/// [`OsStr`] 的實作，請改用 [`Debug`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ffi::OsStr;

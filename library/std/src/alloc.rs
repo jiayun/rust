@@ -1,17 +1,16 @@
-//! Memory allocation APIs.
+//! 記憶體配置 API。
 //!
-//! In a given program, the standard library has one “global” memory allocator
-//! that is used for example by `Box<T>` and `Vec<T>`.
+//! 在一個程式中，標準函式庫有一個「全域」記憶體配置器，
+//! 例如 `Box<T>` 和 `Vec<T>` 都會使用它。
 //!
-//! Currently the default global allocator is unspecified. Libraries, however,
-//! like `cdylib`s and `staticlib`s are guaranteed to use the [`System`] by
-//! default.
+//! 目前預設的全域配置器未指定。然而，`cdylib` 和 `staticlib`
+//! 等函式庫保證預設使用 [`System`]。
 //!
-//! # The `#[global_allocator]` attribute
+//! # `#[global_allocator]` 屬性
 //!
-//! This attribute allows configuring the choice of global allocator.
-//! You can use this to implement a completely custom global allocator
-//! to route all[^system-alloc] default allocation requests to a custom object.
+//! 此屬性允許設定全域配置器的選擇。
+//! 您可以使用它來實作完全自訂的全域配置器，
+//! 將所有[^system-alloc]預設配置請求路由到自訂物件。
 //!
 //! ```rust
 //! use std::alloc::{GlobalAlloc, System, Layout};
@@ -38,8 +37,8 @@
 //! }
 //! ```
 //!
-//! The attribute is used on a `static` item whose type implements the
-//! [`GlobalAlloc`] trait. This type can be provided by an external library:
+//! 此屬性用於型別實作了 [`GlobalAlloc`] trait 的 `static` 項目。
+//! 此型別可由外部函式庫提供：
 //!
 //! ```rust,ignore (demonstrates crates.io usage)
 //! use jemallocator::Jemalloc;
@@ -50,13 +49,11 @@
 //! fn main() {}
 //! ```
 //!
-//! The `#[global_allocator]` can only be used once in a crate
-//! or its recursive dependencies.
+//! `#[global_allocator]` 在一個 crate 或其遞迴相依中只能使用一次。
 //!
-//! [^system-alloc]: Note that the Rust standard library internals may still
-//! directly call [`System`] when necessary (for example for the runtime
-//! support typically required to implement a global allocator, see [re-entrance] on [`GlobalAlloc`]
-//! for more details).
+//! [^system-alloc]: 請注意，Rust 標準函式庫內部在必要時可能仍會直接呼叫 [`System`]
+//! （例如，為了實作全域配置器通常所需的執行時期支援，
+//! 詳見 [`GlobalAlloc`] 上的[重新進入][re-entrance]）。
 //!
 //! [re-entrance]: trait.GlobalAlloc.html#re-entrance
 
@@ -71,18 +68,16 @@ use core::{hint, mem, ptr};
 #[doc(inline)]
 pub use alloc_crate::alloc::*;
 
-/// The default memory allocator provided by the operating system.
+/// 作業系統提供的預設記憶體配置器。
 ///
-/// This is based on `malloc` on Unix platforms and `HeapAlloc` on Windows,
-/// plus related functions. However, it is not valid to mix use of the backing
-/// system allocator with `System`, as this implementation may include extra
-/// work, such as to serve alignment requests greater than the alignment
-/// provided directly by the backing system allocator.
+/// 此配置器在 Unix 平台上基於 `malloc`，在 Windows 上基於 `HeapAlloc`，
+/// 以及相關函式。然而，混合使用底層系統配置器與 `System` 是無效的，
+/// 因為此實作可能包含額外的工作，例如處理對齊請求時其對齊值
+/// 大於底層系統配置器直接提供的對齊值。
 ///
-/// This type implements the [`GlobalAlloc`] trait. Currently the default
-/// global allocator is unspecified. Libraries, however, like `cdylib`s and
-/// `staticlib`s are guaranteed to use the [`System`] by default and as such
-/// work as if they had this definition:
+/// 此型別實作了 [`GlobalAlloc`] trait。目前預設的全域配置器未指定。
+/// 然而，`cdylib` 和 `staticlib` 等函式庫保證預設使用 [`System`]，
+/// 其行為如同具有以下定義：
 ///
 /// ```rust
 /// use std::alloc::System;
@@ -96,8 +91,7 @@ pub use alloc_crate::alloc::*;
 /// }
 /// ```
 ///
-/// You can also define your own wrapper around `System` if you'd like, such as
-/// keeping track of the number of all bytes allocated:
+/// 您也可以根據需要定義自己的 `System` 包裝器，例如追蹤已配置的總位元組數：
 ///
 /// ```rust
 /// use std::alloc::{System, GlobalAlloc, Layout};
@@ -130,10 +124,9 @@ pub use alloc_crate::alloc::*;
 /// }
 /// ```
 ///
-/// It can also be used directly to allocate memory independently of whatever
-/// global allocator has been selected for a Rust program. For example if a Rust
-/// program opts in to using jemalloc as the global allocator, `System` will
-/// still allocate memory using `malloc` and `HeapAlloc`.
+/// 它也可以直接用於配置記憶體，與 Rust 程式選擇的全域配置器無關。
+/// 例如，如果 Rust 程式選擇使用 jemalloc 作為全域配置器，
+/// `System` 仍然會使用 `malloc` 和 `HeapAlloc` 來配置記憶體。
 #[stable(feature = "alloc_system_type", since = "1.28.0")]
 #[derive(Debug, Default, Copy, Clone)]
 pub struct System;
@@ -296,33 +289,30 @@ unsafe impl Allocator for System {
 
 static HOOK: AtomicPtr<()> = AtomicPtr::new(ptr::null_mut());
 
-/// Registers a custom allocation error hook, replacing any that was previously registered.
+/// 註冊自訂配置錯誤掛鉤，取代先前已註冊的任何掛鉤。
 ///
-/// The allocation error hook is invoked when an infallible memory allocation fails — that is,
-/// as a consequence of calling [`handle_alloc_error`] — before the runtime aborts.
+/// 配置錯誤掛鉤在不可失敗的記憶體配置失敗時被呼叫——即作為呼叫
+/// [`handle_alloc_error`] 的結果——在執行時期中止之前。
 ///
-/// The allocation error hook is a global resource. [`take_alloc_error_hook`] may be used to
-/// retrieve a previously registered hook and wrap or discard it.
+/// 配置錯誤掛鉤是一個全域資源。可以使用 [`take_alloc_error_hook`]
+/// 來取回先前已註冊的掛鉤並進行包裝或捨棄。
 ///
-/// # What the provided `hook` function should expect
+/// # 提供的 `hook` 函式應預期什麼
 ///
-/// The hook function is provided with a [`Layout`] struct which contains information
-/// about the allocation that failed.
+/// 掛鉤函式會收到一個 [`Layout`] 結構，其中包含配置失敗的相關資訊。
 ///
-/// The hook function may choose to panic or abort; in the event that it returns normally, this
-/// will cause an immediate abort.
+/// 掛鉤函式可以選擇 panic 或中止；若它正常回傳，將導致立即中止。
 ///
-/// Since [`take_alloc_error_hook`] is a safe function that allows retrieving the hook, the hook
-/// function must be _sound_ to call even if no memory allocations were attempted.
+/// 由於 [`take_alloc_error_hook`] 是一個允許取回掛鉤的安全函式，
+/// 即使未嘗試任何記憶體配置，掛鉤函式也必須是_健全的_（sound）。
 ///
-/// # The default hook
+/// # 預設掛鉤
 ///
-/// The default hook, used if [`set_alloc_error_hook`] is never called, prints a message to
-/// standard error (and then returns, causing the runtime to abort the process).
-/// Compiler options may cause it to panic instead, and the default behavior may be changed
-/// to panicking in future versions of Rust.
+/// 若從未呼叫 [`set_alloc_error_hook`]，則使用預設掛鉤，
+/// 它會將訊息印至標準錯誤（然後回傳，導致執行時期中止行程）。
+/// 編譯器選項可能使其改為 panic，且預設行為在未來的 Rust 版本中可能變更為 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(alloc_error_hook)]
@@ -340,11 +330,11 @@ pub fn set_alloc_error_hook(hook: fn(Layout)) {
     HOOK.store(hook as *mut (), Ordering::Release);
 }
 
-/// Unregisters the current allocation error hook, returning it.
+/// 取消註冊目前的配置錯誤掛鉤，並將其回傳。
 ///
-/// *See also the function [`set_alloc_error_hook`].*
+/// *另請參閱函式 [`set_alloc_error_hook`]。*
 ///
-/// If no custom hook is registered, the default hook will be returned.
+/// 若沒有已註冊的自訂掛鉤，則回傳預設掛鉤。
 #[unstable(feature = "alloc_error_hook", issue = "51245")]
 pub fn take_alloc_error_hook() -> fn(Layout) {
     let hook = HOOK.swap(ptr::null_mut(), Ordering::Acquire);

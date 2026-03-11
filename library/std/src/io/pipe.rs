@@ -1,43 +1,40 @@
 use crate::io;
 use crate::sys::{FromInner, IntoInner, pipe as imp};
 
-/// Creates an anonymous pipe.
+/// 建立匿名管道。
 ///
-/// # Behavior
+/// # 行為
 ///
-/// A pipe is a one-way data channel provided by the OS, which works across processes. A pipe is
-/// typically used to communicate between two or more separate processes, as there are better,
-/// faster ways to communicate within a single process.
+/// 管道是由作業系統提供的單向資料通道，可跨行程使用。管道通常用於兩個或多個獨立行程之間的通訊，
+/// 因為在單一行程內部有更好、更快的通訊方式。
 ///
-/// In particular:
+/// 特別說明：
 ///
-/// * A read on a [`PipeReader`] blocks until the pipe is non-empty.
-/// * A write on a [`PipeWriter`] blocks when the pipe is full.
-/// * When all copies of a [`PipeWriter`] are closed, a read on the corresponding [`PipeReader`]
-///   returns EOF.
-/// * [`PipeWriter`] can be shared, and multiple processes or threads can write to it at once, but
-///   writes (above a target-specific threshold) may have their data interleaved.
-/// * [`PipeReader`] can be shared, and multiple processes or threads can read it at once. Any
-///   given byte will only get consumed by one reader. There are no guarantees about data
-///   interleaving.
-/// * Portable applications cannot assume any atomicity of messages larger than a single byte.
+/// * 對 [`PipeReader`] 的讀取會阻塞，直到管道非空為止。
+/// * 對 [`PipeWriter`] 的寫入在管道已滿時會阻塞。
+/// * 當 [`PipeWriter`] 的所有副本都關閉後，對應 [`PipeReader`] 的讀取會回傳 EOF。
+/// * [`PipeWriter`] 可以共享，多個行程或執行緒可以同時對其寫入，但
+///   （超過特定目標閾值的）寫入資料可能會交錯。
+/// * [`PipeReader`] 可以共享，多個行程或執行緒可以同時讀取。每個
+///   特定位元組只會被一個讀取器消耗。對資料交錯沒有任何保證。
+/// * 可攜式應用程式不能假設大於單一位元組的訊息具有任何原子性。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `pipe` function on Unix and the
-/// `CreatePipe` function on Windows.
+/// 此函式目前在 Unix 上對應 `pipe` 函式，在 Windows 上對應
+/// `CreatePipe` 函式。
 ///
-/// Note that this [may change in the future][changes].
+/// 請注意，這[未來可能會改變][changes]。
 ///
-/// # Capacity
+/// # 容量
 ///
-/// Pipe capacity is platform dependent. To quote the Linux [man page]:
+/// 管道容量取決於平台。引用 Linux [man page] 的說明：
 ///
-/// > Different implementations have different limits for the pipe capacity. Applications should
-/// > not rely on a particular capacity: an application should be designed so that a reading process
-/// > consumes data as soon as it is available, so that a writing process does not remain blocked.
+/// > 不同的實作對管道容量有不同的限制。應用程式不應依賴特定容量：
+/// > 應用程式的設計應使讀取行程在資料可用時立即消耗，
+/// > 以免寫入行程持續阻塞。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```no_run
 /// # #[cfg(miri)] fn main() {}
@@ -86,12 +83,12 @@ pub fn pipe() -> io::Result<(PipeReader, PipeWriter)> {
     imp::pipe().map(|(reader, writer)| (PipeReader(reader), PipeWriter(writer)))
 }
 
-/// Read end of an anonymous pipe.
+/// 匿名管道的讀取端。
 #[stable(feature = "anonymous_pipe", since = "1.87.0")]
 #[derive(Debug)]
 pub struct PipeReader(pub(crate) imp::Pipe);
 
-/// Write end of an anonymous pipe.
+/// 匿名管道的寫入端。
 #[stable(feature = "anonymous_pipe", since = "1.87.0")]
 #[derive(Debug)]
 pub struct PipeWriter(pub(crate) imp::Pipe);
@@ -121,9 +118,9 @@ impl IntoInner<imp::Pipe> for PipeWriter {
 }
 
 impl PipeReader {
-    /// Creates a new [`PipeReader`] instance that shares the same underlying file description.
+    /// 建立共享同一底層檔案描述符的新 [`PipeReader`] 實例。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// # #[cfg(miri)] fn main() {}
@@ -180,9 +177,9 @@ impl PipeReader {
 }
 
 impl PipeWriter {
-    /// Creates a new [`PipeWriter`] instance that shares the same underlying file description.
+    /// 建立共享同一底層檔案描述符的新 [`PipeWriter`] 實例。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// # #[cfg(miri)] fn main() {}

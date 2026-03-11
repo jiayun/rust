@@ -6,23 +6,20 @@ use crate::cmp;
 use crate::io::prelude::*;
 use crate::io::{self, BorrowedCursor, ErrorKind, IoSlice, IoSliceMut, SeekFrom};
 
-/// A `Cursor` wraps an in-memory buffer and provides it with a
-/// [`Seek`] implementation.
+/// `Cursor` 包裝一個記憶體內緩衝區，並為其提供 [`Seek`] 實作。
 ///
-/// `Cursor`s are used with in-memory buffers, anything implementing
-/// <code>[AsRef]<\[u8]></code>, to allow them to implement [`Read`] and/or [`Write`],
-/// allowing these buffers to be used anywhere you might use a reader or writer
-/// that does actual I/O.
+/// `Cursor` 用於記憶體內緩衝區，任何實作了 <code>[AsRef]<\[u8]></code> 的型別，
+/// 都可以讓它們實作 [`Read`] 和/或 [`Write`]，
+/// 使這些緩衝區可以在任何需要實際 I/O 的讀取器或寫入器的地方使用。
 ///
-/// The standard library implements some I/O traits on various types which
-/// are commonly used as a buffer, like <code>Cursor<[Vec]\<u8>></code> and
-/// <code>Cursor<[&\[u8\]][bytes]></code>.
+/// 標準函式庫在多種常用作緩衝區的型別上實作了一些 I/O traits，
+/// 例如 <code>Cursor<[Vec]\<u8>></code> 和
+/// <code>Cursor<[&\[u8\]][bytes]></code>。
 ///
-/// # Examples
+/// # 範例
 ///
-/// We may want to write bytes to a [`File`] in our production
-/// code, but use an in-memory buffer in our tests. We can do this with
-/// `Cursor`:
+/// 在正式程式碼中，我們可能想將位元組寫入 [`File`]，
+/// 但在測試中使用記憶體內緩衝區。可以用 `Cursor` 達成：
 ///
 /// [bytes]: crate::slice "slice"
 /// [`File`]: crate::fs::File
@@ -78,13 +75,12 @@ pub struct Cursor<T> {
 }
 
 impl<T> Cursor<T> {
-    /// Creates a new cursor wrapping the provided underlying in-memory buffer.
+    /// 建立一個包裝了所提供的記憶體內緩衝區的新游標。
     ///
-    /// Cursor initial position is `0` even if underlying buffer (e.g., [`Vec`])
-    /// is not empty. So writing to cursor starts with overwriting [`Vec`]
-    /// content, not with appending to it.
+    /// 游標的初始位置為 `0`，即使底層緩衝區（例如 [`Vec`]）不為空。
+    /// 因此，對游標的寫入是從覆蓋 [`Vec`] 的內容開始，而非追加至末尾。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Cursor;
@@ -99,9 +95,9 @@ impl<T> Cursor<T> {
         Cursor { pos: 0, inner }
     }
 
-    /// Consumes this cursor, returning the underlying value.
+    /// 消耗此游標，回傳底層值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Cursor;
@@ -117,9 +113,9 @@ impl<T> Cursor<T> {
         self.inner
     }
 
-    /// Gets a reference to the underlying value in this cursor.
+    /// 取得此游標中底層值的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Cursor;
@@ -136,12 +132,11 @@ impl<T> Cursor<T> {
         &self.inner
     }
 
-    /// Gets a mutable reference to the underlying value in this cursor.
+    /// 取得此游標中底層值的可變參考。
     ///
-    /// Care should be taken to avoid modifying the internal I/O state of the
-    /// underlying value as it may corrupt this cursor's position.
+    /// 應注意避免修改底層值的內部 I/O 狀態，因為這可能會損壞此游標的位置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Cursor;
@@ -158,9 +153,9 @@ impl<T> Cursor<T> {
         &mut self.inner
     }
 
-    /// Returns the current position of this cursor.
+    /// 回傳此游標的目前位置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Cursor;
@@ -183,9 +178,9 @@ impl<T> Cursor<T> {
         self.pos
     }
 
-    /// Sets the position of this cursor.
+    /// 設定此游標的位置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::Cursor;
@@ -211,9 +206,9 @@ impl<T> Cursor<T>
 where
     T: AsRef<[u8]>,
 {
-    /// Splits the underlying slice at the cursor position and returns them.
+    /// 在游標位置處分割底層切片並回傳它們。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(cursor_split)]
@@ -241,10 +236,9 @@ impl<T> Cursor<T>
 where
     T: AsMut<[u8]>,
 {
-    /// Splits the underlying slice at the cursor position and returns them
-    /// mutably.
+    /// 在游標位置處分割底層切片並以可變方式回傳它們。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(cursor_split)]
@@ -460,7 +454,7 @@ fn slice_write_all_vectored(
     Ok(())
 }
 
-/// Reserves the required space, and pads the vec with 0s if necessary.
+/// 保留所需的空間，並在必要時以 0 填充向量。
 fn reserve_and_pad<A: Allocator>(
     pos_mut: &mut u64,
     vec: &mut Vec<u8, A>,
@@ -502,11 +496,11 @@ fn reserve_and_pad<A: Allocator>(
     Ok(pos)
 }
 
-/// Writes the slice to the vec without allocating.
+/// 在不進行記憶體配置的情況下將切片寫入向量。
 ///
 /// # Safety
 ///
-/// `vec` must have `buf.len()` spare capacity.
+/// `vec` 必須具有 `buf.len()` 的剩餘容量。
 unsafe fn vec_write_all_unchecked<A>(pos: usize, vec: &mut Vec<u8, A>, buf: &[u8]) -> usize
 where
     A: Allocator,
@@ -516,15 +510,13 @@ where
     pos + buf.len()
 }
 
-/// Resizing `write_all` implementation for [`Cursor`].
+/// [`Cursor`] 的可調整大小 `write_all` 實作。
 ///
-/// Cursor is allowed to have a pre-allocated and initialised
-/// vector body, but with a position of 0. This means the [`Write`]
-/// will overwrite the contents of the vec.
+/// 游標允許擁有預先配置且已初始化的向量本體，但位置為 0。
+/// 這表示 [`Write`] 將覆蓋向量的內容。
 ///
-/// This also allows for the vec body to be empty, but with a position of N.
-/// This means that [`Write`] will pad the vec with 0 initially,
-/// before writing anything from that point
+/// 這也允許向量本體為空，但位置為 N。
+/// 這表示 [`Write`] 會先以 0 填充向量，再從該位置開始寫入。
 fn vec_write_all<A>(pos_mut: &mut u64, vec: &mut Vec<u8, A>, buf: &[u8]) -> io::Result<usize>
 where
     A: Allocator,
@@ -547,15 +539,13 @@ where
     Ok(buf_len)
 }
 
-/// Resizing `write_all_vectored` implementation for [`Cursor`].
+/// [`Cursor`] 的可調整大小 `write_all_vectored` 實作。
 ///
-/// Cursor is allowed to have a pre-allocated and initialised
-/// vector body, but with a position of 0. This means the [`Write`]
-/// will overwrite the contents of the vec.
+/// 游標允許擁有預先配置且已初始化的向量本體，但位置為 0。
+/// 這表示 [`Write`] 將覆蓋向量的內容。
 ///
-/// This also allows for the vec body to be empty, but with a position of N.
-/// This means that [`Write`] will pad the vec with 0 initially,
-/// before writing anything from that point
+/// 這也允許向量本體為空，但位置為 N。
+/// 這表示 [`Write`] 會先以 0 填充向量，再從該位置開始寫入。
 fn vec_write_all_vectored<A>(
     pos_mut: &mut u64,
     vec: &mut Vec<u8, A>,

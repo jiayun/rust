@@ -19,77 +19,73 @@ use crate::thread::AccessError;
 type LocalStream = Arc<Mutex<Vec<u8>>>;
 
 thread_local! {
-    /// Used by the test crate to capture the output of the print macros and panics.
+    /// 由測試 crate 用於擷取 print 巨集和 panic 的輸出。
     static OUTPUT_CAPTURE: Cell<Option<LocalStream>> = const {
         Cell::new(None)
     }
 }
 
-/// Flag to indicate OUTPUT_CAPTURE is used.
+/// 用於表示 OUTPUT_CAPTURE 是否被使用的旗標。
 ///
-/// If it is None and was never set on any thread, this flag is set to false,
-/// and OUTPUT_CAPTURE can be safely ignored on all threads, saving some time
-/// and memory registering an unused thread local.
+/// 若其為 None 且從未在任何執行緒中設定，則此旗標設為 false，
+/// OUTPUT_CAPTURE 可在所有執行緒上安全地被忽略，節省了
+/// 注冊未使用的執行緒區域變數的時間和記憶體。
 ///
-/// Note about memory ordering: This contains information about whether a
-/// thread local variable might be in use. Although this is a global flag, the
-/// memory ordering between threads does not matter: we only want this flag to
-/// have a consistent order between set_output_capture and print_to *within
-/// the same thread*. Within the same thread, things always have a perfectly
-/// consistent order. So Ordering::Relaxed is fine.
+/// 關於記憶體排序的注意事項：此旗標包含執行緒區域變數是否可能正在使用的資訊。
+/// 雖然這是一個全域旗標，但執行緒之間的記憶體排序並不重要：
+/// 我們只需要此旗標在 *同一執行緒內* 的 set_output_capture 和 print_to 之間有一致的順序。
+/// 在同一執行緒中，事物總是具有完美一致的順序。因此 Ordering::Relaxed 是合適的。
 static OUTPUT_CAPTURE_USED: Atomic<bool> = AtomicBool::new(false);
 
-/// A handle to a raw instance of the standard input stream of this process.
+/// 此行程的標準輸入串流原始實例的控制代碼。
 ///
-/// This handle is not synchronized or buffered in any fashion. Constructed via
-/// the `std::io::stdio::stdin_raw` function.
+/// 此控制代碼不以任何方式同步或緩衝。透過
+/// `std::io::stdio::stdin_raw` 函式建立。
 struct StdinRaw(stdio::Stdin);
 
-/// A handle to a raw instance of the standard output stream of this process.
+/// 此行程的標準輸出串流原始實例的控制代碼。
 ///
-/// This handle is not synchronized or buffered in any fashion. Constructed via
-/// the `std::io::stdio::stdout_raw` function.
+/// 此控制代碼不以任何方式同步或緩衝。透過
+/// `std::io::stdio::stdout_raw` 函式建立。
 struct StdoutRaw(stdio::Stdout);
 
-/// A handle to a raw instance of the standard output stream of this process.
+/// 此行程的標準錯誤串流原始實例的控制代碼。
 ///
-/// This handle is not synchronized or buffered in any fashion. Constructed via
-/// the `std::io::stdio::stderr_raw` function.
+/// 此控制代碼不以任何方式同步或緩衝。透過
+/// `std::io::stdio::stderr_raw` 函式建立。
 struct StderrRaw(stdio::Stderr);
 
-/// Constructs a new raw handle to the standard input of this process.
+/// 建立此行程的標準輸入的新原始控制代碼。
 ///
-/// The returned handle does not interact with any other handles created nor
-/// handles returned by `std::io::stdin`. Data buffered by the `std::io::stdin`
-/// handles is **not** available to raw handles returned from this function.
+/// 回傳的控制代碼不與任何其他已建立的控制代碼或
+/// `std::io::stdin` 回傳的控制代碼互動。由 `std::io::stdin`
+/// 控制代碼緩衝的資料**不**可供此函式回傳的原始控制代碼使用。
 ///
-/// The returned handle has no external synchronization or buffering.
+/// 回傳的控制代碼沒有外部同步或緩衝。
 #[unstable(feature = "libstd_sys_internals", issue = "none")]
 const fn stdin_raw() -> StdinRaw {
     StdinRaw(stdio::Stdin::new())
 }
 
-/// Constructs a new raw handle to the standard output stream of this process.
+/// 建立此行程的標準輸出串流的新原始控制代碼。
 ///
-/// The returned handle does not interact with any other handles created nor
-/// handles returned by `std::io::stdout`. Note that data is buffered by the
-/// `std::io::stdout` handles so writes which happen via this raw handle may
-/// appear before previous writes.
+/// 回傳的控制代碼不與任何其他已建立的控制代碼或
+/// `std::io::stdout` 回傳的控制代碼互動。請注意，資料由
+/// `std::io::stdout` 控制代碼緩衝，因此透過此原始控制代碼發生的寫入
+/// 可能會出現在之前寫入的前面。
 ///
-/// The returned handle has no external synchronization or buffering layered on
-/// top.
+/// 回傳的控制代碼上沒有額外的外部同步或緩衝層。
 #[unstable(feature = "libstd_sys_internals", issue = "none")]
 const fn stdout_raw() -> StdoutRaw {
     StdoutRaw(stdio::Stdout::new())
 }
 
-/// Constructs a new raw handle to the standard error stream of this process.
+/// 建立此行程的標準錯誤串流的新原始控制代碼。
 ///
-/// The returned handle does not interact with any other handles created nor
-/// handles returned by `std::io::stderr`.
+/// 回傳的控制代碼不與任何其他已建立的控制代碼或
+/// `std::io::stderr` 回傳的控制代碼互動。
 ///
-/// The returned handle has no external synchronization or buffering layered on
-/// top.
+/// 回傳的控制代碼上沒有額外的外部同步或緩衝層。
 #[unstable(feature = "libstd_sys_internals", issue = "none")]
 const fn stderr_raw() -> StderrRaw {
     StderrRaw(stdio::Stderr::new())
@@ -207,33 +203,32 @@ fn handle_ebadf<T>(r: io::Result<T>, default: impl FnOnce() -> io::Result<T>) ->
     }
 }
 
-/// A handle to the standard input stream of a process.
+/// 行程的標準輸入串流的控制代碼。
 ///
-/// Each handle is a shared reference to a global buffer of input data to this
-/// process. A handle can be `lock`'d to gain full access to [`BufRead`] methods
-/// (e.g., `.lines()`). Reads to this handle are otherwise locked with respect
-/// to other reads.
+/// 每個控制代碼都是對此行程輸入資料全域緩衝區的共享參考。
+/// 控制代碼可以被 `lock`'d 以獲得對 [`BufRead`] 方法的完整存取
+/// （例如，`.lines()`）。對此控制代碼的讀取在其他方面相對於其他讀取是鎖定的。
 ///
-/// This handle implements the `Read` trait, but beware that concurrent reads
-/// of `Stdin` must be executed with care.
+/// 此控制代碼實作了 `Read` trait，但請注意對 `Stdin` 的並行讀取
+/// 必須謹慎執行。
 ///
-/// Created by the [`io::stdin`] method.
+/// 由 [`io::stdin`] 方法建立。
 ///
 /// [`io::stdin`]: stdin
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to read bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試讀取非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::io;
@@ -251,24 +246,24 @@ pub struct Stdin {
     inner: &'static Mutex<BufReader<StdinRaw>>,
 }
 
-/// A locked reference to the [`Stdin`] handle.
+/// [`Stdin`] 控制代碼的已鎖定參考。
 ///
-/// This handle implements both the [`Read`] and [`BufRead`] traits, and
-/// is constructed via the [`Stdin::lock`] method.
+/// 此控制代碼同時實作了 [`Read`] 和 [`BufRead`] trait，並
+/// 透過 [`Stdin::lock`] 方法建立。
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to read bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試讀取非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::io::{self, BufRead};
@@ -289,27 +284,27 @@ pub struct StdinLock<'a> {
     inner: MutexGuard<'a, BufReader<StdinRaw>>,
 }
 
-/// Constructs a new handle to the standard input of the current process.
+/// 建立目前行程的標準輸入的新控制代碼。
 ///
-/// Each handle returned is a reference to a shared global buffer whose access
-/// is synchronized via a mutex. If you need more explicit control over
-/// locking, see the [`Stdin::lock`] method.
+/// 每個回傳的控制代碼都是對共享全域緩衝區的參考，其存取
+/// 透過互斥鎖同步。若您需要對鎖定有更明確的控制，
+/// 請參閱 [`Stdin::lock`] 方法。
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to read bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試讀取非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Using implicit synchronization:
+/// 使用隱式同步：
 ///
 /// ```no_run
 /// use std::io;
@@ -321,7 +316,7 @@ pub struct StdinLock<'a> {
 /// }
 /// ```
 ///
-/// Using explicit synchronization:
+/// 使用顯式同步：
 ///
 /// ```no_run
 /// use std::io::{self, BufRead};
@@ -347,14 +342,13 @@ pub fn stdin() -> Stdin {
 }
 
 impl Stdin {
-    /// Locks this handle to the standard input stream, returning a readable
-    /// guard.
+    /// 鎖定此控制代碼到標準輸入串流，回傳一個可讀取的守衛。
     ///
-    /// The lock is released when the returned lock goes out of scope. The
-    /// returned guard also implements the [`Read`] and [`BufRead`] traits for
-    /// accessing the underlying data.
+    /// 當回傳的鎖定離開作用域時，鎖定將被釋放。
+    /// 回傳的守衛也實作了 [`Read`] 和 [`BufRead`] trait，
+    /// 用於存取底層資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::{self, BufRead};
@@ -375,17 +369,16 @@ impl Stdin {
         StdinLock { inner: self.inner.lock().unwrap_or_else(|e| e.into_inner()) }
     }
 
-    /// Locks this handle and reads a line of input, appending it to the specified buffer.
+    /// 鎖定此控制代碼並讀取一行輸入，將其附加到指定的緩衝區。
     ///
-    /// For detailed semantics of this method, see the documentation on
-    /// [`BufRead::read_line`]. In particular:
-    /// * Previous content of the buffer will be preserved. To avoid appending
-    ///   to the buffer, you need to [`clear`] it first.
-    /// * The trailing newline character, if any, is included in the buffer.
+    /// 關於此方法的詳細語義，請參閱 [`BufRead::read_line`] 的文件說明。特別是：
+    /// * 緩衝區的先前內容將被保留。若要避免附加到緩衝區，
+    ///   需要先 [`clear`] 它。
+    /// * 尾端的換行字元（若有）包含在緩衝區中。
     ///
     /// [`clear`]: String::clear
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -400,24 +393,22 @@ impl Stdin {
     /// }
     /// ```
     ///
-    /// You can run the example one of two ways:
+    /// 您可以用以下兩種方式執行範例：
     ///
-    /// - Pipe some text to it, e.g., `printf foo | path/to/executable`
-    /// - Give it text interactively by running the executable directly,
-    ///   in which case it will wait for the Enter key to be pressed before
-    ///   continuing
+    /// - 將一些文字透過管線傳入，例如 `printf foo | path/to/executable`
+    /// - 直接執行可執行檔並以互動方式輸入文字，
+    ///   在此情況下，它將等待 Enter 鍵被按下後再繼續
     #[stable(feature = "rust1", since = "1.0.0")]
     #[rustc_confusables("get_line")]
     pub fn read_line(&self, buf: &mut String) -> io::Result<usize> {
         self.lock().read_line(buf)
     }
 
-    /// Consumes this handle and returns an iterator over input lines.
+    /// 消耗此控制代碼並回傳輸入行的迭代器。
     ///
-    /// For detailed semantics of this method, see the documentation on
-    /// [`BufRead::lines`].
+    /// 關於此方法的詳細語義，請參閱 [`BufRead::lines`] 的文件說明。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -576,30 +567,28 @@ impl fmt::Debug for StdinLock<'_> {
     }
 }
 
-/// A handle to the global standard output stream of the current process.
+/// 目前行程的全域標準輸出串流的控制代碼。
 ///
-/// Each handle shares a global buffer of data to be written to the standard
-/// output stream. Access is also synchronized via a lock and explicit control
-/// over locking is available via the [`lock`] method.
+/// 每個控制代碼共享要寫入標準輸出串流的全域資料緩衝區。
+/// 存取也透過鎖定進行同步，可透過 [`lock`] 方法對鎖定進行明確控制。
 ///
-/// By default, the handle is line-buffered when connected to a terminal, meaning
-/// it flushes automatically when a newline (`\n`) is encountered. For immediate
-/// output, you can manually call the [`flush`] method. When the handle goes out
-/// of scope, the buffer is automatically flushed.
+/// 預設情況下，當連接到終端機時，控制代碼採用行緩衝，意即
+/// 當遇到換行符（`\n`）時自動刷新。若要立即輸出，可以手動呼叫 [`flush`] 方法。
+/// 當控制代碼離開作用域時，緩衝區會自動刷新。
 ///
-/// Created by the [`io::stdout`] method.
+/// 由 [`io::stdout`] 方法建立。
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to write bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試寫入非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 ///
 /// [`lock`]: Stdout::lock
 /// [`flush`]: Write::flush
@@ -612,27 +601,26 @@ pub struct Stdout {
     inner: &'static ReentrantLock<RefCell<LineWriter<StdoutRaw>>>,
 }
 
-/// A locked reference to the [`Stdout`] handle.
+/// [`Stdout`] 控制代碼的已鎖定參考。
 ///
-/// This handle implements the [`Write`] trait, and is constructed via
-/// the [`Stdout::lock`] method. See its documentation for more.
+/// 此控制代碼實作了 [`Write`] trait，並透過
+/// [`Stdout::lock`] 方法建立。更多詳情請參閱其文件說明。
 ///
-/// By default, the handle is line-buffered when connected to a terminal, meaning
-/// it flushes automatically when a newline (`\n`) is encountered. For immediate
-/// output, you can manually call the [`flush`] method. When the handle goes out
-/// of scope, the buffer is automatically flushed.
+/// 預設情況下，當連接到終端機時，控制代碼採用行緩衝，意即
+/// 當遇到換行符（`\n`）時自動刷新。若要立即輸出，可以手動呼叫 [`flush`] 方法。
+/// 當控制代碼離開作用域時，緩衝區會自動刷新。
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to write bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試寫入非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 ///
 /// [`flush`]: Write::flush
 #[must_use = "if unused stdout will immediately unlock"]
@@ -643,32 +631,31 @@ pub struct StdoutLock<'a> {
 
 static STDOUT: OnceLock<ReentrantLock<RefCell<LineWriter<StdoutRaw>>>> = OnceLock::new();
 
-/// Constructs a new handle to the standard output of the current process.
+/// 建立目前行程的標準輸出的新控制代碼。
 ///
-/// Each handle returned is a reference to a shared global buffer whose access
-/// is synchronized via a mutex. If you need more explicit control over
-/// locking, see the [`Stdout::lock`] method.
+/// 每個回傳的控制代碼都是對共享全域緩衝區的參考，其存取
+/// 透過互斥鎖同步。若您需要對鎖定有更明確的控制，
+/// 請參閱 [`Stdout::lock`] 方法。
 ///
-/// By default, the handle is line-buffered when connected to a terminal, meaning
-/// it flushes automatically when a newline (`\n`) is encountered. For immediate
-/// output, you can manually call the [`flush`] method. When the handle goes out
-/// of scope, the buffer is automatically flushed.
+/// 預設情況下，當連接到終端機時，控制代碼採用行緩衝，意即
+/// 當遇到換行符（`\n`）時自動刷新。若要立即輸出，可以手動呼叫 [`flush`] 方法。
+/// 當控制代碼離開作用域時，緩衝區會自動刷新。
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to write bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試寫入非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Using implicit synchronization:
+/// 使用隱式同步：
 ///
 /// ```no_run
 /// use std::io::{self, Write};
@@ -680,7 +667,7 @@ static STDOUT: OnceLock<ReentrantLock<RefCell<LineWriter<StdoutRaw>>>> = OnceLoc
 /// }
 /// ```
 ///
-/// Using explicit synchronization:
+/// 使用顯式同步：
 ///
 /// ```no_run
 /// use std::io::{self, Write};
@@ -695,7 +682,7 @@ static STDOUT: OnceLock<ReentrantLock<RefCell<LineWriter<StdoutRaw>>>> = OnceLoc
 /// }
 /// ```
 ///
-/// Ensuring output is flushed immediately:
+/// 確保輸出立即刷新：
 ///
 /// ```no_run
 /// use std::io::{self, Write};
@@ -742,13 +729,12 @@ pub fn cleanup() {
 }
 
 impl Stdout {
-    /// Locks this handle to the standard output stream, returning a writable
-    /// guard.
+    /// 鎖定此控制代碼到標準輸出串流，回傳一個可寫入的守衛。
     ///
-    /// The lock is released when the returned lock goes out of scope. The
-    /// returned guard also implements the `Write` trait for writing data.
+    /// 當回傳的鎖定離開作用域時，鎖定將被釋放。
+    /// 回傳的守衛也實作了 `Write` trait，用於寫入資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::{self, Write};
@@ -871,69 +857,69 @@ impl fmt::Debug for StdoutLock<'_> {
     }
 }
 
-/// A handle to the standard error stream of a process.
+/// 行程的標準錯誤串流的控制代碼。
 ///
-/// For more information, see the [`io::stderr`] method.
+/// 更多資訊請參閱 [`io::stderr`] 方法。
 ///
 /// [`io::stderr`]: stderr
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to write bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試寫入非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Stderr {
     inner: &'static ReentrantLock<RefCell<StderrRaw>>,
 }
 
-/// A locked reference to the [`Stderr`] handle.
+/// [`Stderr`] 控制代碼的已鎖定參考。
 ///
-/// This handle implements the [`Write`] trait and is constructed via
-/// the [`Stderr::lock`] method. See its documentation for more.
+/// 此控制代碼實作了 [`Write`] trait，並透過
+/// [`Stderr::lock`] 方法建立。更多詳情請參閱其文件說明。
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to write bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試寫入非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 #[must_use = "if unused stderr will immediately unlock"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct StderrLock<'a> {
     inner: ReentrantLockGuard<'a, RefCell<StderrRaw>>,
 }
 
-/// Constructs a new handle to the standard error of the current process.
+/// 建立目前行程的標準錯誤的新控制代碼。
 ///
-/// This handle is not buffered.
+/// 此控制代碼未被緩衝。
 ///
-/// ### Note: Windows Portability Considerations
+/// ### 注意：Windows 可移植性考量
 ///
-/// When operating in a console, the Windows implementation of this stream does not support
-/// non-UTF-8 byte sequences. Attempting to write bytes that are not valid UTF-8 will return
-/// an error.
+/// 在主控台中操作時，此串流的 Windows 實作不支援
+/// 非 UTF-8 位元組序列。嘗試寫入非有效 UTF-8 的位元組將回傳
+/// 錯誤。
 ///
-/// In a process with a detached console, such as one using
-/// `#![windows_subsystem = "windows"]`, or in a child process spawned from such a process,
-/// the contained handle will be null. In such cases, the standard library's `Read` and
-/// `Write` will do nothing and silently succeed. All other I/O operations, via the
-/// standard library or via raw Windows API calls, will fail.
+/// 在具有分離主控台的行程中，例如使用
+/// `#![windows_subsystem = "windows"]` 的行程，或從此類行程衍生的子行程中，
+/// 所含的控制代碼將為 null。在此類情況下，標準程式庫的 `Read` 和
+/// `Write` 將不執行任何操作且靜默成功。所有其他 I/O 操作，透過
+/// 標準程式庫或透過原始 Windows API 呼叫，將會失敗。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Using implicit synchronization:
+/// 使用隱式同步：
 ///
 /// ```no_run
 /// use std::io::{self, Write};
@@ -945,7 +931,7 @@ pub struct StderrLock<'a> {
 /// }
 /// ```
 ///
-/// Using explicit synchronization:
+/// 使用顯式同步：
 ///
 /// ```no_run
 /// use std::io::{self, Write};
@@ -973,13 +959,12 @@ pub fn stderr() -> Stderr {
 }
 
 impl Stderr {
-    /// Locks this handle to the standard error stream, returning a writable
-    /// guard.
+    /// 鎖定此控制代碼到標準錯誤串流，回傳一個可寫入的守衛。
     ///
-    /// The lock is released when the returned lock goes out of scope. The
-    /// returned guard also implements the [`Write`] trait for writing data.
+    /// 當回傳的鎖定離開作用域時，鎖定將被釋放。
+    /// 回傳的守衛也實作了 [`Write`] trait，用於寫入資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{self, Write};
@@ -1103,7 +1088,7 @@ impl fmt::Debug for StderrLock<'_> {
     }
 }
 
-/// Sets the thread-local output capture buffer and returns the old one.
+/// 設定執行緒區域輸出擷取緩衝區並回傳舊的緩衝區。
 #[unstable(
     feature = "internal_output_capture",
     reason = "this function is meant for use in the test crate \
@@ -1118,9 +1103,9 @@ pub fn set_output_capture(sink: Option<LocalStream>) -> Option<LocalStream> {
     )
 }
 
-/// Tries to set the thread-local output capture buffer and returns the old one.
-/// This may fail once thread-local destructors are called. It's used in panic
-/// handling instead of `set_output_capture`.
+/// 嘗試設定執行緒區域輸出擷取緩衝區並回傳舊的緩衝區。
+/// 一旦執行緒區域解構函式被呼叫，此操作可能會失敗。它在 panic
+/// 處理中代替 `set_output_capture` 使用。
 #[unstable(
     feature = "internal_output_capture",
     reason = "this function is meant for use in the test crate \
@@ -1139,19 +1124,18 @@ pub fn try_set_output_capture(
     OUTPUT_CAPTURE.try_with(move |slot| slot.replace(sink))
 }
 
-/// Writes `args` to the capture buffer if enabled and possible, or `global_s`
-/// otherwise. `label` identifies the stream in a panic message.
+/// 若已啟用且可行，將 `args` 寫入擷取緩衝區，否則寫入 `global_s`。
+/// `label` 在 panic 訊息中識別該串流。
 ///
-/// This function is used to print error messages, so it takes extra
-/// care to avoid causing a panic when `OUTPUT_CAPTURE` is unusable.
-/// For instance, if the TLS key for output capturing is already destroyed, or
-/// if the local stream is in use by another thread, it will just fall back to
-/// the global stream.
+/// 此函式用於列印錯誤訊息，因此在 `OUTPUT_CAPTURE` 無法使用時，
+/// 會特別注意避免引發 panic。
+/// 例如，若用於輸出擷取的 TLS 金鑰已被銷毀，或
+/// 若本地串流正被另一個執行緒使用，它將回退到全域串流。
 ///
-/// However, if the actual I/O causes an error, this function does panic.
+/// 但是，若實際的 I/O 造成錯誤，此函式確實會 panic。
 ///
-/// Writing to non-blocking stdout/stderr can cause an error, which will lead
-/// this function to panic.
+/// 寫入非阻塞的 stdout/stderr 可能導致錯誤，這將使
+/// 此函式 panic。
 fn print_to<T>(args: fmt::Arguments<'_>, global_s: fn() -> T, label: &str)
 where
     T: Write,
@@ -1179,9 +1163,8 @@ fn print_to_buffer_if_capture_used(args: fmt::Arguments<'_>) -> bool {
         }) == Ok(Some(()))
 }
 
-/// Used by impl Termination for Result to print error after `main` or a test
-/// has returned. Should avoid panicking, although we can't help it if one of
-/// the Display impls inside args decides to.
+/// 由 Result 的 Termination impl 使用，在 `main` 或測試回傳後列印錯誤。
+/// 應避免 panic，儘管如果 args 內的某個 Display impl 決定這樣做，我們也無能為力。
 pub(crate) fn attempt_print_to_stderr(args: fmt::Arguments<'_>) {
     if print_to_buffer_if_capture_used(args) {
         return;
@@ -1192,25 +1175,24 @@ pub(crate) fn attempt_print_to_stderr(args: fmt::Arguments<'_>) {
     let _ = stderr().write_fmt(args);
 }
 
-/// Trait to determine if a descriptor/handle refers to a terminal/tty.
+/// 用於判斷描述符/控制代碼是否指向終端機/tty 的 trait。
 #[stable(feature = "is_terminal", since = "1.70.0")]
 pub trait IsTerminal: crate::sealed::Sealed {
-    /// Returns `true` if the descriptor/handle refers to a terminal/tty.
+    /// 若描述符/控制代碼指向終端機/tty，則回傳 `true`。
     ///
-    /// On platforms where Rust does not know how to detect a terminal yet, this will return
-    /// `false`. This will also return `false` if an unexpected error occurred, such as from
-    /// passing an invalid file descriptor.
+    /// 在 Rust 尚不知道如何偵測終端機的平台上，這將回傳
+    /// `false`。若發生意外錯誤（例如傳入了無效的檔案描述符），也將回傳 `false`。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// On Windows, in addition to detecting consoles, this currently uses some heuristics to
-    /// detect older msys/cygwin/mingw pseudo-terminals based on device name: devices with names
-    /// starting with `msys-` or `cygwin-` and ending in `-pty` will be considered terminals.
-    /// Note that this [may change in the future][changes].
+    /// 在 Windows 上，除了偵測主控台外，目前還使用一些啟發式方法
+    /// 根據裝置名稱偵測較舊的 msys/cygwin/mingw 偽終端機：名稱以
+    /// `msys-` 或 `cygwin-` 開頭且以 `-pty` 結尾的裝置將被視為終端機。
+    /// 請注意，這[可能在未來發生變化][changes]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// An example of a type for which `IsTerminal` is implemented is [`Stdin`]:
+    /// 以下是一個實作了 `IsTerminal` 的型別範例，即 [`Stdin`]：
     ///
     /// ```no_run
     /// use std::io::{self, IsTerminal, Write};
@@ -1233,12 +1215,12 @@ pub trait IsTerminal: crate::sealed::Sealed {
     /// }
     /// ```
     ///
-    /// The example can be run in two ways:
+    /// 此範例可以用兩種方式執行：
     ///
-    /// - If you run this example by piping some text to it, e.g. `echo "foo" | path/to/executable`
-    ///   it will print: `Hello foo`.
-    /// - If you instead run the example interactively by running `path/to/executable` directly, it will
-    ///   prompt for input.
+    /// - 若您透過管線將一些文字傳入，例如 `echo "foo" | path/to/executable`，
+    ///   它將列印：`Hello foo`。
+    /// - 若您改為直接執行 `path/to/executable` 以互動方式執行範例，它將
+    ///   提示輸入。
     ///
     /// [changes]: io#platform-specific-behavior
     /// [`Stdin`]: crate::io::Stdin

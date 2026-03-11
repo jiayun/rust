@@ -4,29 +4,24 @@ use crate::io::{
 use crate::mem::{self, ManuallyDrop};
 use crate::{error, fmt, ptr};
 
-/// Wraps a writer and buffers its output.
+/// 包裝一個寫入器並緩衝其輸出。
 ///
-/// It can be excessively inefficient to work directly with something that
-/// implements [`Write`]. For example, every call to
-/// [`write`][`TcpStream::write`] on [`TcpStream`] results in a system call. A
-/// `BufWriter<W>` keeps an in-memory buffer of data and writes it to an underlying
-/// writer in large, infrequent batches.
+/// 直接使用實作了 [`Write`] 的物件可能會非常低效。例如，每次在
+/// [`TcpStream`] 上呼叫 [`write`][`TcpStream::write`] 都會產生一次系統呼叫。
+/// `BufWriter<W>` 在記憶體中保留資料的緩衝區，並以大量、不頻繁的批次方式
+/// 將其寫入底層寫入器。
 ///
-/// `BufWriter<W>` can improve the speed of programs that make *small* and
-/// *repeated* write calls to the same file or network socket. It does not
-/// help when writing very large amounts at once, or writing just one or a few
-/// times. It also provides no advantage when writing to a destination that is
-/// in memory, like a <code>[Vec]\<u8></code>.
+/// `BufWriter<W>` 可以提高對同一檔案或網路 socket 進行*小量*且*重複*寫入呼叫的程式速度。
+/// 當一次寫入非常大量的資料，或只寫入一次或少數幾次時，它並無幫助。
+/// 當寫入目的地在記憶體中時（如 <code>[Vec]\<u8></code>），它也不提供任何優勢。
 ///
-/// It is critical to call [`flush`] before `BufWriter<W>` is dropped. Though
-/// dropping will attempt to flush the contents of the buffer, any errors
-/// that happen in the process of dropping will be ignored. Calling [`flush`]
-/// ensures that the buffer is empty and thus dropping will not even attempt
-/// file operations.
+/// 在 `BufWriter<W>` 被丟棄之前，呼叫 [`flush`] 是至關重要的。雖然丟棄時會嘗試
+/// 清空緩衝區的內容，但在丟棄過程中發生的任何錯誤都將被忽略。呼叫 [`flush`]
+/// 可確保緩衝區為空，因此丟棄時甚至不會嘗試檔案操作。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Let's write the numbers one through ten to a [`TcpStream`]:
+/// 讓我們將數字一到十寫入 [`TcpStream`]：
 ///
 /// ```no_run
 /// use std::io::prelude::*;
@@ -39,9 +34,8 @@ use crate::{error, fmt, ptr};
 /// }
 /// ```
 ///
-/// Because we're not buffering, we write each one in turn, incurring the
-/// overhead of a system call per byte written. We can fix this with a
-/// `BufWriter<W>`:
+/// 因為我們沒有使用緩衝，每次寫入都各自執行，每個寫入的位元組都會產生一次系統呼叫的開銷。
+/// 我們可以用 `BufWriter<W>` 來修正這個問題：
 ///
 /// ```no_run
 /// use std::io::prelude::*;
@@ -56,9 +50,8 @@ use crate::{error, fmt, ptr};
 /// stream.flush().unwrap();
 /// ```
 ///
-/// By wrapping the stream with a `BufWriter<W>`, these ten writes are all grouped
-/// together by the buffer and will all be written out in one system call when
-/// the `stream` is flushed.
+/// 透過用 `BufWriter<W>` 包裝串流，這十次寫入都由緩衝區組合在一起，
+/// 並在 `stream` 被清空時一次系統呼叫完成所有寫入。
 ///
 /// [`TcpStream::write`]: crate::net::TcpStream::write
 /// [`TcpStream`]: crate::net::TcpStream
@@ -78,10 +71,10 @@ pub struct BufWriter<W: ?Sized + Write> {
 }
 
 impl<W: Write> BufWriter<W> {
-    /// Creates a new `BufWriter<W>` with a default buffer capacity. The default is currently 8 KiB,
-    /// but may change in the future.
+    /// 建立一個具有預設緩衝區容量的新 `BufWriter<W>`。目前預設為 8 KiB，
+    /// 但未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -104,11 +97,11 @@ impl<W: Write> BufWriter<W> {
         Self { inner, buf, panicked: false }
     }
 
-    /// Creates a new `BufWriter<W>` with at least the specified buffer capacity.
+    /// 建立一個至少具有指定緩衝區容量的新 `BufWriter<W>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creating a buffer with a buffer of at least a hundred bytes.
+    /// 建立一個至少有一百個位元組緩衝區的緩衝區。
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -122,15 +115,15 @@ impl<W: Write> BufWriter<W> {
         BufWriter { inner, buf: Vec::with_capacity(capacity), panicked: false }
     }
 
-    /// Unwraps this `BufWriter<W>`, returning the underlying writer.
+    /// 解開此 `BufWriter<W>`，回傳底層寫入器。
     ///
-    /// The buffer is written out before returning the writer.
+    /// 在回傳寫入器之前，緩衝區會被寫出。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// An [`Err`] will be returned if an error occurs while flushing the buffer.
+    /// 如果在清空緩衝區時發生錯誤，將回傳 [`Err`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -149,16 +142,14 @@ impl<W: Write> BufWriter<W> {
         }
     }
 
-    /// Disassembles this `BufWriter<W>`, returning the underlying writer, and any buffered but
-    /// unwritten data.
+    /// 拆解此 `BufWriter<W>`，回傳底層寫入器以及任何已緩衝但未寫出的資料。
     ///
-    /// If the underlying writer panicked, it is not known what portion of the data was written.
-    /// In this case, we return `WriterPanicked` for the buffered data (from which the buffer
-    /// contents can still be recovered).
+    /// 如果底層寫入器發生 panic，則無法確定有多少資料已被寫出。
+    /// 在此情況下，我們為緩衝資料回傳 `WriterPanicked`（仍可從中恢復緩衝區內容）。
     ///
-    /// `into_parts` makes no attempt to flush data and cannot fail.
+    /// `into_parts` 不會嘗試清空資料，也不會失敗。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::{BufWriter, Write};
@@ -185,13 +176,12 @@ impl<W: Write> BufWriter<W> {
 }
 
 impl<W: ?Sized + Write> BufWriter<W> {
-    /// Send data in our local buffer into the inner writer, looping as
-    /// necessary until either it's all been sent or an error occurs.
+    /// 將本地緩衝區中的資料傳送到內部寫入器，必要時循環執行，
+    /// 直到所有資料都已傳送或發生錯誤為止。
     ///
-    /// Because all the data in the buffer has been reported to our owner as
-    /// "successfully written" (by returning nonzero success values from
-    /// `write`), any 0-length writes from `inner` must be reported as i/o
-    /// errors from this method.
+    /// 因為緩衝區中的所有資料已被報告給我們的擁有者為「成功寫入」
+    /// （透過從 `write` 回傳非零成功值），`inner` 的任何 0 長度寫入
+    /// 都必須從此方法回報為 I/O 錯誤。
     pub(in crate::io) fn flush_buf(&mut self) -> io::Result<()> {
         /// Helper struct to ensure the buffer is updated after all the writes
         /// are complete. It tracks the number of written bytes and drains them
@@ -251,9 +241,8 @@ impl<W: ?Sized + Write> BufWriter<W> {
         Ok(())
     }
 
-    /// Buffer some data without flushing it, regardless of the size of the
-    /// data. Writes as much as possible without exceeding capacity. Returns
-    /// the number of bytes written.
+    /// 緩衝一些資料而不清空，無論資料大小如何。
+    /// 寫入盡可能多的資料而不超過容量。回傳已寫入的位元組數。
     pub(super) fn write_to_buf(&mut self, buf: &[u8]) -> usize {
         let available = self.spare_capacity();
         let amt_to_buffer = available.min(buf.len());
@@ -266,9 +255,9 @@ impl<W: ?Sized + Write> BufWriter<W> {
         amt_to_buffer
     }
 
-    /// Gets a reference to the underlying writer.
+    /// 取得底層寫入器的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -284,11 +273,11 @@ impl<W: ?Sized + Write> BufWriter<W> {
         &self.inner
     }
 
-    /// Gets a mutable reference to the underlying writer.
+    /// 取得底層寫入器的可變參考。
     ///
-    /// It is inadvisable to directly write to the underlying writer.
+    /// 不建議直接寫入底層寫入器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -304,9 +293,9 @@ impl<W: ?Sized + Write> BufWriter<W> {
         &mut self.inner
     }
 
-    /// Returns a reference to the internally buffered data.
+    /// 回傳內部緩衝資料的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -322,21 +311,20 @@ impl<W: ?Sized + Write> BufWriter<W> {
         &self.buf
     }
 
-    /// Returns a mutable reference to the internal buffer.
+    /// 回傳內部緩衝區的可變參考。
     ///
-    /// This can be used to write data directly into the buffer without triggering writers
-    /// to the underlying writer.
+    /// 這可以用來直接將資料寫入緩衝區，而不觸發對底層寫入器的寫入。
     ///
-    /// That the buffer is a `Vec` is an implementation detail.
-    /// Callers should not modify the capacity as there currently is no public API to do so
-    /// and thus any capacity changes would be unexpected by the user.
+    /// 緩衝區是 `Vec` 是一個實作細節。
+    /// 呼叫者不應修改容量，因為目前沒有公開的 API 可以這樣做，
+    /// 因此任何容量變更都會讓使用者感到意外。
     pub(in crate::io) fn buffer_mut(&mut self) -> &mut Vec<u8> {
         &mut self.buf
     }
 
-    /// Returns the number of bytes the internal buffer can hold without flushing.
+    /// 回傳內部緩衝區在不清空的情況下可以容納的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -455,8 +443,8 @@ impl<W: ?Sized + Write> BufWriter<W> {
 }
 
 #[stable(feature = "bufwriter_into_parts", since = "1.56.0")]
-/// Error returned for the buffered data from `BufWriter::into_parts`, when the underlying
-/// writer has previously panicked.  Contains the (possibly partly written) buffered data.
+/// 當底層寫入器先前已 panic 時，由 `BufWriter::into_parts` 針對緩衝資料回傳的錯誤。
+/// 包含（可能已部分寫入的）緩衝資料。
 ///
 /// # Example
 ///
@@ -485,8 +473,8 @@ pub struct WriterPanicked {
 }
 
 impl WriterPanicked {
-    /// Returns the perhaps-unwritten data.  Some of this data may have been written by the
-    /// panicking call(s) to the underlying writer, so simply writing it again is not a good idea.
+    /// 回傳可能未寫出的資料。這些資料中的一部分可能已被 panic 的呼叫寫入底層寫入器，
+    /// 因此簡單地再次寫入並不是個好主意。
     #[must_use = "`self` will be dropped if the result is not used"]
     #[stable(feature = "bufwriter_into_parts", since = "1.56.0")]
     pub fn into_inner(self) -> Vec<u8> {
@@ -660,9 +648,9 @@ where
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<W: ?Sized + Write + Seek> Seek for BufWriter<W> {
-    /// Seek to the offset, in bytes, in the underlying writer.
+    /// 在底層寫入器中搜尋到位移量（以位元組為單位）。
     ///
-    /// Seeking always writes out the internal buffer before seeking.
+    /// 搜尋時始終會先將內部緩衝區寫出，然後再進行搜尋。
     fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
         self.flush_buf()?;
         self.get_mut().seek(pos)

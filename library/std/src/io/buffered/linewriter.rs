@@ -2,25 +2,22 @@ use crate::fmt;
 use crate::io::buffered::LineWriterShim;
 use crate::io::{self, BufWriter, IntoInnerError, IoSlice, Write};
 
-/// Wraps a writer and buffers output to it, flushing whenever a newline
-/// (`0x0a`, `'\n'`) is detected.
+/// 包裝一個寫入器並緩衝其輸出，每當偵測到換行符號
+/// （`0x0a`，`'\n'`）時就進行清空。
 ///
-/// The [`BufWriter`] struct wraps a writer and buffers its output.
-/// But it only does this batched write when it goes out of scope, or when the
-/// internal buffer is full. Sometimes, you'd prefer to write each line as it's
-/// completed, rather than the entire buffer at once. Enter `LineWriter`. It
-/// does exactly that.
+/// [`BufWriter`] 結構體包裝一個寫入器並緩衝其輸出。
+/// 但它只在超出作用域或內部緩衝區已滿時才進行批次寫入。
+/// 有時，你更希望在每一行完成時就將其寫出，而不是一次寫出整個緩衝區。
+/// 這正是 `LineWriter` 的用途，它就是這樣做的。
 ///
-/// Like [`BufWriter`], a `LineWriter`’s buffer will also be flushed when the
-/// `LineWriter` goes out of scope or when its internal buffer is full.
+/// 與 [`BufWriter`] 一樣，`LineWriter` 的緩衝區在 `LineWriter` 超出作用域
+/// 或其內部緩衝區已滿時也會被清空。
 ///
-/// If there's still a partial line in the buffer when the `LineWriter` is
-/// dropped, it will flush those contents.
+/// 如果 `LineWriter` 被丟棄時緩衝區中還有未完成的一行，它會清空這些內容。
 ///
-/// # Examples
+/// # 範例
 ///
-/// We can use `LineWriter` to write one line at a time, significantly
-/// reducing the number of actual writes to the file.
+/// 我們可以使用 `LineWriter` 一次寫入一行，大幅減少實際寫入檔案的次數。
 ///
 /// ```no_run
 /// use std::fs::{self, File};
@@ -70,9 +67,9 @@ pub struct LineWriter<W: ?Sized + Write> {
 }
 
 impl<W: Write> LineWriter<W> {
-    /// Creates a new `LineWriter`.
+    /// 建立一個新的 `LineWriter`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -90,10 +87,9 @@ impl<W: Write> LineWriter<W> {
         LineWriter::with_capacity(1024, inner)
     }
 
-    /// Creates a new `LineWriter` with at least the specified capacity for the
-    /// internal buffer.
+    /// 建立一個新的 `LineWriter`，其內部緩衝區至少具有指定的容量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -110,12 +106,11 @@ impl<W: Write> LineWriter<W> {
         LineWriter { inner: BufWriter::with_capacity(capacity, inner) }
     }
 
-    /// Gets a mutable reference to the underlying writer.
+    /// 取得底層寫入器的可變參考。
     ///
-    /// Caution must be taken when calling methods on the mutable reference
-    /// returned as extra writes could corrupt the output stream.
+    /// 呼叫回傳的可變參考上的方法時必須謹慎，因為額外的寫入可能會破壞輸出串流。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -135,15 +130,15 @@ impl<W: Write> LineWriter<W> {
         self.inner.get_mut()
     }
 
-    /// Unwraps this `LineWriter`, returning the underlying writer.
+    /// 解開此 `LineWriter`，回傳底層寫入器。
     ///
-    /// The internal buffer is written out before returning the writer.
+    /// 在回傳寫入器之前，內部緩衝區會被寫出。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// An [`Err`] will be returned if an error occurs while flushing the buffer.
+    /// 如果在清空緩衝區時發生錯誤，將回傳 [`Err`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -165,9 +160,9 @@ impl<W: Write> LineWriter<W> {
 }
 
 impl<W: ?Sized + Write> LineWriter<W> {
-    /// Gets a reference to the underlying writer.
+    /// 取得底層寫入器的參考。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;

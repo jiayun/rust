@@ -8,29 +8,25 @@ use crate::io::{
     SpecReadByte, uninlined_slow_read_byte,
 };
 
-/// The `BufReader<R>` struct adds buffering to any reader.
+/// `BufReader<R>` 結構體為任何讀取器添加緩衝功能。
 ///
-/// It can be excessively inefficient to work directly with a [`Read`] instance.
-/// For example, every call to [`read`][`TcpStream::read`] on [`TcpStream`]
-/// results in a system call. A `BufReader<R>` performs large, infrequent reads on
-/// the underlying [`Read`] and maintains an in-memory buffer of the results.
+/// 直接使用 [`Read`] 實例可能會非常低效。
+/// 例如，每次在 [`TcpStream`] 上呼叫 [`read`][`TcpStream::read`]
+/// 都會產生一次系統呼叫。`BufReader<R>` 會對底層 [`Read`] 執行大量、不頻繁的讀取，
+/// 並在記憶體中維護結果的緩衝區。
 ///
-/// `BufReader<R>` can improve the speed of programs that make *small* and
-/// *repeated* read calls to the same file or network socket. It does not
-/// help when reading very large amounts at once, or reading just one or a few
-/// times. It also provides no advantage when reading from a source that is
-/// already in memory, like a <code>[Vec]\<u8></code>.
+/// `BufReader<R>` 可以提高對同一檔案或網路 socket 進行*小量*且*重複*讀取呼叫的程式速度。
+/// 當一次讀取非常大量的資料，或只讀取一次或少數幾次時，它並無幫助。
+/// 當從已在記憶體中的來源讀取時（如 <code>[Vec]\<u8></code>），它也不提供任何優勢。
 ///
-/// When the `BufReader<R>` is dropped, the contents of its buffer will be
-/// discarded. Creating multiple instances of a `BufReader<R>` on the same
-/// stream can cause data loss. Reading from the underlying reader after
-/// unwrapping the `BufReader<R>` with [`BufReader::into_inner`] can also cause
-/// data loss.
+/// 當 `BufReader<R>` 被丟棄時，其緩衝區的內容將被捨棄。在同一個串流上建立多個
+/// `BufReader<R>` 實例可能導致資料遺失。在使用 [`BufReader::into_inner`] 解開
+/// `BufReader<R>` 後從底層讀取器讀取，也可能導致資料遺失。
 ///
 /// [`TcpStream::read`]: crate::net::TcpStream::read
 /// [`TcpStream`]: crate::net::TcpStream
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::io::prelude::*;
@@ -54,10 +50,10 @@ pub struct BufReader<R: ?Sized> {
 }
 
 impl<R: Read> BufReader<R> {
-    /// Creates a new `BufReader<R>` with a default buffer capacity. The default is currently 8 KiB,
-    /// but may change in the future.
+    /// 建立一個具有預設緩衝區容量的新 `BufReader<R>`。目前預設為 8 KiB，
+    /// 但未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufReader;
@@ -82,11 +78,11 @@ impl<R: Read> BufReader<R> {
         Self { inner, buf }
     }
 
-    /// Creates a new `BufReader<R>` with the specified buffer capacity.
+    /// 建立一個具有指定緩衝區容量的新 `BufReader<R>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creating a buffer with ten bytes of capacity:
+    /// 建立一個具有十個位元組容量的緩衝區：
     ///
     /// ```no_run
     /// use std::io::BufReader;
@@ -105,18 +101,16 @@ impl<R: Read> BufReader<R> {
 }
 
 impl<R: Read + ?Sized> BufReader<R> {
-    /// Attempt to look ahead `n` bytes.
+    /// 嘗試向前查看 `n` 個位元組。
     ///
-    /// `n` must be less than or equal to `capacity`.
+    /// `n` 必須小於或等於 `capacity`。
     ///
-    /// The returned slice may be less than `n` bytes long if
-    /// end of file is reached.
+    /// 如果到達檔案末尾，回傳的切片可能少於 `n` 個位元組。
     ///
-    /// After calling this method, you may call [`consume`](BufRead::consume)
-    /// with a value less than or equal to `n` to advance over some or all of
-    /// the returned bytes.
+    /// 呼叫此方法後，你可以使用小於或等於 `n` 的值呼叫 [`consume`](BufRead::consume)，
+    /// 以推進回傳位元組的一部分或全部。
     ///
-    /// ## Examples
+    /// ## 範例
     ///
     /// ```rust
     /// #![feature(bufreader_peek)]
@@ -153,11 +147,11 @@ impl<R: Read + ?Sized> BufReader<R> {
 }
 
 impl<R: ?Sized> BufReader<R> {
-    /// Gets a reference to the underlying reader.
+    /// 取得底層讀取器的參考。
     ///
-    /// It is inadvisable to directly read from the underlying reader.
+    /// 不建議直接從底層讀取器讀取。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufReader;
@@ -176,11 +170,11 @@ impl<R: ?Sized> BufReader<R> {
         &self.inner
     }
 
-    /// Gets a mutable reference to the underlying reader.
+    /// 取得底層讀取器的可變參考。
     ///
-    /// It is inadvisable to directly read from the underlying reader.
+    /// 不建議直接從底層讀取器讀取。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufReader;
@@ -199,13 +193,13 @@ impl<R: ?Sized> BufReader<R> {
         &mut self.inner
     }
 
-    /// Returns a reference to the internally buffered data.
+    /// 回傳內部緩衝資料的參考。
     ///
-    /// Unlike [`fill_buf`], this will not attempt to fill the buffer if it is empty.
+    /// 與 [`fill_buf`] 不同，如果緩衝區為空，此方法不會嘗試填充緩衝區。
     ///
     /// [`fill_buf`]: BufRead::fill_buf
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::{BufReader, BufRead};
@@ -227,9 +221,9 @@ impl<R: ?Sized> BufReader<R> {
         self.buf.buffer()
     }
 
-    /// Returns the number of bytes the internal buffer can hold at once.
+    /// 回傳內部緩衝區一次可以容納的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::{BufReader, BufRead};
@@ -250,12 +244,12 @@ impl<R: ?Sized> BufReader<R> {
         self.buf.capacity()
     }
 
-    /// Unwraps this `BufReader<R>`, returning the underlying reader.
+    /// 解開此 `BufReader<R>`，回傳底層讀取器。
     ///
-    /// Note that any leftover data in the internal buffer is lost. Therefore,
-    /// a following read from the underlying reader may lead to data loss.
+    /// 請注意，內部緩衝區中任何剩餘的資料都將遺失。因此，
+    /// 後續從底層讀取器的讀取可能導致資料遺失。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufReader;
@@ -277,7 +271,7 @@ impl<R: ?Sized> BufReader<R> {
         self.inner
     }
 
-    /// Invalidates all data in the internal buffer.
+    /// 使內部緩衝區中的所有資料無效。
     #[inline]
     pub(in crate::io) fn discard_buffer(&mut self) {
         self.buf.discard_buffer()
@@ -294,10 +288,10 @@ impl<R: ?Sized> BufReader<R> {
 }
 
 impl<R: ?Sized + Seek> BufReader<R> {
-    /// Seeks relative to the current position. If the new position lies within the buffer,
-    /// the buffer will not be flushed, allowing for more efficient seeks.
-    /// This method does not return the location of the underlying reader, so the caller
-    /// must track this information themselves if it is required.
+    /// 相對於目前位置進行搜尋。如果新位置落在緩衝區內，
+    /// 緩衝區將不會被清空，從而允許更高效的搜尋。
+    /// 此方法不會回傳底層讀取器的位置，因此如果需要，
+    /// 呼叫者必須自行追蹤此資訊。
     #[stable(feature = "bufreader_seek_relative", since = "1.53.0")]
     pub fn seek_relative(&mut self, offset: i64) -> io::Result<()> {
         let pos = self.buf.pos() as u64;
@@ -477,26 +471,23 @@ where
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<R: ?Sized + Seek> Seek for BufReader<R> {
-    /// Seek to an offset, in bytes, in the underlying reader.
+    /// 在底層讀取器中搜尋到一個位移量（以位元組為單位）。
     ///
-    /// The position used for seeking with <code>[SeekFrom::Current]\(_)</code> is the
-    /// position the underlying reader would be at if the `BufReader<R>` had no
-    /// internal buffer.
+    /// 使用 <code>[SeekFrom::Current]\(_)</code> 進行搜尋時所用的位置，
+    /// 是假設 `BufReader<R>` 沒有內部緩衝區時，底層讀取器所在的位置。
     ///
-    /// Seeking always discards the internal buffer, even if the seek position
-    /// would otherwise fall within it. This guarantees that calling
-    /// [`BufReader::into_inner()`] immediately after a seek yields the underlying reader
-    /// at the same position.
+    /// 搜尋時始終會捨棄內部緩衝區，即使搜尋位置本來落在緩衝區內也是如此。
+    /// 這保證了在搜尋後立即呼叫 [`BufReader::into_inner()`]，
+    /// 會在相同位置回傳底層讀取器。
     ///
-    /// To seek without discarding the internal buffer, use [`BufReader::seek_relative`].
+    /// 若要在不捨棄內部緩衝區的情況下進行搜尋，請使用 [`BufReader::seek_relative`]。
     ///
-    /// See [`std::io::Seek`] for more details.
+    /// 更多詳情請見 [`std::io::Seek`]。
     ///
-    /// Note: In the edge case where you're seeking with <code>[SeekFrom::Current]\(n)</code>
-    /// where `n` minus the internal buffer length overflows an `i64`, two
-    /// seeks will be performed instead of one. If the second seek returns
-    /// [`Err`], the underlying reader will be left at the same position it would
-    /// have if you called `seek` with <code>[SeekFrom::Current]\(0)</code>.
+    /// 注意：在邊緣情況下，當你使用 <code>[SeekFrom::Current]\(n)</code> 搜尋，
+    /// 且 `n` 減去內部緩衝區長度溢出 `i64` 時，將執行兩次搜尋而非一次。
+    /// 如果第二次搜尋回傳 [`Err`]，底層讀取器將保持在你呼叫
+    /// `seek` 加上 <code>[SeekFrom::Current]\(0)</code> 後本應所在的位置。
     ///
     /// [`std::io::Seek`]: Seek
     fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
@@ -524,21 +515,18 @@ impl<R: ?Sized + Seek> Seek for BufReader<R> {
         Ok(result)
     }
 
-    /// Returns the current seek position from the start of the stream.
+    /// 回傳從串流開頭算起的目前搜尋位置。
     ///
-    /// The value returned is equivalent to `self.seek(SeekFrom::Current(0))`
-    /// but does not flush the internal buffer. Due to this optimization the
-    /// function does not guarantee that calling `.into_inner()` immediately
-    /// afterwards will yield the underlying reader at the same position. Use
-    /// [`BufReader::seek`] instead if you require that guarantee.
+    /// 回傳的值等同於 `self.seek(SeekFrom::Current(0))`，
+    /// 但不會清空內部緩衝區。由於此最佳化，
+    /// 此函式不保證在其後立即呼叫 `.into_inner()` 會在相同位置回傳底層讀取器。
+    /// 如果需要該保證，請改用 [`BufReader::seek`]。
     ///
     /// # Panics
     ///
-    /// This function will panic if the position of the inner reader is smaller
-    /// than the amount of buffered data. That can happen if the inner reader
-    /// has an incorrect implementation of [`Seek::stream_position`], or if the
-    /// position has gone out of sync due to calling [`Seek::seek`] directly on
-    /// the underlying reader.
+    /// 如果內部讀取器的位置小於緩衝資料的量，此函式將會 panic。
+    /// 這可能發生在內部讀取器對 [`Seek::stream_position`] 的實作不正確，
+    /// 或者由於直接在底層讀取器上呼叫 [`Seek::seek`] 導致位置不同步時。
     ///
     /// # Example
     ///
@@ -568,12 +556,11 @@ impl<R: ?Sized + Seek> Seek for BufReader<R> {
         })
     }
 
-    /// Seeks relative to the current position.
+    /// 相對於目前位置進行搜尋。
     ///
-    /// If the new position lies within the buffer, the buffer will not be
-    /// flushed, allowing for more efficient seeks. This method does not return
-    /// the location of the underlying reader, so the caller must track this
-    /// information themselves if it is required.
+    /// 如果新位置落在緩衝區內，緩衝區將不會被清空，從而允許更高效的搜尋。
+    /// 此方法不會回傳底層讀取器的位置，因此如果需要，
+    /// 呼叫者必須自行追蹤此資訊。
     fn seek_relative(&mut self, offset: i64) -> io::Result<()> {
         self.seek_relative(offset)
     }

@@ -1,146 +1,135 @@
-//! Utilities related to FFI bindings.
+//! 與 FFI 繫結相關的工具程式。
 //!
-//! This module provides utilities to handle data across non-Rust
-//! interfaces, like other programming languages and the underlying
-//! operating system. It is mainly of use for FFI (Foreign Function
-//! Interface) bindings and code that needs to exchange C-like strings
-//! with other languages.
+//! 此模組提供工具程式，用於處理非 Rust 介面之間的資料，
+//! 例如其他程式語言以及底層作業系統。主要用於 FFI（Foreign Function
+//! Interface，外部函式介面）繫結，以及需要與其他語言交換 C 風格字串
+//! 的程式碼。
 //!
-//! # Overview
+//! # 概覽
 //!
-//! Rust represents owned strings with the [`String`] type, and
-//! borrowed slices of strings with the [`str`] primitive. Both are
-//! always in UTF-8 encoding, and may contain nul bytes in the middle,
-//! i.e., if you look at the bytes that make up the string, there may
-//! be a `\0` among them. Both `String` and `str` store their length
-//! explicitly; there are no nul terminators at the end of strings
-//! like in C.
+//! Rust 以 [`String`] 型別表示擁有所有權的字串，
+//! 以 [`str`] 基本型別表示字串的借用切片。兩者皆採用
+//! UTF-8 編碼，且字串中間可能含有 nul 位元組，
+//! 亦即若你查看構成字串的位元組，其中可能有 `\0`。
+//! `String` 和 `str` 都明確儲存其長度；
+//! 字串結尾不像 C 語言那樣有 nul 終止字元。
 //!
-//! C strings are different from Rust strings:
+//! C 字串與 Rust 字串有以下差異：
 //!
-//! * **Encodings** - Rust strings are UTF-8, but C strings may use
-//! other encodings. If you are using a string from C, you should
-//! check its encoding explicitly, rather than just assuming that it
-//! is UTF-8 like you can do in Rust.
+//! * **編碼** - Rust 字串為 UTF-8，但 C 字串可能使用
+//! 其他編碼。若你使用來自 C 的字串，應明確檢查其編碼，
+//! 而不能像在 Rust 中那樣直接假設它是 UTF-8。
 //!
-//! * **Character size** - C strings may use `char` or `wchar_t`-sized
-//! characters; please **note** that C's `char` is different from Rust's.
-//! The C standard leaves the actual sizes of those types open to
-//! interpretation, but defines different APIs for strings made up of
-//! each character type. Rust strings are always UTF-8, so different
-//! Unicode characters will be encoded in a variable number of bytes
-//! each. The Rust type [`char`] represents a '[Unicode scalar
-//! value]', which is similar to, but not the same as, a '[Unicode
-//! code point]'.
+//! * **字元大小** - C 字串可能使用 `char` 或 `wchar_t` 大小的
+//! 字元；請**注意** C 的 `char` 與 Rust 的不同。
+//! C 標準未嚴格規定這些型別的實際大小，
+//! 但為每種字元型別的字串定義了不同的 API。
+//! Rust 字串一律為 UTF-8，因此不同的
+//! Unicode 字元會以可變數量的位元組編碼。
+//! Rust 型別 [`char`] 代表「[Unicode 純量值][Unicode scalar
+//! value]」，這與「[Unicode 碼位][Unicode
+//! code point]」相似但不完全相同。
 //!
-//! * **Nul terminators and implicit string lengths** - Often, C
-//! strings are nul-terminated, i.e., they have a `\0` character at the
-//! end. The length of a string buffer is not stored, but has to be
-//! calculated; to compute the length of a string, C code must
-//! manually call a function like `strlen()` for `char`-based strings,
-//! or `wcslen()` for `wchar_t`-based ones. Those functions return
-//! the number of characters in the string excluding the nul
-//! terminator, so the buffer length is really `len+1` characters.
-//! Rust strings don't have a nul terminator; their length is always
-//! stored and does not need to be calculated. While in Rust
-//! accessing a string's length is an *O*(1) operation (because the
-//! length is stored); in C it is an *O*(*n*) operation because the
-//! length needs to be computed by scanning the string for the nul
-//! terminator.
+//! * **Nul 終止字元與隱式字串長度** - 通常，C
+//! 字串以 nul 終止，亦即結尾有 `\0` 字元。
+//! 字串緩衝區的長度不會被儲存，而是需要計算；
+//! 若要計算字串長度，C 程式碼必須
+//! 手動呼叫如 `strlen()`（用於 `char` 型字串）
+//! 或 `wcslen()`（用於 `wchar_t` 型字串）的函式。
+//! 這些函式回傳字串中不含 nul
+//! 終止字元的字元數，因此緩衝區長度實際上是 `len+1` 個字元。
+//! Rust 字串沒有 nul 終止字元；其長度一律
+//! 被儲存且無需計算。在 Rust 中，
+//! 存取字串長度是 *O*(1) 操作（因為長度已被儲存）；
+//! 而在 C 中則是 *O*(*n*) 操作，因為必須透過掃描字串
+//! 找到 nul 終止字元來計算長度。
 //!
-//! * **Internal nul characters** - When C strings have a nul
-//! terminator character, this usually means that they cannot have nul
-//! characters in the middle — a nul character would essentially
-//! truncate the string. Rust strings *can* have nul characters in
-//! the middle, because nul does not have to mark the end of the
-//! string in Rust.
+//! * **內部 nul 字元** - 當 C 字串有 nul
+//! 終止字元時，通常表示字串中間不能有 nul
+//! 字元——nul 字元實際上會截斷字串。
+//! Rust 字串*可以*在中間有 nul 字元，因為在 Rust 中
+//! nul 不必標記字串的結尾。
 //!
-//! # Representations of non-Rust strings
+//! # 非 Rust 字串的表示方式
 //!
-//! [`CString`] and [`CStr`] are useful when you need to transfer
-//! UTF-8 strings to and from languages with a C ABI, like Python.
+//! 當你需要在具有 C ABI 的語言（如 Python）之間傳遞
+//! UTF-8 字串時，[`CString`] 和 [`CStr`] 非常有用。
 //!
-//! * **From Rust to C:** [`CString`] represents an owned, C-friendly
-//! string: it is nul-terminated, and has no internal nul characters.
-//! Rust code can create a [`CString`] out of a normal string (provided
-//! that the string doesn't have nul characters in the middle), and
-//! then use a variety of methods to obtain a raw <code>\*mut [u8]</code> that can
-//! then be passed as an argument to functions which use the C
-//! conventions for strings.
+//! * **從 Rust 到 C：** [`CString`] 代表一個擁有所有權且對 C 友好的
+//! 字串：它以 nul 終止，且內部沒有 nul 字元。
+//! Rust 程式碼可以從普通字串建立 [`CString`]（前提是
+//! 字串中間沒有 nul 字元），
+//! 然後使用多種方法取得原始的 <code>\*mut [u8]</code>，
+//! 再將其作為引數傳遞給使用 C 字串慣例的函式。
 //!
-//! * **From C to Rust:** [`CStr`] represents a borrowed C string; it
-//! is what you would use to wrap a raw <code>\*const [u8]</code> that you got from
-//! a C function. A [`CStr`] is guaranteed to be a nul-terminated array
-//! of bytes. Once you have a [`CStr`], you can convert it to a Rust
-//! <code>&[str]</code> if it's valid UTF-8, or lossily convert it by adding
-//! replacement characters.
+//! * **從 C 到 Rust：** [`CStr`] 代表一個借用的 C 字串；
+//! 它用於包裝你從 C 函式取得的原始 <code>\*const [u8]</code>。
+//! [`CStr`] 保證是一個以 nul 終止的位元組陣列。
+//! 取得 [`CStr`] 後，若它是有效的 UTF-8，可以將其轉換為 Rust 的
+//! <code>&[str]</code>，或透過新增替換字元進行有損轉換。
 //!
-//! [`OsString`] and [`OsStr`] are useful when you need to transfer
-//! strings to and from the operating system itself, or when capturing
-//! the output of external commands. Conversions between [`OsString`],
-//! [`OsStr`] and Rust strings work similarly to those for [`CString`]
-//! and [`CStr`].
+//! 當你需要在作業系統之間傳遞字串，或捕獲
+//! 外部命令的輸出時，[`OsString`] 和 [`OsStr`] 非常有用。
+//! [`OsString`]、[`OsStr`] 與 Rust 字串之間的轉換
+//! 與 [`CString`] 和 [`CStr`] 的轉換方式類似。
 //!
-//! * [`OsString`] losslessly represents an owned platform string. However, this
-//! representation is not necessarily in a form native to the platform.
-//! In the Rust standard library, various APIs that transfer strings to/from the operating
-//! system use [`OsString`] instead of plain strings. For example,
-//! [`env::var_os()`] is used to query environment variables; it
-//! returns an <code>[Option]<[OsString]></code>. If the environment variable
-//! exists you will get a <code>[Some]\(os_string)</code>, which you can
-//! *then* try to convert to a Rust string. This yields a [`Result`], so that
-//! your code can detect errors in case the environment variable did
-//! not in fact contain valid Unicode data.
+//! * [`OsString`] 以無損方式表示一個擁有所有權的平台字串。但此
+//! 表示方式不一定採用平台原生的形式。
+//! 在 Rust 標準函式庫中，各種與作業系統傳遞字串的 API
+//! 都使用 [`OsString`] 而非純字串。例如，
+//! [`env::var_os()`] 用於查詢環境變數，它
+//! 回傳 <code>[Option]<[OsString]></code>。若環境變數
+//! 存在，你將取得 <code>[Some]\(os_string)</code>，
+//! *然後*可以嘗試將其轉換為 Rust 字串。這會產生 [`Result`]，
+//! 讓你的程式碼能在環境變數實際上不包含有效 Unicode 資料時偵測錯誤。
 //!
-//! * [`OsStr`] losslessly represents a borrowed reference to a platform string.
-//! However, this representation is not necessarily in a form native to the platform.
-//! It can be converted into a UTF-8 Rust string slice in a similar way to
-//! [`OsString`].
+//! * [`OsStr`] 以無損方式表示平台字串的借用參照。
+//! 但此表示方式不一定採用平台原生的形式。
+//! 它可以用與 [`OsString`] 類似的方式轉換為 UTF-8 的 Rust 字串切片。
 //!
-//! # Conversions
+//! # 轉換
 //!
-//! ## On Unix
+//! ## 在 Unix 上
 //!
-//! On Unix, [`OsStr`] implements the
-//! <code>std::os::unix::ffi::[OsStrExt][unix.OsStrExt]</code> trait, which
-//! augments it with two methods, [`from_bytes`] and [`as_bytes`].
-//! These do inexpensive conversions from and to byte slices.
+//! 在 Unix 上，[`OsStr`] 實作了
+//! <code>std::os::unix::ffi::[OsStrExt][unix.OsStrExt]</code> trait，
+//! 為其增加了兩個方法：[`from_bytes`] 和 [`as_bytes`]。
+//! 這些方法提供與位元組切片之間的低成本轉換。
 //!
-//! Additionally, on Unix [`OsString`] implements the
-//! <code>std::os::unix::ffi::[OsStringExt][unix.OsStringExt]</code> trait,
-//! which provides [`from_vec`] and [`into_vec`] methods that consume
-//! their arguments, and take or produce vectors of [`u8`].
+//! 此外，在 Unix 上，[`OsString`] 實作了
+//! <code>std::os::unix::ffi::[OsStringExt][unix.OsStringExt]</code> trait，
+//! 提供了 [`from_vec`] 和 [`into_vec`] 方法，這些方法
+//! 消耗其引數，並接受或產生 [`u8`] 向量。
 //!
-//! ## On Windows
+//! ## 在 Windows 上
 //!
-//! An [`OsStr`] can be losslessly converted to a native Windows string. And
-//! a native Windows string can be losslessly converted to an [`OsString`].
+//! [`OsStr`] 可以無損地轉換為原生 Windows 字串，
+//! 原生 Windows 字串也可以無損地轉換為 [`OsString`]。
 //!
-//! On Windows, [`OsStr`] implements the
-//! <code>std::os::windows::ffi::[OsStrExt][windows.OsStrExt]</code> trait,
-//! which provides an [`encode_wide`] method. This provides an
-//! iterator that can be [`collect`]ed into a vector of [`u16`]. After a nul
-//! characters is appended, this is the same as a native Windows string.
+//! 在 Windows 上，[`OsStr`] 實作了
+//! <code>std::os::windows::ffi::[OsStrExt][windows.OsStrExt]</code> trait，
+//! 提供了 [`encode_wide`] 方法。這提供一個
+//! 可以被 [`collect`] 成 [`u16`] 向量的疊代器。在附加 nul
+//! 字元之後，這與原生 Windows 字串相同。
 //!
-//! Additionally, on Windows [`OsString`] implements the
+//! 此外，在 Windows 上，[`OsString`] 實作了
 //! <code>std::os::windows:ffi::[OsStringExt][windows.OsStringExt]</code>
-//! trait, which provides a [`from_wide`] method to convert a native Windows
-//! string (without the terminating nul character) to an [`OsString`].
+//! trait，提供了 [`from_wide`] 方法，可將原生 Windows
+//! 字串（不含終止 nul 字元）轉換為 [`OsString`]。
 //!
-//! ## Other platforms
+//! ## 其他平台
 //!
-//! Many other platforms provide their own extension traits in a
-//! `std::os::*::ffi` module.
+//! 許多其他平台在 `std::os::*::ffi` 模組中提供了各自的擴充 trait。
 //!
-//! ## On all platforms
+//! ## 所有平台通用
 //!
-//! On all platforms, [`OsStr`] consists of a sequence of bytes that is encoded as a superset of
-//! UTF-8; see [`OsString`] for more details on its encoding on different platforms.
+//! 在所有平台上，[`OsStr`] 由一串位元組序列組成，編碼為 UTF-8 的超集；
+//! 有關不同平台上的編碼詳情，請參閱 [`OsString`]。
 //!
-//! For limited, inexpensive conversions from and to bytes, see [`OsStr::as_encoded_bytes`] and
-//! [`OsStr::from_encoded_bytes_unchecked`].
+//! 關於與位元組之間的有限低成本轉換，請參閱 [`OsStr::as_encoded_bytes`] 和
+//! [`OsStr::from_encoded_bytes_unchecked`]。
 //!
-//! For basic string processing, see [`OsStr::slice_encoded_bytes`].
+//! 關於基本字串處理，請參閱 [`OsStr::slice_encoded_bytes`]。
 //!
 //! [Unicode scalar value]: https://www.unicode.org/glossary/#unicode_scalar_value
 //! [Unicode code point]: https://www.unicode.org/glossary/#code_point

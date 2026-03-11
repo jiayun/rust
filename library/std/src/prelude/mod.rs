@@ -1,81 +1,68 @@
-//! # The Rust Prelude
+//! # Rust Prelude
 //!
-//! Rust comes with a variety of things in its standard library. However, if
-//! you had to manually import every single thing that you used, it would be
-//! very verbose. But importing a lot of things that a program never uses isn't
-//! good either. A balance needs to be struck.
+//! Rust 的標準函式庫中包含了各式各樣的東西。然而，如果你必須手動匯入
+//! 每一個你使用的項目，那會非常冗長。但匯入一大堆程式從未使用的東西
+//! 也不好。需要取得一個平衡。
 //!
-//! The *prelude* is the list of things that Rust automatically imports into
-//! every Rust program. It's kept as small as possible, and is focused on
-//! things, particularly traits, which are used in almost every single Rust
-//! program.
+//! *Prelude* 是 Rust 自動匯入每個 Rust 程式的項目清單。它被保持得盡可能小，
+//! 並專注於幾乎每個 Rust 程式都會使用的東西，特別是 trait。
 //!
-//! # Other preludes
+//! # 其他 prelude
 //!
-//! Preludes can be seen as a pattern to make using multiple types more
-//! convenient. As such, you'll find other preludes in the standard library,
-//! such as [`std::io::prelude`]. Various libraries in the Rust ecosystem may
-//! also define their own preludes.
+//! Prelude 可以被視為一種讓使用多種型別更方便的模式。因此，你會在標準函式庫中
+//! 找到其他 prelude，例如 [`std::io::prelude`]。Rust 生態系中的各種函式庫
+//! 也可能定義自己的 prelude。
 //!
 //! [`std::io::prelude`]: crate::io::prelude
 //!
-//! The difference between 'the prelude' and these other preludes is that they
-//! are not automatically `use`'d, and must be imported manually. This is still
-//! easier than importing all of their constituent components.
+//! 「the prelude」和這些其他 prelude 的區別在於，它們不會自動被 `use`，
+//! 必須手動匯入。不過這仍然比逐一匯入所有組成元件來得容易。
 //!
-//! # Prelude contents
+//! # Prelude 內容
 //!
-//! The items included in the prelude depend on the edition of the crate.
-//! The first version of the prelude is used in Rust 2015 and Rust 2018,
-//! and lives in [`std::prelude::v1`].
-//! [`std::prelude::rust_2015`] and [`std::prelude::rust_2018`] re-export this prelude.
-//! It re-exports the following:
+//! Prelude 中包含的項目取決於 crate 的版本（edition）。
+//! 第一版 prelude 用於 Rust 2015 和 Rust 2018，位於 [`std::prelude::v1`]。
+//! [`std::prelude::rust_2015`] 和 [`std::prelude::rust_2018`] 重新匯出此 prelude。
+//! 它重新匯出以下項目：
 //!
-//! * <code>[std::marker]::{[Copy], [Send], [Sized], [Sync], [Unpin]}</code>,
-//!   marker traits that indicate fundamental properties of types.
-//! * <code>[std::ops]::{[Fn], [FnMut], [FnOnce]}</code>, and their analogous
-//!   async traits, <code>[std::ops]::{[AsyncFn], [AsyncFnMut], [AsyncFnOnce]}</code>.
-//! * <code>[std::ops]::[Drop]</code>, for implementing destructors.
-//! * <code>[std::mem]::[drop]</code>, a convenience function for explicitly
-//!   dropping a value.
-//! * <code>[std::mem]::{[size_of], [size_of_val]}</code>, to get the size of
-//!   a type or value.
-//! * <code>[std::mem]::{[align_of], [align_of_val]}</code>, to get the
-//!   alignment of a type or value.
-//! * <code>[std::boxed]::[Box]</code>, a way to allocate values on the heap.
-//! * <code>[std::borrow]::[ToOwned]</code>, the conversion trait that defines
-//!   [`to_owned`], the generic method for creating an owned type from a
-//!   borrowed type.
-//! * <code>[std::clone]::[Clone]</code>, the ubiquitous trait that defines
-//!   [`clone`][Clone::clone], the method for producing a copy of a value.
-//! * <code>[std::cmp]::{[PartialEq], [PartialOrd], [Eq], [Ord]}</code>, the
-//!   comparison traits, which implement the comparison operators and are often
-//!   seen in trait bounds.
-//! * <code>[std::convert]::{[AsRef], [AsMut], [Into], [From]}</code>, generic
-//!   conversions, used by savvy API authors to create overloaded methods.
-//! * <code>[std::default]::[Default]</code>, types that have default values.
+//! * <code>[std::marker]::{[Copy], [Send], [Sized], [Sync], [Unpin]}</code>，
+//!   表示型別基本屬性的標記 trait。
+//! * <code>[std::ops]::{[Fn], [FnMut], [FnOnce]}</code>，以及它們對應的
+//!   非同步 trait，<code>[std::ops]::{[AsyncFn], [AsyncFnMut], [AsyncFnOnce]}</code>。
+//! * <code>[std::ops]::[Drop]</code>，用於實作解構式。
+//! * <code>[std::mem]::[drop]</code>，一個明確丟棄值的便利函式。
+//! * <code>[std::mem]::{[size_of], [size_of_val]}</code>，取得型別或值的大小。
+//! * <code>[std::mem]::{[align_of], [align_of_val]}</code>，取得型別或值的對齊。
+//! * <code>[std::boxed]::[Box]</code>，一種在堆積上配置值的方式。
+//! * <code>[std::borrow]::[ToOwned]</code>，定義了 [`to_owned`] 的轉換 trait，
+//!   這是從借用型別建立擁有所有權型別的通用方法。
+//! * <code>[std::clone]::[Clone]</code>，無處不在的 trait，定義了
+//!   [`clone`][Clone::clone]，用於產生值的副本。
+//! * <code>[std::cmp]::{[PartialEq], [PartialOrd], [Eq], [Ord]}</code>，
+//!   比較 trait，實作了比較運算子，常見於 trait 約束中。
+//! * <code>[std::convert]::{[AsRef], [AsMut], [Into], [From]}</code>，通用轉換，
+//!   精明的 API 作者用來建立多載方法。
+//! * <code>[std::default]::[Default]</code>，具有預設值的型別。
 //! * <code>[std::iter]::{[Iterator], [Extend], [IntoIterator], [DoubleEndedIterator],
-//!   [ExactSizeIterator]}</code>, iterators of various kinds.
-//! * Most of the standard macros.
-//! * <code>[std::option]::[Option]::{[self][Option], [Some], [None]}</code>, a
-//!   type which expresses the presence or absence of a value. This type is so
-//!   commonly used, its variants are also exported.
-//! * <code>[std::result]::[Result]::{[self][Result], [Ok], [Err]}</code>, a type
-//!   for functions that may succeed or fail. Like [`Option`], its variants are
-//!   exported as well.
-//! * <code>[std::string]::{[String], [ToString]}</code>, heap-allocated strings.
-//! * <code>[std::vec]::[Vec]</code>, a growable, heap-allocated vector.
+//!   [ExactSizeIterator]}</code>，各種疊代器。
+//! * 大多數標準巨集。
+//! * <code>[std::option]::[Option]::{[self][Option], [Some], [None]}</code>，
+//!   一種表示值存在或不存在的型別。這個型別非常常用，其變體也被匯出。
+//! * <code>[std::result]::[Result]::{[self][Result], [Ok], [Err]}</code>，
+//!   一種用於可能成功或失敗的函式的型別。如同 [`Option`]，其變體也被匯出。
+//! * <code>[std::string]::{[String], [ToString]}</code>，堆積上配置的字串。
+//! * <code>[std::vec]::[Vec]</code>，可增長的、堆積上配置的向量。
 //!
-//! The prelude used in Rust 2021, [`std::prelude::rust_2021`], includes all of the above,
-//! and in addition re-exports:
+//! Rust 2021 使用的 prelude [`std::prelude::rust_2021`] 包含以上所有內容，
+//! 並額外重新匯出：
 //!
-//! * <code>[std::convert]::{[TryFrom], [TryInto]}</code>.
-//! * <code>[std::iter]::[FromIterator]</code>.
+//! * <code>[std::convert]::{[TryFrom], [TryInto]}</code>。
+//! * <code>[std::iter]::[FromIterator]</code>。
 //!
-//! The prelude used in Rust 2024, [`std::prelude::rust_2024`], includes all of the above,
-//! and in addition re-exports:
+//! Rust 2024 使用的 prelude [`std::prelude::rust_2024`] 包含以上所有內容，
+//! 並額外重新匯出：
 //!
-//! * <code>[std::future]::{[Future], [IntoFuture]}</code>.
+//! * <code>[std::future]::{[Future], [IntoFuture]}</code>。
 //!
 //! [std::borrow]: crate::borrow
 //! [std::boxed]: crate::boxed
@@ -113,9 +100,9 @@
 
 pub mod v1;
 
-/// The 2015 version of the prelude of The Rust Standard Library.
+/// Rust 標準函式庫的 2015 版本 prelude。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳情請參閱[模組層級文件](self)。
 #[stable(feature = "prelude_2015", since = "1.55.0")]
 pub mod rust_2015 {
     #[stable(feature = "prelude_2015", since = "1.55.0")]
@@ -123,9 +110,9 @@ pub mod rust_2015 {
     pub use super::v1::*;
 }
 
-/// The 2018 version of the prelude of The Rust Standard Library.
+/// Rust 標準函式庫的 2018 版本 prelude。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳情請參閱[模組層級文件](self)。
 #[stable(feature = "prelude_2018", since = "1.55.0")]
 pub mod rust_2018 {
     #[stable(feature = "prelude_2018", since = "1.55.0")]
@@ -133,9 +120,9 @@ pub mod rust_2018 {
     pub use super::v1::*;
 }
 
-/// The 2021 version of the prelude of The Rust Standard Library.
+/// Rust 標準函式庫的 2021 版本 prelude。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳情請參閱[模組層級文件](self)。
 #[stable(feature = "prelude_2021", since = "1.55.0")]
 pub mod rust_2021 {
     #[stable(feature = "prelude_2021", since = "1.55.0")]
@@ -152,9 +139,9 @@ pub mod rust_2021 {
     pub use super::v1::panic;
 }
 
-/// The 2024 version of the prelude of The Rust Standard Library.
+/// Rust 標準函式庫的 2024 版本 prelude。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳情請參閱[模組層級文件](self)。
 #[stable(feature = "prelude_2024", since = "1.85.0")]
 pub mod rust_2024 {
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -171,9 +158,9 @@ pub mod rust_2024 {
     pub use super::v1::panic;
 }
 
-/// The Future version of the prelude of The Rust Standard Library.
+/// Rust 標準函式庫的 Future 版本 prelude。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳情請參閱[模組層級文件](self)。
 #[doc(hidden)]
 #[unstable(feature = "prelude_future", issue = "none")]
 pub mod rust_future {

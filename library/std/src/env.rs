@@ -1,12 +1,9 @@
-//! Inspection and manipulation of the process's environment.
+//! 行程環境的檢查與操作。
 //!
-//! This module contains functions to inspect various aspects such as
-//! environment variables, process arguments, the current directory, and various
-//! other important directories.
+//! 本模組包含用於檢查各種面向的函式，例如環境變數、行程引數、當前目錄以及其他各種重要目錄。
 //!
-//! There are several functions and structs in this module that have a
-//! counterpart ending in `os`. Those ending in `os` will return an [`OsString`]
-//! and those without will return a [`String`].
+//! 本模組中有幾個函式和結構體擁有以 `os` 結尾的對應版本。以 `os` 結尾的版本會回傳 [`OsString`]，
+//! 而不以 `os` 結尾的版本則回傳 [`String`]。
 
 #![stable(feature = "env", since = "1.0.0")]
 
@@ -18,24 +15,23 @@ use crate::path::{Path, PathBuf};
 use crate::sys::{env as env_imp, os as os_imp};
 use crate::{array, fmt, io, sys};
 
-/// Returns the current working directory as a [`PathBuf`].
+/// 以 [`PathBuf`] 形式回傳當前工作目錄。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function [currently] corresponds to the `getcwd` function on Unix
-/// and the `GetCurrentDirectoryW` function on Windows.
+/// 此函式[目前][currently]在 Unix 上對應 `getcwd` 函式，
+/// 在 Windows 上對應 `GetCurrentDirectoryW` 函式。
 ///
 /// [currently]: crate::io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// Returns an [`Err`] if the current working directory value is invalid.
-/// Possible cases:
+/// 若當前工作目錄的值無效，則回傳 [`Err`]。可能的情形包括：
 ///
-/// * Current directory does not exist.
-/// * There are insufficient permissions to access the current directory.
+/// * 當前目錄不存在。
+/// * 沒有足夠的權限存取當前目錄。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -54,18 +50,18 @@ pub fn current_dir() -> io::Result<PathBuf> {
     os_imp::getcwd()
 }
 
-/// Changes the current working directory to the specified path.
+/// 將當前工作目錄更改為指定路徑。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function [currently] corresponds to the `chdir` function on Unix
-/// and the `SetCurrentDirectoryW` function on Windows.
+/// 此函式[目前][currently]在 Unix 上對應 `chdir` 函式，
+/// 在 Windows 上對應 `SetCurrentDirectoryW` 函式。
 ///
-/// Returns an [`Err`] if the operation fails.
+/// 若操作失敗則回傳 [`Err`]。
 ///
 /// [currently]: crate::io#platform-specific-behavior
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -81,9 +77,9 @@ pub fn set_current_dir<P: AsRef<Path>>(path: P) -> io::Result<()> {
     os_imp::chdir(path.as_ref())
 }
 
-/// An iterator over a snapshot of the environment variables of this process.
+/// 此行程環境變數快照的疊代器。
 ///
-/// This structure is created by [`env::vars()`]. See its documentation for more.
+/// 此結構體由 [`env::vars()`] 建立。詳情請參閱其說明文件。
 ///
 /// [`env::vars()`]: vars
 #[stable(feature = "env", since = "1.0.0")]
@@ -91,9 +87,9 @@ pub struct Vars {
     inner: VarsOs,
 }
 
-/// An iterator over a snapshot of the environment variables of this process.
+/// 此行程環境變數快照的疊代器。
 ///
-/// This structure is created by [`env::vars_os()`]. See its documentation for more.
+/// 此結構體由 [`env::vars_os()`] 建立。詳情請參閱其說明文件。
 ///
 /// [`env::vars_os()`]: vars_os
 #[stable(feature = "env", since = "1.0.0")]
@@ -101,20 +97,17 @@ pub struct VarsOs {
     inner: env_imp::Env,
 }
 
-/// Returns an iterator of (variable, value) pairs of strings, for all the
-/// environment variables of the current process.
+/// 回傳當前行程所有環境變數的 (變數, 值) 字串配對疊代器。
 ///
-/// The returned iterator contains a snapshot of the process's environment
-/// variables at the time of this invocation. Modifications to environment
-/// variables afterwards will not be reflected in the returned iterator.
+/// 回傳的疊代器包含呼叫當下行程環境變數的快照。
+/// 之後對環境變數的修改不會反映在回傳的疊代器中。
 ///
 /// # Panics
 ///
-/// While iterating, the returned iterator will panic if any key or value in the
-/// environment is not valid unicode. If this is not desired, consider using
-/// [`env::vars_os()`].
+/// 在疊代過程中，若環境中任何鍵或值不是有效的 Unicode，回傳的疊代器將會 panic。
+/// 若不希望如此，請考慮使用 [`env::vars_os()`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// // Print all environment variables.
@@ -130,18 +123,15 @@ pub fn vars() -> Vars {
     Vars { inner: vars_os() }
 }
 
-/// Returns an iterator of (variable, value) pairs of OS strings, for all the
-/// environment variables of the current process.
+/// 回傳當前行程所有環境變數的 (變數, 值) OS 字串配對疊代器。
 ///
-/// The returned iterator contains a snapshot of the process's environment
-/// variables at the time of this invocation. Modifications to environment
-/// variables afterwards will not be reflected in the returned iterator.
+/// 回傳的疊代器包含呼叫當下行程環境變數的快照。
+/// 之後對環境變數的修改不會反映在回傳的疊代器中。
 ///
-/// Note that the returned iterator will not check if the environment variables
-/// are valid Unicode. If you want to panic on invalid UTF-8,
-/// use the [`vars`] function instead.
+/// 注意，回傳的疊代器不會檢查環境變數是否為有效的 Unicode。
+/// 若希望在遇到無效的 UTF-8 時 panic，請改用 [`vars`] 函式。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// // Print all environment variables.
@@ -193,21 +183,20 @@ impl fmt::Debug for VarsOs {
     }
 }
 
-/// Fetches the environment variable `key` from the current process.
+/// 從當前行程中取得環境變數 `key` 的值。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// Returns [`VarError::NotPresent`] if:
-/// - The variable is not set.
-/// - The variable's name contains an equal sign or NUL (`'='` or `'\0'`).
+/// 在以下情形時回傳 [`VarError::NotPresent`]：
+/// - 該變數未設定。
+/// - 該變數的名稱包含等號或 NUL 字元（`'='` 或 `'\0'`）。
 ///
-/// Returns [`VarError::NotUnicode`] if the variable's value is not valid
-/// Unicode. If this is not desired, consider using [`var_os`].
+/// 若該變數的值不是有效的 Unicode，則回傳 [`VarError::NotUnicode`]。
+/// 若不希望如此，請考慮使用 [`var_os`]。
 ///
-/// Use [`env!`] or [`option_env!`] instead if you want to check environment
-/// variables at compile time.
+/// 若要在編譯期檢查環境變數，請改用 [`env!`] 或 [`option_env!`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -230,17 +219,14 @@ fn _var(key: &OsStr) -> Result<String, VarError> {
     }
 }
 
-/// Fetches the environment variable `key` from the current process, returning
-/// [`None`] if the variable isn't set or if there is another error.
+/// 從當前行程中取得環境變數 `key` 的值，若該變數未設定或發生其他錯誤則回傳 [`None`]。
 ///
-/// It may return `None` if the environment variable's name contains
-/// the equal sign character (`=`) or the NUL character.
+/// 若環境變數的名稱包含等號字元（`=`）或 NUL 字元，可能會回傳 `None`。
 ///
-/// Note that this function will not check if the environment variable
-/// is valid Unicode. If you want to have an error on invalid UTF-8,
-/// use the [`var`] function instead.
+/// 注意，此函式不會檢查環境變數是否為有效的 Unicode。
+/// 若希望在遇到無效的 UTF-8 時回傳錯誤，請改用 [`var`] 函式。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -252,8 +238,7 @@ fn _var(key: &OsStr) -> Result<String, VarError> {
 /// }
 /// ```
 ///
-/// If expecting a delimited variable (such as `PATH`), [`split_paths`]
-/// can be used to separate items.
+/// 若預期取得以分隔符分隔的變數（例如 `PATH`），可使用 [`split_paths`] 來分割各項目。
 #[must_use]
 #[stable(feature = "env", since = "1.0.0")]
 pub fn var_os<K: AsRef<OsStr>>(key: K) -> Option<OsString> {
@@ -264,21 +249,18 @@ fn _var_os(key: &OsStr) -> Option<OsString> {
     env_imp::getenv(key)
 }
 
-/// The error type for operations interacting with environment variables.
-/// Possibly returned from [`env::var()`].
+/// 與環境變數互動的操作所使用的錯誤型別。可能由 [`env::var()`] 回傳。
 ///
 /// [`env::var()`]: var
 #[derive(Debug, PartialEq, Eq, Clone)]
 #[stable(feature = "env", since = "1.0.0")]
 pub enum VarError {
-    /// The specified environment variable was not present in the current
-    /// process's environment.
+    /// 指定的環境變數不存在於當前行程的環境中。
     #[stable(feature = "env", since = "1.0.0")]
     NotPresent,
 
-    /// The specified environment variable was found, but it did not contain
-    /// valid unicode data. The found data is returned as a payload of this
-    /// variant.
+    /// 找到了指定的環境變數，但其內容不是有效的 Unicode 資料。
+    /// 找到的資料會作為此變體的附載回傳。
     #[stable(feature = "env", since = "1.0.0")]
     NotUnicode(#[stable(feature = "env", since = "1.0.0")] OsString),
 }
@@ -298,49 +280,40 @@ impl fmt::Display for VarError {
 #[stable(feature = "env", since = "1.0.0")]
 impl Error for VarError {}
 
-/// Sets the environment variable `key` to the value `value` for the currently running
-/// process.
+/// 為當前執行中的行程設定環境變數 `key` 的值為 `value`。
 ///
 /// # Safety
 ///
-/// This function is safe to call in a single-threaded program.
+/// 此函式在單執行緒程式中可安全呼叫。
 ///
-/// This function is also always safe to call on Windows, in single-threaded
-/// and multi-threaded programs.
+/// 此函式在 Windows 上的單執行緒和多執行緒程式中也始終可安全呼叫。
 ///
-/// In multi-threaded programs on other operating systems, the only safe option is
-/// to not use `set_var` or `remove_var` at all.
+/// 在其他作業系統的多執行緒程式中，唯一安全的做法是完全不使用 `set_var` 或 `remove_var`。
 ///
-/// The exact requirement is: you
-/// must ensure that there are no other threads concurrently writing or
-/// *reading*(!) the environment through functions or global variables other
-/// than the ones in this module. The problem is that these operating systems
-/// do not provide a thread-safe way to read the environment, and most C
-/// libraries, including libc itself, do not advertise which functions read
-/// from the environment. Even functions from the Rust standard library may
-/// read the environment without going through this module, e.g. for DNS
-/// lookups from [`std::net::ToSocketAddrs`]. No stable guarantee is made about
-/// which functions may read from the environment in future versions of a
-/// library. All this makes it not practically possible for you to guarantee
-/// that no other thread will read the environment, so the only safe option is
-/// to not use `set_var` or `remove_var` in multi-threaded programs at all.
+/// 確切的要求是：您必須確保沒有其他執行緒透過本模組以外的函式或全域變數並行地寫入或
+/// *讀取*(!) 環境。問題在於這些作業系統沒有提供執行緒安全的方式來讀取環境，而大多數 C
+/// 函式庫（包括 libc 本身）並不聲明哪些函式會讀取環境。即使是 Rust 標準函式庫中的函式
+/// 也可能在不經過本模組的情況下讀取環境，例如透過 [`std::net::ToSocketAddrs`] 進行 DNS 查詢。
+/// 目前沒有關於函式庫未來版本中哪些函式可能讀取環境的穩定保證。這一切使得您實際上無法
+/// 保證沒有其他執行緒會讀取環境，因此唯一安全的做法是在多執行緒程式中完全不使用
+/// `set_var` 或 `remove_var`。
 ///
-/// Discussion of this unsafety on Unix may be found in:
+/// 有關 Unix 上此不安全性的討論可參閱：
 ///
 ///  - [Austin Group Bugzilla (for POSIX)](https://austingroupbugs.net/view.php?id=188)
 ///  - [GNU C library Bugzilla](https://sourceware.org/bugzilla/show_bug.cgi?id=15607#c2)
 ///
-/// To pass an environment variable to a child process, you can instead use [`Command::env`].
+/// 若要將環境變數傳遞給子行程，您可以改用 [`Command::env`]。
 ///
 /// [`std::net::ToSocketAddrs`]: crate::net::ToSocketAddrs
 /// [`Command::env`]: crate::process::Command::env
 ///
 /// # Panics
 ///
-/// This function may panic if `key` is empty, contains an ASCII equals sign `'='`
-/// or the NUL character `'\0'`, or when `value` contains the NUL character.
+/// 若 `key` 為空、包含 ASCII 等號 `'='` 或 NUL 字元 `'\0'`，或 `value` 包含 NUL 字元時，
+/// 此函式可能會 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -362,39 +335,30 @@ pub unsafe fn set_var<K: AsRef<OsStr>, V: AsRef<OsStr>>(key: K, value: V) {
     })
 }
 
-/// Removes an environment variable from the environment of the currently running process.
+/// 從當前執行中行程的環境中移除一個環境變數。
 ///
 /// # Safety
 ///
-/// This function is safe to call in a single-threaded program.
+/// 此函式在單執行緒程式中可安全呼叫。
 ///
-/// This function is also always safe to call on Windows, in single-threaded
-/// and multi-threaded programs.
+/// 此函式在 Windows 上的單執行緒和多執行緒程式中也始終可安全呼叫。
 ///
-/// In multi-threaded programs on other operating systems, the only safe option is
-/// to not use `set_var` or `remove_var` at all.
+/// 在其他作業系統的多執行緒程式中，唯一安全的做法是完全不使用 `set_var` 或 `remove_var`。
 ///
-/// The exact requirement is: you
-/// must ensure that there are no other threads concurrently writing or
-/// *reading*(!) the environment through functions or global variables other
-/// than the ones in this module. The problem is that these operating systems
-/// do not provide a thread-safe way to read the environment, and most C
-/// libraries, including libc itself, do not advertise which functions read
-/// from the environment. Even functions from the Rust standard library may
-/// read the environment without going through this module, e.g. for DNS
-/// lookups from [`std::net::ToSocketAddrs`]. No stable guarantee is made about
-/// which functions may read from the environment in future versions of a
-/// library. All this makes it not practically possible for you to guarantee
-/// that no other thread will read the environment, so the only safe option is
-/// to not use `set_var` or `remove_var` in multi-threaded programs at all.
+/// 確切的要求是：您必須確保沒有其他執行緒透過本模組以外的函式或全域變數並行地寫入或
+/// *讀取*(!) 環境。問題在於這些作業系統沒有提供執行緒安全的方式來讀取環境，而大多數 C
+/// 函式庫（包括 libc 本身）並不聲明哪些函式會讀取環境。即使是 Rust 標準函式庫中的函式
+/// 也可能在不經過本模組的情況下讀取環境，例如透過 [`std::net::ToSocketAddrs`] 進行 DNS 查詢。
+/// 目前沒有關於函式庫未來版本中哪些函式可能讀取環境的穩定保證。這一切使得您實際上無法
+/// 保證沒有其他執行緒會讀取環境，因此唯一安全的做法是在多執行緒程式中完全不使用
+/// `set_var` 或 `remove_var`。
 ///
-/// Discussion of this unsafety on Unix may be found in:
+/// 有關 Unix 上此不安全性的討論可參閱：
 ///
 ///  - [Austin Group Bugzilla](https://austingroupbugs.net/view.php?id=188)
 ///  - [GNU C library Bugzilla](https://sourceware.org/bugzilla/show_bug.cgi?id=15607#c2)
 ///
-/// To prevent a child process from inheriting an environment variable, you can
-/// instead use [`Command::env_remove`] or [`Command::env_clear`].
+/// 若要防止子行程繼承某個環境變數，您可以改用 [`Command::env_remove`] 或 [`Command::env_clear`]。
 ///
 /// [`std::net::ToSocketAddrs`]: crate::net::ToSocketAddrs
 /// [`Command::env_remove`]: crate::process::Command::env_remove
@@ -402,11 +366,10 @@ pub unsafe fn set_var<K: AsRef<OsStr>, V: AsRef<OsStr>>(key: K, value: V) {
 ///
 /// # Panics
 ///
-/// This function may panic if `key` is empty, contains an ASCII equals sign
-/// `'='` or the NUL character `'\0'`, or when the value contains the NUL
-/// character.
+/// 若 `key` 為空、包含 ASCII 等號 `'='` 或 NUL 字元 `'\0'`，或值包含 NUL 字元時，
+/// 此函式可能會 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::env;
@@ -432,13 +395,11 @@ pub unsafe fn remove_var<K: AsRef<OsStr>>(key: K) {
         .unwrap_or_else(|e| panic!("failed to remove environment variable `{key:?}`: {e}"))
 }
 
-/// An iterator that splits an environment variable into paths according to
-/// platform-specific conventions.
+/// 依照平台特定慣例將環境變數分割為路徑的疊代器。
 ///
-/// The iterator element type is [`PathBuf`].
+/// 疊代器的元素型別為 [`PathBuf`]。
 ///
-/// This structure is created by [`env::split_paths()`]. See its
-/// documentation for more.
+/// 此結構體由 [`env::split_paths()`] 建立。詳情請參閱其說明文件。
 ///
 /// [`env::split_paths()`]: split_paths
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -447,23 +408,20 @@ pub struct SplitPaths<'a> {
     inner: os_imp::SplitPaths<'a>,
 }
 
-/// Parses input according to platform conventions for the `PATH`
-/// environment variable.
+/// 依照 `PATH` 環境變數的平台慣例解析輸入。
 ///
-/// Returns an iterator over the paths contained in `unparsed`. The iterator
-/// element type is [`PathBuf`].
+/// 回傳 `unparsed` 中所含路徑的疊代器。疊代器的元素型別為 [`PathBuf`]。
 ///
-/// On most Unix platforms, the separator is `:` and on Windows it is `;`. This
-/// also performs unquoting on Windows.
+/// 在大多數 Unix 平台上，分隔符為 `:`，在 Windows 上為 `;`。
+/// 此函式在 Windows 上也會執行取消引號的操作。
 ///
-/// [`join_paths`] can be used to recombine elements.
+/// 可使用 [`join_paths`] 重新組合各元素。
 ///
 /// # Panics
 ///
-/// This will panic on systems where there is no delimited `PATH` variable,
-/// such as UEFI.
+/// 在沒有以分隔符分隔的 `PATH` 變數的系統（例如 UEFI）上，此函式將會 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -501,8 +459,7 @@ impl fmt::Debug for SplitPaths<'_> {
     }
 }
 
-/// The error type for operations on the `PATH` variable. Possibly returned from
-/// [`env::join_paths()`].
+/// 操作 `PATH` 變數時所使用的錯誤型別。可能由 [`env::join_paths()`] 回傳。
 ///
 /// [`env::join_paths()`]: join_paths
 #[derive(Debug)]
@@ -511,19 +468,17 @@ pub struct JoinPathsError {
     inner: os_imp::JoinPathsError,
 }
 
-/// Joins a collection of [`Path`]s appropriately for the `PATH`
-/// environment variable.
+/// 將一組 [`Path`] 以適合 `PATH` 環境變數的方式合併。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// Returns an [`Err`] (containing an error message) if one of the input
-/// [`Path`]s contains an invalid character for constructing the `PATH`
-/// variable (a double quote on Windows or a colon on Unix), or if the system
-/// does not have a `PATH`-like variable (e.g. UEFI or WASI).
+/// 若其中一個輸入的 [`Path`] 包含建構 `PATH` 變數時不允許的字元
+///（Windows 上的雙引號或 Unix 上的冒號），或系統沒有類似 `PATH` 的變數
+///（例如 UEFI 或 WASI），則回傳 [`Err`]（包含錯誤訊息）。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Joining paths on a Unix-like platform:
+/// 在類 Unix 平台上合併路徑：
 ///
 /// ```
 /// use std::env;
@@ -540,8 +495,7 @@ pub struct JoinPathsError {
 /// }
 /// ```
 ///
-/// Joining a path containing a colon on a Unix-like platform results in an
-/// error:
+/// 在類 Unix 平台上合併含有冒號的路徑時會導致錯誤：
 ///
 /// ```
 /// # if cfg!(unix) {
@@ -553,8 +507,7 @@ pub struct JoinPathsError {
 /// # }
 /// ```
 ///
-/// Using `env::join_paths()` with [`env::split_paths()`] to append an item to
-/// the `PATH` environment variable:
+/// 搭配 [`env::split_paths()`] 使用 `env::join_paths()` 來向 `PATH` 環境變數附加一個項目：
 ///
 /// ```
 /// use std::env;
@@ -597,38 +550,35 @@ impl Error for JoinPathsError {
     }
 }
 
-/// Returns the path of the current user's home directory if known.
+/// 若已知當前使用者的主目錄路徑，則回傳該路徑。
 ///
-/// This may return `None` if getting the directory fails or if the platform does not have user home directories.
+/// 若取得目錄失敗或平台沒有使用者主目錄，則可能回傳 `None`。
 ///
-/// For storing user data and configuration it is often preferable to use more specific directories.
-/// For example, [XDG Base Directories] on Unix or the `LOCALAPPDATA` and `APPDATA` environment variables on Windows.
+/// 對於儲存使用者資料和設定，通常更建議使用更具體的目錄。
+/// 例如，Unix 上的 [XDG Base Directories] 或 Windows 上的 `LOCALAPPDATA` 和 `APPDATA` 環境變數。
 ///
 /// [XDG Base Directories]: https://specifications.freedesktop.org/basedir-spec/latest/
 ///
 /// # Unix
 ///
-/// - Returns the value of the 'HOME' environment variable if it is set
-///   (and not an empty string).
-/// - Otherwise, it tries to determine the home directory by invoking the `getpwuid_r` function
-///   using the UID of the current user. An empty home directory field returned from the
-///   `getpwuid_r` function is considered to be a valid value.
-/// - Returns `None` if the current user has no entry in the /etc/passwd file.
+/// - 若 'HOME' 環境變數已設定（且不為空字串），則回傳其值。
+/// - 否則，嘗試以當前使用者的 UID 呼叫 `getpwuid_r` 函式來確定主目錄。
+///   由 `getpwuid_r` 函式回傳的空主目錄欄位被視為有效值。
+/// - 若當前使用者在 /etc/passwd 檔案中沒有條目，則回傳 `None`。
 ///
 /// # Windows
 ///
-/// - Returns the value of the 'USERPROFILE' environment variable if it is set, and is not an empty string.
-/// - Otherwise, [`GetUserProfileDirectory`][msdn] is used to return the path. This may change in the future.
+/// - 若 'USERPROFILE' 環境變數已設定且不為空字串，則回傳其值。
+/// - 否則，使用 [`GetUserProfileDirectory`][msdn] 來回傳路徑。此行為未來可能會變更。
 ///
 /// [msdn]: https://docs.microsoft.com/en-us/windows/win32/api/userenv/nf-userenv-getuserprofiledirectorya
 ///
-/// In UWP (Universal Windows Platform) targets this function is unimplemented and always returns `None`.
+/// 在 UWP（通用 Windows 平台）目標上，此函式未實作，且始終回傳 `None`。
 ///
-/// Before Rust 1.85.0, this function used to return the value of the 'HOME' environment variable
-/// on Windows, which in Cygwin or Mingw environments could return non-standard paths like `/home/you`
-/// instead of `C:\Users\you`.
+/// 在 Rust 1.85.0 之前，此函式在 Windows 上曾回傳 'HOME' 環境變數的值，
+/// 這在 Cygwin 或 Mingw 環境中可能會回傳非標準路徑，例如 `/home/you` 而非 `C:\Users\you`。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -644,34 +594,28 @@ pub fn home_dir() -> Option<PathBuf> {
     os_imp::home_dir()
 }
 
-/// Returns the path of a temporary directory.
+/// 回傳臨時目錄的路徑。
 ///
-/// The temporary directory may be shared among users, or between processes
-/// with different privileges; thus, the creation of any files or directories
-/// in the temporary directory must use a secure method to create a uniquely
-/// named file. Creating a file or directory with a fixed or predictable name
-/// may result in "insecure temporary file" security vulnerabilities. Consider
-/// using a crate that securely creates temporary files or directories.
+/// 臨時目錄可能由多個使用者共用，或在具有不同權限的行程之間共用；
+/// 因此，在臨時目錄中建立任何檔案或目錄時，必須使用安全的方式建立唯一命名的檔案。
+/// 使用固定或可預測的名稱建立檔案或目錄可能導致「不安全的臨時檔案」安全漏洞。
+/// 建議考慮使用能夠安全建立臨時檔案或目錄的 crate。
 ///
-/// Note that the returned value may be a symbolic link, not a directory.
+/// 注意，回傳值可能是符號連結，而非目錄。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On Unix, returns the value of the `TMPDIR` environment variable if it is
-/// set, otherwise the value is OS-specific:
-/// - On Android, there is no global temporary folder (it is usually allocated
-///   per-app), it will return the application's cache dir if the program runs
-///   in application's namespace and system version is Android 13 (or above), or
-///   `/data/local/tmp` otherwise.
-/// - On Darwin-based OSes (macOS, iOS, etc) it returns the directory provided
-///   by `confstr(_CS_DARWIN_USER_TEMP_DIR, ...)`, as recommended by [Apple's
-///   security guidelines][appledoc].
-/// - On all other unix-based OSes, it returns `/tmp`.
+/// 在 Unix 上，若設定了 `TMPDIR` 環境變數則回傳其值，否則依作業系統而定：
+/// - 在 Android 上，沒有全域臨時資料夾（通常為每個應用程式分配），若程式在應用程式命名空間中
+///   執行且系統版本為 Android 13 或更高，則回傳應用程式的快取目錄，否則回傳 `/data/local/tmp`。
+/// - 在基於 Darwin 的作業系統（macOS、iOS 等）上，依照 [Apple 的安全指南][appledoc]的建議，
+///   回傳由 `confstr(_CS_DARWIN_USER_TEMP_DIR, ...)` 提供的目錄。
+/// - 在所有其他基於 Unix 的作業系統上，回傳 `/tmp`。
 ///
-/// On Windows, the behavior is equivalent to that of [`GetTempPath2`][GetTempPath2] /
-/// [`GetTempPath`][GetTempPath], which this function uses internally.
+/// 在 Windows 上，行為等同於此函式內部所使用的 [`GetTempPath2`][GetTempPath2] /
+/// [`GetTempPath`][GetTempPath]。
 ///
-/// Note that, this [may change in the future][changes].
+/// 注意，此行為[未來可能會變更][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 /// [GetTempPath2]: https://docs.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2a
@@ -693,49 +637,39 @@ pub fn temp_dir() -> PathBuf {
     os_imp::temp_dir()
 }
 
-/// Returns the full filesystem path of the current running executable.
+/// 回傳當前執行中可執行檔的完整檔案系統路徑。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// If the executable was invoked through a symbolic link, some platforms will
-/// return the path of the symbolic link and other platforms will return the
-/// path of the symbolic link’s target.
+/// 若可執行檔是透過符號連結呼叫的，某些平台會回傳符號連結的路徑，
+/// 而其他平台則會回傳符號連結目標的路徑。
 ///
-/// If the executable is renamed while it is running, platforms may return the
-/// path at the time it was loaded instead of the new path.
+/// 若可執行檔在執行期間被重新命名，平台可能回傳其載入時的路徑，而非新路徑。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// Acquiring the path of the current executable is a platform-specific operation
-/// that can fail for a good number of reasons. Some errors can include, but not
-/// be limited to, filesystem operations failing or general syscall failures.
+/// 取得當前可執行檔的路徑是一項平台特定的操作，可能因多種原因而失敗。
+/// 可能的錯誤包括但不限於：檔案系統操作失敗或一般性的系統呼叫失敗。
 ///
 /// # Security
 ///
-/// The output of this function should not be trusted for anything
-/// that might have security implications. Basically, if users can run
-/// the executable, they can change the output arbitrarily.
+/// 此函式的輸出不應在任何可能涉及安全問題的情境中被信任。
+/// 基本上，如果使用者能夠執行該可執行檔，他們就可以任意改變輸出結果。
 ///
-/// As an example, you can easily introduce a race condition. It goes
-/// like this:
+/// 舉例來說，您很容易引入競爭條件，情況如下：
 ///
-/// 1. You get the path to the current executable using `current_exe()`, and
-///    store it in a variable.
-/// 2. Time passes. A malicious actor removes the current executable, and
-///    replaces it with a malicious one.
-/// 3. You then use the stored path to re-execute the current
-///    executable.
+/// 1. 您使用 `current_exe()` 取得當前可執行檔的路徑，並將其儲存在一個變數中。
+/// 2. 時間流逝。惡意行為者移除當前的可執行檔，並以惡意的檔案替換它。
+/// 3. 您然後使用儲存的路徑重新執行當前的可執行檔。
 ///
-/// You expected to safely execute the current executable, but you're
-/// instead executing something completely different. The code you
-/// just executed run with your privileges.
+/// 您原本預期安全地執行當前的可執行檔，但實際上卻執行了完全不同的東西。
+/// 您剛執行的程式碼以您的權限運行。
 ///
-/// This sort of behavior has been known to [lead to privilege escalation] when
-/// used incorrectly.
+/// 這類行為在使用不當時，已知[會導致權限提升][lead to privilege escalation]。
 ///
 /// [lead to privilege escalation]: https://securityvulns.com/Wdocument183.html
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -751,15 +685,12 @@ pub fn current_exe() -> io::Result<PathBuf> {
     os_imp::current_exe()
 }
 
-/// An iterator over the arguments of a process, yielding a [`String`] value for
-/// each argument.
+/// 行程引數的疊代器，為每個引數產生一個 [`String`] 值。
 ///
-/// This struct is created by [`env::args()`]. See its documentation
-/// for more.
+/// 此結構體由 [`env::args()`] 建立。詳情請參閱其說明文件。
 ///
-/// The first element is traditionally the path of the executable, but it can be
-/// set to arbitrary text, and might not even exist. This means this property
-/// should not be relied upon for security purposes.
+/// 第一個元素傳統上是可執行檔的路徑，但它可以被設定為任意文字，甚至可能不存在。
+/// 這意味著此屬性不應在安全性相關的用途上被依賴。
 ///
 /// [`env::args()`]: args
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -768,15 +699,12 @@ pub struct Args {
     inner: ArgsOs,
 }
 
-/// An iterator over the arguments of a process, yielding an [`OsString`] value
-/// for each argument.
+/// 行程引數的疊代器，為每個引數產生一個 [`OsString`] 值。
 ///
-/// This struct is created by [`env::args_os()`]. See its documentation
-/// for more.
+/// 此結構體由 [`env::args_os()`] 建立。詳情請參閱其說明文件。
 ///
-/// The first element is traditionally the path of the executable, but it can be
-/// set to arbitrary text, and might not even exist. This means this property
-/// should not be relied upon for security purposes.
+/// 第一個元素傳統上是可執行檔的路徑，但它可以被設定為任意文字，甚至可能不存在。
+/// 這意味著此屬性不應在安全性相關的用途上被依賴。
 ///
 /// [`env::args_os()`]: args_os
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -785,29 +713,24 @@ pub struct ArgsOs {
     inner: sys::args::Args,
 }
 
-/// Returns the arguments that this program was started with (normally passed
-/// via the command line).
+/// 回傳此程式啟動時傳入的引數（通常透過命令列傳遞）。
 ///
-/// The first element is traditionally the path of the executable, but it can be
-/// set to arbitrary text, and might not even exist. This means this property should
-/// not be relied upon for security purposes.
+/// 第一個元素傳統上是可執行檔的路徑，但它可以被設定為任意文字，甚至可能不存在。
+/// 這意味著此屬性不應在安全性相關的用途上被依賴。
 ///
-/// On Unix systems the shell usually expands unquoted arguments with glob patterns
-/// (such as `*` and `?`). On Windows this is not done, and such arguments are
-/// passed as-is.
+/// 在 Unix 系統上，shell 通常會展開帶有萬用字元模式的未引號引數（例如 `*` 和 `?`）。
+/// 在 Windows 上不會這樣做，此類引數會原樣傳遞。
 ///
-/// On glibc Linux systems, arguments are retrieved by placing a function in `.init_array`.
-/// glibc passes `argc`, `argv`, and `envp` to functions in `.init_array`, as a non-standard
-/// extension. This allows `std::env::args` to work even in a `cdylib` or `staticlib`, as it
-/// does on macOS and Windows.
+/// 在 glibc Linux 系統上，引數是透過在 `.init_array` 中放置函式來取得的。
+/// glibc 將 `argc`、`argv` 和 `envp` 作為非標準擴充傳遞給 `.init_array` 中的函式。
+/// 這允許 `std::env::args` 即使在 `cdylib` 或 `staticlib` 中也能運作，就像在 macOS 和 Windows 上一樣。
 ///
 /// # Panics
 ///
-/// The returned iterator will panic during iteration if any argument to the
-/// process is not valid Unicode. If this is not desired,
-/// use the [`args_os`] function instead.
+/// 若行程的任何引數不是有效的 Unicode，回傳的疊代器在疊代過程中將會 panic。
+/// 若不希望如此，請改用 [`args_os`] 函式。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -822,27 +745,22 @@ pub fn args() -> Args {
     Args { inner: args_os() }
 }
 
-/// Returns the arguments that this program was started with (normally passed
-/// via the command line).
+/// 回傳此程式啟動時傳入的引數（通常透過命令列傳遞）。
 ///
-/// The first element is traditionally the path of the executable, but it can be
-/// set to arbitrary text, and might not even exist. This means this property should
-/// not be relied upon for security purposes.
+/// 第一個元素傳統上是可執行檔的路徑，但它可以被設定為任意文字，甚至可能不存在。
+/// 這意味著此屬性不應在安全性相關的用途上被依賴。
 ///
-/// On Unix systems the shell usually expands unquoted arguments with glob patterns
-/// (such as `*` and `?`). On Windows this is not done, and such arguments are
-/// passed as-is.
+/// 在 Unix 系統上，shell 通常會展開帶有萬用字元模式的未引號引數（例如 `*` 和 `?`）。
+/// 在 Windows 上不會這樣做，此類引數會原樣傳遞。
 ///
-/// On glibc Linux systems, arguments are retrieved by placing a function in `.init_array`.
-/// glibc passes `argc`, `argv`, and `envp` to functions in `.init_array`, as a non-standard
-/// extension. This allows `std::env::args_os` to work even in a `cdylib` or `staticlib`, as it
-/// does on macOS and Windows.
+/// 在 glibc Linux 系統上，引數是透過在 `.init_array` 中放置函式來取得的。
+/// glibc 將 `argc`、`argv` 和 `envp` 作為非標準擴充傳遞給 `.init_array` 中的函式。
+/// 這允許 `std::env::args_os` 即使在 `cdylib` 或 `staticlib` 中也能運作，就像在 macOS 和 Windows 上一樣。
 ///
-/// Note that the returned iterator will not check if the arguments to the
-/// process are valid Unicode. If you want to panic on invalid UTF-8,
-/// use the [`args`] function instead.
+/// 注意，回傳的疊代器不會檢查行程的引數是否為有效的 Unicode。
+/// 若希望在遇到無效的 UTF-8 時 panic，請改用 [`args`] 函式。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::env;
@@ -1010,15 +928,14 @@ impl fmt::Debug for ArgsOs {
     }
 }
 
-/// Constants associated with the current target
+/// 與當前目標平台相關的常數
 #[stable(feature = "env", since = "1.0.0")]
 pub mod consts {
     use crate::sys::env_consts::os;
 
-    /// A string describing the architecture of the CPU that is currently in use.
-    /// An example value may be: `"x86"`, `"arm"` or `"riscv64"`.
+    /// 描述當前使用的 CPU 架構的字串。例如值可能為：`"x86"`、`"arm"` 或 `"riscv64"`。
     ///
-    /// <details><summary>Full list of possible values</summary>
+    /// <details><summary>所有可能值的完整清單</summary>
     ///
     /// * `"x86"`
     /// * `"x86_64"`
@@ -1045,12 +962,11 @@ pub mod consts {
     #[stable(feature = "env", since = "1.0.0")]
     pub const ARCH: &str = env!("STD_ENV_ARCH");
 
-    /// A string describing the family of the operating system.
-    /// An example value may be: `"unix"`, or `"windows"`.
+    /// 描述作業系統系列的字串。例如值可能為：`"unix"` 或 `"windows"`。
     ///
-    /// This value may be an empty string if the family is unknown.
+    /// 若系列未知，此值可能為空字串。
     ///
-    /// <details><summary>Full list of possible values</summary>
+    /// <details><summary>所有可能值的完整清單</summary>
     ///
     /// * `"unix"`
     /// * `"windows"`
@@ -1062,10 +978,9 @@ pub mod consts {
     #[stable(feature = "env", since = "1.0.0")]
     pub const FAMILY: &str = os::FAMILY;
 
-    /// A string describing the specific operating system in use.
-    /// An example value may be: `"linux"`, or `"freebsd"`.
+    /// 描述當前使用的特定作業系統的字串。例如值可能為：`"linux"` 或 `"freebsd"`。
     ///
-    /// <details><summary>Full list of possible values</summary>
+    /// <details><summary>所有可能值的完整清單</summary>
     ///
     /// * `"linux"`
     /// * `"windows"`
@@ -1107,22 +1022,22 @@ pub mod consts {
     #[stable(feature = "env", since = "1.0.0")]
     pub const OS: &str = os::OS;
 
-    /// Specifies the filename prefix, if any, used for shared libraries on this platform.
-    /// This is either `"lib"` or an empty string. (`""`).
+    /// 指定此平台上共享函式庫所使用的檔名前綴（若有的話）。
+    /// 其值為 `"lib"` 或空字串（`""`）。
     #[stable(feature = "env", since = "1.0.0")]
     pub const DLL_PREFIX: &str = os::DLL_PREFIX;
 
-    /// Specifies the filename suffix, if any, used for shared libraries on this platform.
-    /// An example value may be: `".so"`, `".elf"`, or `".dll"`.
+    /// 指定此平台上共享函式庫所使用的檔名後綴（若有的話）。
+    /// 例如值可能為：`".so"`、`".elf"` 或 `".dll"`。
     ///
-    /// The possible values are identical to those of [`DLL_EXTENSION`], but with the leading period included.
+    /// 可能的值與 [`DLL_EXTENSION`] 相同，但包含前導句點。
     #[stable(feature = "env", since = "1.0.0")]
     pub const DLL_SUFFIX: &str = os::DLL_SUFFIX;
 
-    /// Specifies the file extension, if any, used for shared libraries on this platform that goes after the dot.
-    /// An example value may be: `"so"`, `"elf"`, or `"dll"`.
+    /// 指定此平台上共享函式庫所使用的副檔名（句點後的部分，若有的話）。
+    /// 例如值可能為：`"so"`、`"elf"` 或 `"dll"`。
     ///
-    /// <details><summary>Full list of possible values</summary>
+    /// <details><summary>所有可能值的完整清單</summary>
     ///
     /// * `"so"`
     /// * `"dylib"`
@@ -1131,23 +1046,23 @@ pub mod consts {
     /// * `"a"`
     /// * `"elf"`
     /// * `"wasm"`
-    /// * `""` (an empty string)
+    /// * `""` （空字串）
     ///
     /// </details>
     #[stable(feature = "env", since = "1.0.0")]
     pub const DLL_EXTENSION: &str = os::DLL_EXTENSION;
 
-    /// Specifies the filename suffix, if any, used for executable binaries on this platform.
-    /// An example value may be: `".exe"`, or `".efi"`.
+    /// 指定此平台上可執行二進位檔所使用的檔名後綴（若有的話）。
+    /// 例如值可能為：`".exe"` 或 `".efi"`。
     ///
-    /// The possible values are identical to those of [`EXE_EXTENSION`], but with the leading period included.
+    /// 可能的值與 [`EXE_EXTENSION`] 相同，但包含前導句點。
     #[stable(feature = "env", since = "1.0.0")]
     pub const EXE_SUFFIX: &str = os::EXE_SUFFIX;
 
-    /// Specifies the file extension, if any, used for executable binaries on this platform.
-    /// An example value may be: `"exe"`, or an empty string (`""`).
+    /// 指定此平台上可執行二進位檔所使用的副檔名（若有的話）。
+    /// 例如值可能為：`"exe"` 或空字串（`""`）。
     ///
-    /// <details><summary>Full list of possible values</summary>
+    /// <details><summary>所有可能值的完整清單</summary>
     ///
     /// * `"bin"`
     /// * `"exe"`
@@ -1156,7 +1071,7 @@ pub mod consts {
     /// * `"sgxs"`
     /// * `"elf"`
     /// * `"wasm"`
-    /// * `""` (an empty string)
+    /// * `""` （空字串）
     ///
     /// </details>
     #[stable(feature = "env", since = "1.0.0")]

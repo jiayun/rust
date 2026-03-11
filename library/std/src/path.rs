@@ -1,31 +1,30 @@
-//! Cross-platform path manipulation.
+//! 跨平台路徑操作。
 //!
-//! This module provides two types, [`PathBuf`] and [`Path`] (akin to [`String`]
-//! and [`str`]), for working with paths abstractly. These types are thin wrappers
-//! around [`OsString`] and [`OsStr`] respectively, meaning that they work directly
-//! on strings according to the local platform's path syntax.
+//! 此模組提供兩種型別，[`PathBuf`] 和 [`Path`]（類似於 [`String`]
+//! 和 [`str`]），用於抽象地處理路徑。這些型別分別是
+//! [`OsString`] 和 [`OsStr`] 的薄包裝，意味著它們直接
+//! 按照本地平台的路徑語法操作字串。
 //!
-//! Paths can be parsed into [`Component`]s by iterating over the structure
-//! returned by the [`components`] method on [`Path`]. [`Component`]s roughly
-//! correspond to the substrings between path separators (`/` or `\`). You can
-//! reconstruct an equivalent path from components with the [`push`] method on
-//! [`PathBuf`]; note that the paths may differ syntactically by the
-//! normalization described in the documentation for the [`components`] method.
+//! 路徑可以透過在 [`Path`] 上呼叫 [`components`] 方法所回傳的結構上
+//! 進行疊代來解析為 [`Component`]。[`Component`] 大致
+//! 對應於路徑分隔符（`/` 或 `\`）之間的子字串。您可以
+//! 使用 [`PathBuf`] 上的 [`push`] 方法從組件重建等效路徑；
+//! 請注意，路徑在語法上可能因 [`components`] 方法文件中描述的
+//! 正規化而有所不同。
 //!
-//! ## Case sensitivity
+//! ## 大小寫敏感性
 //!
-//! Unless otherwise indicated path methods that do not access the filesystem,
-//! such as [`Path::starts_with`] and [`Path::ends_with`], are case sensitive no
-//! matter the platform or filesystem. An exception to this is made for Windows
-//! drive letters.
+//! 除非另有說明，不存取檔案系統的路徑方法，
+//! 例如 [`Path::starts_with`] 和 [`Path::ends_with`]，無論平台或
+//! 檔案系統如何，都是大小寫敏感的。Windows 磁碟機代號是例外。
 //!
-//! ## Simple usage
+//! ## 簡單用法
 //!
-//! Path manipulation includes both parsing components from slices and building
-//! new owned paths.
+//! 路徑操作包括從切片解析組件以及建立
+//! 新的擁有路徑。
 //!
-//! To parse a path, you can create a [`Path`] slice from a [`str`]
-//! slice and start asking questions:
+//! 要解析路徑，您可以從 [`str`] 切片建立 [`Path`] 切片
+//! 並開始查詢：
 //!
 //! ```
 //! use std::path::Path;
@@ -43,7 +42,7 @@
 //! assert_eq!(extension, Some(OsStr::new("txt")));
 //! ```
 //!
-//! To build or modify paths, use [`PathBuf`]:
+//! 要建立或修改路徑，請使用 [`PathBuf`]：
 //!
 //! ```
 //! use std::path::PathBuf;
@@ -96,15 +95,15 @@ use crate::{cmp, fmt, fs, io, sys};
 // Windows Prefixes
 ////////////////////////////////////////////////////////////////////////////////
 
-/// Windows path prefixes, e.g., `C:` or `\\server\share`.
+/// Windows 路徑前綴，例如 `C:` 或 `\\server\share`。
 ///
-/// Windows uses a variety of path prefix styles, including references to drive
-/// volumes (like `C:`), network shared folders (like `\\server\share`), and
-/// others. In addition, some path prefixes are "verbatim" (i.e., prefixed with
-/// `\\?\`), in which case `/` is *not* treated as a separator and essentially
-/// no normalization is performed.
+/// Windows 使用多種路徑前綴樣式，包括對磁碟機磁碟區的參照
+///（如 `C:`）、網路共用資料夾（如 `\\server\share`）
+/// 以及其他樣式。此外，某些路徑前綴是「逐字」的（即以
+/// `\\?\` 為前綴），在這種情況下，`/` *不*被視為分隔符，
+/// 且基本上不執行任何正規化。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::path::{Component, Path, Prefix};
@@ -135,49 +134,46 @@ use crate::{cmp, fmt, fs, io, sys};
 #[derive(Copy, Clone, Debug, Hash, PartialOrd, Ord, PartialEq, Eq)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub enum Prefix<'a> {
-    /// Verbatim prefix, e.g., `\\?\cat_pics`.
+    /// 逐字前綴，例如 `\\?\cat_pics`。
     ///
-    /// Verbatim prefixes consist of `\\?\` immediately followed by the given
-    /// component.
+    /// 逐字前綴由 `\\?\` 緊接著給定組件所組成。
     #[stable(feature = "rust1", since = "1.0.0")]
     Verbatim(#[stable(feature = "rust1", since = "1.0.0")] &'a OsStr),
 
-    /// Verbatim prefix using Windows' _**U**niform **N**aming **C**onvention_,
-    /// e.g., `\\?\UNC\server\share`.
+    /// 使用 Windows _**U**niform **N**aming **C**onvention_ 的逐字前綴，
+    /// 例如 `\\?\UNC\server\share`。
     ///
-    /// Verbatim UNC prefixes consist of `\\?\UNC\` immediately followed by the
-    /// server's hostname and a share name.
+    /// 逐字 UNC 前綴由 `\\?\UNC\` 緊接著伺服器主機名稱和共用名稱所組成。
     #[stable(feature = "rust1", since = "1.0.0")]
     VerbatimUNC(
         #[stable(feature = "rust1", since = "1.0.0")] &'a OsStr,
         #[stable(feature = "rust1", since = "1.0.0")] &'a OsStr,
     ),
 
-    /// Verbatim disk prefix, e.g., `\\?\C:`.
+    /// 逐字磁碟前綴，例如 `\\?\C:`。
     ///
-    /// Verbatim disk prefixes consist of `\\?\` immediately followed by the
-    /// drive letter and `:`.
+    /// 逐字磁碟前綴由 `\\?\` 緊接著磁碟機代號和 `:` 所組成。
     #[stable(feature = "rust1", since = "1.0.0")]
     VerbatimDisk(#[stable(feature = "rust1", since = "1.0.0")] u8),
 
-    /// Device namespace prefix, e.g., `\\.\COM42`.
+    /// 裝置命名空間前綴，例如 `\\.\COM42`。
     ///
-    /// Device namespace prefixes consist of `\\.\` (possibly using `/`
-    /// instead of `\`), immediately followed by the device name.
+    /// 裝置命名空間前綴由 `\\.\`（可能使用 `/` 代替 `\`）
+    /// 緊接著裝置名稱所組成。
     #[stable(feature = "rust1", since = "1.0.0")]
     DeviceNS(#[stable(feature = "rust1", since = "1.0.0")] &'a OsStr),
 
-    /// Prefix using Windows' _**U**niform **N**aming **C**onvention_, e.g.
-    /// `\\server\share`.
+    /// 使用 Windows _**U**niform **N**aming **C**onvention_ 的前綴，例如
+    /// `\\server\share`。
     ///
-    /// UNC prefixes consist of the server's hostname and a share name.
+    /// UNC 前綴由伺服器主機名稱和共用名稱組成。
     #[stable(feature = "rust1", since = "1.0.0")]
     UNC(
         #[stable(feature = "rust1", since = "1.0.0")] &'a OsStr,
         #[stable(feature = "rust1", since = "1.0.0")] &'a OsStr,
     ),
 
-    /// Prefix `C:` for the given disk drive.
+    /// 給定磁碟機的前綴 `C:`。
     #[stable(feature = "rust1", since = "1.0.0")]
     Disk(#[stable(feature = "rust1", since = "1.0.0")] u8),
 }
@@ -201,9 +197,9 @@ impl<'a> Prefix<'a> {
         }
     }
 
-    /// Determines if the prefix is verbatim, i.e., begins with `\\?\`.
+    /// 判斷前綴是否為逐字前綴，即是否以 `\\?\` 開頭。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Prefix::*;
@@ -239,10 +235,9 @@ impl<'a> Prefix<'a> {
 // Exposed parsing helpers
 ////////////////////////////////////////////////////////////////////////////////
 
-/// Determines whether the character is one of the permitted path
-/// separators for the current platform.
+/// 判斷字元是否為當前平台允許的路徑分隔符之一。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::path;
@@ -256,16 +251,16 @@ pub fn is_separator(c: char) -> bool {
     c.is_ascii() && is_sep_byte(c as u8)
 }
 
-/// The primary separator of path components for the current platform.
+/// 當前平台路徑組件的主要分隔符。
 ///
-/// For example, `/` on Unix and `\` on Windows.
+/// 例如，Unix 上為 `/`，Windows 上為 `\`。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "path_main_separator")]
 pub const MAIN_SEPARATOR: char = crate::sys::path::MAIN_SEP;
 
-/// The primary separator of path components for the current platform.
+/// 當前平台路徑組件的主要分隔符。
 ///
-/// For example, `/` on Unix and `\` on Windows.
+/// 例如，Unix 上為 `/`，Windows 上為 `\`。
 #[stable(feature = "main_separator_str", since = "1.68.0")]
 pub const MAIN_SEPARATOR_STR: &str = crate::sys::path::MAIN_SEP_STR;
 
@@ -298,7 +293,7 @@ where
 // Cross-platform, iterator-independent parsing
 ////////////////////////////////////////////////////////////////////////////////
 
-/// Says whether the first byte after the prefix is a separator.
+/// 判斷前綴後的第一個位元組是否為分隔符。
 fn has_physical_root(s: &[u8], prefix: Option<Prefix<'_>>) -> bool {
     let path = if let Some(p) = prefix { &s[p.len()..] } else { s };
     !path.is_empty() && is_sep_byte(path[0])
@@ -353,7 +348,7 @@ fn split_file_at_dot(file: &OsStr) -> (&OsStr, Option<&OsStr>) {
     }
 }
 
-/// Checks whether the string is valid as a file extension, or panics otherwise.
+/// 檢查字串是否為有效的副檔名，否則觸發 panic。
 fn validate_extension(extension: &OsStr) {
     for &b in extension.as_encoded_bytes() {
         if is_sep_byte(b) {
@@ -366,12 +361,11 @@ fn validate_extension(extension: &OsStr) {
 // The core iterators
 ////////////////////////////////////////////////////////////////////////////////
 
-/// Component parsing works by a double-ended state machine; the cursors at the
-/// front and back of the path each keep track of what parts of the path have
-/// been consumed so far.
+/// 組件解析透過雙端狀態機進行；路徑前端和後端的游標
+/// 各自追蹤到目前為止已消耗的路徑部分。
 ///
-/// Going front to back, a path is made up of a prefix, a starting
-/// directory component, and a body (of normal components)
+/// 從前到後，路徑由前綴、起始
+/// 目錄組件和主體（一般組件）組成
 #[derive(Copy, Clone, PartialEq, PartialOrd, Debug)]
 enum State {
     Prefix = 0,   // c:
@@ -380,19 +374,18 @@ enum State {
     Done = 3,
 }
 
-/// A structure wrapping a Windows path prefix as well as its unparsed string
-/// representation.
+/// 一個包裝 Windows 路徑前綴及其未解析字串表示的結構體。
 ///
-/// In addition to the parsed [`Prefix`] information returned by [`kind`],
-/// `PrefixComponent` also holds the raw and unparsed [`OsStr`] slice,
-/// returned by [`as_os_str`].
+/// 除了 [`kind`] 回傳的已解析 [`Prefix`] 資訊外，
+/// `PrefixComponent` 還持有由 [`as_os_str`] 回傳的原始未解析
+/// [`OsStr`] 切片。
 ///
-/// Instances of this `struct` can be obtained by matching against the
-/// [`Prefix` variant] on [`Component`].
+/// 此 `struct` 的實例可以透過對 [`Component`] 上的
+/// [`Prefix` variant] 進行匹配來獲取。
 ///
-/// Does not occur on Unix.
+/// 在 Unix 上不會出現。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// # if cfg!(windows) {
@@ -416,18 +409,17 @@ enum State {
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Copy, Clone, Eq, Debug)]
 pub struct PrefixComponent<'a> {
-    /// The prefix as an unparsed `OsStr` slice.
+    /// 前綴作為未解析的 `OsStr` 切片。
     raw: &'a OsStr,
 
-    /// The parsed prefix data.
+    /// 已解析的前綴資料。
     parsed: Prefix<'a>,
 }
 
 impl<'a> PrefixComponent<'a> {
-    /// Returns the parsed prefix data.
+    /// 回傳已解析的前綴資料。
     ///
-    /// See [`Prefix`]'s documentation for more information on the different
-    /// kinds of prefixes.
+    /// 有關不同種類前綴的更多資訊，請參閱 [`Prefix`] 的文件。
     #[stable(feature = "rust1", since = "1.0.0")]
     #[must_use]
     #[inline]
@@ -435,7 +427,7 @@ impl<'a> PrefixComponent<'a> {
         self.parsed
     }
 
-    /// Returns the raw [`OsStr`] slice for this prefix.
+    /// 回傳此前綴的原始 [`OsStr`] 切片。
     #[stable(feature = "rust1", since = "1.0.0")]
     #[must_use]
     #[inline]
@@ -475,15 +467,14 @@ impl Hash for PrefixComponent<'_> {
     }
 }
 
-/// A single component of a path.
+/// 路徑的單一組件。
 ///
-/// A `Component` roughly corresponds to a substring between path separators
-/// (`/` or `\`).
+/// `Component` 大致對應於路徑分隔符（`/` 或 `\`）之間的子字串。
 ///
-/// This `enum` is created by iterating over [`Components`], which in turn is
-/// created by the [`components`](Path::components) method on [`Path`].
+/// 此 `enum` 透過疊代 [`Components`] 來建立，而 [`Components`]
+/// 又是由 [`Path`] 上的 [`components`](Path::components) 方法所建立。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// use std::path::{Component, Path};
@@ -500,41 +491,39 @@ impl Hash for PrefixComponent<'_> {
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub enum Component<'a> {
-    /// A Windows path prefix, e.g., `C:` or `\\server\share`.
+    /// Windows 路徑前綴，例如 `C:` 或 `\\server\share`。
     ///
-    /// There is a large variety of prefix types, see [`Prefix`]'s documentation
-    /// for more.
+    /// 前綴類型種類繁多，詳見 [`Prefix`] 的文件。
     ///
-    /// Does not occur on Unix.
+    /// 在 Unix 上不會出現。
     #[stable(feature = "rust1", since = "1.0.0")]
     Prefix(#[stable(feature = "rust1", since = "1.0.0")] PrefixComponent<'a>),
 
-    /// The root directory component, appears after any prefix and before anything else.
+    /// 根目錄組件，出現在任何前綴之後且其他所有內容之前。
     ///
-    /// It represents a separator that designates that a path starts from root.
+    /// 它表示一個指定路徑從根目錄開始的分隔符。
     #[stable(feature = "rust1", since = "1.0.0")]
     RootDir,
 
-    /// A reference to the current directory, i.e., `.`.
+    /// 對當前目錄的參照，即 `.`。
     #[stable(feature = "rust1", since = "1.0.0")]
     CurDir,
 
-    /// A reference to the parent directory, i.e., `..`.
+    /// 對父目錄的參照，即 `..`。
     #[stable(feature = "rust1", since = "1.0.0")]
     ParentDir,
 
-    /// A normal component, e.g., `a` and `b` in `a/b`.
+    /// 一般組件，例如 `a/b` 中的 `a` 和 `b`。
     ///
-    /// This variant is the most common one, it represents references to files
-    /// or directories.
+    /// 此變體是最常見的，它表示對檔案或目錄的參照。
     #[stable(feature = "rust1", since = "1.0.0")]
     Normal(#[stable(feature = "rust1", since = "1.0.0")] &'a OsStr),
 }
 
 impl<'a> Component<'a> {
-    /// Extracts the underlying [`OsStr`] slice.
+    /// 提取底層 [`OsStr`] 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -572,12 +561,12 @@ impl AsRef<Path> for Component<'_> {
     }
 }
 
-/// An iterator over the [`Component`]s of a [`Path`].
+/// [`Path`] 的 [`Component`] 疊代器。
 ///
-/// This `struct` is created by the [`components`] method on [`Path`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`Path`] 上的 [`components`] 方法所建立。
+/// 詳見其文件說明。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::path::Path;
@@ -611,10 +600,10 @@ pub struct Components<'a> {
     back: State,
 }
 
-/// An iterator over the [`Component`]s of a [`Path`], as [`OsStr`] slices.
+/// [`Path`] 的 [`Component`] 疊代器，以 [`OsStr`] 切片形式呈現。
 ///
-/// This `struct` is created by the [`iter`] method on [`Path`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`Path`] 上的 [`iter`] 方法所建立。
+/// 詳見其文件說明。
 ///
 /// [`iter`]: Path::iter
 #[derive(Clone)]
@@ -685,9 +674,9 @@ impl<'a> Components<'a> {
         if self.prefix_verbatim() { is_verbatim_sep(b) } else { is_sep_byte(b) }
     }
 
-    /// Extracts a slice corresponding to the portion of the path remaining for iteration.
+    /// 提取對應於路徑中剩餘疊代部分的切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -711,7 +700,7 @@ impl<'a> Components<'a> {
         unsafe { Path::from_u8_slice(comps.path) }
     }
 
-    /// Is the *original* path rooted?
+    /// *原始*路徑是否有根目錄？
     fn has_root(&self) -> bool {
         if self.has_physical_root {
             return true;
@@ -724,7 +713,7 @@ impl<'a> Components<'a> {
         false
     }
 
-    /// Should the normalized path include a leading . ?
+    /// 正規化路徑是否應包含前導 `.`？
     fn include_cur_dir(&self) -> bool {
         if self.has_root() {
             return false;
@@ -833,9 +822,9 @@ impl fmt::Debug for Iter<'_> {
 }
 
 impl<'a> Iter<'a> {
-    /// Extracts a slice corresponding to the portion of the path remaining for iteration.
+    /// 提取對應於路徑中剩餘疊代部分的切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -1075,12 +1064,12 @@ fn compare_components(mut left: Components<'_>, mut right: Components<'_>) -> cm
     Iterator::cmp(left, right)
 }
 
-/// An iterator over [`Path`] and its ancestors.
+/// [`Path`] 及其祖先的疊代器。
 ///
-/// This `struct` is created by the [`ancestors`] method on [`Path`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`Path`] 上的 [`ancestors`] 方法所建立。
+/// 詳見其文件說明。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::path::Path;
@@ -1119,22 +1108,21 @@ impl FusedIterator for Ancestors<'_> {}
 // Basic types and traits
 ////////////////////////////////////////////////////////////////////////////////
 
-/// An owned, mutable path (akin to [`String`]).
+/// 一個擁有所有權的可變路徑（類似於 [`String`]）。
 ///
-/// This type provides methods like [`push`] and [`set_extension`] that mutate
-/// the path in place. It also implements [`Deref`] to [`Path`], meaning that
-/// all methods on [`Path`] slices are available on `PathBuf` values as well.
+/// 此型別提供 [`push`] 和 [`set_extension`] 等方法，可就地修改
+/// 路徑。它也實作了 [`Deref`] 到 [`Path`]，意味著
+/// [`Path`] 切片上的所有方法在 `PathBuf` 值上也可用。
 ///
 /// [`push`]: PathBuf::push
 /// [`set_extension`]: PathBuf::set_extension
 ///
-/// More details about the overall approach can be found in
-/// the [module documentation](self).
+/// 有關整體方法的更多詳情，請參閱
+/// [模組文件](self)。
 ///
-/// # Examples
+/// # 範例
 ///
-/// You can use [`push`] to build up a `PathBuf` from
-/// components:
+/// 您可以使用 [`push`] 從組件建立 `PathBuf`：
 ///
 /// ```
 /// use std::path::PathBuf;
@@ -1148,8 +1136,8 @@ impl FusedIterator for Ancestors<'_> {}
 /// path.set_extension("dll");
 /// ```
 ///
-/// However, [`push`] is best used for dynamic situations. This is a better way
-/// to do this when you know all of the components ahead of time:
+/// 然而，[`push`] 最適合用於動態情況。當您預先知道所有組件時，
+/// 這種方式更好：
 ///
 /// ```
 /// use std::path::PathBuf;
@@ -1157,8 +1145,8 @@ impl FusedIterator for Ancestors<'_> {}
 /// let path: PathBuf = [r"C:\", "windows", "system32.dll"].iter().collect();
 /// ```
 ///
-/// We can still do better than this! Since these are all strings, we can use
-/// `From::from`:
+/// 我們還可以做得更好！由於這些都是字串，我們可以使用
+/// `From::from`：
 ///
 /// ```
 /// use std::path::PathBuf;
@@ -1166,10 +1154,10 @@ impl FusedIterator for Ancestors<'_> {}
 /// let path = PathBuf::from(r"C:\windows\system32.dll");
 /// ```
 ///
-/// Which method works best depends on what kind of situation you're in.
+/// 哪種方法最適合取決於您所處的情況。
 ///
-/// Note that `PathBuf` does not always sanitize arguments, for example
-/// [`push`] allows paths built from strings which include separators:
+/// 請注意，`PathBuf` 不總是對參數進行清理，例如
+/// [`push`] 允許從包含分隔符的字串建立路徑：
 ///
 /// ```
 /// use std::path::PathBuf;
@@ -1182,8 +1170,8 @@ impl FusedIterator for Ancestors<'_> {}
 /// path.push("system32");
 /// ```
 ///
-/// The behavior of `PathBuf` may be changed to a panic on such inputs
-/// in the future. [`Extend::extend`] should be used to add multi-part paths.
+/// `PathBuf` 的行為在未來可能會更改為對此類輸入觸發 panic。
+/// 應使用 [`Extend::extend`] 來新增多部分路徑。
 #[cfg_attr(not(test), rustc_diagnostic_item = "PathBuf")]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct PathBuf {
@@ -1191,9 +1179,9 @@ pub struct PathBuf {
 }
 
 impl PathBuf {
-    /// Allocates an empty `PathBuf`.
+    /// 配置一個空的 `PathBuf`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::PathBuf;
@@ -1208,10 +1196,10 @@ impl PathBuf {
         PathBuf { inner: OsString::new() }
     }
 
-    /// Creates a new `PathBuf` with a given capacity used to create the
-    /// internal [`OsString`]. See [`with_capacity`] defined on [`OsString`].
+    /// 建立一個具有給定容量的新 `PathBuf`，用於建立
+    /// 內部 [`OsString`]。請參閱 [`OsString`] 上定義的 [`with_capacity`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::PathBuf;
@@ -1233,9 +1221,9 @@ impl PathBuf {
         PathBuf { inner: OsString::with_capacity(capacity) }
     }
 
-    /// Coerces to a [`Path`] slice.
+    /// 強制轉換為 [`Path`] 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -1251,17 +1239,17 @@ impl PathBuf {
         self
     }
 
-    /// Consumes and leaks the `PathBuf`, returning a mutable reference to the contents,
-    /// `&'a mut Path`.
+    /// 消耗並洩漏 `PathBuf`，回傳對內容的可變參照
+    /// `&'a mut Path`。
     ///
-    /// The caller has free choice over the returned lifetime, including 'static.
-    /// Indeed, this function is ideally used for data that lives for the remainder of
-    /// the program's life, as dropping the returned reference will cause a memory leak.
+    /// 呼叫者可以自由選擇回傳的生命週期，包括 `'static`。
+    /// 實際上，此函式最適合用於在程式剩餘生命週期中存活的資料，
+    /// 因為丟棄回傳的參照會導致記憶體洩漏。
     ///
-    /// It does not reallocate or shrink the `PathBuf`, so the leaked allocation may include
-    /// unused capacity that is not part of the returned slice. If you want to discard excess
-    /// capacity, call [`into_boxed_path`], and then [`Box::leak`] instead.
-    /// However, keep in mind that trimming the capacity may result in a reallocation and copy.
+    /// 它不會重新配置或縮小 `PathBuf`，因此洩漏的配置可能包含
+    /// 不屬於回傳切片的未使用容量。如果您想丟棄多餘的
+    /// 容量，請改為呼叫 [`into_boxed_path`]，然後呼叫 [`Box::leak`]。
+    /// 但請記住，修剪容量可能會導致重新配置和複製。
     ///
     /// [`into_boxed_path`]: Self::into_boxed_path
     #[stable(feature = "os_string_pathbuf_leak", since = "1.89.0")]
@@ -1270,25 +1258,25 @@ impl PathBuf {
         Path::from_inner_mut(self.inner.leak())
     }
 
-    /// Extends `self` with `path`.
+    /// 用 `path` 擴展 `self`。
     ///
-    /// If `path` is absolute, it replaces the current path.
+    /// 如果 `path` 是絕對路徑，它會替換當前路徑。
     ///
-    /// On Windows:
+    /// 在 Windows 上：
     ///
-    /// * if `path` has a root but no prefix (e.g., `\windows`), it
-    ///   replaces everything except for the prefix (if any) of `self`.
-    /// * if `path` has a prefix but no root, it replaces `self`.
-    /// * if `self` has a verbatim prefix (e.g. `\\?\C:\windows`)
-    ///   and `path` is not empty, the new path is normalized: all references
-    ///   to `.` and `..` are removed.
+    /// * 如果 `path` 有根目錄但沒有前綴（例如 `\windows`），它
+    ///   會替換除 `self` 的前綴（如果有）之外的所有內容。
+    /// * 如果 `path` 有前綴但沒有根目錄，它會替換 `self`。
+    /// * 如果 `self` 有逐字前綴（例如 `\\?\C:\windows`）
+    ///   且 `path` 不為空，新路徑會被正規化：所有對
+    ///   `.` 和 `..` 的參照都會被移除。
     ///
-    /// Consider using [`Path::join`] if you need a new `PathBuf` instead of
-    /// using this function on a cloned `PathBuf`.
+    /// 如果您需要新的 `PathBuf` 而不是在克隆的 `PathBuf` 上使用此函式，
+    /// 請考慮使用 [`Path::join`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Pushing a relative path extends the existing path:
+    /// 推入相對路徑會擴展現有路徑：
     ///
     /// ```
     /// use std::path::PathBuf;
@@ -1298,7 +1286,7 @@ impl PathBuf {
     /// assert_eq!(path, PathBuf::from("/tmp/file.bk"));
     /// ```
     ///
-    /// Pushing an absolute path replaces the existing path:
+    /// 推入絕對路徑會替換現有路徑：
     ///
     /// ```
     /// use std::path::PathBuf;
@@ -1394,14 +1382,14 @@ impl PathBuf {
         self.inner.push(path);
     }
 
-    /// Truncates `self` to [`self.parent`].
+    /// 將 `self` 截斷至 [`self.parent`]。
     ///
-    /// Returns `false` and does nothing if [`self.parent`] is [`None`].
-    /// Otherwise, returns `true`.
+    /// 如果 [`self.parent`] 為 [`None`]，則回傳 `false` 且不做任何操作。
+    /// 否則，回傳 `true`。
     ///
     /// [`self.parent`]: Path::parent
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -1424,12 +1412,12 @@ impl PathBuf {
         }
     }
 
-    /// Sets whether the path has a trailing [separator](MAIN_SEPARATOR).
+    /// 設定路徑是否具有結尾[分隔符](MAIN_SEPARATOR)。
     ///
-    /// The value returned by [`has_trailing_sep`](Path::has_trailing_sep) will be equivalent to
-    /// the provided value if possible.
+    /// 如果可能，[`has_trailing_sep`](Path::has_trailing_sep) 回傳的值
+    /// 將等於提供的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(path_trailing_sep)]
@@ -1455,11 +1443,11 @@ impl PathBuf {
         if trailing_sep { self.push_trailing_sep() } else { self.pop_trailing_sep() }
     }
 
-    /// Adds a trailing [separator](MAIN_SEPARATOR) to the path.
+    /// 向路徑新增結尾[分隔符](MAIN_SEPARATOR)。
     ///
-    /// This acts similarly to [`Path::with_trailing_sep`], but mutates the underlying `PathBuf`.
+    /// 其行為類似於 [`Path::with_trailing_sep`]，但會修改底層的 `PathBuf`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(path_trailing_sep)]
@@ -1485,9 +1473,9 @@ impl PathBuf {
         }
     }
 
-    /// Removes a trailing [separator](MAIN_SEPARATOR) from the path, if possible.
+    /// 如果可能，從路徑中移除結尾[分隔符](MAIN_SEPARATOR)。
     ///
-    /// This acts similarly to [`Path::trim_trailing_sep`], but mutates the underlying `PathBuf`.
+    /// 其行為類似於 [`Path::trim_trailing_sep`]，但會修改底層的 `PathBuf`。
     ///
     /// # Examples
     ///
@@ -1517,22 +1505,22 @@ impl PathBuf {
         self.inner.truncate(self.trim_trailing_sep().as_os_str().len());
     }
 
-    /// Updates [`self.file_name`] to `file_name`.
+    /// 將 [`self.file_name`] 更新為 `file_name`。
     ///
-    /// If [`self.file_name`] was [`None`], this is equivalent to pushing
-    /// `file_name`.
+    /// 如果 [`self.file_name`] 為 [`None`]，這等同於推入
+    /// `file_name`。
     ///
-    /// Otherwise it is equivalent to calling [`pop`] and then pushing
-    /// `file_name`. The new path will be a sibling of the original path.
-    /// (That is, it will have the same parent.)
+    /// 否則，這等同於呼叫 [`pop`] 後再推入
+    /// `file_name`。新路徑將是原始路徑的同級路徑。
+    ///（即，它們有相同的父路徑。）
     ///
-    /// The argument is not sanitized, so can include separators. This
-    /// behavior may be changed to a panic in the future.
+    /// 參數不會被清理，因此可以包含分隔符。此
+    /// 行為在未來可能會更改為觸發 panic。
     ///
     /// [`self.file_name`]: Path::file_name
     /// [`pop`]: PathBuf::pop
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::PathBuf;
@@ -1569,38 +1557,38 @@ impl PathBuf {
         self.push(file_name);
     }
 
-    /// Updates [`self.extension`] to `Some(extension)` or to `None` if
-    /// `extension` is empty.
+    /// 將 [`self.extension`] 更新為 `Some(extension)`，或在
+    /// `extension` 為空時更新為 `None`。
     ///
-    /// Returns `false` and does nothing if [`self.file_name`] is [`None`],
-    /// returns `true` and updates the extension otherwise.
+    /// 如果 [`self.file_name`] 為 [`None`]，回傳 `false` 且不做任何操作；
+    /// 否則回傳 `true` 並更新副檔名。
     ///
-    /// If [`self.extension`] is [`None`], the extension is added; otherwise
-    /// it is replaced.
+    /// 如果 [`self.extension`] 為 [`None`]，則新增副檔名；否則
+    /// 替換它。
     ///
-    /// If `extension` is the empty string, [`self.extension`] will be [`None`]
-    /// afterwards, not `Some("")`.
+    /// 如果 `extension` 是空字串，則之後 [`self.extension`] 將為 [`None`]，
+    /// 而不是 `Some("")`。
     ///
     /// # Panics
     ///
-    /// Panics if the passed extension contains a path separator (see
-    /// [`is_separator`]).
+    /// 如果傳入的副檔名包含路徑分隔符（請參閱
+    /// [`is_separator`]），則觸發 panic。
     ///
-    /// # Caveats
+    /// # 注意事項
     ///
-    /// The new `extension` may contain dots and will be used in its entirety,
-    /// but only the part after the final dot will be reflected in
-    /// [`self.extension`].
+    /// 新的 `extension` 可能包含點，且會整體使用，
+    /// 但只有最後一個點後面的部分會反映在
+    /// [`self.extension`] 中。
     ///
-    /// If the file stem contains internal dots and `extension` is empty, part
-    /// of the old file stem will be considered the new [`self.extension`].
+    /// 如果檔案主幹包含內部點且 `extension` 為空，則
+    /// 舊檔案主幹的一部分將被視為新的 [`self.extension`]。
     ///
-    /// See the examples below.
+    /// 請參閱下面的範例。
     ///
     /// [`self.file_name`]: Path::file_name
     /// [`self.extension`]: Path::extension
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -1656,28 +1644,28 @@ impl PathBuf {
         true
     }
 
-    /// Append [`self.extension`] with `extension`.
+    /// 將 [`self.extension`] 附加上 `extension`。
     ///
-    /// Returns `false` and does nothing if [`self.file_name`] is [`None`],
-    /// returns `true` and updates the extension otherwise.
+    /// 如果 [`self.file_name`] 為 [`None`]，回傳 `false` 且不做任何操作；
+    /// 否則回傳 `true` 並更新副檔名。
     ///
     /// # Panics
     ///
-    /// Panics if the passed extension contains a path separator (see
-    /// [`is_separator`]).
+    /// 如果傳入的副檔名包含路徑分隔符（請參閱
+    /// [`is_separator`]），則觸發 panic。
     ///
-    /// # Caveats
+    /// # 注意事項
     ///
-    /// The appended `extension` may contain dots and will be used in its entirety,
-    /// but only the part after the final dot will be reflected in
-    /// [`self.extension`].
+    /// 附加的 `extension` 可能包含點，且會整體使用，
+    /// 但只有最後一個點後面的部分會反映在
+    /// [`self.extension`] 中。
     ///
-    /// See the examples below.
+    /// 請參閱下面的範例。
     ///
     /// [`self.file_name`]: Path::file_name
     /// [`self.extension`]: Path::extension
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -1731,9 +1719,9 @@ impl PathBuf {
         true
     }
 
-    /// Yields a mutable reference to the underlying [`OsString`] instance.
+    /// 產生對底層 [`OsString`] 實例的可變參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -1754,9 +1742,9 @@ impl PathBuf {
         &mut self.inner
     }
 
-    /// Consumes the `PathBuf`, yielding its internal [`OsString`] storage.
+    /// 消耗 `PathBuf`，產生其內部 [`OsString`] 儲存。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::PathBuf;
@@ -1771,7 +1759,7 @@ impl PathBuf {
         self.inner
     }
 
-    /// Converts this `PathBuf` into a [boxed](Box) [`Path`].
+    /// 將此 `PathBuf` 轉換為[已裝箱](Box)的 [`Path`]。
     #[stable(feature = "into_boxed_path", since = "1.20.0")]
     #[must_use = "`self` will be dropped if the result is not used"]
     #[inline]
@@ -1780,7 +1768,7 @@ impl PathBuf {
         unsafe { Box::from_raw(rw) }
     }
 
-    /// Invokes [`capacity`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`capacity`]。
     ///
     /// [`capacity`]: OsString::capacity
     #[stable(feature = "path_buf_capacity", since = "1.44.0")]
@@ -1790,7 +1778,7 @@ impl PathBuf {
         self.inner.capacity()
     }
 
-    /// Invokes [`clear`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`clear`]。
     ///
     /// [`clear`]: OsString::clear
     #[stable(feature = "path_buf_capacity", since = "1.44.0")]
@@ -1799,7 +1787,7 @@ impl PathBuf {
         self.inner.clear()
     }
 
-    /// Invokes [`reserve`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`reserve`]。
     ///
     /// [`reserve`]: OsString::reserve
     #[stable(feature = "path_buf_capacity", since = "1.44.0")]
@@ -1808,7 +1796,7 @@ impl PathBuf {
         self.inner.reserve(additional)
     }
 
-    /// Invokes [`try_reserve`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`try_reserve`]。
     ///
     /// [`try_reserve`]: OsString::try_reserve
     #[stable(feature = "try_reserve_2", since = "1.63.0")]
@@ -1817,7 +1805,7 @@ impl PathBuf {
         self.inner.try_reserve(additional)
     }
 
-    /// Invokes [`reserve_exact`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`reserve_exact`]。
     ///
     /// [`reserve_exact`]: OsString::reserve_exact
     #[stable(feature = "path_buf_capacity", since = "1.44.0")]
@@ -1826,7 +1814,7 @@ impl PathBuf {
         self.inner.reserve_exact(additional)
     }
 
-    /// Invokes [`try_reserve_exact`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`try_reserve_exact`]。
     ///
     /// [`try_reserve_exact`]: OsString::try_reserve_exact
     #[stable(feature = "try_reserve_2", since = "1.63.0")]
@@ -1835,7 +1823,7 @@ impl PathBuf {
         self.inner.try_reserve_exact(additional)
     }
 
-    /// Invokes [`shrink_to_fit`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`shrink_to_fit`]。
     ///
     /// [`shrink_to_fit`]: OsString::shrink_to_fit
     #[stable(feature = "path_buf_capacity", since = "1.44.0")]
@@ -1844,7 +1832,7 @@ impl PathBuf {
         self.inner.shrink_to_fit()
     }
 
-    /// Invokes [`shrink_to`] on the underlying instance of [`OsString`].
+    /// 在底層 [`OsString`] 實例上呼叫 [`shrink_to`]。
     ///
     /// [`shrink_to`]: OsString::shrink_to
     #[stable(feature = "shrink_to", since = "1.56.0")]
@@ -1861,10 +1849,10 @@ impl Clone for PathBuf {
         PathBuf { inner: self.inner.clone() }
     }
 
-    /// Clones the contents of `source` into `self`.
+    /// 將 `source` 的內容克隆到 `self`。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation if possible.
+    /// 此方法優先於簡單地將 `source.clone()` 賦值給 `self`，
+    /// 因為它在可能的情況下避免重新配置。
     #[inline]
     fn clone_from(&mut self, source: &Self) {
         self.inner.clone_from(&source.inner)
@@ -1873,9 +1861,9 @@ impl Clone for PathBuf {
 
 #[stable(feature = "box_from_path", since = "1.17.0")]
 impl From<&Path> for Box<Path> {
-    /// Creates a boxed [`Path`] from a reference.
+    /// 從參照建立已裝箱的 [`Path`]。
     ///
-    /// This will allocate and clone `path` to it.
+    /// 這將配置記憶體並將 `path` 克隆到其中。
     fn from(path: &Path) -> Box<Path> {
         Box::clone_from_ref(path)
     }
@@ -1883,9 +1871,9 @@ impl From<&Path> for Box<Path> {
 
 #[stable(feature = "box_from_mut_slice", since = "1.84.0")]
 impl From<&mut Path> for Box<Path> {
-    /// Creates a boxed [`Path`] from a reference.
+    /// 從參照建立已裝箱的 [`Path`]。
     ///
-    /// This will allocate and clone `path` to it.
+    /// 這將配置記憶體並將 `path` 克隆到其中。
     fn from(path: &mut Path) -> Box<Path> {
         Self::from(&*path)
     }
@@ -1893,9 +1881,9 @@ impl From<&mut Path> for Box<Path> {
 
 #[stable(feature = "box_from_cow", since = "1.45.0")]
 impl From<Cow<'_, Path>> for Box<Path> {
-    /// Creates a boxed [`Path`] from a clone-on-write pointer.
+    /// 從寫入時克隆指標建立已裝箱的 [`Path`]。
     ///
-    /// Converting from a `Cow::Owned` does not clone or allocate.
+    /// 從 `Cow::Owned` 轉換不會克隆或配置記憶體。
     #[inline]
     fn from(cow: Cow<'_, Path>) -> Box<Path> {
         match cow {
@@ -1907,9 +1895,9 @@ impl From<Cow<'_, Path>> for Box<Path> {
 
 #[stable(feature = "path_buf_from_box", since = "1.18.0")]
 impl From<Box<Path>> for PathBuf {
-    /// Converts a <code>[Box]&lt;[Path]&gt;</code> into a [`PathBuf`].
+    /// 將 <code>[Box]&lt;[Path]&gt;</code> 轉換為 [`PathBuf`]。
     ///
-    /// This conversion does not allocate or copy memory.
+    /// 此轉換不配置或複製記憶體。
     #[inline]
     fn from(boxed: Box<Path>) -> PathBuf {
         boxed.into_path_buf()
@@ -1918,10 +1906,10 @@ impl From<Box<Path>> for PathBuf {
 
 #[stable(feature = "box_from_path_buf", since = "1.20.0")]
 impl From<PathBuf> for Box<Path> {
-    /// Converts a [`PathBuf`] into a <code>[Box]&lt;[Path]&gt;</code>.
+    /// 將 [`PathBuf`] 轉換為 <code>[Box]&lt;[Path]&gt;</code>。
     ///
-    /// This conversion currently should not allocate memory,
-    /// but this behavior is not guaranteed on all platforms or in all future versions.
+    /// 此轉換目前不應配置記憶體，
+    /// 但此行為不保證在所有平台或所有未來版本中都成立。
     #[inline]
     fn from(p: PathBuf) -> Box<Path> {
         p.into_boxed_path()
@@ -1938,9 +1926,9 @@ impl Clone for Box<Path> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: ?Sized + AsRef<OsStr>> From<&T> for PathBuf {
-    /// Converts a borrowed [`OsStr`] to a [`PathBuf`].
+    /// 將借用的 [`OsStr`] 轉換為 [`PathBuf`]。
     ///
-    /// Allocates a [`PathBuf`] and copies the data into it.
+    /// 配置一個 [`PathBuf`] 並將資料複製到其中。
     #[inline]
     fn from(s: &T) -> PathBuf {
         PathBuf::from(s.as_ref().to_os_string())
@@ -1949,9 +1937,9 @@ impl<T: ?Sized + AsRef<OsStr>> From<&T> for PathBuf {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl From<OsString> for PathBuf {
-    /// Converts an [`OsString`] into a [`PathBuf`].
+    /// 將 [`OsString`] 轉換為 [`PathBuf`]。
     ///
-    /// This conversion does not allocate or copy memory.
+    /// 此轉換不配置或複製記憶體。
     #[inline]
     fn from(s: OsString) -> PathBuf {
         PathBuf { inner: s }
@@ -1960,9 +1948,9 @@ impl From<OsString> for PathBuf {
 
 #[stable(feature = "from_path_buf_for_os_string", since = "1.14.0")]
 impl From<PathBuf> for OsString {
-    /// Converts a [`PathBuf`] into an [`OsString`]
+    /// 將 [`PathBuf`] 轉換為 [`OsString`]
     ///
-    /// This conversion does not allocate or copy memory.
+    /// 此轉換不配置或複製記憶體。
     #[inline]
     fn from(path_buf: PathBuf) -> OsString {
         path_buf.inner
@@ -1971,9 +1959,9 @@ impl From<PathBuf> for OsString {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl From<String> for PathBuf {
-    /// Converts a [`String`] into a [`PathBuf`]
+    /// 將 [`String`] 轉換為 [`PathBuf`]
     ///
-    /// This conversion does not allocate or copy memory.
+    /// 此轉換不配置或複製記憶體。
     #[inline]
     fn from(s: String) -> PathBuf {
         PathBuf::from(OsString::from(s))
@@ -1992,19 +1980,19 @@ impl FromStr for PathBuf {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<P: AsRef<Path>> FromIterator<P> for PathBuf {
-    /// Creates a new `PathBuf` from the [`Path`] elements of an iterator.
+    /// 從疊代器的 [`Path`] 元素建立新的 `PathBuf`。
     ///
-    /// This uses [`push`](Self::push) to add each element, so can be used to adjoin multiple path
-    /// [components](Components).
+    /// 這使用 [`push`](Self::push) 來新增每個元素，因此可用於連接多個路徑
+    /// [組件](Components)。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// # use std::path::PathBuf;
     /// let path = PathBuf::from_iter(["/tmp", "foo", "bar"]);
     /// assert_eq!(path, PathBuf::from("/tmp/foo/bar"));
     /// ```
     ///
-    /// See documentation for [`push`](Self::push) for more details on how the path is constructed.
+    /// 有關路徑如何建構的更多詳情，請參閱 [`push`](Self::push) 的文件。
     fn from_iter<I: IntoIterator<Item = P>>(iter: I) -> PathBuf {
         let mut buf = PathBuf::new();
         buf.extend(iter);
@@ -2014,12 +2002,12 @@ impl<P: AsRef<Path>> FromIterator<P> for PathBuf {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<P: AsRef<Path>> Extend<P> for PathBuf {
-    /// Extends `self` with [`Path`] elements from `iter`.
+    /// 使用 `iter` 中的 [`Path`] 元素擴展 `self`。
     ///
-    /// This uses [`push`](Self::push) to add each element, so can be used to adjoin multiple path
-    /// [components](Components).
+    /// 這使用 [`push`](Self::push) 來新增每個元素，因此可用於連接多個路徑
+    /// [組件](Components)。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// # use std::path::PathBuf;
     /// let mut path = PathBuf::from("/tmp");
@@ -2027,7 +2015,7 @@ impl<P: AsRef<Path>> Extend<P> for PathBuf {
     /// assert_eq!(path, PathBuf::from("/tmp/foo/bar/file.txt"));
     /// ```
     ///
-    /// See documentation for [`push`](Self::push) for more details on how the path is constructed.
+    /// 有關路徑如何建構的更多詳情，請參閱 [`push`](Self::push) 的文件。
     fn extend<I: IntoIterator<Item = P>>(&mut self, iter: I) {
         iter.into_iter().for_each(move |p| self.push(p.as_ref()));
     }
@@ -2080,10 +2068,9 @@ impl Default for PathBuf {
 
 #[stable(feature = "cow_from_path", since = "1.6.0")]
 impl<'a> From<&'a Path> for Cow<'a, Path> {
-    /// Creates a clone-on-write pointer from a reference to
-    /// [`Path`].
+    /// 從 [`Path`] 的參照建立寫入時克隆指標。
     ///
-    /// This conversion does not clone or allocate.
+    /// 此轉換不會克隆或配置記憶體。
     #[inline]
     fn from(s: &'a Path) -> Cow<'a, Path> {
         Cow::Borrowed(s)
@@ -2092,10 +2079,9 @@ impl<'a> From<&'a Path> for Cow<'a, Path> {
 
 #[stable(feature = "cow_from_path", since = "1.6.0")]
 impl<'a> From<PathBuf> for Cow<'a, Path> {
-    /// Creates a clone-on-write pointer from an owned
-    /// instance of [`PathBuf`].
+    /// 從 [`PathBuf`] 的擁有實例建立寫入時克隆指標。
     ///
-    /// This conversion does not clone or allocate.
+    /// 此轉換不會克隆或配置記憶體。
     #[inline]
     fn from(s: PathBuf) -> Cow<'a, Path> {
         Cow::Owned(s)
@@ -2104,10 +2090,9 @@ impl<'a> From<PathBuf> for Cow<'a, Path> {
 
 #[stable(feature = "cow_from_pathbuf_ref", since = "1.28.0")]
 impl<'a> From<&'a PathBuf> for Cow<'a, Path> {
-    /// Creates a clone-on-write pointer from a reference to
-    /// [`PathBuf`].
+    /// 從 [`PathBuf`] 的參照建立寫入時克隆指標。
     ///
-    /// This conversion does not clone or allocate.
+    /// 此轉換不會克隆或配置記憶體。
     #[inline]
     fn from(p: &'a PathBuf) -> Cow<'a, Path> {
         Cow::Borrowed(p.as_path())
@@ -2116,9 +2101,9 @@ impl<'a> From<&'a PathBuf> for Cow<'a, Path> {
 
 #[stable(feature = "pathbuf_from_cow_path", since = "1.28.0")]
 impl<'a> From<Cow<'a, Path>> for PathBuf {
-    /// Converts a clone-on-write pointer to an owned path.
+    /// 將寫入時克隆指標轉換為擁有所有權的路徑。
     ///
-    /// Converting from a `Cow::Owned` does not clone or allocate.
+    /// 從 `Cow::Owned` 轉換不會克隆或配置記憶體。
     #[inline]
     fn from(p: Cow<'a, Path>) -> Self {
         p.into_owned()
@@ -2127,8 +2112,7 @@ impl<'a> From<Cow<'a, Path>> for PathBuf {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<PathBuf> for Arc<Path> {
-    /// Converts a [`PathBuf`] into an <code>[Arc]<[Path]></code> by moving the [`PathBuf`] data
-    /// into a new [`Arc`] buffer.
+    /// 透過將 [`PathBuf`] 資料移動到新的 [`Arc`] 緩衝區，將 [`PathBuf`] 轉換為 <code>[Arc]<[Path]></code>。
     #[inline]
     fn from(s: PathBuf) -> Arc<Path> {
         let arc: Arc<OsStr> = Arc::from(s.into_os_string());
@@ -2138,7 +2122,7 @@ impl From<PathBuf> for Arc<Path> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<&Path> for Arc<Path> {
-    /// Converts a [`Path`] into an [`Arc`] by copying the [`Path`] data into a new [`Arc`] buffer.
+    /// 透過將 [`Path`] 資料複製到新的 [`Arc`] 緩衝區，將 [`Path`] 轉換為 [`Arc`]。
     #[inline]
     fn from(s: &Path) -> Arc<Path> {
         let arc: Arc<OsStr> = Arc::from(s.as_os_str());
@@ -2148,7 +2132,7 @@ impl From<&Path> for Arc<Path> {
 
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut Path> for Arc<Path> {
-    /// Converts a [`Path`] into an [`Arc`] by copying the [`Path`] data into a new [`Arc`] buffer.
+    /// 透過將 [`Path`] 資料複製到新的 [`Arc`] 緩衝區，將 [`Path`] 轉換為 [`Arc`]。
     #[inline]
     fn from(s: &mut Path) -> Arc<Path> {
         Arc::from(&*s)
@@ -2157,8 +2141,7 @@ impl From<&mut Path> for Arc<Path> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<PathBuf> for Rc<Path> {
-    /// Converts a [`PathBuf`] into an <code>[Rc]<[Path]></code> by moving the [`PathBuf`] data into
-    /// a new [`Rc`] buffer.
+    /// 透過將 [`PathBuf`] 資料移動到新的 [`Rc`] 緩衝區，將 [`PathBuf`] 轉換為 <code>[Rc]<[Path]></code>。
     #[inline]
     fn from(s: PathBuf) -> Rc<Path> {
         let rc: Rc<OsStr> = Rc::from(s.into_os_string());
@@ -2168,7 +2151,7 @@ impl From<PathBuf> for Rc<Path> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<&Path> for Rc<Path> {
-    /// Converts a [`Path`] into an [`Rc`] by copying the [`Path`] data into a new [`Rc`] buffer.
+    /// 透過將 [`Path`] 資料複製到新的 [`Rc`] 緩衝區，將 [`Path`] 轉換為 [`Rc`]。
     #[inline]
     fn from(s: &Path) -> Rc<Path> {
         let rc: Rc<OsStr> = Rc::from(s.as_os_str());
@@ -2178,7 +2161,7 @@ impl From<&Path> for Rc<Path> {
 
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut Path> for Rc<Path> {
-    /// Converts a [`Path`] into an [`Rc`] by copying the [`Path`] data into a new [`Rc`] buffer.
+    /// 透過將 [`Path`] 資料複製到新的 [`Rc`] 緩衝區，將 [`Path`] 轉換為 [`Rc`]。
     #[inline]
     fn from(s: &mut Path) -> Rc<Path> {
         Rc::from(&*s)
@@ -2272,21 +2255,21 @@ impl AsRef<OsStr> for PathBuf {
     }
 }
 
-/// A slice of a path (akin to [`str`]).
+/// 路徑的切片（類似於 [`str`]）。
 ///
-/// This type supports a number of operations for inspecting a path, including
-/// breaking the path into its components (separated by `/` on Unix and by either
-/// `/` or `\` on Windows), extracting the file name, determining whether the path
-/// is absolute, and so on.
+/// 此型別支援多種用於檢查路徑的操作，包括
+/// 將路徑分解為其組件（在 Unix 上以 `/` 分隔，在 Windows 上以
+/// `/` 或 `\` 分隔）、提取檔案名稱、判斷路徑
+/// 是否為絕對路徑等。
 ///
-/// This is an *unsized* type, meaning that it must always be used behind a
-/// pointer like `&` or [`Box`]. For an owned version of this type,
-/// see [`PathBuf`].
+/// 這是一個*無大小*型別，意味著它必須始終在
+/// 指標（如 `&` 或 [`Box`]）後面使用。有關此型別的擁有版本，
+/// 請參閱 [`PathBuf`]。
 ///
-/// More details about the overall approach can be found in
-/// the [module documentation](self).
+/// 有關整體方法的更多詳情，請參閱
+/// [模組文件](self)。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::path::Path;
@@ -2314,18 +2297,17 @@ pub struct Path {
     inner: OsStr,
 }
 
-/// An error returned from [`Path::strip_prefix`] if the prefix was not found.
+/// 如果找不到前綴，從 [`Path::strip_prefix`] 回傳的錯誤。
 ///
-/// This `struct` is created by the [`strip_prefix`] method on [`Path`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`Path`] 上的 [`strip_prefix`] 方法所建立。
+/// 詳見其文件說明。
 ///
 /// [`strip_prefix`]: Path::strip_prefix
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[stable(since = "1.7.0", feature = "strip_prefix")]
 pub struct StripPrefixError(());
 
-/// An error returned from [`Path::normalize_lexically`] if a `..` parent reference
-/// would escape the path.
+/// 如果 `..` 父目錄參照會逸出路徑，從 [`Path::normalize_lexically`] 回傳的錯誤。
 #[unstable(feature = "normalize_lexically", issue = "134694")]
 #[derive(Debug, PartialEq)]
 #[non_exhaustive]
@@ -2342,11 +2324,11 @@ impl Path {
         self.inner.as_encoded_bytes()
     }
 
-    /// Directly wraps a string slice as a `Path` slice.
+    /// 直接將字串切片包裝為 `Path` 切片。
     ///
-    /// This is a cost-free conversion.
+    /// 這是一個無成本轉換。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2354,7 +2336,7 @@ impl Path {
     /// Path::new("foo.txt");
     /// ```
     ///
-    /// You can create `Path`s from `String`s, or even other `Path`s:
+    /// 您可以從 `String` 或甚至其他 `Path` 建立 `Path`：
     ///
     /// ```
     /// use std::path::Path;
@@ -2377,9 +2359,9 @@ impl Path {
         unsafe { &mut *(inner as *mut OsStr as *mut Path) }
     }
 
-    /// Yields the underlying [`OsStr`] slice.
+    /// 產生底層 [`OsStr`] 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2394,9 +2376,9 @@ impl Path {
         &self.inner
     }
 
-    /// Yields a mutable reference to the underlying [`OsStr`] slice.
+    /// 產生對底層 [`OsStr`] 切片的可變參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -2415,15 +2397,15 @@ impl Path {
         &mut self.inner
     }
 
-    /// Yields a [`&str`] slice if the `Path` is valid unicode.
+    /// 如果 `Path` 是有效的 Unicode，則產生 [`&str`] 切片。
     ///
-    /// This conversion may entail doing a check for UTF-8 validity.
-    /// Note that validation is performed because non-UTF-8 strings are
-    /// perfectly valid for some OS.
+    /// 此轉換可能需要執行 UTF-8 有效性檢查。
+    /// 請注意，執行驗證是因為非 UTF-8 字串對某些作業系統
+    /// 是完全有效的。
     ///
     /// [`&str`]: str
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2439,16 +2421,16 @@ impl Path {
         self.inner.to_str()
     }
 
-    /// Converts a `Path` to a [`Cow<str>`].
+    /// 將 `Path` 轉換為 [`Cow<str>`]。
     ///
-    /// Any non-UTF-8 sequences are replaced with
-    /// [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD].
+    /// 任何非 UTF-8 序列都會被替換為
+    /// [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD]。
     ///
     /// [U+FFFD]: super::char::REPLACEMENT_CHARACTER
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Calling `to_string_lossy` on a `Path` with valid unicode:
+    /// 在具有有效 Unicode 的 `Path` 上呼叫 `to_string_lossy`：
     ///
     /// ```
     /// use std::path::Path;
@@ -2457,8 +2439,8 @@ impl Path {
     /// assert_eq!(path.to_string_lossy(), "foo.txt");
     /// ```
     ///
-    /// Had `path` contained invalid unicode, the `to_string_lossy` call might
-    /// have returned `"fo�.txt"`.
+    /// 如果 `path` 包含無效的 Unicode，`to_string_lossy` 呼叫可能
+    /// 會回傳 `"fo�.txt"`.
     #[stable(feature = "rust1", since = "1.0.0")]
     #[must_use = "this returns the result of the operation, \
                   without modifying the original"]
@@ -2467,9 +2449,9 @@ impl Path {
         self.inner.to_string_lossy()
     }
 
-    /// Converts a `Path` to an owned [`PathBuf`].
+    /// 將 `Path` 轉換為擁有所有權的 [`PathBuf`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -2486,14 +2468,13 @@ impl Path {
         PathBuf::from(self.inner.to_os_string())
     }
 
-    /// Returns `true` if the `Path` is absolute, i.e., if it is independent of
-    /// the current directory.
+    /// 如果 `Path` 是絕對路徑（即獨立於當前目錄），則回傳 `true`。
     ///
-    /// * On Unix, a path is absolute if it starts with the root, so
-    /// `is_absolute` and [`has_root`] are equivalent.
+    /// * 在 Unix 上，如果路徑以根目錄開頭，則為絕對路徑，因此
+    /// `is_absolute` 和 [`has_root`] 是等效的。
     ///
-    /// * On Windows, a path is absolute if it has a prefix and starts with the
-    /// root: `c:\windows` is absolute, while `c:temp` and `\temp` are not.
+    /// * 在 Windows 上，如果路徑有前綴且以根目錄開頭，則為絕對路徑：
+    /// `c:\windows` 是絕對路徑，而 `c:temp` 和 `\temp` 則不是。
     ///
     /// # Examples
     ///
@@ -2511,11 +2492,11 @@ impl Path {
         sys::path::is_absolute(self)
     }
 
-    /// Returns `true` if the `Path` is relative, i.e., not absolute.
+    /// 如果 `Path` 是相對路徑（即非絕對路徑），則回傳 `true`。
     ///
-    /// See [`is_absolute`]'s documentation for more details.
+    /// 更多詳情請參閱 [`is_absolute`] 的文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2535,16 +2516,16 @@ impl Path {
         self.components().prefix
     }
 
-    /// Returns `true` if the `Path` has a root.
+    /// 如果 `Path` 有根目錄，則回傳 `true`。
     ///
-    /// * On Unix, a path has a root if it begins with `/`.
+    /// * 在 Unix 上，如果路徑以 `/` 開頭，則有根目錄。
     ///
-    /// * On Windows, a path has a root if it:
-    ///     * has no prefix and begins with a separator, e.g., `\windows`
-    ///     * has a prefix followed by a separator, e.g., `c:\windows` but not `c:windows`
-    ///     * has any non-disk prefix, e.g., `\\server\share`
+    /// * 在 Windows 上，如果路徑符合以下條件，則有根目錄：
+    ///     * 沒有前綴且以分隔符開頭，例如 `\windows`
+    ///     * 有前綴後跟分隔符，例如 `c:\windows`，但不包括 `c:windows`
+    ///     * 有任何非磁碟前綴，例如 `\\server\share`
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2558,14 +2539,13 @@ impl Path {
         self.components().has_root()
     }
 
-    /// Returns the `Path` without its final component, if there is one.
+    /// 回傳不含最終組件的 `Path`（如果有的話）。
     ///
-    /// This means it returns `Some("")` for relative paths with one component.
+    /// 這意味著對於只有一個組件的相對路徑，它回傳 `Some("")`。
     ///
-    /// Returns [`None`] if the path terminates in a root or prefix, or if it's
-    /// the empty string.
+    /// 如果路徑以根目錄或前綴結尾，或者是空字串，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2600,14 +2580,14 @@ impl Path {
         })
     }
 
-    /// Produces an iterator over `Path` and its ancestors.
+    /// 產生 `Path` 及其祖先的疊代器。
     ///
-    /// The iterator will yield the `Path` that is returned if the [`parent`] method is used zero
-    /// or more times. If the [`parent`] method returns [`None`], the iterator will do likewise.
-    /// The iterator will always yield at least one value, namely `Some(&self)`. Next it will yield
-    /// `&self.parent()`, `&self.parent().and_then(Path::parent)` and so on.
+    /// 疊代器將產生如果 [`parent`] 方法被使用零次或多次時回傳的 `Path`。
+    /// 如果 [`parent`] 方法回傳 [`None`]，疊代器也同樣如此。
+    /// 疊代器至少會產生一個值，即 `Some(&self)`。接下來會產生
+    /// `&self.parent()`、`&self.parent().and_then(Path::parent)` 等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2633,14 +2613,14 @@ impl Path {
         Ancestors { next: Some(&self) }
     }
 
-    /// Returns the final component of the `Path`, if there is one.
+    /// 回傳 `Path` 的最終組件（如果有的話）。
     ///
-    /// If the path is a normal file, this is the file name. If it's the path of a directory, this
-    /// is the directory name.
+    /// 如果路徑是一般檔案，這就是檔案名稱。如果是目錄的路徑，這
+    /// 就是目錄名稱。
     ///
-    /// Returns [`None`] if the path terminates in `..`.
+    /// 如果路徑以 `..` 結尾，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2663,16 +2643,16 @@ impl Path {
         })
     }
 
-    /// Returns a path that, when joined onto `base`, yields `self`.
+    /// 回傳一個路徑，當與 `base` 連接時，會產生 `self`。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If `base` is not a prefix of `self` (i.e., [`starts_with`]
-    /// returns `false`), returns [`Err`].
+    /// 如果 `base` 不是 `self` 的前綴（即 [`starts_with`]
+    /// 回傳 `false`），則回傳 [`Err`]。
     ///
     /// [`starts_with`]: Path::starts_with
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -2706,11 +2686,11 @@ impl Path {
             .ok_or(StripPrefixError(()))
     }
 
-    /// Determines whether `base` is a prefix of `self`.
+    /// 判斷 `base` 是否為 `self` 的前綴。
     ///
-    /// Only considers whole path components to match.
+    /// 只考慮完整路徑組件進行匹配。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2738,11 +2718,11 @@ impl Path {
         iter_after(self.components(), base.components()).is_some()
     }
 
-    /// Determines whether `child` is a suffix of `self`.
+    /// 判斷 `child` 是否為 `self` 的後綴。
     ///
-    /// Only considers whole path components to match.
+    /// 只考慮完整路徑組件進行匹配。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2766,9 +2746,9 @@ impl Path {
         iter_after(self.components().rev(), child.components().rev()).is_some()
     }
 
-    /// Checks whether the `Path` is empty.
+    /// 檢查 `Path` 是否為空。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(path_is_empty)]
@@ -2788,18 +2768,18 @@ impl Path {
         self.as_os_str().is_empty()
     }
 
-    /// Extracts the stem (non-extension) portion of [`self.file_name`].
+    /// 提取 [`self.file_name`] 的主幹（非副檔名）部分。
     ///
     /// [`self.file_name`]: Path::file_name
     ///
-    /// The stem is:
+    /// 主幹為：
     ///
-    /// * [`None`], if there is no file name;
-    /// * The entire file name if there is no embedded `.`;
-    /// * The entire file name if the file name begins with `.` and has no other `.`s within;
-    /// * Otherwise, the portion of the file name before the final `.`
+    /// * [`None`]，如果沒有檔案名稱；
+    /// * 如果沒有嵌入的 `.`，則為整個檔案名稱；
+    /// * 如果檔案名稱以 `.` 開頭且內部沒有其他 `.`，則為整個檔案名稱；
+    /// * 否則，為檔案名稱在最後一個 `.` 之前的部分
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2808,9 +2788,9 @@ impl Path {
     /// assert_eq!("foo.tar", Path::new("foo.tar.gz").file_stem().unwrap());
     /// ```
     ///
-    /// # See Also
-    /// This method is similar to [`Path::file_prefix`], which extracts the portion of the file name
-    /// before the *first* `.`
+    /// # 另請參閱
+    /// 此方法類似於 [`Path::file_prefix`]，它提取檔案名稱在
+    /// *第一個* `.` 之前的部分
     ///
     /// [`Path::file_prefix`]: Path::file_prefix
     ///
@@ -2820,19 +2800,19 @@ impl Path {
         self.file_name().map(rsplit_file_at_dot).and_then(|(before, after)| before.or(after))
     }
 
-    /// Extracts the prefix of [`self.file_name`].
+    /// 提取 [`self.file_name`] 的前綴。
     ///
-    /// The prefix is:
+    /// 前綴為：
     ///
-    /// * [`None`], if there is no file name;
-    /// * The entire file name if there is no embedded `.`;
-    /// * The portion of the file name before the first non-beginning `.`;
-    /// * The entire file name if the file name begins with `.` and has no other `.`s within;
-    /// * The portion of the file name before the second `.` if the file name begins with `.`
+    /// * [`None`]，如果沒有檔案名稱；
+    /// * 如果沒有嵌入的 `.`，則為整個檔案名稱；
+    /// * 檔案名稱在第一個非開頭 `.` 之前的部分；
+    /// * 如果檔案名稱以 `.` 開頭且內部沒有其他 `.`，則為整個檔案名稱；
+    /// * 如果檔案名稱以 `.` 開頭，則為第二個 `.` 之前的部分
     ///
     /// [`self.file_name`]: Path::file_name
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2843,9 +2823,9 @@ impl Path {
     /// assert_eq!(".config", Path::new(".config.toml").file_prefix().unwrap());
     /// ```
     ///
-    /// # See Also
-    /// This method is similar to [`Path::file_stem`], which extracts the portion of the file name
-    /// before the *last* `.`
+    /// # 另請參閱
+    /// 此方法類似於 [`Path::file_stem`]，它提取檔案名稱在
+    /// *最後一個* `.` 之前的部分
     ///
     /// [`Path::file_stem`]: Path::file_stem
     ///
@@ -2855,18 +2835,18 @@ impl Path {
         self.file_name().map(split_file_at_dot).and_then(|(before, _after)| Some(before))
     }
 
-    /// Extracts the extension (without the leading dot) of [`self.file_name`], if possible.
+    /// 如果可能，提取 [`self.file_name`] 的副檔名（不含前導點）。
     ///
-    /// The extension is:
+    /// 副檔名為：
     ///
-    /// * [`None`], if there is no file name;
-    /// * [`None`], if there is no embedded `.`;
-    /// * [`None`], if the file name begins with `.` and has no other `.`s within;
-    /// * Otherwise, the portion of the file name after the final `.`
+    /// * [`None`]，如果沒有檔案名稱；
+    /// * [`None`]，如果沒有嵌入的 `.`；
+    /// * [`None`]，如果檔案名稱以 `.` 開頭且內部沒有其他 `.`；
+    /// * 否則，為檔案名稱在最後一個 `.` 之後的部分
     ///
     /// [`self.file_name`]: Path::file_name
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -2880,16 +2860,15 @@ impl Path {
         self.file_name().map(rsplit_file_at_dot).and_then(|(before, after)| before.and(after))
     }
 
-    /// Checks whether the path ends in a trailing [separator](MAIN_SEPARATOR).
+    /// 檢查路徑是否以結尾[分隔符](MAIN_SEPARATOR)結尾。
     ///
-    /// This is generally done to ensure that a path is treated as a directory, not a file,
-    /// although it does not actually guarantee that such a path is a directory on the underlying
-    /// file system.
+    /// 這通常是為了確保路徑被視為目錄而非檔案，
+    /// 儘管這實際上並不保證底層檔案系統上的路徑是目錄。
     ///
-    /// Despite this behavior, two paths are still considered the same in Rust whether they have a
-    /// trailing separator or not.
+    /// 儘管有此行為，在 Rust 中，無論是否有結尾分隔符，兩個路徑
+    /// 仍被視為相同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(path_trailing_sep)]
@@ -2905,12 +2884,12 @@ impl Path {
         self.as_os_str().as_encoded_bytes().last().copied().is_some_and(is_sep_byte)
     }
 
-    /// Ensures that a path has a trailing [separator](MAIN_SEPARATOR),
-    /// allocating a [`PathBuf`] if necessary.
+    /// 確保路徑具有結尾[分隔符](MAIN_SEPARATOR)，
+    /// 必要時配置 [`PathBuf`]。
     ///
-    /// The resulting path will return true for [`has_trailing_sep`](Self::has_trailing_sep).
+    /// 結果路徑對於 [`has_trailing_sep`](Self::has_trailing_sep) 將回傳 true。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(path_trailing_sep)]
@@ -2929,14 +2908,14 @@ impl Path {
         if self.has_trailing_sep() { Cow::Borrowed(self) } else { Cow::Owned(self.join("")) }
     }
 
-    /// Trims a trailing [separator](MAIN_SEPARATOR) from a path, if possible.
+    /// 如果可能，從路徑中修剪結尾[分隔符](MAIN_SEPARATOR)。
     ///
-    /// The resulting path will return false for [`has_trailing_sep`](Self::has_trailing_sep) for
-    /// most paths.
+    /// 對於大多數路徑，結果路徑對於 [`has_trailing_sep`](Self::has_trailing_sep)
+    /// 將回傳 false。
     ///
-    /// Some paths, like `/`, cannot be trimmed in this way.
+    /// 某些路徑（如 `/`）無法以此方式修剪。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(path_trailing_sep)]
@@ -2968,22 +2947,22 @@ impl Path {
         }
     }
 
-    /// Creates an owned [`PathBuf`] with `path` adjoined to `self`.
+    /// 建立一個擁有所有權的 [`PathBuf`]，將 `path` 連接到 `self`。
     ///
-    /// If `path` is absolute, it replaces the current path.
+    /// 如果 `path` 是絕對路徑，它會替換當前路徑。
     ///
-    /// On Windows:
+    /// 在 Windows 上：
     ///
-    /// * if `path` has a root but no prefix (e.g., `\windows`), it
-    ///   replaces and returns everything except for the prefix (if any) of `self`.
-    /// * if `path` has a prefix but no root, `self` is ignored and `path` is returned.
-    /// * if `self` has a verbatim prefix (e.g. `\\?\C:\windows`)
-    ///   and `path` is not empty, the new path is normalized: all references
-    ///   to `.` and `..` are removed.
+    /// * 如果 `path` 有根目錄但沒有前綴（例如 `\windows`），它
+    ///   會替換並回傳除 `self` 的前綴（如果有）之外的所有內容。
+    /// * 如果 `path` 有前綴但沒有根目錄，`self` 被忽略並回傳 `path`。
+    /// * 如果 `self` 有逐字前綴（例如 `\\?\C:\windows`）
+    ///   且 `path` 不為空，新路徑會被正規化：所有對
+    ///   `.` 和 `..` 的參照都會被移除。
     ///
-    /// See [`PathBuf::push`] for more details on what it means to adjoin a path.
+    /// 有關連接路徑含義的更多詳情，請參閱 [`PathBuf::push`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -3003,11 +2982,11 @@ impl Path {
         buf
     }
 
-    /// Creates an owned [`PathBuf`] like `self` but with the given file name.
+    /// 建立一個類似 `self` 但使用給定檔案名稱的擁有所有權的 [`PathBuf`]。
     ///
-    /// See [`PathBuf::set_file_name`] for more details.
+    /// 更多詳情請參閱 [`PathBuf::set_file_name`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -3031,11 +3010,11 @@ impl Path {
         buf
     }
 
-    /// Creates an owned [`PathBuf`] like `self` but with the given extension.
+    /// 建立一個類似 `self` 但使用給定副檔名的擁有所有權的 [`PathBuf`]。
     ///
-    /// See [`PathBuf::set_extension`] for more details.
+    /// 更多詳情請參閱 [`PathBuf::set_extension`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -3045,7 +3024,7 @@ impl Path {
     /// assert_eq!(path.with_extension(""), Path::new("foo"));
     /// ```
     ///
-    /// Handling multiple extensions:
+    /// 處理多個副檔名：
     ///
     /// ```
     /// use std::path::Path;
@@ -3055,7 +3034,7 @@ impl Path {
     /// assert_eq!(path.with_extension("").with_extension("txt"), Path::new("foo.txt"));
     /// ```
     ///
-    /// Adding an extension where one did not exist:
+    /// 在原本沒有副檔名的地方新增副檔名：
     ///
     /// ```
     /// use std::path::Path;
@@ -3093,11 +3072,11 @@ impl Path {
         new_path
     }
 
-    /// Creates an owned [`PathBuf`] like `self` but with the extension added.
+    /// 建立一個類似 `self` 但已附加副檔名的擁有所有權的 [`PathBuf`]。
     ///
-    /// See [`PathBuf::add_extension`] for more details.
+    /// 更多詳情請參閱 [`PathBuf::add_extension`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, PathBuf};
@@ -3117,25 +3096,25 @@ impl Path {
         new_path
     }
 
-    /// Produces an iterator over the [`Component`]s of the path.
+    /// 產生路徑的 [`Component`] 疊代器。
     ///
-    /// When parsing the path, there is a small amount of normalization:
+    /// 解析路徑時，會進行少量正規化：
     ///
-    /// * Repeated separators are ignored, so `a/b` and `a//b` both have
-    ///   `a` and `b` as components.
+    /// * 重複的分隔符會被忽略，因此 `a/b` 和 `a//b` 都有
+    ///   `a` 和 `b` 作為組件。
     ///
-    /// * Occurrences of `.` are normalized away, except if they are at the
-    ///   beginning of the path. For example, `a/./b`, `a/b/`, `a/b/.` and
-    ///   `a/b` all have `a` and `b` as components, but `./a/b` starts with
-    ///   an additional [`CurDir`] component.
+    /// * `.` 的出現會被正規化消除，除非它們在路徑的
+    ///   開頭。例如，`a/./b`、`a/b/`、`a/b/.` 和
+    ///   `a/b` 都有 `a` 和 `b` 作為組件，但 `./a/b` 以
+    ///   額外的 [`CurDir`] 組件開頭。
     ///
-    /// * Trailing separators are normalized away, so `/a/b` and `/a/b/` are equivalent.
+    /// * 結尾分隔符會被正規化消除，因此 `/a/b` 和 `/a/b/` 是等效的。
     ///
-    /// Note that no other normalization takes place; in particular, `a/c`
-    /// and `a/b/../c` are distinct, to account for the possibility that `b`
-    /// is a symbolic link (so its parent isn't `a`).
+    /// 請注意，不會進行其他正規化；特別是，`a/c`
+    /// 和 `a/b/../c` 是不同的，以考慮 `b` 可能是符號連結的情況
+    ///（因此其父目錄不是 `a`）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{Path, Component};
@@ -3164,15 +3143,13 @@ impl Path {
         }
     }
 
-    /// Produces an iterator over the path's components viewed as [`OsStr`]
-    /// slices.
+    /// 產生路徑組件的 [`OsStr`] 切片形式的疊代器。
     ///
-    /// For more information about the particulars of how the path is separated
-    /// into components, see [`components`].
+    /// 有關路徑如何分解為組件的更多資訊，請參閱 [`components`]。
     ///
     /// [`components`]: Path::components
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::{self, Path};
@@ -3190,15 +3167,14 @@ impl Path {
         Iter { inner: self.components() }
     }
 
-    /// Returns an object that implements [`Display`] for safely printing paths
-    /// that may contain non-Unicode data. This may perform lossy conversion,
-    /// depending on the platform.  If you would like an implementation which
-    /// escapes the path please use [`Debug`] instead.
+    /// 回傳一個實作 [`Display`] 的物件，用於安全列印可能包含
+    /// 非 Unicode 資料的路徑。這可能會執行有損轉換，
+    /// 取決於平台。如果您想要轉義路徑的實作，請改用 [`Debug`]。
     ///
     /// [`Display`]: fmt::Display
     /// [`Debug`]: fmt::Debug
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::path::Path;
@@ -3215,25 +3191,24 @@ impl Path {
         Display { inner: self.inner.display() }
     }
 
-    /// Returns the same path as `&Path`.
+    /// 回傳與 `&Path` 相同的路徑。
     ///
-    /// This method is redundant when used directly on `&Path`, but
-    /// it helps dereferencing other `PathBuf`-like types to `Path`s,
-    /// for example references to `Box<Path>` or `Arc<Path>`.
+    /// 直接在 `&Path` 上使用時此方法是多餘的，但它有助於
+    /// 將其他類似 `PathBuf` 的型別解參照為 `Path`，
+    /// 例如對 `Box<Path>` 或 `Arc<Path>` 的參照。
     #[inline]
     #[unstable(feature = "str_as_str", issue = "130366")]
     pub const fn as_path(&self) -> &Path {
         self
     }
 
-    /// Queries the file system to get information about a file, directory, etc.
+    /// 查詢檔案系統以取得關於檔案、目錄等的資訊。
     ///
-    /// This function will traverse symbolic links to query information about the
-    /// destination file.
+    /// 此函式將追蹤符號連結以查詢目標檔案的資訊。
     ///
-    /// This is an alias to [`fs::metadata`].
+    /// 這是 [`fs::metadata`] 的別名。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
@@ -3248,11 +3223,11 @@ impl Path {
         fs::metadata(self)
     }
 
-    /// Queries the metadata about a file without following symlinks.
+    /// 查詢關於檔案的中繼資料，不追蹤符號連結。
     ///
-    /// This is an alias to [`fs::symlink_metadata`].
+    /// 這是 [`fs::symlink_metadata`] 的別名。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
@@ -3267,20 +3242,19 @@ impl Path {
         fs::symlink_metadata(self)
     }
 
-    /// Returns the canonical, absolute form of the path with all intermediate
-    /// components normalized and symbolic links resolved.
+    /// 回傳路徑的標準絕對形式，所有中間組件都已正規化，
+    /// 符號連結已解析。
     ///
-    /// This is an alias to [`fs::canonicalize`].
+    /// 這是 [`fs::canonicalize`] 的別名。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This method will return an error in the following situations, but is not
-    /// limited to just these cases:
+    /// 此方法在以下情況下會回傳錯誤，但不限於這些情況：
     ///
-    /// * `path` does not exist.
-    /// * A non-final component in path is not a directory.
+    /// * `path` 不存在。
+    /// * 路徑中的非最終組件不是目錄。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::{Path, PathBuf};
@@ -3294,20 +3268,20 @@ impl Path {
         fs::canonicalize(self)
     }
 
-    /// Normalize a path, including `..` without traversing the filesystem.
+    /// 正規化路徑，包括 `..`，但不遍歷檔案系統。
     ///
-    /// Returns an error if normalization would leave leading `..` components.
+    /// 如果正規化會留下前導 `..` 組件，則回傳錯誤。
     ///
     /// <div class="warning">
     ///
-    /// This function always resolves `..` to the "lexical" parent.
-    /// That is "a/b/../c" will always resolve to `a/c` which can change the meaning of the path.
-    /// In particular, `a/c` and `a/b/../c` are distinct on many systems because `b` may be a symbolic link, so its parent isn't `a`.
+    /// 此函式總是將 `..` 解析為「詞彙」父目錄。
+    /// 也就是說，"a/b/../c" 總是解析為 `a/c`，這可能改變路徑的含義。
+    /// 特別是，在許多系統上 `a/c` 和 `a/b/../c` 是不同的，因為 `b` 可能是符號連結，所以其父目錄不是 `a`。
     ///
     /// </div>
     ///
-    /// [`path::absolute`](absolute) is an alternative that preserves `..`.
-    /// Or [`Path::canonicalize`] can be used to resolve any `..` by querying the filesystem.
+    /// [`path::absolute`](absolute) 是一個保留 `..` 的替代方案。
+    /// 或者可以使用 [`Path::canonicalize`] 透過查詢檔案系統來解析任何 `..`。
     #[unstable(feature = "normalize_lexically", issue = "134694")]
     pub fn normalize_lexically(&self) -> Result<PathBuf, NormalizeError> {
         let mut lexical = PathBuf::new();
@@ -3355,11 +3329,11 @@ impl Path {
         Ok(lexical)
     }
 
-    /// Reads a symbolic link, returning the file that the link points to.
+    /// 讀取符號連結，回傳連結所指向的檔案。
     ///
-    /// This is an alias to [`fs::read_link`].
+    /// 這是 [`fs::read_link`] 的別名。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
@@ -3373,14 +3347,14 @@ impl Path {
         fs::read_link(self)
     }
 
-    /// Returns an iterator over the entries within a directory.
+    /// 回傳目錄內項目的疊代器。
     ///
-    /// The iterator will yield instances of <code>[io::Result]<[fs::DirEntry]></code>. New
-    /// errors may be encountered after an iterator is initially constructed.
+    /// 疊代器將產生 <code>[io::Result]<[fs::DirEntry]></code> 的實例。
+    /// 疊代器初始構造後可能會遇到新的錯誤。
     ///
-    /// This is an alias to [`fs::read_dir`].
+    /// 這是 [`fs::read_dir`] 的別名。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
@@ -3398,28 +3372,27 @@ impl Path {
         fs::read_dir(self)
     }
 
-    /// Returns `true` if the path points at an existing entity.
+    /// 如果路徑指向現有實體，則回傳 `true`。
     ///
-    /// Warning: this method may be error-prone, consider using [`try_exists()`] instead!
-    /// It also has a risk of introducing time-of-check to time-of-use ([TOCTOU]) bugs.
+    /// 警告：此方法可能容易出錯，請考慮改用 [`try_exists()`]！
+    /// 它還有引入[先檢查後使用（TOCTOU）][TOCTOU]錯誤的風險。
     ///
-    /// This function will traverse symbolic links to query information about the
-    /// destination file.
+    /// 此函式將追蹤符號連結以查詢目標檔案的資訊。
     ///
-    /// If you cannot access the metadata of the file, e.g. because of a
-    /// permission error or broken symbolic links, this will return `false`.
+    /// 如果您無法存取檔案的中繼資料（例如，由於
+    /// 權限錯誤或損壞的符號連結），這將回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
     /// assert!(!Path::new("does_not_exist.txt").exists());
     /// ```
     ///
-    /// # See Also
+    /// # 另請參閱
     ///
-    /// This is a convenience function that coerces errors to false. If you want to
-    /// check errors, call [`Path::try_exists`].
+    /// 這是一個將錯誤強制轉換為 false 的便利函式。如果您想要
+    /// 檢查錯誤，請呼叫 [`Path::try_exists`]。
     ///
     /// [`try_exists()`]: Self::try_exists
     /// [TOCTOU]: fs#time-of-check-to-time-of-use-toctou
@@ -3430,24 +3403,23 @@ impl Path {
         fs::metadata(self).is_ok()
     }
 
-    /// Returns `Ok(true)` if the path points at an existing entity.
+    /// 如果路徑指向現有實體，則回傳 `Ok(true)`。
     ///
-    /// This function will traverse symbolic links to query information about the
-    /// destination file. In case of broken symbolic links this will return `Ok(false)`.
+    /// 此函式將追蹤符號連結以查詢目標檔案的資訊。
+    /// 如果符號連結損壞，這將回傳 `Ok(false)`。
     ///
-    /// [`Path::exists()`] only checks whether or not a path was both found and readable. By
-    /// contrast, `try_exists` will return `Ok(true)` or `Ok(false)`, respectively, if the path
-    /// was _verified_ to exist or not exist. If its existence can neither be confirmed nor
-    /// denied, it will propagate an `Err(_)` instead. This can be the case if e.g. listing
-    /// permission is denied on one of the parent directories.
+    /// [`Path::exists()`] 只檢查路徑是否被找到且可讀取。相比之下，
+    /// `try_exists` 分別在路徑被_驗證_存在或不存在時回傳 `Ok(true)` 或 `Ok(false)`。
+    /// 如果其存在性既無法確認也無法否認，它將傳播 `Err(_)` 。
+    /// 例如，當某個父目錄拒絕列出權限時，就會發生這種情況。
     ///
-    /// Note that while this avoids some pitfalls of the `exists()` method, it still can not
-    /// prevent time-of-check to time-of-use ([TOCTOU]) bugs. You should only use it in scenarios
-    /// where those bugs are not an issue.
+    /// 請注意，雖然這避免了 `exists()` 方法的一些陷阱，但它仍然無法
+    /// 防止[先檢查後使用（TOCTOU）][TOCTOU]錯誤。您只應在這些錯誤
+    /// 不是問題的場景中使用它。
     ///
-    /// This is an alias for [`std::fs::exists`](crate::fs::exists).
+    /// 這是 [`std::fs::exists`](crate::fs::exists) 的別名。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
@@ -3463,15 +3435,14 @@ impl Path {
         fs::exists(self)
     }
 
-    /// Returns `true` if the path exists on disk and is pointing at a regular file.
+    /// 如果路徑存在於磁碟上且指向一般檔案，則回傳 `true`。
     ///
-    /// This function will traverse symbolic links to query information about the
-    /// destination file.
+    /// 此函式將追蹤符號連結以查詢目標檔案的資訊。
     ///
-    /// If you cannot access the metadata of the file, e.g. because of a
-    /// permission error or broken symbolic links, this will return `false`.
+    /// 如果您無法存取檔案的中繼資料（例如，由於
+    /// 權限錯誤或損壞的符號連結），這將回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
@@ -3479,32 +3450,31 @@ impl Path {
     /// assert_eq!(Path::new("a_file.txt").is_file(), true);
     /// ```
     ///
-    /// # See Also
+    /// # 另請參閱
     ///
-    /// This is a convenience function that coerces errors to false. If you want to
-    /// check errors, call [`fs::metadata`] and handle its [`Result`]. Then call
-    /// [`fs::Metadata::is_file`] if it was [`Ok`].
+    /// 這是一個將錯誤強制轉換為 false 的便利函式。如果您想要
+    /// 檢查錯誤，請呼叫 [`fs::metadata`] 並處理其 [`Result`]。如果是 [`Ok`]，
+    /// 則呼叫 [`fs::Metadata::is_file`]。
     ///
-    /// When the goal is simply to read from (or write to) the source, the most
-    /// reliable way to test the source can be read (or written to) is to open
-    /// it. Only using `is_file` can break workflows like `diff <( prog_a )` on
-    /// a Unix-like system for example. See [`fs::File::open`] or
-    /// [`fs::OpenOptions::open`] for more information.
+    /// 當目標僅是從來源讀取（或寫入）時，測試來源是否
+    /// 可讀取（或寫入）最可靠的方式是開啟它。僅使用 `is_file`
+    /// 可能會破壞工作流程，例如在類 Unix 系統上的 `diff <( prog_a )`。
+    /// 更多資訊請參閱 [`fs::File::open`] 或
+    /// [`fs::OpenOptions::open`]。
     #[stable(feature = "path_ext", since = "1.5.0")]
     #[must_use]
     pub fn is_file(&self) -> bool {
         fs::metadata(self).map(|m| m.is_file()).unwrap_or(false)
     }
 
-    /// Returns `true` if the path exists on disk and is pointing at a directory.
+    /// 如果路徑存在於磁碟上且指向目錄，則回傳 `true`。
     ///
-    /// This function will traverse symbolic links to query information about the
-    /// destination file.
+    /// 此函式將追蹤符號連結以查詢目標檔案的資訊。
     ///
-    /// If you cannot access the metadata of the file, e.g. because of a
-    /// permission error or broken symbolic links, this will return `false`.
+    /// 如果您無法存取檔案的中繼資料（例如，由於
+    /// 權限錯誤或損壞的符號連結），這將回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::path::Path;
@@ -3512,26 +3482,26 @@ impl Path {
     /// assert_eq!(Path::new("a_file.txt").is_dir(), false);
     /// ```
     ///
-    /// # See Also
+    /// # 另請參閱
     ///
-    /// This is a convenience function that coerces errors to false. If you want to
-    /// check errors, call [`fs::metadata`] and handle its [`Result`]. Then call
-    /// [`fs::Metadata::is_dir`] if it was [`Ok`].
+    /// 這是一個將錯誤強制轉換為 false 的便利函式。如果您想要
+    /// 檢查錯誤，請呼叫 [`fs::metadata`] 並處理其 [`Result`]。如果是 [`Ok`]，
+    /// 則呼叫 [`fs::Metadata::is_dir`]。
     #[stable(feature = "path_ext", since = "1.5.0")]
     #[must_use]
     pub fn is_dir(&self) -> bool {
         fs::metadata(self).map(|m| m.is_dir()).unwrap_or(false)
     }
 
-    /// Returns `true` if the path exists on disk and is pointing at a symbolic link.
+    /// 如果路徑存在於磁碟上且指向符號連結，則回傳 `true`。
     ///
-    /// This function will not traverse symbolic links.
-    /// In case of a broken symbolic link this will also return true.
+    /// 此函式不會追蹤符號連結。
+    /// 如果符號連結損壞，這也會回傳 true。
     ///
-    /// If you cannot access the directory containing the file, e.g., because of a
-    /// permission error, this will return false.
+    /// 如果您無法存取包含該檔案的目錄（例如，由於
+    /// 權限錯誤），這將回傳 false。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust,no_run
     /// # #[cfg(unix)] {
@@ -3545,19 +3515,18 @@ impl Path {
     /// # }
     /// ```
     ///
-    /// # See Also
+    /// # 另請參閱
     ///
-    /// This is a convenience function that coerces errors to false. If you want to
-    /// check errors, call [`fs::symlink_metadata`] and handle its [`Result`]. Then call
-    /// [`fs::Metadata::is_symlink`] if it was [`Ok`].
+    /// 這是一個將錯誤強制轉換為 false 的便利函式。如果您想要
+    /// 檢查錯誤，請呼叫 [`fs::symlink_metadata`] 並處理其 [`Result`]。如果是 [`Ok`]，
+    /// 則呼叫 [`fs::Metadata::is_symlink`]。
     #[must_use]
     #[stable(feature = "is_symlink", since = "1.58.0")]
     pub fn is_symlink(&self) -> bool {
         fs::symlink_metadata(self).map(|m| m.is_symlink()).unwrap_or(false)
     }
 
-    /// Converts a [`Box<Path>`](Box) into a [`PathBuf`] without copying or
-    /// allocating.
+    /// 將 [`Box<Path>`](Box) 轉換為 [`PathBuf`]，不進行複製或配置。
     #[stable(feature = "into_boxed_path", since = "1.20.0")]
     #[must_use = "`self` will be dropped if the result is not used"]
     pub fn into_path_buf(self: Box<Self>) -> PathBuf {
@@ -3593,15 +3562,14 @@ impl fmt::Debug for Path {
     }
 }
 
-/// Helper struct for safely printing paths with [`format!`] and `{}`.
+/// 用於使用 [`format!`] 和 `{}` 安全列印路徑的輔助結構體。
 ///
-/// A [`Path`] might contain non-Unicode data. This `struct` implements the
-/// [`Display`] trait in a way that mitigates that. It is created by the
-/// [`display`](Path::display) method on [`Path`]. This may perform lossy
-/// conversion, depending on the platform. If you would like an implementation
-/// which escapes the path please use [`Debug`] instead.
+/// [`Path`] 可能包含非 Unicode 資料。此 `struct` 實作了
+/// [`Display`] 特徵，以緩解這個問題。它由 [`Path`] 上的
+/// [`display`](Path::display) 方法建立。這可能會執行有損轉換，
+/// 取決於平台。如果您想要轉義路徑的實作，請改用 [`Debug`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::path::Path;
@@ -3938,44 +3906,42 @@ impl fmt::Display for NormalizeError {
 #[unstable(feature = "normalize_lexically", issue = "134694")]
 impl Error for NormalizeError {}
 
-/// Makes the path absolute without accessing the filesystem.
+/// 使路徑成為絕對路徑，不存取檔案系統。
 ///
-/// If the path is relative, the current directory is used as the base directory.
-/// All intermediate components will be resolved according to platform-specific
-/// rules, but unlike [`canonicalize`][crate::fs::canonicalize], this does not
-/// resolve symlinks and may succeed even if the path does not exist.
+/// 如果路徑是相對路徑，則使用當前目錄作為基礎目錄。
+/// 所有中間組件將根據平台特定的規則解析，但與
+/// [`canonicalize`][crate::fs::canonicalize] 不同，這不會
+/// 解析符號連結，即使路徑不存在也可能成功。
 ///
-/// If the `path` is empty or getting the
-/// [current directory][crate::env::current_dir] fails, then an error will be
-/// returned.
+/// 如果 `path` 為空，或者取得
+/// [當前目錄][crate::env::current_dir] 失敗，則會回傳錯誤。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On POSIX platforms, the path is resolved using [POSIX semantics][posix-semantics],
-/// except that it stops short of resolving symlinks. This means it will keep `..`
-/// components and trailing separators.
+/// 在 POSIX 平台上，路徑使用 [POSIX 語義][posix-semantics] 解析，
+/// 但不解析符號連結。這意味著它會保留 `..`
+/// 組件和結尾分隔符。
 ///
-/// On Windows, for verbatim paths, this will simply return the path as given. For other
-/// paths, this is currently equivalent to calling
-/// [`GetFullPathNameW`][windows-path].
+/// 在 Windows 上，對於逐字路徑，這將簡單地按給定的方式回傳路徑。對於其他
+/// 路徑，這目前等同於呼叫
+/// [`GetFullPathNameW`][windows-path]。
 ///
-/// On Cygwin, this is currently equivalent to calling [`cygwin_conv_path`][cygwin-path]
-/// with mode `CCP_WIN_A_TO_POSIX`, and then being processed like other POSIX platforms.
-/// If a Windows path is given, it will be converted to an absolute POSIX path without
-/// keeping `..`.
+/// 在 Cygwin 上，這目前等同於以模式 `CCP_WIN_A_TO_POSIX` 呼叫
+/// [`cygwin_conv_path`][cygwin-path]，然後像其他 POSIX 平台一樣處理。
+/// 如果給定 Windows 路徑，它將被轉換為不保留 `..` 的絕對 POSIX 路徑。
 ///
-/// Note that these [may change in the future][changes].
+/// 請注意，這些[在未來可能會更改][changes]。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function may return an error in the following situations:
+/// 此函式在以下情況下可能回傳錯誤：
 ///
-/// * If `path` is syntactically invalid; in particular, if it is empty.
-/// * If getting the [current directory][crate::env::current_dir] fails.
+/// * 如果 `path` 在語法上無效；特別是，如果它為空。
+/// * 如果取得[當前目錄][crate::env::current_dir]失敗。
 ///
-/// # Examples
+/// # 範例
 ///
-/// ## POSIX paths
+/// ## POSIX 路徑
 ///
 /// ```
 /// # #[cfg(unix)]
@@ -3995,7 +3961,7 @@ impl Error for NormalizeError {}
 /// # fn main() {}
 /// ```
 ///
-/// ## Windows paths
+/// ## Windows 路徑
 ///
 /// ```
 /// # #[cfg(windows)]
@@ -4016,7 +3982,7 @@ impl Error for NormalizeError {}
 /// # fn main() {}
 /// ```
 ///
-/// Note that this [may change in the future][changes].
+/// 請注意，這[在未來可能會更改][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 /// [posix-semantics]: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap04.html#tag_04_13

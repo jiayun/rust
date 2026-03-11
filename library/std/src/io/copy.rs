@@ -9,31 +9,28 @@ use crate::sys::io::{CopyState, kernel_copy};
 #[cfg(test)]
 mod tests;
 
-/// Copies the entire contents of a reader into a writer.
+/// 將讀取器的完整內容複製到寫入器中。
 ///
-/// This function will continuously read data from `reader` and then
-/// write it into `writer` in a streaming fashion until `reader`
-/// returns EOF.
+/// 此函式會持續從 `reader` 讀取資料，然後以串流方式寫入
+/// `writer`，直到 `reader` 回傳 EOF 為止。
 ///
-/// On success, the total number of bytes that were copied from
-/// `reader` to `writer` is returned.
+/// 成功時，回傳從 `reader` 複製到 `writer` 的位元組總數。
 ///
-/// If you want to copy the contents of one file to another and you’re
-/// working with filesystem paths, see the [`fs::copy`] function.
+/// 如果您想將一個檔案的內容複製到另一個檔案，且正在使用
+/// 檔案系統路徑，請參閱 [`fs::copy`] 函式。
 ///
 /// [`fs::copy`]: crate::fs::copy
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error immediately if any call to [`read`] or
-/// [`write`] returns an error. All instances of [`ErrorKind::Interrupted`] are
-/// handled by this function and the underlying operation is retried.
+/// 若任何對 [`read`] 或 [`write`] 的呼叫回傳錯誤，此函式會立即回傳錯誤。
+/// 所有 [`ErrorKind::Interrupted`] 的情況都由此函式處理，底層操作會重試。
 ///
 /// [`read`]: Read::read
 /// [`write`]: Write::write
 /// [`ErrorKind::Interrupted`]: crate::io::ErrorKind::Interrupted
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::io;
@@ -49,13 +46,12 @@ mod tests;
 /// }
 /// ```
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On Linux (including Android), this function uses `copy_file_range(2)`,
-/// `sendfile(2)` or `splice(2)` syscalls to move data directly between file
-/// descriptors if possible.
+/// 在 Linux（包括 Android）上，若可能，此函式會使用 `copy_file_range(2)`、
+/// `sendfile(2)` 或 `splice(2)` 系統呼叫直接在檔案描述符之間移動資料。
 ///
-/// Note that platform-specific behavior [may change in the future][changes].
+/// 請注意，平台特定行為[未來可能會改變][changes]。
 ///
 /// [changes]: crate::io#platform-specific-behavior
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -72,8 +68,8 @@ where
     }
 }
 
-/// The userspace read-write-loop implementation of `io::copy` that is used when
-/// OS-specific specializations for copy offloading are not available or not applicable.
+/// `io::copy` 的使用者空間讀寫迴圈實作，用於當
+/// 作業系統特定的複製卸載特化不可用或不適用時。
 fn generic_copy<R: ?Sized, W: ?Sized>(reader: &mut R, writer: &mut W) -> Result<u64>
 where
     R: Read,
@@ -89,9 +85,8 @@ where
     BufferedWriterSpec::copy_from(writer, reader)
 }
 
-/// Specialization of the read-write loop that reuses the internal
-/// buffer of a BufReader. If there's no buffer then the writer side
-/// should be used instead.
+/// 讀寫迴圈的特化，重複使用 BufReader 的內部緩衝區。
+/// 如果沒有緩衝區，則應改用寫入器端。
 trait BufferedReaderSpec {
     fn buffer_size(&self) -> usize;
 
@@ -184,8 +179,7 @@ where
     }
 }
 
-/// Specialization of the read-write loop that either uses a stack buffer
-/// or reuses the internal buffer of a BufWriter
+/// 讀寫迴圈的特化，使用堆疊緩衝區或重複使用 BufWriter 的內部緩衝區
 trait BufferedWriterSpec: Write {
     fn buffer_size(&self) -> usize;
 

@@ -1,4 +1,4 @@
-//! Buffering wrappers for I/O traits
+//! I/O 特徵的緩衝包裝器
 
 mod bufreader;
 mod bufwriter;
@@ -17,11 +17,10 @@ pub use self::{bufreader::BufReader, bufwriter::BufWriter, linewriter::LineWrite
 use crate::io::Error;
 use crate::{error, fmt};
 
-/// An error returned by [`BufWriter::into_inner`] which combines an error that
-/// happened while writing out the buffer, and the buffered writer object
-/// which may be used to recover from the condition.
+/// 由 [`BufWriter::into_inner`] 回傳的錯誤，結合了在寫出緩衝區時發生的錯誤，
+/// 以及可用於從該情況恢復的緩衝寫入器物件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::io::BufWriter;
@@ -46,24 +45,22 @@ use crate::{error, fmt};
 pub struct IntoInnerError<W>(W, Error);
 
 impl<W> IntoInnerError<W> {
-    /// Constructs a new IntoInnerError
+    /// 建構一個新的 IntoInnerError
     fn new(writer: W, error: Error) -> Self {
         Self(writer, error)
     }
 
-    /// Helper to construct a new IntoInnerError; intended to help with
-    /// adapters that wrap other adapters
+    /// 用於建構新 IntoInnerError 的輔助方法；旨在協助包裝其他轉接器的轉接器
     fn new_wrapped<W2>(self, f: impl FnOnce(W) -> W2) -> IntoInnerError<W2> {
         let Self(writer, error) = self;
         IntoInnerError::new(f(writer), error)
     }
 
-    /// Returns the error which caused the call to [`BufWriter::into_inner()`]
-    /// to fail.
+    /// 回傳導致 [`BufWriter::into_inner()`] 呼叫失敗的錯誤。
     ///
-    /// This error was returned when attempting to write the internal buffer.
+    /// 此錯誤是在嘗試寫出內部緩衝區時回傳的。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -92,12 +89,11 @@ impl<W> IntoInnerError<W> {
         &self.1
     }
 
-    /// Returns the buffered writer instance which generated the error.
+    /// 回傳產生錯誤的緩衝寫入器實例。
     ///
-    /// The returned object can be used for error recovery, such as
-    /// re-inspecting the buffer.
+    /// 回傳的物件可用於錯誤恢復，例如重新檢查緩衝區。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::BufWriter;
@@ -127,9 +123,8 @@ impl<W> IntoInnerError<W> {
         self.0
     }
 
-    /// Consumes the [`IntoInnerError`] and returns the error which caused the call to
-    /// [`BufWriter::into_inner()`] to fail.  Unlike `error`, this can be used to
-    /// obtain ownership of the underlying error.
+    /// 消耗 [`IntoInnerError`] 並回傳導致 [`BufWriter::into_inner()`] 呼叫失敗的錯誤。
+    /// 與 `error` 不同，這可以用來取得底層錯誤的所有權。
     ///
     /// # Example
     /// ```
@@ -147,11 +142,10 @@ impl<W> IntoInnerError<W> {
         self.1
     }
 
-    /// Consumes the [`IntoInnerError`] and returns the error which caused the call to
-    /// [`BufWriter::into_inner()`] to fail, and the underlying writer.
+    /// 消耗 [`IntoInnerError`] 並回傳導致 [`BufWriter::into_inner()`] 呼叫失敗的錯誤，
+    /// 以及底層寫入器。
     ///
-    /// This can be used to simply obtain ownership of the underlying error; it can also be used for
-    /// advanced error recovery.
+    /// 這可以用來簡單地取得底層錯誤的所有權；也可以用於進階的錯誤恢復。
     ///
     /// # Example
     /// ```

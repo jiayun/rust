@@ -12,31 +12,27 @@ use crate::hash::{BuildHasher, Hash, RandomState};
 use crate::iter::{Chain, FusedIterator};
 use crate::ops::{BitAnd, BitOr, BitXor, Sub};
 
-/// A [hash set] implemented as a `HashMap` where the value is `()`.
+/// 一個以 `HashMap`（其中值為 `()`）實作的[雜湊集合][hash set]。
 ///
-/// As with the [`HashMap`] type, a `HashSet` requires that the elements
-/// implement the [`Eq`] and [`Hash`] traits. This can frequently be achieved by
-/// using `#[derive(PartialEq, Eq, Hash)]`. If you implement these yourself,
-/// it is important that the following property holds:
+/// 如同 [`HashMap`] 型別，`HashSet` 要求元素必須實作 [`Eq`] 和 [`Hash`] trait。
+/// 這通常可以透過使用 `#[derive(PartialEq, Eq, Hash)]` 來達成。
+/// 若您自行實作這些 trait，以下屬性必須成立：
 ///
 /// ```text
 /// k1 == k2 -> hash(k1) == hash(k2)
 /// ```
 ///
-/// In other words, if two keys are equal, their hashes must be equal.
-/// Violating this property is a logic error.
+/// 換句話說，若兩個鍵相等，它們的雜湊值也必須相等。
+/// 違反此屬性屬於邏輯錯誤。
 ///
-/// It is also a logic error for a key to be modified in such a way that the key's
-/// hash, as determined by the [`Hash`] trait, or its equality, as determined by
-/// the [`Eq`] trait, changes while it is in the map. This is normally only
-/// possible through [`Cell`], [`RefCell`], global state, I/O, or unsafe code.
+/// 若某個鍵被修改，使得其雜湊值（由 [`Hash`] trait 決定）或相等性（由 [`Eq`] trait 決定）
+/// 在鍵仍在集合中時發生變化，這也是邏輯錯誤。此情況通常只能透過
+/// [`Cell`]、[`RefCell`]、全域狀態、I/O 或 unsafe 程式碼發生。
 ///
-/// The behavior resulting from either logic error is not specified, but will
-/// be encapsulated to the `HashSet` that observed the logic error and not
-/// result in undefined behavior. This could include panics, incorrect results,
-/// aborts, memory leaks, and non-termination.
+/// 任一邏輯錯誤所導致的行為未被指定，但會被封裝在觀察到邏輯錯誤的 `HashSet` 中，
+/// 不會導致未定義行為。這可能包括 panic、不正確的結果、中止、記憶體洩漏和無法終止。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -65,9 +61,8 @@ use crate::ops::{BitAnd, BitOr, BitXor, Sub};
 /// }
 /// ```
 ///
-/// The easiest way to use `HashSet` with a custom type is to derive
-/// [`Eq`] and [`Hash`]. We must also derive [`PartialEq`],
-/// which is required if [`Eq`] is derived.
+/// 搭配自訂型別使用 `HashSet` 最簡單的方式是衍生 [`Eq`] 和 [`Hash`]。
+/// 我們也必須衍生 [`PartialEq`]，因為衍生 [`Eq`] 時需要它。
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -90,7 +85,7 @@ use crate::ops::{BitAnd, BitOr, BitXor, Sub};
 /// }
 /// ```
 ///
-/// A `HashSet` with a known list of items can be initialized from an array:
+/// 已知元素清單的 `HashSet` 可以從陣列初始化：
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -103,13 +98,12 @@ use crate::ops::{BitAnd, BitOr, BitXor, Sub};
 /// [`RefCell`]: crate::cell::RefCell
 /// [`Cell`]: crate::cell::Cell
 ///
-/// # Usage in `const` and `static`
+/// # 在 `const` 和 `static` 中的使用
 ///
-/// Like `HashMap`, `HashSet` is randomly seeded: each `HashSet` instance uses a different seed,
-/// which means that `HashSet::new` cannot be used in const context. To construct a `HashSet` in the
-/// initializer of a `const` or `static` item, you will have to use a different hasher that does not
-/// involve a random seed, as demonstrated in the following example. **A `HashSet` constructed this
-/// way is not resistant against HashDoS!**
+/// 如同 `HashMap`，`HashSet` 採用隨機種子：每個 `HashSet` 實例使用不同的種子，
+/// 這意味著 `HashSet::new` 不能在 const 上下文中使用。若要在 `const` 或 `static`
+/// 項目的初始化式中構建 `HashSet`，您必須使用不涉及隨機種子的不同雜湊器，
+/// 如以下範例所示。**以此方式建立的 `HashSet` 不能抵禦 HashDoS 攻擊！**
 ///
 /// ```rust
 /// use std::collections::HashSet;
@@ -132,12 +126,11 @@ pub struct HashSet<
 }
 
 impl<T> HashSet<T, RandomState> {
-    /// Creates an empty `HashSet`.
+    /// 建立一個空的 `HashSet`。
     ///
-    /// The hash set is initially created with a capacity of 0, so it will not allocate until it
-    /// is first inserted into.
+    /// 雜湊集合初始容量為 0，因此在第一次插入前不會進行記憶體配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -150,13 +143,12 @@ impl<T> HashSet<T, RandomState> {
         Default::default()
     }
 
-    /// Creates an empty `HashSet` with at least the specified capacity.
+    /// 建立一個至少具有指定容量的空 `HashSet`。
     ///
-    /// The hash set will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash set will not allocate.
+    /// 雜湊集合至少能夠容納 `capacity` 個元素而無需重新配置記憶體。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，雜湊集合不會配置記憶體。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -172,10 +164,9 @@ impl<T> HashSet<T, RandomState> {
 }
 
 impl<T, A: Allocator> HashSet<T, RandomState, A> {
-    /// Creates an empty `HashSet` in the provided allocator.
+    /// 在提供的配置器中建立一個空的 `HashSet`。
     ///
-    /// The hash set is initially created with a capacity of 0, so it will not allocate until it
-    /// is first inserted into.
+    /// 雜湊集合初始容量為 0，因此在第一次插入前不會進行記憶體配置。
     #[inline]
     #[must_use]
     #[unstable(feature = "allocator_api", issue = "32838")]
@@ -183,13 +174,12 @@ impl<T, A: Allocator> HashSet<T, RandomState, A> {
         HashSet::with_hasher_in(Default::default(), alloc)
     }
 
-    /// Creates an empty `HashSet` with at least the specified capacity.
+    /// 建立一個至少具有指定容量的空 `HashSet`。
     ///
-    /// The hash set will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash set will not allocate.
+    /// 雜湊集合至少能夠容納 `capacity` 個元素而無需重新配置記憶體。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，雜湊集合不會配置記憶體。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -205,20 +195,17 @@ impl<T, A: Allocator> HashSet<T, RandomState, A> {
 }
 
 impl<T, S> HashSet<T, S> {
-    /// Creates a new empty hash set which will use the given hasher to hash
-    /// keys.
+    /// 建立一個新的空雜湊集合，使用給定的雜湊器對鍵進行雜湊。
     ///
-    /// The hash set is also created with the default initial capacity.
+    /// 雜湊集合也會以預設的初始容量建立。
     ///
-    /// Warning: `hasher` is normally randomly generated, and
-    /// is designed to allow `HashSet`s to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hasher` 通常是隨機產生的，設計用來讓 `HashSet` 能夠抵禦導致大量碰撞和
+    /// 極差效能的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hash_builder` passed should implement the [`BuildHasher`] trait for
-    /// the `HashSet` to be useful, see its documentation for details.
+    /// 傳入的 `hash_builder` 應實作 [`BuildHasher`] trait，`HashSet` 才能正常運作，
+    /// 詳情請參閱其文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -235,22 +222,18 @@ impl<T, S> HashSet<T, S> {
         HashSet { base: base::HashSet::with_hasher(hasher) }
     }
 
-    /// Creates an empty `HashSet` with at least the specified capacity, using
-    /// `hasher` to hash the keys.
+    /// 建立一個至少具有指定容量的空 `HashSet`，使用 `hasher` 對鍵進行雜湊。
     ///
-    /// The hash set will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash set will not allocate.
+    /// 雜湊集合至少能夠容納 `capacity` 個元素而無需重新配置記憶體。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，雜湊集合不會配置記憶體。
     ///
-    /// Warning: `hasher` is normally randomly generated, and
-    /// is designed to allow `HashSet`s to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hasher` 通常是隨機產生的，設計用來讓 `HashSet` 能夠抵禦導致大量碰撞和
+    /// 極差效能的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hash_builder` passed should implement the [`BuildHasher`] trait for
-    /// the `HashSet` to be useful, see its documentation for details.
+    /// 傳入的 `hash_builder` 應實作 [`BuildHasher`] trait，`HashSet` 才能正常運作，
+    /// 詳情請參閱其文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -268,47 +251,40 @@ impl<T, S> HashSet<T, S> {
 }
 
 impl<T, S, A: Allocator> HashSet<T, S, A> {
-    /// Creates a new empty hash set which will use the given hasher to hash
-    /// keys and will allocate memory using the provided allocator.
+    /// 建立一個新的空雜湊集合，使用給定的雜湊器對鍵進行雜湊，並使用提供的配置器配置記憶體。
     ///
-    /// The hash set is also created with the default initial capacity.
+    /// 雜湊集合也會以預設的初始容量建立。
     ///
-    /// Warning: `hasher` is normally randomly generated, and
-    /// is designed to allow `HashSet`s to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hasher` 通常是隨機產生的，設計用來讓 `HashSet` 能夠抵禦導致大量碰撞和
+    /// 極差效能的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hash_builder` passed should implement the [`BuildHasher`] trait for
-    /// the `HashSet` to be useful, see its documentation for details.
+    /// 傳入的 `hash_builder` 應實作 [`BuildHasher`] trait，`HashSet` 才能正常運作，
+    /// 詳情請參閱其文件。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn with_hasher_in(hasher: S, alloc: A) -> HashSet<T, S, A> {
         HashSet { base: base::HashSet::with_hasher_in(hasher, alloc) }
     }
 
-    /// Creates an empty `HashSet` with at least the specified capacity, using
-    /// `hasher` to hash the keys and `alloc` to allocate memory.
+    /// 建立一個至少具有指定容量的空 `HashSet`，使用 `hasher` 對鍵進行雜湊，並使用 `alloc` 配置記憶體。
     ///
-    /// The hash set will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash set will not allocate.
+    /// 雜湊集合至少能夠容納 `capacity` 個元素而無需重新配置記憶體。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，雜湊集合不會配置記憶體。
     ///
-    /// Warning: `hasher` is normally randomly generated, and
-    /// is designed to allow `HashSet`s to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hasher` 通常是隨機產生的，設計用來讓 `HashSet` 能夠抵禦導致大量碰撞和
+    /// 極差效能的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hash_builder` passed should implement the [`BuildHasher`] trait for
-    /// the `HashSet` to be useful, see its documentation for details.
+    /// 傳入的 `hash_builder` 應實作 [`BuildHasher`] trait，`HashSet` 才能正常運作，
+    /// 詳情請參閱其文件。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn with_capacity_and_hasher_in(capacity: usize, hasher: S, alloc: A) -> HashSet<T, S, A> {
         HashSet { base: base::HashSet::with_capacity_and_hasher_in(capacity, hasher, alloc) }
     }
 
-    /// Returns the number of elements the set can hold without reallocating.
+    /// 回傳集合在不重新配置記憶體的情況下可容納的元素數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -321,10 +297,10 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         self.base.capacity()
     }
 
-    /// An iterator visiting all elements in arbitrary order.
-    /// The iterator element type is `&'a T`.
+    /// 以任意順序拜訪所有元素的疊代器。
+    /// 疊代器的元素型別為 `&'a T`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -338,10 +314,10 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
     /// }
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over set takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代集合需要 O(capacity) 的時間而非 O(len)，
+    /// 因為它內部也會拜訪空桶。
     #[inline]
     #[rustc_lint_query_instability]
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -350,9 +326,9 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         Iter { base: self.base.iter() }
     }
 
-    /// Returns the number of elements in the set.
+    /// 回傳集合中的元素數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -368,9 +344,9 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         self.base.len()
     }
 
-    /// Returns `true` if the set contains no elements.
+    /// 若集合不包含任何元素，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -386,14 +362,12 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         self.base.is_empty()
     }
 
-    /// Clears the set, returning all elements as an iterator. Keeps the
-    /// allocated memory for reuse.
+    /// 清空集合，以疊代器的形式回傳所有元素。保留已配置的記憶體以供重用。
     ///
-    /// If the returned iterator is dropped before being fully consumed, it
-    /// drops the remaining elements. The returned iterator keeps a mutable
-    /// borrow on the set to optimize its implementation.
+    /// 若回傳的疊代器在完全消耗前被丟棄，它會丟棄剩餘的元素。
+    /// 回傳的疊代器保持對集合的可變借用以優化其實作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -415,21 +389,19 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         Drain { base: self.base.drain() }
     }
 
-    /// Creates an iterator which uses a closure to determine if an element should be removed.
+    /// 建立一個使用閉包來決定是否應移除元素的疊代器。
     ///
-    /// If the closure returns `true`, the element is removed from the set and
-    /// yielded. If the closure returns `false`, or panics, the element remains
-    /// in the set and will not be yielded.
+    /// 若閉包回傳 `true`，元素會從集合中移除並產出。若閉包回傳 `false` 或 panic，
+    /// 元素會留在集合中且不會被產出。
     ///
-    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
-    /// or the iteration short-circuits, then the remaining elements will be retained.
-    /// Use [`retain`] with a negated predicate if you do not need the returned iterator.
+    /// 若回傳的 `ExtractIf` 未被耗盡（例如因為在未疊代完前被丟棄或疊代提前中止），
+    /// 剩餘的元素將被保留。若不需要回傳的疊代器，請使用帶有反向述詞的 [`retain`]。
     ///
     /// [`retain`]: HashSet::retain
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Splitting a set into even and odd values, reusing the original set:
+    /// 將集合分割為偶數和奇數值，重用原始集合：
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -455,12 +427,12 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         ExtractIf { base: self.base.extract_if(pred) }
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 僅保留述詞指定的元素。
     ///
-    /// In other words, remove all elements `e` for which `f(&e)` returns `false`.
-    /// The elements are visited in unsorted (and unspecified) order.
+    /// 換句話說，移除所有 `f(&e)` 回傳 `false` 的元素 `e`。
+    /// 元素以未排序（且未指定）的順序拜訪。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -470,10 +442,10 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
     /// assert_eq!(set, HashSet::from([2, 4, 6]));
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, this operation takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，此操作需要 O(capacity) 的時間而非 O(len)，
+    /// 因為它內部也會拜訪空桶。
     #[rustc_lint_query_instability]
     #[stable(feature = "retain_hash_collection", since = "1.18.0")]
     pub fn retain<F>(&mut self, f: F)
@@ -483,9 +455,9 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         self.base.retain(f)
     }
 
-    /// Clears the set, removing all values.
+    /// 清空集合，移除所有值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -501,9 +473,9 @@ impl<T, S, A: Allocator> HashSet<T, S, A> {
         self.base.clear()
     }
 
-    /// Returns a reference to the set's [`BuildHasher`].
+    /// 回傳集合的 [`BuildHasher`] 參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -526,17 +498,16 @@ where
     S: BuildHasher,
     A: Allocator,
 {
-    /// Reserves capacity for at least `additional` more elements to be inserted
-    /// in the `HashSet`. The collection may reserve more space to speculatively
-    /// avoid frequent reallocations. After calling `reserve`,
-    /// capacity will be greater than or equal to `self.len() + additional`.
-    /// Does nothing if capacity is already sufficient.
+    /// 為 `HashSet` 中至少 `additional` 個額外元素的插入預留容量。
+    /// 集合可能會預留更多空間以推測性地避免頻繁的重新配置。
+    /// 呼叫 `reserve` 後，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠，則不執行任何操作。
     ///
     /// # Panics
     ///
-    /// Panics if the new allocation size overflows `usize`.
+    /// 若新的配置大小溢出 `usize`，則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -550,19 +521,16 @@ where
         self.base.reserve(additional)
     }
 
-    /// Tries to reserve capacity for at least `additional` more elements to be inserted
-    /// in the `HashSet`. The collection may reserve more space to speculatively
-    /// avoid frequent reallocations. After calling `try_reserve`,
-    /// capacity will be greater than or equal to `self.len() + additional` if
-    /// it returns `Ok(())`.
-    /// Does nothing if capacity is already sufficient.
+    /// 嘗試為 `HashSet` 中至少 `additional` 個額外元素的插入預留容量。
+    /// 集合可能會預留更多空間以推測性地避免頻繁的重新配置。
+    /// 若回傳 `Ok(())`，呼叫 `try_reserve` 後容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠，則不執行任何操作。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢出或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -575,11 +543,10 @@ where
         self.base.try_reserve(additional).map_err(map_try_reserve_error)
     }
 
-    /// Shrinks the capacity of the set as much as possible. It will drop
-    /// down as much as possible while maintaining the internal rules
-    /// and possibly leaving some space in accordance with the resize policy.
+    /// 盡可能縮減集合的容量。它會在維持內部規則的同時盡量縮減，
+    /// 並可能依照調整大小的策略保留一些空間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -597,12 +564,11 @@ where
         self.base.shrink_to_fit()
     }
 
-    /// Shrinks the capacity of the set with a lower limit. It will drop
-    /// down no lower than the supplied limit while maintaining the internal rules
-    /// and possibly leaving some space in accordance with the resize policy.
+    /// 以下限縮減集合的容量。它在維持內部規則的同時不會低於提供的下限，
+    /// 並可能依照調整大小的策略保留一些空間。
     ///
-    /// If the current capacity is less than the lower limit, this is a no-op.
-    /// # Examples
+    /// 若目前容量小於下限，此操作為無效操作（no-op）。
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -622,10 +588,9 @@ where
         self.base.shrink_to(min_capacity)
     }
 
-    /// Visits the values representing the difference,
-    /// i.e., the values that are in `self` but not in `other`.
+    /// 拜訪代表差集的值，即在 `self` 中但不在 `other` 中的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -652,10 +617,9 @@ where
         Difference { iter: self.iter(), other }
     }
 
-    /// Visits the values representing the symmetric difference,
-    /// i.e., the values that are in `self` or in `other` but not in both.
+    /// 拜訪代表對稱差集的值，即在 `self` 或 `other` 中但不同時存在於兩者的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -683,16 +647,13 @@ where
         SymmetricDifference { iter: self.difference(other).chain(other.difference(self)) }
     }
 
-    /// Visits the values representing the intersection,
-    /// i.e., the values that are both in `self` and `other`.
+    /// 拜訪代表交集的值，即同時在 `self` 和 `other` 中的值。
     ///
-    /// When an equal element is present in `self` and `other`
-    /// then the resulting `Intersection` may yield references to
-    /// one or the other. This can be relevant if `T` contains fields which
-    /// are not compared by its `Eq` implementation, and may hold different
-    /// value between the two equal copies of `T` in the two sets.
+    /// 當相等的元素同時存在於 `self` 和 `other` 時，產生的 `Intersection`
+    /// 可能產出指向其中任一個的參照。若 `T` 包含不被其 `Eq` 實作比較的欄位，
+    /// 且兩個集合中兩個相等的 `T` 副本可能持有不同值時，這一點就很重要。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -718,10 +679,9 @@ where
         }
     }
 
-    /// Visits the values representing the union,
-    /// i.e., all the values in `self` or `other`, without duplicates.
+    /// 拜訪代表聯集的值，即 `self` 或 `other` 中的所有值，不含重複項。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -747,13 +707,12 @@ where
         }
     }
 
-    /// Returns `true` if the set contains a value.
+    /// 若集合包含某個值，則回傳 `true`。
     ///
-    /// The value may be any borrowed form of the set's value type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the value type.
+    /// 該值可以是集合值型別的任何借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與值型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -772,13 +731,12 @@ where
         self.base.contains(value)
     }
 
-    /// Returns a reference to the value in the set, if any, that is equal to the given value.
+    /// 若存在，回傳集合中與給定值相等的值的參照。
     ///
-    /// The value may be any borrowed form of the set's value type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the value type.
+    /// 該值可以是集合值型別的任何借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與值型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -797,10 +755,9 @@ where
         self.base.get(value)
     }
 
-    /// Inserts the given `value` into the set if it is not present, then
-    /// returns a reference to the value in the set.
+    /// 若給定的 `value` 不存在，則將其插入集合，然後回傳集合中該值的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -821,10 +778,9 @@ where
         self.base.get_or_insert(value)
     }
 
-    /// Inserts a value computed from `f` into the set if the given `value` is
-    /// not present, then returns a reference to the value in the set.
+    /// 若給定的 `value` 不存在，則將由 `f` 計算的值插入集合，然後回傳集合中該值的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -854,9 +810,9 @@ where
         self.base.get_or_insert_with(value, f)
     }
 
-    /// Gets the given value's corresponding entry in the set for in-place manipulation.
+    /// 取得集合中給定值對應的條目，用於原地操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -895,10 +851,10 @@ where
         map_entry(self.base.entry(value))
     }
 
-    /// Returns `true` if `self` has no elements in common with `other`.
-    /// This is equivalent to checking for an empty intersection.
+    /// 若 `self` 與 `other` 沒有共同元素，則回傳 `true`。
+    /// 這等同於檢查是否有空的交集。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -921,10 +877,9 @@ where
         }
     }
 
-    /// Returns `true` if the set is a subset of another,
-    /// i.e., `other` contains at least all the values in `self`.
+    /// 若集合是另一個集合的子集，即 `other` 至少包含 `self` 中所有的值，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -943,10 +898,9 @@ where
         if self.len() <= other.len() { self.iter().all(|v| other.contains(v)) } else { false }
     }
 
-    /// Returns `true` if the set is a superset of another,
-    /// i.e., `self` contains at least all the values in `other`.
+    /// 若集合是另一個集合的超集，即 `self` 至少包含 `other` 中所有的值，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -969,16 +923,15 @@ where
         other.is_subset(self)
     }
 
-    /// Adds a value to the set.
+    /// 將值新增至集合。
     ///
-    /// Returns whether the value was newly inserted. That is:
+    /// 回傳值是否為新插入的。即：
     ///
-    /// - If the set did not previously contain this value, `true` is returned.
-    /// - If the set already contained this value, `false` is returned,
-    ///   and the set is not modified: original value is not replaced,
-    ///   and the value passed as argument is dropped.
+    /// - 若集合先前不包含此值，回傳 `true`。
+    /// - 若集合已包含此值，回傳 `false`，且集合不會被修改：原始值不會被替換，
+    ///   作為引數傳入的值會被丟棄。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -996,10 +949,9 @@ where
         self.base.insert(value)
     }
 
-    /// Adds a value to the set, replacing the existing value, if any, that is equal to the given
-    /// one. Returns the replaced value.
+    /// 將值新增至集合，替換現有的相等值（若有）。回傳被替換的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1018,14 +970,12 @@ where
         self.base.replace(value)
     }
 
-    /// Removes a value from the set. Returns whether the value was
-    /// present in the set.
+    /// 從集合中移除值。回傳該值是否存在於集合中。
     ///
-    /// The value may be any borrowed form of the set's value type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the value type.
+    /// 該值可以是集合值型別的任何借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與值型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1047,13 +997,12 @@ where
         self.base.remove(value)
     }
 
-    /// Removes and returns the value in the set, if any, that is equal to the given one.
+    /// 若存在，從集合中移除並回傳與給定值相等的值。
     ///
-    /// The value may be any borrowed form of the set's value type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the value type.
+    /// 該值可以是集合值型別的任何借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與值型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1093,10 +1042,9 @@ where
         Self { base: self.base.clone() }
     }
 
-    /// Overwrites the contents of `self` with a clone of the contents of `source`.
+    /// 以 `source` 內容的複製覆寫 `self` 的內容。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids reallocation if possible.
+    /// 此方法優先於簡單地將 `source.clone()` 指派給 `self`，因為它在可能的情況下避免重新配置記憶體。
     #[inline]
     fn clone_from(&mut self, other: &Self) {
         self.base.clone_from(&other.base);
@@ -1170,12 +1118,11 @@ impl<T, const N: usize> From<[T; N]> for HashSet<T, RandomState>
 where
     T: Eq + Hash,
 {
-    /// Converts a `[T; N]` into a `HashSet<T>`.
+    /// 將 `[T; N]` 轉換為 `HashSet<T>`。
     ///
-    /// If the array contains any equal values,
-    /// all but one will be dropped.
+    /// 若陣列包含任何相等的值，除一個外其餘均會被丟棄。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1241,7 +1188,7 @@ impl<T, S> const Default for HashSet<T, S>
 where
     S: [const] Default,
 {
-    /// Creates an empty `HashSet<T, S>` with the `Default` value for the hasher.
+    /// 以雜湊器的 `Default` 值建立一個空的 `HashSet<T, S>`。
     #[inline]
     fn default() -> HashSet<T, S> {
         HashSet { base: base::HashSet::with_hasher(Default::default()) }
@@ -1256,9 +1203,9 @@ where
 {
     type Output = HashSet<T, S>;
 
-    /// Returns the union of `self` and `rhs` as a new `HashSet<T, S>`.
+    /// 以新的 `HashSet<T, S>` 回傳 `self` 和 `rhs` 的聯集。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1289,9 +1236,9 @@ where
 {
     type Output = HashSet<T, S>;
 
-    /// Returns the intersection of `self` and `rhs` as a new `HashSet<T, S>`.
+    /// 以新的 `HashSet<T, S>` 回傳 `self` 和 `rhs` 的交集。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1322,9 +1269,9 @@ where
 {
     type Output = HashSet<T, S>;
 
-    /// Returns the symmetric difference of `self` and `rhs` as a new `HashSet<T, S>`.
+    /// 以新的 `HashSet<T, S>` 回傳 `self` 和 `rhs` 的對稱差集。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1355,9 +1302,9 @@ where
 {
     type Output = HashSet<T, S>;
 
-    /// Returns the difference of `self` and `rhs` as a new `HashSet<T, S>`.
+    /// 以新的 `HashSet<T, S>` 回傳 `self` 和 `rhs` 的差集。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -1380,14 +1327,14 @@ where
     }
 }
 
-/// An iterator over the items of a `HashSet`.
+/// 一個疊代 `HashSet` 中元素的疊代器。
 ///
-/// This `struct` is created by the [`iter`] method on [`HashSet`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`HashSet`] 的 [`iter`] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`iter`]: HashSet::iter
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1410,14 +1357,14 @@ impl<K> Default for Iter<'_, K> {
     }
 }
 
-/// An owning iterator over the items of a `HashSet`.
+/// 一個擁有所有權、疊代 `HashSet` 中元素的疊代器。
 ///
-/// This `struct` is created by the [`into_iter`] method on [`HashSet`]
-/// (provided by the [`IntoIterator`] trait). See its documentation for more.
+/// 此 `struct` 由 [`HashSet`] 的 [`into_iter`] 方法建立
+///（由 [`IntoIterator`] trait 提供）。詳情請參閱其文件。
 ///
 /// [`into_iter`]: IntoIterator::into_iter
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1442,14 +1389,14 @@ impl<K> Default for IntoIter<K> {
     }
 }
 
-/// A draining iterator over the items of a `HashSet`.
+/// 一個排空 `HashSet` 中元素的疊代器。
 ///
-/// This `struct` is created by the [`drain`] method on [`HashSet`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`HashSet`] 的 [`drain`] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`drain`]: HashSet::drain
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1468,13 +1415,13 @@ pub struct Drain<
     base: base::Drain<'a, K, A>,
 }
 
-/// A draining, filtering iterator over the items of a `HashSet`.
+/// 一個排空並過濾 `HashSet` 中元素的疊代器。
 ///
-/// This `struct` is created by the [`extract_if`] method on [`HashSet`].
+/// 此 `struct` 由 [`HashSet`] 的 [`extract_if`] 方法建立。
 ///
 /// [`extract_if`]: HashSet::extract_if
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1495,14 +1442,14 @@ pub struct ExtractIf<
     base: base::ExtractIf<'a, K, F, A>,
 }
 
-/// A lazy iterator producing elements in the intersection of `HashSet`s.
+/// 一個惰性疊代器，產生 `HashSet` 交集中的元素。
 ///
-/// This `struct` is created by the [`intersection`] method on [`HashSet`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`HashSet`] 的 [`intersection`] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`intersection`]: HashSet::intersection
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1527,14 +1474,14 @@ pub struct Intersection<
     other: &'a HashSet<T, S, A>,
 }
 
-/// A lazy iterator producing elements in the difference of `HashSet`s.
+/// 一個惰性疊代器，產生 `HashSet` 差集中的元素。
 ///
-/// This `struct` is created by the [`difference`] method on [`HashSet`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`HashSet`] 的 [`difference`] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`difference`]: HashSet::difference
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1559,14 +1506,14 @@ pub struct Difference<
     other: &'a HashSet<T, S, A>,
 }
 
-/// A lazy iterator producing elements in the symmetric difference of `HashSet`s.
+/// 一個惰性疊代器，產生 `HashSet` 對稱差集中的元素。
 ///
-/// This `struct` is created by the [`symmetric_difference`] method on
-/// [`HashSet`]. See its documentation for more.
+/// 此 `struct` 由 [`HashSet`] 的 [`symmetric_difference`] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`symmetric_difference`]: HashSet::symmetric_difference
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1588,14 +1535,14 @@ pub struct SymmetricDifference<
     iter: Chain<Difference<'a, T, S, A>, Difference<'a, T, S, A>>,
 }
 
-/// A lazy iterator producing elements in the union of `HashSet`s.
+/// 一個惰性疊代器，產生 `HashSet` 聯集中的元素。
 ///
-/// This `struct` is created by the [`union`] method on [`HashSet`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`HashSet`] 的 [`union`] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`union`]: HashSet::union
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashSet;
@@ -1634,11 +1581,10 @@ impl<T, S, A: Allocator> IntoIterator for HashSet<T, S, A> {
     type Item = T;
     type IntoIter = IntoIter<T, A>;
 
-    /// Creates a consuming iterator, that is, one that moves each value out
-    /// of the set in arbitrary order. The set cannot be used after calling
-    /// this.
+    /// 建立一個消耗型疊代器，即以任意順序將每個值移出集合的疊代器。
+    /// 呼叫此方法後，集合不能再使用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashSet;
@@ -2063,14 +2009,14 @@ where
     }
 }
 
-/// A view into a single entry in a set, which may either be vacant or occupied.
+/// 一個集合中單個條目的視圖，可能是空置的或已佔用的。
 ///
-/// This `enum` is constructed from the [`entry`] method on [`HashSet`].
+/// 此 `enum` 由 [`HashSet`] 的 [`entry`] 方法建構。
 ///
 /// [`HashSet`]: struct.HashSet.html
 /// [`entry`]: struct.HashSet.html#method.entry
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(hash_set_entry)]
@@ -2108,9 +2054,9 @@ pub enum Entry<
     S,
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator = Global,
 > {
-    /// An occupied entry.
+    /// 一個已佔用的條目。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2126,9 +2072,9 @@ pub enum Entry<
     /// ```
     Occupied(OccupiedEntry<'a, T, S, A>),
 
-    /// A vacant entry.
+    /// 一個空置的條目。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2155,12 +2101,12 @@ impl<T: fmt::Debug, S, A: Allocator> fmt::Debug for Entry<'_, T, S, A> {
     }
 }
 
-/// A view into an occupied entry in a `HashSet`.
-/// It is part of the [`Entry`] enum.
+/// 一個 `HashSet` 中已佔用條目的視圖。
+/// 它是 [`Entry`] 列舉的一部分。
 ///
 /// [`Entry`]: enum.Entry.html
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(hash_set_entry)]
@@ -2210,12 +2156,12 @@ impl<T: fmt::Debug, S, A: Allocator> fmt::Debug for OccupiedEntry<'_, T, S, A> {
     }
 }
 
-/// A view into a vacant entry in a `HashSet`.
-/// It is part of the [`Entry`] enum.
+/// 一個 `HashSet` 中空置條目的視圖。
+/// 它是 [`Entry`] 列舉的一部分。
 ///
 /// [`Entry`]: enum.Entry.html
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(hash_set_entry)]
@@ -2256,9 +2202,9 @@ impl<T: fmt::Debug, S, A: Allocator> fmt::Debug for VacantEntry<'_, T, S, A> {
 }
 
 impl<'a, T, S, A: Allocator> Entry<'a, T, S, A> {
-    /// Sets the value of the entry, and returns an OccupiedEntry.
+    /// 設定條目的值，並回傳一個 OccupiedEntry。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2283,9 +2229,9 @@ impl<'a, T, S, A: Allocator> Entry<'a, T, S, A> {
         }
     }
 
-    /// Ensures a value is in the entry by inserting if it was vacant.
+    /// 若條目為空置，則透過插入來確保值存在於條目中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2315,9 +2261,9 @@ impl<'a, T, S, A: Allocator> Entry<'a, T, S, A> {
         }
     }
 
-    /// Returns a reference to this entry's value.
+    /// 回傳此條目值的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2343,9 +2289,9 @@ impl<'a, T, S, A: Allocator> Entry<'a, T, S, A> {
 }
 
 impl<T, S, A: Allocator> OccupiedEntry<'_, T, S, A> {
-    /// Gets a reference to the value in the entry.
+    /// 取得條目中值的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2366,10 +2312,9 @@ impl<T, S, A: Allocator> OccupiedEntry<'_, T, S, A> {
         self.base.get()
     }
 
-    /// Takes the value out of the entry, and returns it.
-    /// Keeps the allocated memory for reuse.
+    /// 取出條目中的值並回傳。保留已配置的記憶體以供重用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2400,10 +2345,9 @@ impl<T, S, A: Allocator> OccupiedEntry<'_, T, S, A> {
 }
 
 impl<'a, T, S, A: Allocator> VacantEntry<'a, T, S, A> {
-    /// Gets a reference to the value that would be used when inserting
-    /// through the `VacantEntry`.
+    /// 取得透過 `VacantEntry` 插入時將使用的值的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2419,9 +2363,9 @@ impl<'a, T, S, A: Allocator> VacantEntry<'a, T, S, A> {
         self.base.get()
     }
 
-    /// Take ownership of the value.
+    /// 取得值的所有權。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]
@@ -2441,9 +2385,9 @@ impl<'a, T, S, A: Allocator> VacantEntry<'a, T, S, A> {
         self.base.into_value()
     }
 
-    /// Sets the value of the entry with the VacantEntry's value.
+    /// 以 VacantEntry 的值設定條目的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(hash_set_entry)]

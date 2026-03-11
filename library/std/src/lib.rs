@@ -1,182 +1,154 @@
-//! # The Rust Standard Library
+//! # Rust 標準函式庫
 //!
-//! The Rust Standard Library is the foundation of portable Rust software, a
-//! set of minimal and battle-tested shared abstractions for the [broader Rust
-//! ecosystem][crates.io]. It offers core types, like [`Vec<T>`] and
-//! [`Option<T>`], library-defined [operations on language
-//! primitives](#primitives), [standard macros](#macros), [I/O] and
-//! [multithreading], among [many other things][other].
+//! Rust 標準函式庫是可攜式 Rust 軟體的基礎，
+//! 一組為[更廣泛的 Rust 生態系][crates.io]提供的精簡且經過實戰考驗的共用抽象。
+//! 它提供核心型別，如 [`Vec<T>`] 和 [`Option<T>`]、
+//! 函式庫定義的[語言原始型別操作](#primitives)、[標準巨集](#macros)、[I/O] 和
+//! [多執行緒][multithreading]，以及[許多其他功能][other]。
 //!
-//! `std` is available to all Rust crates by default. Therefore, the
-//! standard library can be accessed in [`use`] statements through the path
-//! `std`, as in [`use std::env`].
+//! `std` 預設對所有 Rust crate 都可用。因此，可以在 [`use`] 陳述句中透過
+//! 路徑 `std` 來存取標準函式庫，例如 [`use std::env`]。
 //!
-//! # How to read this documentation
+//! # 如何閱讀本文件
 //!
-//! If you already know the name of what you are looking for, the fastest way to
-//! find it is to use the <a href="#" onclick="window.searchState.focus();">search
-//! button</a> at the top of the page.
+//! 如果你已經知道要找什麼，最快的方式是使用頁面頂部的
+//! <a href="#" onclick="window.searchState.focus();">搜尋按鈕</a>。
 //!
-//! Otherwise, you may want to jump to one of these useful sections:
+//! 否則，你可能會想跳到以下實用的章節：
 //!
-//! * [`std::*` modules](#modules)
-//! * [Primitive types](#primitives)
-//! * [Standard macros](#macros)
-//! * [The Rust Prelude]
+//! * [`std::*` 模組](#modules)
+//! * [原始型別](#primitives)
+//! * [標準巨集](#macros)
+//! * [Rust Prelude][The Rust Prelude]
 //!
-//! If this is your first time, the documentation for the standard library is
-//! written to be casually perused. Clicking on interesting things should
-//! generally lead you to interesting places. Still, there are important bits
-//! you don't want to miss, so read on for a tour of the standard library and
-//! its documentation!
+//! 如果這是你第一次閱讀，標準函式庫的文件是以輕鬆瀏覽的方式撰寫的。
+//! 點選有趣的項目通常會帶你到有趣的地方。不過，有些重要的內容你不會想錯過，
+//! 所以請繼續閱讀，來一趟標準函式庫及其文件的導覽之旅！
 //!
-//! Once you are familiar with the contents of the standard library you may
-//! begin to find the verbosity of the prose distracting. At this stage in your
-//! development you may want to press the
+//! 當你熟悉標準函式庫的內容後，你可能會覺得冗長的說明文字令人分心。
+//! 在這個階段，你可能會想按下頁面頂部附近的
 //! "<svg style="width:0.75rem;height:0.75rem" viewBox="0 0 12 12" stroke="currentColor" fill="none"><path d="M2,2l4,4l4,-4M2,6l4,4l4,-4"/></svg>&nbsp;Summary"
-//! button near the top of the page to collapse it into a more skimmable view.
+//! 按鈕，將其摺疊成更容易快速瀏覽的檢視。
 //!
-//! While you are looking at the top of the page, also notice the
-//! "Source" link. Rust's API documentation comes with the source
-//! code and you are encouraged to read it. The standard library source is
-//! generally high quality and a peek behind the curtains is
-//! often enlightening.
+//! 在查看頁面頂部時，也請注意「Source」連結。Rust 的 API 文件附帶原始碼，
+//! 我們鼓勵你閱讀它。標準函式庫的原始碼通常品質很高，
+//! 一窺幕後往往能帶來啟發。
 //!
-//! # What is in the standard library documentation?
+//! # 標準函式庫文件中有什麼？
 //!
-//! First of all, The Rust Standard Library is divided into a number of focused
-//! modules, [all listed further down this page](#modules). These modules are
-//! the bedrock upon which all of Rust is forged, and they have mighty names
-//! like [`std::slice`] and [`std::cmp`]. Modules' documentation typically
-//! includes an overview of the module along with examples, and are a smart
-//! place to start familiarizing yourself with the library.
+//! 首先，Rust 標準函式庫被劃分為許多專注的模組，
+//! [全部列在本頁下方](#modules)。這些模組是所有 Rust 構建的基石，
+//! 它們有著響亮的名字，如 [`std::slice`] 和 [`std::cmp`]。
+//! 模組的文件通常包含模組的概觀和範例，是開始熟悉函式庫的好地方。
 //!
-//! Second, implicit methods on [primitive types] are documented here. This can
-//! be a source of confusion for two reasons:
+//! 其次，[原始型別][primitive types]上的隱含方法也記錄在此。
+//! 這可能會造成困惑，原因有二：
 //!
-//! 1. While primitives are implemented by the compiler, the standard library
-//!    implements methods directly on the primitive types (and it is the only
-//!    library that does so), which are [documented in the section on
-//!    primitives](#primitives).
-//! 2. The standard library exports many modules *with the same name as
-//!    primitive types*. These define additional items related to the primitive
-//!    type, but not the all-important methods.
+//! 1. 雖然原始型別由編譯器實作，但標準函式庫直接在原始型別上實作方法
+//!    （而且它是唯一這樣做的函式庫），這些方法[記錄在原始型別章節中](#primitives)。
+//! 2. 標準函式庫匯出許多*與原始型別同名*的模組。這些模組定義了與原始型別相關的
+//!    額外項目，但不包含那些最重要的方法。
 //!
-//! So for example there is a [page for the primitive type
-//! `char`](primitive::char) that lists all the methods that can be called on
-//! characters (very useful), and there is a [page for the module
-//! `std::char`](crate::char) that documents iterator and error types created by these methods
-//! (rarely useful).
+//! 舉例來說，有一個[原始型別 `char` 的頁面](primitive::char)列出了所有可以在
+//! 字元上呼叫的方法（非常實用），也有一個[模組 `std::char` 的頁面](crate::char)
+//! 記錄了這些方法所建立的疊代器和錯誤型別（較少使用）。
 //!
-//! Note the documentation for the primitives [`str`] and [`[T]`][prim@slice] (also
-//! called 'slice'). Many method calls on [`String`] and [`Vec<T>`] are actually
-//! calls to methods on [`str`] and [`[T]`][prim@slice] respectively, via [deref
-//! coercions][deref-coercions].
+//! 請注意原始型別 [`str`] 和 [`[T]`][prim@slice]（也稱為「切片」）的文件。
+//! 許多在 [`String`] 和 [`Vec<T>`] 上的方法呼叫，實際上是透過
+//! [deref 強制轉換][deref-coercions]分別呼叫 [`str`] 和
+//! [`[T]`][prim@slice] 上的方法。
 //!
-//! Third, the standard library defines [The Rust Prelude], a small collection
-//! of items - mostly traits - that are imported into every module of every
-//! crate. The traits in the prelude are pervasive, making the prelude
-//! documentation a good entry point to learning about the library.
+//! 第三，標準函式庫定義了 [Rust Prelude][The Rust Prelude]，
+//! 一小組項目——主要是 trait——會被匯入每個 crate 的每個模組中。
+//! Prelude 中的 trait 無處不在，因此 prelude 文件是學習函式庫的好起點。
 //!
-//! And finally, the standard library exports a number of standard macros, and
-//! [lists them on this page](#macros) (technically, not all of the standard
-//! macros are defined by the standard library - some are defined by the
-//! compiler - but they are documented here the same). Like the prelude, the
-//! standard macros are imported by default into all crates.
+//! 最後，標準函式庫匯出了許多標準巨集，並[列在本頁中](#macros)
+//! （技術上來說，並非所有標準巨集都由標準函式庫定義——有些由編譯器定義——
+//! 但它們同樣記錄在此）。如同 prelude，標準巨集預設會匯入所有 crate。
 //!
-//! # Contributing changes to the documentation
+//! # 貢獻文件修改
 //!
-//! Check out the Rust contribution guidelines [here](
-//! https://rustc-dev-guide.rust-lang.org/contributing.html#writing-documentation).
-//! The source for this documentation can be found on
-//! [GitHub](https://github.com/rust-lang/rust) in the 'library/std/' directory.
-//! To contribute changes, make sure you read the guidelines first, then submit
-//! pull-requests for your suggested changes.
+//! 請查看 Rust 貢獻指南[在此](
+//! https://rustc-dev-guide.rust-lang.org/contributing.html#writing-documentation)。
+//! 本文件的原始碼可以在 [GitHub](https://github.com/rust-lang/rust) 的
+//! 'library/std/' 目錄中找到。要貢獻修改，請確保你先閱讀指南，
+//! 然後提交 pull request。
 //!
-//! Contributions are appreciated! If you see a part of the docs that can be
-//! improved, submit a PR, or chat with us first on [Zulip][rust-zulip]
-//! #docs.
+//! 我們感謝你的貢獻！如果你看到文件中可以改進的部分，
+//! 請提交 PR，或先在 [Zulip][rust-zulip] #docs 上與我們聊聊。
 //!
-//! # A Tour of The Rust Standard Library
+//! # Rust 標準函式庫導覽
 //!
-//! The rest of this crate documentation is dedicated to pointing out notable
-//! features of The Rust Standard Library.
+//! 本 crate 文件的其餘部分致力於指出 Rust 標準函式庫的顯著特色。
 //!
-//! ## Containers and collections
+//! ## 容器與集合
 //!
-//! The [`option`] and [`result`] modules define optional and error-handling
-//! types, [`Option<T>`] and [`Result<T, E>`]. The [`iter`] module defines
-//! Rust's iterator trait, [`Iterator`], which works with the [`for`] loop to
-//! access collections.
+//! [`option`] 和 [`result`] 模組定義了可選值和錯誤處理型別，
+//! [`Option<T>`] 和 [`Result<T, E>`]。[`iter`] 模組定義了 Rust 的疊代器
+//! trait [`Iterator`]，它與 [`for`] 迴圈搭配使用來存取集合。
 //!
-//! The standard library exposes three common ways to deal with contiguous
-//! regions of memory:
+//! 標準函式庫提供三種常見的方式來處理連續的記憶體區域：
 //!
-//! * [`Vec<T>`] - A heap-allocated *vector* that is resizable at runtime.
-//! * [`[T; N]`][prim@array] - An inline *array* with a fixed size at compile time.
-//! * [`[T]`][prim@slice] - A dynamically sized *slice* into any other kind of contiguous
-//!   storage, whether heap-allocated or not.
+//! * [`Vec<T>`] - 在堆積上配置的*向量*，可在執行期調整大小。
+//! * [`[T; N]`][prim@array] - 行內的*陣列*，在編譯期具有固定大小。
+//! * [`[T]`][prim@slice] - 動態大小的*切片*，可以指向任何種類的連續儲存空間，
+//!   無論是否在堆積上配置。
 //!
-//! Slices can only be handled through some kind of *pointer*, and as such come
-//! in many flavors such as:
+//! 切片只能透過某種*指標*來處理，因此有多種形式：
 //!
-//! * `&[T]` - *shared slice*
-//! * `&mut [T]` - *mutable slice*
-//! * [`Box<[T]>`][owned slice] - *owned slice*
+//! * `&[T]` - *共享切片*
+//! * `&mut [T]` - *可變切片*
+//! * [`Box<[T]>`][owned slice] - *擁有所有權的切片*
 //!
-//! [`str`], a UTF-8 string slice, is a primitive type, and the standard library
-//! defines many methods for it. Rust [`str`]s are typically accessed as
-//! immutable references: `&str`. Use the owned [`String`] for building and
-//! mutating strings.
+//! [`str`]，一個 UTF-8 字串切片，是一種原始型別，標準函式庫為它定義了許多方法。
+//! Rust 的 [`str`] 通常以不可變參照的形式存取：`&str`。
+//! 使用擁有所有權的 [`String`] 來建構和修改字串。
 //!
-//! For converting to strings use the [`format!`] macro, and for converting from
-//! strings use the [`FromStr`] trait.
+//! 要轉換為字串，使用 [`format!`] 巨集；要從字串轉換，使用 [`FromStr`] trait。
 //!
-//! Data may be shared by placing it in a reference-counted box or the [`Rc`]
-//! type, and if further contained in a [`Cell`] or [`RefCell`], may be mutated
-//! as well as shared. Likewise, in a concurrent setting it is common to pair an
-//! atomically-reference-counted box, [`Arc`], with a [`Mutex`] to get the same
-//! effect.
+//! 資料可以透過放入參照計數的 box 或 [`Rc`] 型別來共享，
+//! 如果進一步包含在 [`Cell`] 或 [`RefCell`] 中，則可以同時共享和修改。
+//! 同樣地，在並行環境中，常見的做法是將不可分割參照計數的 box [`Arc`]
+//! 與 [`Mutex`] 搭配使用來達到相同的效果。
 //!
-//! The [`collections`] module defines maps, sets, linked lists and other
-//! typical collection types, including the common [`HashMap<K, V>`].
+//! [`collections`] 模組定義了映射、集合、連結串列和其他典型的集合型別，
+//! 包括常用的 [`HashMap<K, V>`]。
 //!
-//! ## Platform abstractions and I/O
+//! ## 平台抽象與 I/O
 //!
-//! Besides basic data types, the standard library is largely concerned with
-//! abstracting over differences in common platforms, most notably Windows and
-//! Unix derivatives.
+//! 除了基本資料型別之外，標準函式庫主要關注於抽象化常見平台之間的差異，
+//! 最顯著的是 Windows 和 Unix 衍生系統。
 //!
-//! Common types of I/O, including [files], [TCP], and [UDP], are defined in
-//! the [`io`], [`fs`], and [`net`] modules.
+//! 常見的 I/O 型別，包括[檔案][files]、[TCP] 和 [UDP]，定義在
+//! [`io`]、[`fs`] 和 [`net`] 模組中。
 //!
-//! The [`thread`] module contains Rust's threading abstractions. [`sync`]
-//! contains further primitive shared memory types, including [`atomic`], [`mpmc`] and
-//! [`mpsc`], which contains the channel types for message passing.
+//! [`thread`] 模組包含 Rust 的執行緒抽象。[`sync`] 包含更多原始的
+//! 共享記憶體型別，包括 [`atomic`]、[`mpmc`] 和 [`mpsc`]，
+//! 後者包含用於訊息傳遞的通道型別。
 //!
-//! # Use before and after `main()`
+//! # 在 `main()` 之前和之後使用
 //!
-//! Many parts of the standard library are expected to work before and after `main()`;
-//! but this is not guaranteed or ensured by tests. It is recommended that you write your own tests
-//! and run them on each platform you wish to support.
-//! This means that use of `std` before/after main, especially of features that interact with the
-//! OS or global state, is exempted from stability and portability guarantees and instead only
-//! provided on a best-effort basis. Nevertheless bug reports are appreciated.
+//! 標準函式庫的許多部分預期在 `main()` 之前和之後都能運作；
+//! 但這並未被保證或經過測試確認。建議你撰寫自己的測試，
+//! 並在你希望支援的每個平台上執行。
+//! 這意味著在 main 之前/之後使用 `std`，特別是與作業系統或全域狀態互動的功能，
+//! 不受穩定性和可攜性保證的約束，而僅以盡力而為的方式提供。
+//! 儘管如此，我們仍然歡迎錯誤回報。
 //!
-//! On the other hand `core` and `alloc` are most likely to work in such environments with
-//! the caveat that any hookable behavior such as panics, oom handling or allocators will also
-//! depend on the compatibility of the hooks.
+//! 另一方面，`core` 和 `alloc` 最有可能在這些環境中運作，
+//! 但需注意任何可掛鉤的行為（如 panic、記憶體不足處理或配置器）
+//! 也取決於掛鉤的相容性。
 //!
-//! Some features may also behave differently outside main, e.g. stdio could become unbuffered,
-//! some panics might turn into aborts, backtraces might not get symbolicated or similar.
+//! 某些功能在 main 之外也可能有不同的行為，例如 stdio 可能變為無緩衝，
+//! 某些 panic 可能變為中止，回溯可能無法符號化等。
 //!
-//! Non-exhaustive list of known limitations:
+//! 已知限制的非完整清單：
 //!
-//! - after-main use of thread-locals, which also affects additional features:
+//! - 在 main 之後使用執行緒區域變數，這也會影響額外的功能：
 //!   - [`thread::current()`]
-//! - under UNIX, before main, file descriptors 0, 1, and 2 may be unchanged
-//!   (they are guaranteed to be open during main,
-//!    and are opened to /dev/null O_RDWR if they weren't open on program start)
+//! - 在 UNIX 下，main 之前，檔案描述子 0、1 和 2 可能未被變更
+//!   （在 main 期間保證它們是開啟的，
+//!    如果在程式啟動時未開啟，則會以 O_RDWR 模式開啟到 /dev/null）
 //!
 //!
 //! [I/O]: io

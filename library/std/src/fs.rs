@@ -1,30 +1,26 @@
-//! Filesystem manipulation operations.
+//! 檔案系統操作。
 //!
-//! This module contains basic methods to manipulate the contents of the local
-//! filesystem. All methods in this module represent cross-platform filesystem
-//! operations. Extra platform-specific functionality can be found in the
-//! extension traits of `std::os::$platform`.
+//! 此模組包含操作本地檔案系統內容的基本方法。此模組中的所有方法均代表跨平台的
+//! 檔案系統操作。額外的平台特定功能可在 `std::os::$platform` 的擴充 trait 中找到。
 //!
-//! # Time of Check to Time of Use (TOCTOU)
+//! # 檢查時間到使用時間（TOCTOU）
 //!
-//! Many filesystem operations are subject to a race condition known as "Time of Check to Time of Use"
-//! (TOCTOU). This occurs when a program checks a condition (like file existence or permissions)
-//! and then uses the result of that check to make a decision, but the condition may have changed
-//! between the check and the use.
+//! 許多檔案系統操作容易受到稱為「檢查時間到使用時間」（TOCTOU）的競爭條件影響。
+//! 當程式檢查某個條件（例如檔案是否存在或權限），然後根據檢查結果做出決定，但條件
+//! 可能已在檢查與使用之間發生改變時，就會出現這種情況。
 //!
-//! For example, checking if a file exists and then creating it if it doesn't is vulnerable to
-//! TOCTOU - another process could create the file between your check and creation attempt.
+//! 例如，檢查檔案是否存在後再建立它的操作容易受到 TOCTOU 的影響——另一個行程可能
+//! 在您的檢查與建立嘗試之間建立了該檔案。
 //!
-//! Another example is with symbolic links: when removing a directory, if another process replaces
-//! the directory with a symbolic link between the check and the removal operation, the removal
-//! might affect the wrong location. This is why operations like [`remove_dir_all`] need to use
-//! atomic operations to prevent such race conditions.
+//! 另一個例子涉及符號連結：當刪除目錄時，如果另一個行程在檢查與刪除操作之間將目錄
+//! 替換為符號連結，則刪除操作可能會影響錯誤的位置。這就是為什麼 [`remove_dir_all`]
+//! 等操作需要使用原子操作來防止此類競爭條件。
 //!
-//! To avoid TOCTOU issues:
-//! - Be aware that metadata operations (like [`metadata`] or [`symlink_metadata`]) may be affected by
-//! changes made by other processes.
-//! - Use atomic operations when possible (like [`File::create_new`] instead of checking existence then creating).
-//! - Keep file open for the duration of operations.
+//! 為了避免 TOCTOU 問題：
+//! - 請注意，元資料操作（例如 [`metadata`] 或 [`symlink_metadata`]）可能會受到其他
+//! 行程所做更改的影響。
+//! - 盡可能使用原子操作（例如用 [`File::create_new`] 代替先檢查存在再建立）。
+//! - 在操作期間保持檔案開啟。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 #![deny(unsafe_op_in_unsafe_fn)]
@@ -50,23 +46,21 @@ use crate::sys::{AsInner, AsInnerMut, FromInner, IntoInner, fs as fs_imp};
 use crate::time::SystemTime;
 use crate::{error, fmt};
 
-/// An object providing access to an open file on the filesystem.
+/// 提供對檔案系統上已開啟檔案的存取物件。
 ///
-/// An instance of a `File` can be read and/or written depending on what options
-/// it was opened with. Files also implement [`Seek`] to alter the logical cursor
-/// that the file contains internally.
+/// `File` 的實例可依開啟時設定的選項進行讀取和/或寫入。`File` 也實作了 [`Seek`]，
+/// 可用來改變檔案內部邏輯游標的位置。
 ///
-/// Files are automatically closed when they go out of scope.  Errors detected
-/// on closing are ignored by the implementation of `Drop`.  Use the method
-/// [`sync_all`] if these errors must be manually handled.
+/// 檔案在超出作用域時會自動關閉。關閉時偵測到的錯誤會被 `Drop` 的實作忽略。
+/// 若必須手動處理這些錯誤，請使用 [`sync_all`] 方法。
 ///
-/// `File` does not buffer reads and writes. For efficiency, consider wrapping the
-/// file in a [`BufReader`] or [`BufWriter`] when performing many small [`read`]
-/// or [`write`] calls, unless unbuffered reads and writes are required.
+/// `File` 不會對讀取和寫入進行緩衝。為了提升效能，在執行許多小型 [`read`]
+/// 或 [`write`] 呼叫時，請考慮將檔案包裝在 [`BufReader`] 或 [`BufWriter`] 中，
+/// 除非需要無緩衝的讀取和寫入。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Creates a new file and write bytes to it (you can also use [`write`]):
+/// 建立一個新檔案並向其寫入位元組（也可以使用 [`write`]）：
 ///
 /// ```no_run
 /// use std::fs::File;
@@ -79,7 +73,7 @@ use crate::{error, fmt};
 /// }
 /// ```
 ///
-/// Reads the contents of a file into a [`String`] (you can also use [`read`]):
+/// 將檔案內容讀取到 [`String`] 中（也可以使用 [`read`]）：
 ///
 /// ```no_run
 /// use std::fs::File;
@@ -94,7 +88,7 @@ use crate::{error, fmt};
 /// }
 /// ```
 ///
-/// Using a buffered [`Read`]er:
+/// 使用緩衝的 [`Read`]er：
 ///
 /// ```no_run
 /// use std::fs::File;
@@ -111,19 +105,15 @@ use crate::{error, fmt};
 /// }
 /// ```
 ///
-/// Note that, although read and write methods require a `&mut File`, because
-/// of the interfaces for [`Read`] and [`Write`], the holder of a `&File` can
-/// still modify the file, either through methods that take `&File` or by
-/// retrieving the underlying OS object and modifying the file that way.
-/// Additionally, many operating systems allow concurrent modification of files
-/// by different processes. Avoid assuming that holding a `&File` means that the
-/// file will not change.
+/// 請注意，雖然讀取和寫入方法需要 `&mut File`，但由於 [`Read`] 和 [`Write`] 的介面，
+/// 持有 `&File` 的人仍然可以修改檔案，無論是透過接受 `&File` 的方法，還是透過取得
+/// 底層作業系統物件並以此方式修改檔案。此外，許多作業系統允許不同行程同時修改檔案。
+/// 請避免假設持有 `&File` 就意味著檔案不會改變。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On Windows, the implementation of [`Read`] and [`Write`] traits for `File`
-/// perform synchronous I/O operations. Therefore the underlying file must not
-/// have been opened for asynchronous I/O (e.g. by using `FILE_FLAG_OVERLAPPED`).
+/// 在 Windows 上，`File` 的 [`Read`] 和 [`Write`] trait 實作執行同步 I/O 操作。
+/// 因此，底層檔案必須不是為非同步 I/O 而開啟（例如使用 `FILE_FLAG_OVERLAPPED`）。
 ///
 /// [`BufReader`]: io::BufReader
 /// [`BufWriter`]: io::BufWriter
@@ -136,39 +126,38 @@ pub struct File {
     inner: fs_imp::File,
 }
 
-/// An enumeration of possible errors which can occur while trying to acquire a lock
-/// from the [`try_lock`] method and [`try_lock_shared`] method on a [`File`].
+/// 嘗試從 [`File`] 的 [`try_lock`] 方法和 [`try_lock_shared`] 方法取得鎖定時
+/// 可能發生的錯誤列舉。
 ///
 /// [`try_lock`]: File::try_lock
 /// [`try_lock_shared`]: File::try_lock_shared
 #[stable(feature = "file_lock", since = "1.89.0")]
 pub enum TryLockError {
-    /// The lock could not be acquired due to an I/O error on the file. The standard library will
-    /// not return an [`ErrorKind::WouldBlock`] error inside [`TryLockError::Error`]
+    /// 由於檔案發生 I/O 錯誤而無法取得鎖定。標準函式庫不會在 [`TryLockError::Error`]
+    /// 中回傳 [`ErrorKind::WouldBlock`] 錯誤。
     ///
     /// [`ErrorKind::WouldBlock`]: io::ErrorKind::WouldBlock
     Error(io::Error),
-    /// The lock could not be acquired at this time because it is held by another handle/process.
+    /// 此時無法取得鎖定，因為鎖定已被另一個控制代碼/行程持有。
     WouldBlock,
 }
 
-/// An object providing access to a directory on the filesystem.
+/// 提供對檔案系統上目錄的存取物件。
 ///
-/// Directories are automatically closed when they go out of scope.  Errors detected
-/// on closing are ignored by the implementation of `Drop`.
+/// 目錄在超出作用域時會自動關閉。關閉時偵測到的錯誤會被 `Drop` 的實作忽略。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On supported systems (including Windows and some UNIX-based OSes), this function acquires a
-/// handle/file descriptor for the directory. This allows functions like [`Dir::open_file`] to
-/// avoid [TOCTOU] errors when the directory itself is being moved.
+/// 在受支援的系統上（包括 Windows 和部分以 UNIX 為基礎的作業系統），此函式會為
+/// 目錄取得控制代碼/檔案描述符。這允許 [`Dir::open_file`] 等函式在目錄本身被移動時
+/// 避免 [TOCTOU] 錯誤。
 ///
-/// On other systems, it stores an absolute path (see [`canonicalize()`]). In the latter case, no
-/// [TOCTOU] guarantees are made.
+/// 在其他系統上，它儲存一個絕對路徑（參見 [`canonicalize()`]）。在後者情況下，
+/// 不提供任何 [TOCTOU] 保證。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Opens a directory and then a file inside it.
+/// 開啟一個目錄，然後開啟其中的一個檔案。
 ///
 /// ```no_run
 /// #![feature(dirfd)]
@@ -189,67 +178,56 @@ pub struct Dir {
     inner: fs_imp::Dir,
 }
 
-/// Metadata information about a file.
+/// 有關檔案的元資料資訊。
 ///
-/// This structure is returned from the [`metadata`] or
-/// [`symlink_metadata`] function or method and represents known
-/// metadata about a file such as its permissions, size, modification
-/// times, etc.
+/// 此結構由 [`metadata`] 或 [`symlink_metadata`] 函式或方法回傳，
+/// 代表已知的檔案元資料，例如其權限、大小、修改時間等。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Clone)]
 pub struct Metadata(fs_imp::FileAttr);
 
-/// Iterator over the entries in a directory.
+/// 目錄中項目的疊代器。
 ///
-/// This iterator is returned from the [`read_dir`] function of this module and
-/// will yield instances of <code>[io::Result]<[DirEntry]></code>. Through a [`DirEntry`]
-/// information like the entry's path and possibly other metadata can be
-/// learned.
+/// 此疊代器由此模組的 [`read_dir`] 函式回傳，並會產生 <code>[io::Result]<[DirEntry]></code>
+/// 的實例。透過 [`DirEntry`] 可以獲取項目路徑及其他可能的元資料等資訊。
 ///
-/// The order in which this iterator returns entries is platform and filesystem
-/// dependent.
+/// 此疊代器回傳項目的順序取決於平台和檔案系統。
 ///
-/// # Errors
-/// This [`io::Result`] will be an [`Err`] if an error occurred while fetching
-/// the next entry from the OS.
+/// # 錯誤
+/// 如果從作業系統取得下一個項目時發生錯誤，此 [`io::Result`] 將是 [`Err`]。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Debug)]
 pub struct ReadDir(fs_imp::ReadDir);
 
-/// Entries returned by the [`ReadDir`] iterator.
+/// 由 [`ReadDir`] 疊代器回傳的項目。
 ///
-/// An instance of `DirEntry` represents an entry inside of a directory on the
-/// filesystem. Each entry can be inspected via methods to learn about the full
-/// path or possibly other metadata through per-platform extension traits.
+/// `DirEntry` 的實例代表檔案系統上目錄內的一個項目。每個項目都可以透過方法進行
+/// 檢查，以了解完整路徑或透過每平台的擴充 trait 了解其他可能的元資料。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// On Unix, the `DirEntry` struct contains an internal reference to the open
-/// directory. Holding `DirEntry` objects will consume a file handle even
-/// after the `ReadDir` iterator is dropped.
+/// 在 Unix 上，`DirEntry` 結構包含對已開啟目錄的內部參照。即使在 `ReadDir` 疊代器
+/// 被丟棄後，持有 `DirEntry` 物件仍會消耗一個檔案控制代碼。
 ///
-/// Note that this [may change in the future][changes].
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct DirEntry(fs_imp::DirEntry);
 
-/// Options and flags which can be used to configure how a file is opened.
+/// 可用於設定如何開啟檔案的選項和旗標。
 ///
-/// This builder exposes the ability to configure how a [`File`] is opened and
-/// what operations are permitted on the open file. The [`File::open`] and
-/// [`File::create`] methods are aliases for commonly used options using this
-/// builder.
+/// 此建構器提供設定 [`File`] 開啟方式以及對開啟的檔案允許哪些操作的能力。
+/// [`File::open`] 和 [`File::create`] 方法是使用此建構器的常用選項的別名。
 ///
-/// Generally speaking, when using `OpenOptions`, you'll first call
-/// [`OpenOptions::new`], then chain calls to methods to set each option, then
-/// call [`OpenOptions::open`], passing the path of the file you're trying to
-/// open. This will give you a [`io::Result`] with a [`File`] inside that you
-/// can further operate on.
+/// 一般來說，使用 `OpenOptions` 時，您需要先呼叫 [`OpenOptions::new`]，
+/// 然後鏈式呼叫方法以設定每個選項，最後呼叫 [`OpenOptions::open`] 並傳入
+/// 要開啟的檔案路徑。這將為您提供一個含有 [`File`] 的 [`io::Result`]，
+/// 您可以進一步對其進行操作。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Opening a file to read:
+/// 開啟一個檔案進行讀取：
 ///
 /// ```no_run
 /// use std::fs::OpenOptions;
@@ -257,8 +235,7 @@ pub struct DirEntry(fs_imp::DirEntry);
 /// let file = OpenOptions::new().read(true).open("foo.txt");
 /// ```
 ///
-/// Opening a file for both reading and writing, as well as creating it if it
-/// doesn't exist:
+/// 開啟一個檔案進行讀寫，若不存在則建立它：
 ///
 /// ```no_run
 /// use std::fs::OpenOptions;
@@ -274,17 +251,16 @@ pub struct DirEntry(fs_imp::DirEntry);
 #[cfg_attr(not(test), rustc_diagnostic_item = "FsOpenOptions")]
 pub struct OpenOptions(fs_imp::OpenOptions);
 
-/// Representation of the various timestamps on a file.
+/// 檔案上各種時間戳記的表示。
 #[derive(Copy, Clone, Debug, Default)]
 #[stable(feature = "file_set_times", since = "1.75.0")]
 pub struct FileTimes(fs_imp::FileTimes);
 
-/// Representation of the various permissions on a file.
+/// 檔案上各種權限的表示。
 ///
-/// This module only currently provides one bit of information,
-/// [`Permissions::readonly`], which is exposed on all currently supported
-/// platforms. Unix-specific functionality, such as mode bits, is available
-/// through the [`PermissionsExt`] trait.
+/// 此模組目前只提供一個資訊位元 [`Permissions::readonly`]，
+/// 該位元在所有目前支援的平台上都有公開。Unix 特定的功能（例如模式位元）
+/// 可透過 [`PermissionsExt`] trait 取得。
 ///
 /// [`PermissionsExt`]: crate::os::unix::fs::PermissionsExt
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -292,16 +268,16 @@ pub struct FileTimes(fs_imp::FileTimes);
 #[cfg_attr(not(test), rustc_diagnostic_item = "FsPermissions")]
 pub struct Permissions(fs_imp::FilePermissions);
 
-/// A structure representing a type of file with accessors for each file type.
-/// It is returned by [`Metadata::file_type`] method.
+/// 代表檔案型別的結構，具有每種檔案型別的存取器。
+/// 由 [`Metadata::file_type`] 方法回傳。
 #[stable(feature = "file_type", since = "1.1.0")]
 #[derive(Copy, Clone, PartialEq, Eq, Hash)]
 #[cfg_attr(not(test), rustc_diagnostic_item = "FileType")]
 pub struct FileType(fs_imp::FileType);
 
-/// A builder used to create directories in various manners.
+/// 用於以各種方式建立目錄的建構器。
 ///
-/// This builder also supports platform-specific options.
+/// 此建構器也支援平台特定的選項。
 #[stable(feature = "dir_builder", since = "1.6.0")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "DirBuilder")]
 #[derive(Debug)]
@@ -310,22 +286,22 @@ pub struct DirBuilder {
     recursive: bool,
 }
 
-/// Reads the entire contents of a file into a bytes vector.
+/// 將檔案的全部內容讀取到位元組向量中。
 ///
-/// This is a convenience function for using [`File::open`] and [`read_to_end`]
-/// with fewer imports and without an intermediate variable.
+/// 這是一個便利函式，用於以較少的匯入和無需中間變數的方式使用 [`File::open`]
+/// 和 [`read_to_end`]。
 ///
 /// [`read_to_end`]: Read::read_to_end
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error if `path` does not already exist.
-/// Other errors may also be returned according to [`OpenOptions::open`].
+/// 如果 `path` 尚不存在，此函式將回傳錯誤。
+/// 根據 [`OpenOptions::open`]，也可能回傳其他錯誤。
 ///
-/// While reading from the file, this function handles [`io::ErrorKind::Interrupted`]
-/// with automatic retries. See [io::Read] documentation for details.
+/// 從檔案讀取時，此函式會處理 [`io::ErrorKind::Interrupted`] 並自動重試。
+/// 詳情請參閱 [io::Read] 文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -348,25 +324,24 @@ pub fn read<P: AsRef<Path>>(path: P) -> io::Result<Vec<u8>> {
     inner(path.as_ref())
 }
 
-/// Reads the entire contents of a file into a string.
+/// 將檔案的全部內容讀取到字串中。
 ///
-/// This is a convenience function for using [`File::open`] and [`read_to_string`]
-/// with fewer imports and without an intermediate variable.
+/// 這是一個便利函式，用於以較少的匯入和無需中間變數的方式使用 [`File::open`]
+/// 和 [`read_to_string`]。
 ///
 /// [`read_to_string`]: Read::read_to_string
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error if `path` does not already exist.
-/// Other errors may also be returned according to [`OpenOptions::open`].
+/// 如果 `path` 尚不存在，此函式將回傳錯誤。
+/// 根據 [`OpenOptions::open`]，也可能回傳其他錯誤。
 ///
-/// If the contents of the file are not valid UTF-8, then an error will also be
-/// returned.
+/// 如果檔案內容不是有效的 UTF-8，也會回傳錯誤。
 ///
-/// While reading from the file, this function handles [`io::ErrorKind::Interrupted`]
-/// with automatic retries. See [io::Read] documentation for details.
+/// 從檔案讀取時，此函式會處理 [`io::ErrorKind::Interrupted`] 並自動重試。
+/// 詳情請參閱 [io::Read] 文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -391,20 +366,17 @@ pub fn read_to_string<P: AsRef<Path>>(path: P) -> io::Result<String> {
     inner(path.as_ref())
 }
 
-/// Writes a slice as the entire contents of a file.
+/// 將一個切片作為檔案的全部內容寫入。
 ///
-/// This function will create a file if it does not exist,
-/// and will entirely replace its contents if it does.
+/// 若檔案不存在，此函式將建立該檔案；若檔案已存在，則會完全替換其內容。
 ///
-/// Depending on the platform, this function may fail if the
-/// full directory path does not exist.
+/// 根據平台的不同，如果完整的目錄路徑不存在，此函式可能會失敗。
 ///
-/// This is a convenience function for using [`File::create`] and [`write_all`]
-/// with fewer imports.
+/// 這是一個便利函式，用於以較少的匯入使用 [`File::create`] 和 [`write_all`]。
 ///
 /// [`write_all`]: Write::write_all
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -423,23 +395,22 @@ pub fn write<P: AsRef<Path>, C: AsRef<[u8]>>(path: P, contents: C) -> io::Result
     inner(path.as_ref(), contents.as_ref())
 }
 
-/// Changes the timestamps of the file or directory at the specified path.
+/// 變更指定路徑上檔案或目錄的時間戳記。
 ///
-/// This function will attempt to set the access and modification times
-/// to the times specified. If the path refers to a symbolic link, this function
-/// will follow the link and change the timestamps of the target file.
+/// 此函式將嘗試將存取和修改時間設定為指定的時間。如果路徑指向符號連結，
+/// 此函式將追蹤連結並變更目標檔案的時間戳記。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `utimensat` function on Unix platforms, the
-/// `setattrlist` function on Apple platforms, and the `SetFileTime` function on Windows.
+/// 此函式目前對應 Unix 平台上的 `utimensat` 函式、Apple 平台上的
+/// `setattrlist` 函式，以及 Windows 上的 `SetFileTime` 函式。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error if the user lacks permission to change timestamps on the
-/// target file or symlink. It may also return an error if the OS does not support it.
+/// 如果使用者沒有變更目標檔案或符號連結時間戳記的權限，此函式將回傳錯誤。
+/// 如果作業系統不支援此操作，也可能回傳錯誤。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// #![feature(fs_set_times)]
@@ -463,24 +434,23 @@ pub fn set_times<P: AsRef<Path>>(path: P, times: FileTimes) -> io::Result<()> {
     fs_imp::set_times(path.as_ref(), times.0)
 }
 
-/// Changes the timestamps of the file or symlink at the specified path.
+/// 變更指定路徑上檔案或符號連結的時間戳記。
 ///
-/// This function will attempt to set the access and modification times
-/// to the times specified. Differ from `set_times`, if the path refers to a symbolic link,
-/// this function will change the timestamps of the symlink itself, not the target file.
+/// 此函式將嘗試將存取和修改時間設定為指定的時間。與 `set_times` 不同，
+/// 如果路徑指向符號連結，此函式將變更符號連結本身的時間戳記，而非目標檔案。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `utimensat` function with `AT_SYMLINK_NOFOLLOW` on
-/// Unix platforms, the `setattrlist` function with `FSOPT_NOFOLLOW` on Apple platforms, and the
-/// `SetFileTime` function on Windows.
+/// 此函式目前對應 Unix 平台上帶有 `AT_SYMLINK_NOFOLLOW` 旗標的 `utimensat` 函式、
+/// Apple 平台上帶有 `FSOPT_NOFOLLOW` 旗標的 `setattrlist` 函式，
+/// 以及 Windows 上的 `SetFileTime` 函式。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error if the user lacks permission to change timestamps on the
-/// target file or symlink. It may also return an error if the OS does not support it.
+/// 如果使用者沒有變更目標檔案或符號連結時間戳記的權限，此函式將回傳錯誤。
+/// 如果作業系統不支援此操作，也可能回傳錯誤。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// #![feature(fs_set_times)]
@@ -539,20 +509,20 @@ impl From<TryLockError> for io::Error {
 }
 
 impl File {
-    /// Attempts to open a file in read-only mode.
+    /// 嘗試以唯讀模式開啟檔案。
     ///
-    /// See the [`OpenOptions::open`] method for more details.
+    /// 詳情請參閱 [`OpenOptions::open`] 方法。
     ///
-    /// If you only need to read the entire file contents,
-    /// consider [`std::fs::read()`][self::read] or
-    /// [`std::fs::read_to_string()`][self::read_to_string] instead.
+    /// 如果只需要讀取整個檔案內容，請考慮改用
+    /// [`std::fs::read()`][self::read] 或
+    /// [`std::fs::read_to_string()`][self::read_to_string]。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if `path` does not already exist.
-    /// Other errors may also be returned according to [`OpenOptions::open`].
+    /// 如果 `path` 尚不存在，此函式將回傳錯誤。
+    /// 根據 [`OpenOptions::open`]，也可能回傳其他錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -570,22 +540,21 @@ impl File {
         OpenOptions::new().read(true).open(path.as_ref())
     }
 
-    /// Attempts to open a file in read-only mode with buffering.
+    /// 嘗試以具有緩衝的唯讀模式開啟檔案。
     ///
-    /// See the [`OpenOptions::open`] method, the [`BufReader`][io::BufReader] type,
-    /// and the [`BufRead`][io::BufRead] trait for more details.
+    /// 詳情請參閱 [`OpenOptions::open`] 方法、[`BufReader`][io::BufReader] 型別
+    /// 以及 [`BufRead`][io::BufRead] trait。
     ///
-    /// If you only need to read the entire file contents,
-    /// consider [`std::fs::read()`][self::read] or
-    /// [`std::fs::read_to_string()`][self::read_to_string] instead.
+    /// 如果只需要讀取整個檔案內容，請考慮改用
+    /// [`std::fs::read()`][self::read] 或
+    /// [`std::fs::read_to_string()`][self::read_to_string]。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if `path` does not already exist,
-    /// or if memory allocation fails for the new buffer.
-    /// Other errors may also be returned according to [`OpenOptions::open`].
+    /// 如果 `path` 尚不存在，或為新緩衝區配置記憶體失敗，此函式將回傳錯誤。
+    /// 根據 [`OpenOptions::open`]，也可能回傳其他錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(file_buffered)]
@@ -609,19 +578,17 @@ impl File {
         Ok(io::BufReader::with_buffer(file, buffer))
     }
 
-    /// Opens a file in write-only mode.
+    /// 以唯寫模式開啟檔案。
     ///
-    /// This function will create a file if it does not exist,
-    /// and will truncate it if it does.
+    /// 若檔案不存在，此函式將建立該檔案；若檔案已存在，則會截斷它。
     ///
-    /// Depending on the platform, this function may fail if the
-    /// full directory path does not exist.
-    /// See the [`OpenOptions::open`] function for more details.
+    /// 根據平台的不同，如果完整的目錄路徑不存在，此函式可能會失敗。
+    /// 詳情請參閱 [`OpenOptions::open`] 函式。
     ///
-    /// See also [`std::fs::write()`][self::write] for a simple function to
-    /// create a file with some given data.
+    /// 另請參閱 [`std::fs::write()`][self::write]，這是一個用於建立包含
+    /// 指定資料的檔案的簡單函式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -638,21 +605,18 @@ impl File {
         OpenOptions::new().write(true).create(true).truncate(true).open(path.as_ref())
     }
 
-    /// Opens a file in write-only mode with buffering.
+    /// 以具有緩衝的唯寫模式開啟檔案。
     ///
-    /// This function will create a file if it does not exist,
-    /// and will truncate it if it does.
+    /// 若檔案不存在，此函式將建立該檔案；若檔案已存在，則會截斷它。
     ///
-    /// Depending on the platform, this function may fail if the
-    /// full directory path does not exist.
+    /// 根據平台的不同，如果完整的目錄路徑不存在，此函式可能會失敗。
     ///
-    /// See the [`OpenOptions::open`] method and the
-    /// [`BufWriter`][io::BufWriter] type for more details.
+    /// 詳情請參閱 [`OpenOptions::open`] 方法和 [`BufWriter`][io::BufWriter] 型別。
     ///
-    /// See also [`std::fs::write()`][self::write] for a simple function to
-    /// create a file with some given data.
+    /// 另請參閱 [`std::fs::write()`][self::write]，這是一個用於建立包含
+    /// 指定資料的檔案的簡單函式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(file_buffered)]
@@ -677,25 +641,22 @@ impl File {
         Ok(io::BufWriter::with_buffer(file, buffer))
     }
 
-    /// Creates a new file in read-write mode; error if the file exists.
+    /// 以讀寫模式建立新檔案；若檔案已存在則回傳錯誤。
     ///
-    /// This function will create a file if it does not exist, or return an error if it does. This
-    /// way, if the call succeeds, the file returned is guaranteed to be new.
-    /// If a file exists at the target location, creating a new file will fail with [`AlreadyExists`]
-    /// or another error based on the situation. See [`OpenOptions::open`] for a
-    /// non-exhaustive list of likely errors.
+    /// 若檔案不存在，此函式將建立該檔案；若檔案已存在，則回傳錯誤。這樣，
+    /// 如果呼叫成功，回傳的檔案保證是新建立的。如果目標位置已存在檔案，
+    /// 建立新檔案將以 [`AlreadyExists`] 或其他基於情況的錯誤失敗。
+    /// 可能的錯誤的非完整列表請參閱 [`OpenOptions::open`]。
     ///
-    /// This option is useful because it is atomic. Otherwise between checking whether a file
-    /// exists and creating a new one, the file may have been created by another process (a [TOCTOU]
-    /// race condition / attack).
+    /// 此選項很有用，因為它是原子的。否則在檢查檔案是否存在和建立新檔案之間，
+    /// 該檔案可能已被另一個行程建立（[TOCTOU] 競爭條件/攻擊）。
     ///
-    /// This can also be written using
-    /// `File::options().read(true).write(true).create_new(true).open(...)`.
+    /// 也可以使用 `File::options().read(true).write(true).create_new(true).open(...)` 來實現。
     ///
     /// [`AlreadyExists`]: crate::io::ErrorKind::AlreadyExists
     /// [TOCTOU]: self#time-of-check-to-time-of-use-toctou
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -712,21 +673,19 @@ impl File {
         OpenOptions::new().read(true).write(true).create_new(true).open(path.as_ref())
     }
 
-    /// Returns a new OpenOptions object.
+    /// 回傳一個新的 OpenOptions 物件。
     ///
-    /// This function returns a new OpenOptions object that you can use to
-    /// open or create a file with specific options if `open()` or `create()`
-    /// are not appropriate.
+    /// 如果 `open()` 或 `create()` 不適合，此函式會回傳一個新的 OpenOptions 物件，
+    /// 您可以使用它以特定選項開啟或建立檔案。
     ///
-    /// It is equivalent to `OpenOptions::new()`, but allows you to write more
-    /// readable code. Instead of
-    /// `OpenOptions::new().append(true).open("example.log")`,
-    /// you can write `File::options().append(true).open("example.log")`. This
-    /// also avoids the need to import `OpenOptions`.
+    /// 它等同於 `OpenOptions::new()`，但允許您撰寫更易讀的程式碼。
+    /// 例如可以用 `File::options().append(true).open("example.log")` 代替
+    /// `OpenOptions::new().append(true).open("example.log")`。
+    /// 這也避免了匯入 `OpenOptions` 的需要。
     ///
-    /// See the [`OpenOptions::new`] function for more details.
+    /// 詳情請參閱 [`OpenOptions::new`] 函式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -745,22 +704,19 @@ impl File {
         OpenOptions::new()
     }
 
-    /// Attempts to sync all OS-internal file content and metadata to disk.
+    /// 嘗試將所有作業系統內部的檔案內容和元資料同步到磁碟。
     ///
-    /// This function will attempt to ensure that all in-memory data reaches the
-    /// filesystem before returning.
+    /// 此函式將嘗試確保所有記憶體中的資料在回傳前到達檔案系統。
     ///
-    /// This can be used to handle errors that would otherwise only be caught
-    /// when the `File` is closed, as dropping a `File` will ignore all errors.
-    /// Note, however, that `sync_all` is generally more expensive than closing
-    /// a file by dropping it, because the latter is not required to block until
-    /// the data has been written to the filesystem.
+    /// 這可用於處理原本只會在 `File` 關閉時才被捕獲的錯誤，因為丟棄 `File`
+    /// 會忽略所有錯誤。但請注意，`sync_all` 通常比透過丟棄來關閉檔案更耗費資源，
+    /// 因為後者不需要阻塞直到資料寫入檔案系統。
     ///
-    /// If synchronizing the metadata is not required, use [`sync_data`] instead.
+    /// 如果不需要同步元資料，請改用 [`sync_data`]。
     ///
     /// [`sync_data`]: File::sync_data
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -780,19 +736,16 @@ impl File {
         self.inner.fsync()
     }
 
-    /// This function is similar to [`sync_all`], except that it might not
-    /// synchronize file metadata to the filesystem.
+    /// 此函式類似於 [`sync_all`]，但可能不會將檔案元資料同步到檔案系統。
     ///
-    /// This is intended for use cases that must synchronize content, but don't
-    /// need the metadata on disk. The goal of this method is to reduce disk
-    /// operations.
+    /// 這適用於必須同步內容但不需要磁碟上元資料的使用情境。此方法的目標是
+    /// 減少磁碟操作。
     ///
-    /// Note that some platforms may simply implement this in terms of
-    /// [`sync_all`].
+    /// 請注意，某些平台可能只是以 [`sync_all`] 的方式來實作此函式。
     ///
     /// [`sync_all`]: File::sync_all
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -812,32 +765,31 @@ impl File {
         self.inner.datasync()
     }
 
-    /// Acquire an exclusive lock on the file. Blocks until the lock can be acquired.
+    /// 取得檔案的獨佔鎖定。阻塞直到可以取得鎖定為止。
     ///
-    /// This acquires an exclusive lock; no other file handle to this file may acquire another lock.
+    /// 這會取得獨佔鎖定；此檔案的其他檔案控制代碼不得取得另一個鎖定。
     ///
-    /// This lock may be advisory or mandatory. This lock is meant to interact with [`lock`],
-    /// [`try_lock`], [`lock_shared`], [`try_lock_shared`], and [`unlock`]. Its interactions with
-    /// other methods, such as [`read`] and [`write`] are platform specific, and it may or may not
-    /// cause non-lockholders to block.
+    /// 此鎖定可以是建議性的或強制性的。此鎖定用於與 [`lock`]、[`try_lock`]、
+    /// [`lock_shared`]、[`try_lock_shared`] 和 [`unlock`] 互動。其與其他方法
+    /// （例如 [`read`] 和 [`write`]）的互動是平台特定的，可能會也可能不會導致
+    /// 非鎖定持有者阻塞。
     ///
-    /// If this file handle/descriptor, or a clone of it, already holds a lock the exact behavior
-    /// is unspecified and platform dependent, including the possibility that it will deadlock.
-    /// However, if this method returns, then an exclusive lock is held.
+    /// 如果此檔案控制代碼/描述符或其克隆已持有鎖定，則確切行為未指定且取決於平台，
+    /// 包括可能發生死鎖。但是，如果此方法回傳，則持有獨佔鎖定。
     ///
-    /// If the file is not open for writing, it is unspecified whether this function returns an error.
+    /// 如果檔案未開啟以進行寫入，此函式是否回傳錯誤未指定。
     ///
-    /// The lock will be released when this file (along with any other file descriptors/handles
-    /// duplicated or inherited from it) is closed, or if the [`unlock`] method is called.
+    /// 當此檔案（連同從其複製或繼承的任何其他檔案描述符/控制代碼）關閉時，
+    /// 或呼叫 [`unlock`] 方法時，鎖定將被釋放。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `flock` function on Unix with the `LOCK_EX` flag,
-    /// and the `LockFileEx` function on Windows with the `LOCKFILE_EXCLUSIVE_LOCK` flag. Note that,
-    /// this [may change in the future][changes].
+    /// 此函式目前對應 Unix 上帶有 `LOCK_EX` 旗標的 `flock` 函式，
+    /// 以及 Windows 上帶有 `LOCKFILE_EXCLUSIVE_LOCK` 旗標的 `LockFileEx` 函式。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
-    /// On Windows, locking a file will fail if the file is opened only for append. To lock a file,
-    /// open it with one of `.read(true)`, `.read(true).append(true)`, or `.write(true)`.
+    /// 在 Windows 上，如果檔案僅開啟用於附加，則鎖定檔案將失敗。要鎖定檔案，
+    /// 請使用 `.read(true)`、`.read(true).append(true)` 或 `.write(true)` 之一開啟它。
     ///
     /// [changes]: io#platform-specific-behavior
     ///
@@ -849,7 +801,7 @@ impl File {
     /// [`read`]: Read::read
     /// [`write`]: Write::write
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -865,31 +817,29 @@ impl File {
         self.inner.lock()
     }
 
-    /// Acquire a shared (non-exclusive) lock on the file. Blocks until the lock can be acquired.
+    /// 取得檔案的共享（非獨佔）鎖定。阻塞直到可以取得鎖定為止。
     ///
-    /// This acquires a shared lock; more than one file handle may hold a shared lock, but none may
-    /// hold an exclusive lock at the same time.
+    /// 這會取得共享鎖定；多個檔案控制代碼可以持有共享鎖定，但任何時候都不能
+    /// 同時持有獨佔鎖定。
     ///
-    /// This lock may be advisory or mandatory. This lock is meant to interact with [`lock`],
-    /// [`try_lock`], [`lock_shared`], [`try_lock_shared`], and [`unlock`]. Its interactions with
-    /// other methods, such as [`read`] and [`write`] are platform specific, and it may or may not
-    /// cause non-lockholders to block.
+    /// 此鎖定可以是建議性的或強制性的。此鎖定用於與 [`lock`]、[`try_lock`]、
+    /// [`lock_shared`]、[`try_lock_shared`] 和 [`unlock`] 互動。其與其他方法
+    /// （例如 [`read`] 和 [`write`]）的互動是平台特定的，可能會也可能不會導致
+    /// 非鎖定持有者阻塞。
     ///
-    /// If this file handle/descriptor, or a clone of it, already holds a lock, the exact behavior
-    /// is unspecified and platform dependent, including the possibility that it will deadlock.
-    /// However, if this method returns, then a shared lock is held.
+    /// 如果此檔案控制代碼/描述符或其克隆已持有鎖定，則確切行為未指定且取決於平台，
+    /// 包括可能發生死鎖。但是，如果此方法回傳，則持有共享鎖定。
     ///
-    /// The lock will be released when this file (along with any other file descriptors/handles
-    /// duplicated or inherited from it) is closed, or if the [`unlock`] method is called.
+    /// 當此檔案（連同從其複製或繼承的任何其他檔案描述符/控制代碼）關閉時，
+    /// 或呼叫 [`unlock`] 方法時，鎖定將被釋放。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `flock` function on Unix with the `LOCK_SH` flag,
-    /// and the `LockFileEx` function on Windows. Note that, this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上帶有 `LOCK_SH` 旗標的 `flock` 函式，
+    /// 以及 Windows 上的 `LockFileEx` 函式。請注意，這[在未來可能會改變][changes]。
     ///
-    /// On Windows, locking a file will fail if the file is opened only for append. To lock a file,
-    /// open it with one of `.read(true)`, `.read(true).append(true)`, or `.write(true)`.
+    /// 在 Windows 上，如果檔案僅開啟用於附加，則鎖定檔案將失敗。要鎖定檔案，
+    /// 請使用 `.read(true)`、`.read(true).append(true)` 或 `.write(true)` 之一開啟它。
     ///
     /// [changes]: io#platform-specific-behavior
     ///
@@ -901,7 +851,7 @@ impl File {
     /// [`read`]: Read::read
     /// [`write`]: Write::write
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -917,36 +867,34 @@ impl File {
         self.inner.lock_shared()
     }
 
-    /// Try to acquire an exclusive lock on the file.
+    /// 嘗試取得檔案的獨佔鎖定。
     ///
-    /// Returns `Err(TryLockError::WouldBlock)` if a different lock is already held on this file
-    /// (via another handle/descriptor).
+    /// 如果此檔案已透過另一個控制代碼/描述符持有不同的鎖定，則回傳
+    /// `Err(TryLockError::WouldBlock)`。
     ///
-    /// This acquires an exclusive lock; no other file handle to this file may acquire another lock.
+    /// 這會取得獨佔鎖定；此檔案的其他檔案控制代碼不得取得另一個鎖定。
     ///
-    /// This lock may be advisory or mandatory. This lock is meant to interact with [`lock`],
-    /// [`try_lock`], [`lock_shared`], [`try_lock_shared`], and [`unlock`]. Its interactions with
-    /// other methods, such as [`read`] and [`write`] are platform specific, and it may or may not
-    /// cause non-lockholders to block.
+    /// 此鎖定可以是建議性的或強制性的。此鎖定用於與 [`lock`]、[`try_lock`]、
+    /// [`lock_shared`]、[`try_lock_shared`] 和 [`unlock`] 互動。其與其他方法
+    /// （例如 [`read`] 和 [`write`]）的互動是平台特定的，可能會也可能不會導致
+    /// 非鎖定持有者阻塞。
     ///
-    /// If this file handle/descriptor, or a clone of it, already holds a lock, the exact behavior
-    /// is unspecified and platform dependent, including the possibility that it will deadlock.
-    /// However, if this method returns `Ok(())`, then it has acquired an exclusive lock.
+    /// 如果此檔案控制代碼/描述符或其克隆已持有鎖定，則確切行為未指定且取決於平台，
+    /// 包括可能發生死鎖。但是，如果此方法回傳 `Ok(())`，則已取得獨佔鎖定。
     ///
-    /// If the file is not open for writing, it is unspecified whether this function returns an error.
+    /// 如果檔案未開啟以進行寫入，此函式是否回傳錯誤未指定。
     ///
-    /// The lock will be released when this file (along with any other file descriptors/handles
-    /// duplicated or inherited from it) is closed, or if the [`unlock`] method is called.
+    /// 當此檔案（連同從其複製或繼承的任何其他檔案描述符/控制代碼）關閉時，
+    /// 或呼叫 [`unlock`] 方法時，鎖定將被釋放。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `flock` function on Unix with the `LOCK_EX` and
-    /// `LOCK_NB` flags, and the `LockFileEx` function on Windows with the `LOCKFILE_EXCLUSIVE_LOCK`
-    /// and `LOCKFILE_FAIL_IMMEDIATELY` flags. Note that, this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上帶有 `LOCK_EX` 和 `LOCK_NB` 旗標的 `flock` 函式，
+    /// 以及 Windows 上帶有 `LOCKFILE_EXCLUSIVE_LOCK` 和 `LOCKFILE_FAIL_IMMEDIATELY`
+    /// 旗標的 `LockFileEx` 函式。請注意，這[在未來可能會改變][changes]。
     ///
-    /// On Windows, locking a file will fail if the file is opened only for append. To lock a file,
-    /// open it with one of `.read(true)`, `.read(true).append(true)`, or `.write(true)`.
+    /// 在 Windows 上，如果檔案僅開啟用於附加，則鎖定檔案將失敗。要鎖定檔案，
+    /// 請使用 `.read(true)`、`.read(true).append(true)` 或 `.write(true)` 之一開啟它。
     ///
     /// [changes]: io#platform-specific-behavior
     ///
@@ -958,7 +906,7 @@ impl File {
     /// [`read`]: Read::read
     /// [`write`]: Write::write
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::{File, TryLockError};
@@ -981,35 +929,33 @@ impl File {
         self.inner.try_lock()
     }
 
-    /// Try to acquire a shared (non-exclusive) lock on the file.
+    /// 嘗試取得檔案的共享（非獨佔）鎖定。
     ///
-    /// Returns `Err(TryLockError::WouldBlock)` if a different lock is already held on this file
-    /// (via another handle/descriptor).
+    /// 如果此檔案已透過另一個控制代碼/描述符持有不同的鎖定，則回傳
+    /// `Err(TryLockError::WouldBlock)`。
     ///
-    /// This acquires a shared lock; more than one file handle may hold a shared lock, but none may
-    /// hold an exclusive lock at the same time.
+    /// 這會取得共享鎖定；多個檔案控制代碼可以持有共享鎖定，但任何時候都不能
+    /// 同時持有獨佔鎖定。
     ///
-    /// This lock may be advisory or mandatory. This lock is meant to interact with [`lock`],
-    /// [`try_lock`], [`lock_shared`], [`try_lock_shared`], and [`unlock`]. Its interactions with
-    /// other methods, such as [`read`] and [`write`] are platform specific, and it may or may not
-    /// cause non-lockholders to block.
+    /// 此鎖定可以是建議性的或強制性的。此鎖定用於與 [`lock`]、[`try_lock`]、
+    /// [`lock_shared`]、[`try_lock_shared`] 和 [`unlock`] 互動。其與其他方法
+    /// （例如 [`read`] 和 [`write`]）的互動是平台特定的，可能會也可能不會導致
+    /// 非鎖定持有者阻塞。
     ///
-    /// If this file handle, or a clone of it, already holds a lock, the exact behavior is
-    /// unspecified and platform dependent, including the possibility that it will deadlock.
-    /// However, if this method returns `Ok(())`, then it has acquired a shared lock.
+    /// 如果此檔案控制代碼或其克隆已持有鎖定，則確切行為未指定且取決於平台，
+    /// 包括可能發生死鎖。但是，如果此方法回傳 `Ok(())`，則已取得共享鎖定。
     ///
-    /// The lock will be released when this file (along with any other file descriptors/handles
-    /// duplicated or inherited from it) is closed, or if the [`unlock`] method is called.
+    /// 當此檔案（連同從其複製或繼承的任何其他檔案描述符/控制代碼）關閉時，
+    /// 或呼叫 [`unlock`] 方法時，鎖定將被釋放。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `flock` function on Unix with the `LOCK_SH` and
-    /// `LOCK_NB` flags, and the `LockFileEx` function on Windows with the
-    /// `LOCKFILE_FAIL_IMMEDIATELY` flag. Note that, this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上帶有 `LOCK_SH` 和 `LOCK_NB` 旗標的 `flock` 函式，
+    /// 以及 Windows 上帶有 `LOCKFILE_FAIL_IMMEDIATELY` 旗標的 `LockFileEx` 函式。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
-    /// On Windows, locking a file will fail if the file is opened only for append. To lock a file,
-    /// open it with one of `.read(true)`, `.read(true).append(true)`, or `.write(true)`.
+    /// 在 Windows 上，如果檔案僅開啟用於附加，則鎖定檔案將失敗。要鎖定檔案，
+    /// 請使用 `.read(true)`、`.read(true).append(true)` 或 `.write(true)` 之一開啟它。
     ///
     /// [changes]: io#platform-specific-behavior
     ///
@@ -1021,7 +967,7 @@ impl File {
     /// [`read`]: Read::read
     /// [`write`]: Write::write
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::{File, TryLockError};
@@ -1045,27 +991,25 @@ impl File {
         self.inner.try_lock_shared()
     }
 
-    /// Release all locks on the file.
+    /// 釋放檔案上的所有鎖定。
     ///
-    /// All locks are released when the file (along with any other file descriptors/handles
-    /// duplicated or inherited from it) is closed. This method allows releasing locks without
-    /// closing the file.
+    /// 當檔案（連同從其複製或繼承的任何其他檔案描述符/控制代碼）關閉時，
+    /// 所有鎖定都會被釋放。此方法允許在不關閉檔案的情況下釋放鎖定。
     ///
-    /// If no lock is currently held via this file descriptor/handle, this method may return an
-    /// error, or may return successfully without taking any action.
+    /// 如果目前此檔案描述符/控制代碼未持有任何鎖定，此方法可能回傳錯誤，
+    /// 或者可能在不採取任何動作的情況下成功回傳。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `flock` function on Unix with the `LOCK_UN` flag,
-    /// and the `UnlockFile` function on Windows. Note that, this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上帶有 `LOCK_UN` 旗標的 `flock` 函式，
+    /// 以及 Windows 上的 `UnlockFile` 函式。請注意，這[在未來可能會改變][changes]。
     ///
-    /// On Windows, locking a file will fail if the file is opened only for append. To lock a file,
-    /// open it with one of `.read(true)`, `.read(true).append(true)`, or `.write(true)`.
+    /// 在 Windows 上，如果檔案僅開啟用於附加，則鎖定檔案將失敗。要鎖定檔案，
+    /// 請使用 `.read(true)`、`.read(true).append(true)` 或 `.write(true)` 之一開啟它。
     ///
     /// [changes]: io#platform-specific-behavior
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -1082,26 +1026,21 @@ impl File {
         self.inner.unlock()
     }
 
-    /// Truncates or extends the underlying file, updating the size of
-    /// this file to become `size`.
+    /// 截斷或擴展底層檔案，將此檔案的大小更新為 `size`。
     ///
-    /// If the `size` is less than the current file's size, then the file will
-    /// be shrunk. If it is greater than the current file's size, then the file
-    /// will be extended to `size` and have all of the intermediate data filled
-    /// in with 0s.
+    /// 如果 `size` 小於目前檔案的大小，則檔案將被縮小。如果大於目前檔案的大小，
+    /// 則檔案將擴展到 `size` 並以 0 填充所有中間資料。
     ///
-    /// The file's cursor isn't changed. In particular, if the cursor was at the
-    /// end and the file is shrunk using this operation, the cursor will now be
-    /// past the end.
+    /// 檔案的游標不會改變。特別是，如果游標位於末尾且使用此操作縮小了檔案，
+    /// 則游標現在將超過末尾。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if the file is not opened for writing.
-    /// Also, [`std::io::ErrorKind::InvalidInput`](crate::io::ErrorKind::InvalidInput)
-    /// will be returned if the desired length would cause an overflow due to
-    /// the implementation specifics.
+    /// 如果檔案未開啟以進行寫入，此函式將回傳錯誤。
+    /// 此外，如果所需的長度因實作細節而導致溢位，將回傳
+    /// [`std::io::ErrorKind::InvalidInput`](crate::io::ErrorKind::InvalidInput)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -1113,16 +1052,15 @@ impl File {
     /// }
     /// ```
     ///
-    /// Note that this method alters the content of the underlying file, even
-    /// though it takes `&self` rather than `&mut self`.
+    /// 請注意，即使此方法接受 `&self` 而非 `&mut self`，它也會更改底層檔案的內容。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn set_len(&self, size: u64) -> io::Result<()> {
         self.inner.truncate(size)
     }
 
-    /// Queries metadata about the underlying file.
+    /// 查詢底層檔案的元資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -1138,13 +1076,12 @@ impl File {
         self.inner.file_attr().map(Metadata)
     }
 
-    /// Creates a new `File` instance that shares the same underlying file handle
-    /// as the existing `File` instance. Reads, writes, and seeks will affect
-    /// both `File` instances simultaneously.
+    /// 建立一個新的 `File` 實例，與現有的 `File` 實例共享相同的底層檔案控制代碼。
+    /// 讀取、寫入和定位操作將同時影響兩個 `File` 實例。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creates two handles for a file named `foo.txt`:
+    /// 為名為 `foo.txt` 的檔案建立兩個控制代碼：
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -1156,9 +1093,8 @@ impl File {
     /// }
     /// ```
     ///
-    /// Assuming there’s a file named `foo.txt` with contents `abcdef\n`, create
-    /// two handles, seek one of them, and read the remaining bytes from the
-    /// other handle:
+    /// 假設有一個名為 `foo.txt` 的檔案，內容為 `abcdef\n`，建立兩個控制代碼，
+    /// 對其中一個進行定位，並從另一個控制代碼讀取剩餘的位元組：
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -1182,23 +1118,21 @@ impl File {
         Ok(File { inner: self.inner.duplicate()? })
     }
 
-    /// Changes the permissions on the underlying file.
+    /// 變更底層檔案的權限。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `fchmod` function on Unix and
-    /// the `SetFileInformationByHandle` function on Windows. Note that, this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上的 `fchmod` 函式和 Windows 上的
+    /// `SetFileInformationByHandle` 函式。請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if the user lacks permission change
-    /// attributes on the underlying file. It may also return an error in other
-    /// os-specific unspecified cases.
+    /// 如果使用者沒有變更底層檔案屬性的權限，此函式將回傳錯誤。
+    /// 在其他作業系統特定的未指定情況下也可能回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// fn main() -> std::io::Result<()> {
@@ -1212,38 +1146,35 @@ impl File {
     /// }
     /// ```
     ///
-    /// Note that this method alters the permissions of the underlying file,
-    /// even though it takes `&self` rather than `&mut self`.
+    /// 請注意，即使此方法接受 `&self` 而非 `&mut self`，它也會更改底層檔案的權限。
     #[doc(alias = "fchmod", alias = "SetFileInformationByHandle")]
     #[stable(feature = "set_permissions_atomic", since = "1.16.0")]
     pub fn set_permissions(&self, perm: Permissions) -> io::Result<()> {
         self.inner.set_permissions(perm.0)
     }
 
-    /// Changes the timestamps of the underlying file.
+    /// 變更底層檔案的時間戳記。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `futimens` function on Unix (falling back to
-    /// `futimes` on macOS before 10.13) and the `SetFileTime` function on Windows. Note that this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上的 `futimens` 函式（在 10.13 之前的 macOS 上回退到
+    /// `futimes`）和 Windows 上的 `SetFileTime` 函式。請注意，這[在未來可能會改變][changes]。
     ///
-    /// On most platforms, including UNIX and Windows platforms, this function can also change the
-    /// timestamps of a directory. To get a `File` representing a directory in order to call
-    /// `set_times`, open the directory with `File::open` without attempting to obtain write
-    /// permission.
+    /// 在大多數平台（包括 UNIX 和 Windows 平台）上，此函式也可以變更目錄的時間戳記。
+    /// 要取得代表目錄的 `File` 以便呼叫 `set_times`，請使用 `File::open` 開啟目錄，
+    /// 而不要嘗試取得寫入權限。
     ///
     /// [changes]: io#platform-specific-behavior
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if the user lacks permission to change timestamps on the
-    /// underlying file. It may also return an error in other os-specific unspecified cases.
+    /// 如果使用者沒有變更底層檔案時間戳記的權限，此函式將回傳錯誤。
+    /// 在其他作業系統特定的未指定情況下也可能回傳錯誤。
     ///
-    /// This function may return an error if the operating system lacks support to change one or
-    /// more of the timestamps set in the `FileTimes` structure.
+    /// 如果作業系統不支援變更 `FileTimes` 結構中設定的一個或多個時間戳記，
+    /// 此函式可能回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// fn main() -> std::io::Result<()> {
@@ -1266,9 +1197,9 @@ impl File {
         self.inner.set_times(times.0)
     }
 
-    /// Changes the modification time of the underlying file.
+    /// 變更底層檔案的修改時間。
     ///
-    /// This is an alias for `set_times(FileTimes::new().set_modified(time))`.
+    /// 這是 `set_times(FileTimes::new().set_modified(time))` 的別名。
     #[stable(feature = "file_set_times", since = "1.75.0")]
     #[inline]
     pub fn set_modified(&self, time: SystemTime) -> io::Result<()> {
@@ -1306,7 +1237,7 @@ impl fmt::Debug for File {
     }
 }
 
-/// Indicates how much extra capacity is needed to read the rest of the file.
+/// 指示讀取檔案其餘部分所需的額外容量。
 fn buffer_capacity_required(mut file: &File) -> Option<usize> {
     let size = file.metadata().map(|m| m.len()).ok()?;
     let pos = file.stream_position().ok()?;
@@ -1317,15 +1248,14 @@ fn buffer_capacity_required(mut file: &File) -> Option<usize> {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl Read for &File {
-    /// Reads some bytes from the file.
+    /// 從檔案讀取一些位元組。
     ///
-    /// See [`Read::read`] docs for more info.
+    /// 詳情請參閱 [`Read::read`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `read` function on Unix and
-    /// the `NtReadFile` function on Windows. Note that this [may change in
-    /// the future][changes].
+    /// 此函式目前對應 Unix 上的 `read` 函式和 Windows 上的 `NtReadFile` 函式。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     #[inline]
@@ -1333,15 +1263,14 @@ impl Read for &File {
         self.inner.read(buf)
     }
 
-    /// Like `read`, except that it reads into a slice of buffers.
+    /// 類似於 `read`，但讀取到緩衝區切片中。
     ///
-    /// See [`Read::read_vectored`] docs for more info.
+    /// 詳情請參閱 [`Read::read_vectored`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `readv` function on Unix and
-    /// falls back to the `read` implementation on Windows. Note that this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上的 `readv` 函式，在 Windows 上回退到 `read` 實作。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     #[inline]
@@ -1354,14 +1283,14 @@ impl Read for &File {
         self.inner.read_buf(cursor)
     }
 
-    /// Determines if `File` has an efficient `read_vectored` implementation.
+    /// 判斷 `File` 是否具有高效的 `read_vectored` 實作。
     ///
-    /// See [`Read::is_read_vectored`] docs for more info.
+    /// 詳情請參閱 [`Read::is_read_vectored`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently returns `true` on Unix and `false` on Windows.
-    /// Note that this [may change in the future][changes].
+    /// 此函式目前在 Unix 上回傳 `true`，在 Windows 上回傳 `false`。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     #[inline]
@@ -1385,44 +1314,42 @@ impl Read for &File {
 }
 #[stable(feature = "rust1", since = "1.0.0")]
 impl Write for &File {
-    /// Writes some bytes to the file.
+    /// 向檔案寫入一些位元組。
     ///
-    /// See [`Write::write`] docs for more info.
+    /// 詳情請參閱 [`Write::write`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `write` function on Unix and
-    /// the `NtWriteFile` function on Windows. Note that this [may change in
-    /// the future][changes].
+    /// 此函式目前對應 Unix 上的 `write` 函式和 Windows 上的 `NtWriteFile` 函式。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         self.inner.write(buf)
     }
 
-    /// Like `write`, except that it writes into a slice of buffers.
+    /// 類似於 `write`，但寫入到緩衝區切片中。
     ///
-    /// See [`Write::write_vectored`] docs for more info.
+    /// 詳情請參閱 [`Write::write_vectored`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `writev` function on Unix
-    /// and falls back to the `write` implementation on Windows. Note that this
-    /// [may change in the future][changes].
+    /// 此函式目前對應 Unix 上的 `writev` 函式，在 Windows 上回退到 `write` 實作。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     fn write_vectored(&mut self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         self.inner.write_vectored(bufs)
     }
 
-    /// Determines if `File` has an efficient `write_vectored` implementation.
+    /// 判斷 `File` 是否具有高效的 `write_vectored` 實作。
     ///
-    /// See [`Write::is_write_vectored`] docs for more info.
+    /// 詳情請參閱 [`Write::is_write_vectored`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently returns `true` on Unix and `false` on Windows.
-    /// Note that this [may change in the future][changes].
+    /// 此函式目前在 Unix 上回傳 `true`，在 Windows 上回傳 `false`。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     #[inline]
@@ -1430,16 +1357,14 @@ impl Write for &File {
         self.inner.is_write_vectored()
     }
 
-    /// Flushes the file, ensuring that all intermediately buffered contents
-    /// reach their destination.
+    /// 刷新檔案，確保所有中間緩衝的內容到達其目的地。
     ///
-    /// See [`Write::flush`] docs for more info.
+    /// 詳情請參閱 [`Write::flush`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Since a `File` structure doesn't contain any buffers, this function is
-    /// currently a no-op on Unix and Windows. Note that this [may change in
-    /// the future][changes].
+    /// 由於 `File` 結構不包含任何緩衝區，此函式目前在 Unix 和 Windows 上是無操作的。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     #[inline]
@@ -1449,30 +1374,28 @@ impl Write for &File {
 }
 #[stable(feature = "rust1", since = "1.0.0")]
 impl Seek for &File {
-    /// Seek to an offset, in bytes in a file.
+    /// 在檔案中以位元組為單位定位到偏移量。
     ///
-    /// See [`Seek::seek`] docs for more info.
+    /// 詳情請參閱 [`Seek::seek`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `lseek64` function on Unix
-    /// and the `SetFilePointerEx` function on Windows. Note that this [may
-    /// change in the future][changes].
+    /// 此函式目前對應 Unix 上的 `lseek64` 函式和 Windows 上的 `SetFilePointerEx` 函式。
+    /// 請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     fn seek(&mut self, pos: SeekFrom) -> io::Result<u64> {
         self.inner.seek(pos)
     }
 
-    /// Returns the length of this file (in bytes).
+    /// 回傳此檔案的長度（以位元組為單位）。
     ///
-    /// See [`Seek::stream_len`] docs for more info.
+    /// 詳情請參閱 [`Seek::stream_len`] 文件。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// This function currently corresponds to the `statx` function on Linux
-    /// (with fallbacks) and the `GetFileSizeEx` function on Windows. Note that
-    /// this [may change in the future][changes].
+    /// 此函式目前對應 Linux 上的 `statx` 函式（帶有回退）和 Windows 上的
+    /// `GetFileSizeEx` 函式。請注意，這[在未來可能會改變][changes]。
     ///
     /// [changes]: io#platform-specific-behavior
     fn stream_len(&mut self) -> io::Result<u64> {
@@ -1592,14 +1515,14 @@ impl Seek for Arc<File> {
 }
 
 impl Dir {
-    /// Attempts to open a directory at `path` in read-only mode.
+    /// 嘗試以唯讀模式開啟 `path` 處的目錄。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if `path` does not point to an existing directory.
-    /// Other errors may also be returned according to [`OpenOptions::open`].
+    /// 如果 `path` 未指向現有目錄，此函式將回傳錯誤。
+    /// 根據 [`OpenOptions::open`]，也可能回傳其他錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(dirfd)]
@@ -1619,14 +1542,14 @@ impl Dir {
             .map(|inner| Self { inner })
     }
 
-    /// Attempts to open a file in read-only mode relative to this directory.
+    /// 嘗試以唯讀模式開啟相對於此目錄的檔案。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if `path` does not point to an existing file.
-    /// Other errors may also be returned according to [`OpenOptions::open`].
+    /// 如果 `path` 未指向現有檔案，此函式將回傳錯誤。
+    /// 根據 [`OpenOptions::open`]，也可能回傳其他錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(dirfd)]
@@ -1673,11 +1596,11 @@ impl fmt::Debug for Dir {
 }
 
 impl OpenOptions {
-    /// Creates a blank new set of options ready for configuration.
+    /// 建立一組空白的新選項，準備好進行設定。
     ///
-    /// All options are initially set to `false`.
+    /// 所有選項最初都設定為 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1692,12 +1615,11 @@ impl OpenOptions {
         OpenOptions(fs_imp::OpenOptions::new())
     }
 
-    /// Sets the option for read access.
+    /// 設定讀取存取的選項。
     ///
-    /// This option, when true, will indicate that the file should be
-    /// `read`-able if opened.
+    /// 此選項為 true 時，表示開啟後的檔案應該可以被 `read`（讀取）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1710,15 +1632,13 @@ impl OpenOptions {
         self
     }
 
-    /// Sets the option for write access.
+    /// 設定寫入存取的選項。
     ///
-    /// This option, when true, will indicate that the file should be
-    /// `write`-able if opened.
+    /// 此選項為 true 時，表示開啟後的檔案應該可以被 `write`（寫入）。
     ///
-    /// If the file already exists, any write calls on it will overwrite its
-    /// contents, without truncating it.
+    /// 如果檔案已存在，對其進行的任何寫入呼叫都將覆蓋其內容，而不會截斷它。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1731,38 +1651,29 @@ impl OpenOptions {
         self
     }
 
-    /// Sets the option for the append mode.
+    /// 設定附加模式的選項。
     ///
-    /// This option, when true, means that writes will append to a file instead
-    /// of overwriting previous contents.
-    /// Note that setting `.write(true).append(true)` has the same effect as
-    /// setting only `.append(true)`.
+    /// 此選項為 true 時，表示寫入將附加到檔案末尾，而非覆蓋先前的內容。
+    /// 請注意，設定 `.write(true).append(true)` 與僅設定 `.append(true)` 具有相同的效果。
     ///
-    /// Append mode guarantees that writes will be positioned at the current end of file,
-    /// even when there are other processes or threads appending to the same file. This is
-    /// unlike <code>[seek]\([SeekFrom]::[End]\(0))</code> followed by `write()`, which
-    /// has a race between seeking and writing during which another writer can write, with
-    /// our `write()` overwriting their data.
+    /// 附加模式保證寫入將定位在目前的檔案末尾，即使有其他行程或執行緒也在向同一個
+    /// 檔案附加。這與先執行 <code>[seek]\([SeekFrom]::[End]\(0))</code> 再執行 `write()`
+    /// 不同，後者在定位和寫入之間存在競爭，另一個寫入者可以在此期間寫入，而我們的
+    /// `write()` 會覆蓋他們的資料。
     ///
-    /// Keep in mind that this does not necessarily guarantee that data appended by
-    /// different processes or threads does not interleave. The amount of data accepted a
-    /// single `write()` call depends on the operating system and file system. A
-    /// successful `write()` is allowed to write only part of the given data, so even if
-    /// you're careful to provide the whole message in a single call to `write()`, there
-    /// is no guarantee that it will be written out in full. If you rely on the filesystem
-    /// accepting the message in a single write, make sure that all data that belongs
-    /// together is written in one operation. This can be done by concatenating strings
-    /// before passing them to [`write()`].
+    /// 請記住，這並不一定保證不同行程或執行緒附加的資料不會交錯。單次 `write()` 呼叫
+    /// 接受的資料量取決於作業系統和檔案系統。一次成功的 `write()` 只被允許寫入給定資料
+    /// 的一部分，因此即使您小心地在單次 `write()` 呼叫中提供整個訊息，也無法保證它會被
+    /// 完整寫出。如果您依賴檔案系統在單次寫入中接受訊息，請確保所有相關聯的資料都在
+    /// 一次操作中寫入。這可以透過在將字串傳遞給 [`write()`] 之前連接它們來完成。
     ///
-    /// If a file is opened with both read and append access, beware that after
-    /// opening, and after every write, the position for reading may be set at the
-    /// end of the file. So, before writing, save the current position (using
-    /// <code>[Seek]::[stream_position]</code>), and restore it before the next read.
+    /// 如果以讀取和附加存取模式開啟檔案，請注意，在開啟後以及每次寫入後，讀取位置
+    /// 可能被設定在檔案末尾。因此，在寫入之前，請儲存目前位置（使用
+    /// <code>[Seek]::[stream_position]</code>），並在下次讀取之前還原它。
     ///
-    /// ## Note
+    /// ## 注意
     ///
-    /// This function doesn't create the file if it doesn't exist. Use the
-    /// [`OpenOptions::create`] method to do so.
+    /// 如果檔案不存在，此函式不會建立它。請使用 [`OpenOptions::create`] 方法來建立。
     ///
     /// [`write()`]: Write::write "io::Write::write"
     /// [`flush()`]: Write::flush "io::Write::flush"
@@ -1771,7 +1682,7 @@ impl OpenOptions {
     /// [Current]: SeekFrom::Current "io::SeekFrom::Current"
     /// [End]: SeekFrom::End "io::SeekFrom::End"
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1784,14 +1695,13 @@ impl OpenOptions {
         self
     }
 
-    /// Sets the option for truncating a previous file.
+    /// 設定截斷先前檔案的選項。
     ///
-    /// If a file is successfully opened with this option set to true, it will truncate
-    /// the file to 0 length if it already exists.
+    /// 如果以此選項設定為 true 成功開啟檔案，若檔案已存在則會將其截斷為長度 0。
     ///
-    /// The file must be opened with write access for truncate to work.
+    /// 截斷操作必須以寫入存取模式開啟檔案才能生效。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1804,19 +1714,18 @@ impl OpenOptions {
         self
     }
 
-    /// Sets the option to create a new file, or open it if it already exists.
+    /// 設定建立新檔案的選項，若檔案已存在則開啟它。
     ///
-    /// In order for the file to be created, [`OpenOptions::write`] or
-    /// [`OpenOptions::append`] access must be used.
+    /// 為了建立檔案，必須使用 [`OpenOptions::write`] 或 [`OpenOptions::append`] 存取模式。
     ///
-    /// See also [`std::fs::write()`][self::write] for a simple function to
-    /// create a file with some given data.
+    /// 另請參閱 [`std::fs::write()`][self::write]，這是一個用於建立包含指定資料的
+    /// 檔案的簡單函式。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If `.create(true)` is set without `.write(true)` or `.append(true)`,
-    /// calling [`open`](Self::open) will fail with [`InvalidInput`](io::ErrorKind::InvalidInput) error.
-    /// # Examples
+    /// 如果設定了 `.create(true)` 但未設定 `.write(true)` 或 `.append(true)`，
+    /// 呼叫 [`open`](Self::open) 將以 [`InvalidInput`](io::ErrorKind::InvalidInput) 錯誤失敗。
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1829,30 +1738,26 @@ impl OpenOptions {
         self
     }
 
-    /// Sets the option to create a new file, failing if it already exists.
+    /// 設定建立新檔案的選項，若檔案已存在則失敗。
     ///
-    /// No file is allowed to exist at the target location, also no (dangling) symlink. In this
-    /// way, if the call succeeds, the file returned is guaranteed to be new.
-    /// If a file exists at the target location, creating a new file will fail with [`AlreadyExists`]
-    /// or another error based on the situation. See [`OpenOptions::open`] for a
-    /// non-exhaustive list of likely errors.
+    /// 目標位置不允許存在任何檔案，也不允許存在（懸空的）符號連結。這樣，
+    /// 如果呼叫成功，回傳的檔案保證是新建立的。如果目標位置已存在檔案，
+    /// 建立新檔案將以 [`AlreadyExists`] 或其他基於情況的錯誤失敗。
+    /// 可能的錯誤的非完整列表請參閱 [`OpenOptions::open`]。
     ///
-    /// This option is useful because it is atomic. Otherwise between checking
-    /// whether a file exists and creating a new one, the file may have been
-    /// created by another process (a [TOCTOU] race condition / attack).
+    /// 此選項很有用，因為它是原子的。否則在檢查檔案是否存在和建立新檔案之間，
+    /// 該檔案可能已被另一個行程建立（[TOCTOU] 競爭條件/攻擊）。
     ///
-    /// If `.create_new(true)` is set, [`.create()`] and [`.truncate()`] are
-    /// ignored.
+    /// 如果設定了 `.create_new(true)`，則 [`.create()`] 和 [`.truncate()`] 將被忽略。
     ///
-    /// The file must be opened with write or append access in order to create
-    /// a new file.
+    /// 為了建立新檔案，必須以寫入或附加存取模式開啟檔案。
     ///
     /// [`.create()`]: OpenOptions::create
     /// [`.truncate()`]: OpenOptions::truncate
     /// [`AlreadyExists`]: io::ErrorKind::AlreadyExists
     /// [TOCTOU]: self#time-of-check-to-time-of-use-toctou
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1867,38 +1772,27 @@ impl OpenOptions {
         self
     }
 
-    /// Opens a file at `path` with the options specified by `self`.
+    /// 使用 `self` 指定的選項在 `path` 處開啟檔案。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error under a number of different
-    /// circumstances. Some of these error conditions are listed here, together
-    /// with their [`io::ErrorKind`]. The mapping to [`io::ErrorKind`]s is not
-    /// part of the compatibility contract of the function.
+    /// 此函式將在多種不同情況下回傳錯誤。以下列出了部分錯誤條件及其對應的
+    /// [`io::ErrorKind`]。與 [`io::ErrorKind`] 的對應關係不是此函式相容性契約的一部分。
     ///
-    /// * [`NotFound`]: The specified file does not exist and neither `create`
-    ///   or `create_new` is set.
-    /// * [`NotFound`]: One of the directory components of the file path does
-    ///   not exist.
-    /// * [`PermissionDenied`]: The user lacks permission to get the specified
-    ///   access rights for the file.
-    /// * [`PermissionDenied`]: The user lacks permission to open one of the
-    ///   directory components of the specified path.
-    /// * [`AlreadyExists`]: `create_new` was specified and the file already
-    ///   exists.
-    /// * [`InvalidInput`]: Invalid combinations of open options (truncate
-    ///   without write access, create without write or append access,
-    ///   no access mode set, etc.).
+    /// * [`NotFound`]：指定的檔案不存在且未設定 `create` 或 `create_new`。
+    /// * [`NotFound`]：檔案路徑的其中一個目錄元件不存在。
+    /// * [`PermissionDenied`]：使用者沒有取得檔案指定存取權限的權限。
+    /// * [`PermissionDenied`]：使用者沒有開啟指定路徑中某個目錄元件的權限。
+    /// * [`AlreadyExists`]：指定了 `create_new` 但檔案已存在。
+    /// * [`InvalidInput`]：無效的開啟選項組合（無寫入存取的截斷、無寫入或附加存取的建立、
+    ///   未設定存取模式等）。
     ///
-    /// The following errors don't match any existing [`io::ErrorKind`] at the moment:
-    /// * One of the directory components of the specified file path
-    ///   was not, in fact, a directory.
-    /// * Filesystem-level errors: full disk, write permission
-    ///   requested on a read-only file system, exceeded disk quota, too many
-    ///   open files, too long filename, too many symbolic links in the
-    ///   specified path (Unix-like systems only), etc.
+    /// 目前以下錯誤不符合任何現有的 [`io::ErrorKind`]：
+    /// * 指定檔案路徑的某個目錄元件實際上不是目錄。
+    /// * 檔案系統層級的錯誤：磁碟已滿、在唯讀檔案系統上請求寫入權限、超出磁碟配額、
+    ///   開啟的檔案太多、檔案名稱太長、指定路徑中的符號連結太多（僅限類 Unix 系統）等。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::OpenOptions;
@@ -1935,9 +1829,9 @@ impl AsInnerMut<fs_imp::OpenOptions> for OpenOptions {
 }
 
 impl Metadata {
-    /// Returns the file type for this metadata.
+    /// 回傳此元資料的檔案型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// fn main() -> std::io::Result<()> {
@@ -1955,12 +1849,11 @@ impl Metadata {
         FileType(self.0.file_type())
     }
 
-    /// Returns `true` if this metadata is for a directory. The
-    /// result is mutually exclusive to the result of
-    /// [`Metadata::is_file`], and will be false for symlink metadata
-    /// obtained from [`symlink_metadata`].
+    /// 若此元資料表示的是目錄則回傳 `true`。
+    /// 結果與 [`Metadata::is_file`] 的結果互斥，且對於從 [`symlink_metadata`]
+    /// 取得的符號連結元資料，此值為 false。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// fn main() -> std::io::Result<()> {
@@ -1978,18 +1871,15 @@ impl Metadata {
         self.file_type().is_dir()
     }
 
-    /// Returns `true` if this metadata is for a regular file. The
-    /// result is mutually exclusive to the result of
-    /// [`Metadata::is_dir`], and will be false for symlink metadata
-    /// obtained from [`symlink_metadata`].
+    /// 若此元資料表示的是一般檔案則回傳 `true`。
+    /// 結果與 [`Metadata::is_dir`] 的結果互斥，且對於從 [`symlink_metadata`]
+    /// 取得的符號連結元資料，此值為 false。
     ///
-    /// When the goal is simply to read from (or write to) the source, the most
-    /// reliable way to test the source can be read (or written to) is to open
-    /// it. Only using `is_file` can break workflows like `diff <( prog_a )` on
-    /// a Unix-like system for example. See [`File::open`] or
-    /// [`OpenOptions::open`] for more information.
+    /// 當目標只是從來源讀取（或寫入到來源）時，測試來源是否可讀（或可寫）最可靠
+    /// 的方法是嘗試開啟它。只使用 `is_file` 可能會破壞工作流程，例如在類 Unix 系統
+    /// 上的 `diff <( prog_a )`。詳情請參閱 [`File::open`] 或 [`OpenOptions::open`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2007,9 +1897,9 @@ impl Metadata {
         self.file_type().is_file()
     }
 
-    /// Returns `true` if this metadata is for a symbolic link.
+    /// 若此元資料表示的是符號連結則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     #[cfg_attr(unix, doc = "```no_run")]
     #[cfg_attr(not(unix), doc = "```ignore")]
@@ -2033,9 +1923,9 @@ impl Metadata {
         self.file_type().is_symlink()
     }
 
-    /// Returns the size of the file, in bytes, this metadata is for.
+    /// 回傳此元資料對應的檔案大小（以位元組為單位）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2053,9 +1943,9 @@ impl Metadata {
         self.0.size()
     }
 
-    /// Returns the permissions of the file this metadata is for.
+    /// 回傳此元資料對應的檔案權限。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2073,17 +1963,16 @@ impl Metadata {
         Permissions(self.0.perm())
     }
 
-    /// Returns the last modification time listed in this metadata.
+    /// 回傳此元資料中列出的最後修改時間。
     ///
-    /// The returned value corresponds to the `mtime` field of `stat` on Unix
-    /// platforms and the `ftLastWriteTime` field on Windows platforms.
+    /// 回傳值對應 Unix 平台上 `stat` 的 `mtime` 欄位和 Windows 平台上的
+    /// `ftLastWriteTime` 欄位。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This field might not be available on all platforms, and will return an
-    /// `Err` on platforms where it is not available.
+    /// 此欄位可能並非在所有平台上都可用，在不可用的平台上將回傳 `Err`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2105,21 +1994,19 @@ impl Metadata {
         self.0.modified().map(FromInner::from_inner)
     }
 
-    /// Returns the last access time of this metadata.
+    /// 回傳此元資料的最後存取時間。
     ///
-    /// The returned value corresponds to the `atime` field of `stat` on Unix
-    /// platforms and the `ftLastAccessTime` field on Windows platforms.
+    /// 回傳值對應 Unix 平台上 `stat` 的 `atime` 欄位和 Windows 平台上的
+    /// `ftLastAccessTime` 欄位。
     ///
-    /// Note that not all platforms will keep this field update in a file's
-    /// metadata, for example Windows has an option to disable updating this
-    /// time when files are accessed and Linux similarly has `noatime`.
+    /// 請注意，並非所有平台都會在存取檔案時更新此欄位。例如，Windows 有一個選項
+    /// 可以停用在存取檔案時更新此時間，Linux 類似地有 `noatime`。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This field might not be available on all platforms, and will return an
-    /// `Err` on platforms where it is not available.
+    /// 此欄位可能並非在所有平台上都可用，在不可用的平台上將回傳 `Err`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2141,18 +2028,17 @@ impl Metadata {
         self.0.accessed().map(FromInner::from_inner)
     }
 
-    /// Returns the creation time listed in this metadata.
+    /// 回傳此元資料中列出的建立時間。
     ///
-    /// The returned value corresponds to the `btime` field of `statx` on
-    /// Linux kernel starting from to 4.11, the `birthtime` field of `stat` on other
-    /// Unix platforms, and the `ftCreationTime` field on Windows platforms.
+    /// 回傳值對應 Linux 核心 4.11 及以上版本中 `statx` 的 `btime` 欄位、
+    /// 其他 Unix 平台上 `stat` 的 `birthtime` 欄位，
+    /// 以及 Windows 平台上的 `ftCreationTime` 欄位。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This field might not be available on all platforms, and will return an
-    /// `Err` on platforms or filesystems where it is not available.
+    /// 此欄位可能並非在所有平台或檔案系統上都可用，在不可用的地方將回傳 `Err`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2209,22 +2095,22 @@ impl FromInner<fs_imp::FileAttr> for Metadata {
 }
 
 impl FileTimes {
-    /// Creates a new `FileTimes` with no times set.
+    /// 建立一個未設定任何時間的新 `FileTimes`。
     ///
-    /// Using the resulting `FileTimes` in [`File::set_times`] will not modify any timestamps.
+    /// 在 [`File::set_times`] 中使用結果 `FileTimes` 不會修改任何時間戳記。
     #[stable(feature = "file_set_times", since = "1.75.0")]
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Set the last access time of a file.
+    /// 設定檔案的最後存取時間。
     #[stable(feature = "file_set_times", since = "1.75.0")]
     pub fn set_accessed(mut self, t: SystemTime) -> Self {
         self.0.set_accessed(t.into_inner());
         self
     }
 
-    /// Set the last modified time of a file.
+    /// 設定檔案的最後修改時間。
     #[stable(feature = "file_set_times", since = "1.75.0")]
     pub fn set_modified(mut self, t: SystemTime) -> Self {
         self.0.set_modified(t.into_inner());
@@ -2243,41 +2129,35 @@ impl AsInnerMut<fs_imp::FileTimes> for FileTimes {
 impl Sealed for FileTimes {}
 
 impl Permissions {
-    /// Returns `true` if these permissions describe a readonly (unwritable) file.
+    /// 若這些權限描述的是唯讀（不可寫入）檔案則回傳 `true`。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This function does not take Access Control Lists (ACLs), Unix group
-    /// membership and other nuances into account.
-    /// Therefore the return value of this function cannot be relied upon
-    /// to predict whether attempts to read or write the file will actually succeed.
+    /// 此函式不考慮存取控制清單（ACL）、Unix 群組成員資格和其他細微差別。
+    /// 因此，此函式的回傳值不能用來預測讀取或寫入檔案的嘗試是否真的會成功。
     ///
     /// # Windows
     ///
-    /// On Windows this returns [`FILE_ATTRIBUTE_READONLY`](https://docs.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants).
-    /// If `FILE_ATTRIBUTE_READONLY` is set then writes to the file will fail
-    /// but the user may still have permission to change this flag. If
-    /// `FILE_ATTRIBUTE_READONLY` is *not* set then writes may still fail due
-    /// to lack of write permission.
-    /// The behavior of this attribute for directories depends on the Windows
-    /// version.
+    /// 在 Windows 上，這會回傳 [`FILE_ATTRIBUTE_READONLY`](https://docs.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants)。
+    /// 如果設定了 `FILE_ATTRIBUTE_READONLY`，則寫入檔案將失敗，但使用者仍可能有
+    /// 權限變更此旗標。如果 *未* 設定 `FILE_ATTRIBUTE_READONLY`，則寫入仍可能因
+    /// 缺少寫入權限而失敗。此屬性對目錄的行為取決於 Windows 版本。
     ///
-    /// # Unix (including macOS)
+    /// # Unix（包括 macOS）
     ///
-    /// On Unix-based platforms this checks if *any* of the owner, group or others
-    /// write permission bits are set. It does not consider anything else, including:
+    /// 在以 Unix 為基礎的平台上，這會檢查擁有者、群組或其他人的寫入權限位元
+    /// 中是否有任何一個被設定。它不考慮其他任何事項，包括：
     ///
-    /// * Whether the current user is in the file's assigned group.
-    /// * Permissions granted by ACL.
-    /// * That `root` user can write to files that do not have any write bits set.
-    /// * Writable files on a filesystem that is mounted read-only.
+    /// * 目前使用者是否在檔案的指定群組中。
+    /// * ACL 授予的權限。
+    /// * `root` 使用者可以寫入沒有設定任何寫入位元的檔案。
+    /// * 以唯讀模式掛載的檔案系統上的可寫入檔案。
     ///
-    /// The [`PermissionsExt`] trait gives direct access to the permission bits but
-    /// also does not read ACLs.
+    /// [`PermissionsExt`] trait 提供對權限位元的直接存取，但也不讀取 ACL。
     ///
     /// [`PermissionsExt`]: crate::os::unix::fs::PermissionsExt
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -2296,48 +2176,41 @@ impl Permissions {
         self.0.readonly()
     }
 
-    /// Modifies the readonly flag for this set of permissions. If the
-    /// `readonly` argument is `true`, using the resulting `Permission` will
-    /// update file permissions to forbid writing. Conversely, if it's `false`,
-    /// using the resulting `Permission` will update file permissions to allow
-    /// writing.
+    /// 修改此權限集的唯讀旗標。如果 `readonly` 引數為 `true`，使用結果 `Permission`
+    /// 將更新檔案權限以禁止寫入。反之，如果為 `false`，使用結果 `Permission` 將
+    /// 更新檔案權限以允許寫入。
     ///
-    /// This operation does **not** modify the files attributes. This only
-    /// changes the in-memory value of these attributes for this `Permissions`
-    /// instance. To modify the files attributes use the [`set_permissions`]
-    /// function which commits these attribute changes to the file.
+    /// 此操作**不會**修改檔案屬性。這只會變更此 `Permissions` 實例中這些屬性的
+    /// 記憶體中的值。要修改檔案屬性，請使用 [`set_permissions`] 函式，它會將這些
+    /// 屬性變更提交到檔案。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// `set_readonly(false)` makes the file *world-writable* on Unix.
-    /// You can use the [`PermissionsExt`] trait on Unix to avoid this issue.
+    /// `set_readonly(false)` 在 Unix 上會使檔案可被*所有使用者寫入*。
+    /// 您可以在 Unix 上使用 [`PermissionsExt`] trait 來避免此問題。
     ///
-    /// It also does not take Access Control Lists (ACLs) or Unix group
-    /// membership into account.
+    /// 它也不考慮存取控制清單（ACL）或 Unix 群組成員資格。
     ///
     /// # Windows
     ///
-    /// On Windows this sets or clears [`FILE_ATTRIBUTE_READONLY`](https://docs.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants).
-    /// If `FILE_ATTRIBUTE_READONLY` is set then writes to the file will fail
-    /// but the user may still have permission to change this flag. If
-    /// `FILE_ATTRIBUTE_READONLY` is *not* set then the write may still fail if
-    /// the user does not have permission to write to the file.
+    /// 在 Windows 上，這會設定或清除 [`FILE_ATTRIBUTE_READONLY`](https://docs.microsoft.com/en-us/windows/win32/fileio/file-attribute-constants)。
+    /// 如果設定了 `FILE_ATTRIBUTE_READONLY`，則寫入檔案將失敗，但使用者仍可能有
+    /// 權限變更此旗標。如果 *未* 設定 `FILE_ATTRIBUTE_READONLY`，如果使用者沒有
+    /// 寫入檔案的權限，寫入仍可能失敗。
     ///
-    /// In Windows 7 and earlier this attribute prevents deleting empty
-    /// directories. It does not prevent modifying the directory contents.
-    /// On later versions of Windows this attribute is ignored for directories.
+    /// 在 Windows 7 及更早版本中，此屬性可防止刪除空目錄，但不能防止修改目錄內容。
+    /// 在較新版本的 Windows 中，目錄會忽略此屬性。
     ///
-    /// # Unix (including macOS)
+    /// # Unix（包括 macOS）
     ///
-    /// On Unix-based platforms this sets or clears the write access bit for
-    /// the owner, group *and* others, equivalent to `chmod a+w <file>`
-    /// or `chmod a-w <file>` respectively. The latter will grant write access
-    /// to all users! You can use the [`PermissionsExt`] trait on Unix
-    /// to avoid this issue.
+    /// 在以 Unix 為基礎的平台上，這會為擁有者、群組*和*其他人設定或清除寫入存取
+    /// 位元，分別等同於 `chmod a+w <file>` 或 `chmod a-w <file>`。後者將為所有
+    /// 使用者授予寫入存取權限！您可以在 Unix 上使用 [`PermissionsExt`] trait
+    /// 來避免此問題。
     ///
     /// [`PermissionsExt`]: crate::os::unix::fs::PermissionsExt
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -2365,15 +2238,14 @@ impl Permissions {
 }
 
 impl FileType {
-    /// Tests whether this file type represents a directory. The
-    /// result is mutually exclusive to the results of
-    /// [`is_file`] and [`is_symlink`]; only zero or one of these
-    /// tests may pass.
+    /// 測試此檔案型別是否代表目錄。
+    /// 結果與 [`is_file`] 和 [`is_symlink`] 的結果互斥；
+    /// 這些測試中最多只有零個或一個可以通過。
     ///
     /// [`is_file`]: FileType::is_file
     /// [`is_symlink`]: FileType::is_symlink
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// fn main() -> std::io::Result<()> {
@@ -2392,21 +2264,18 @@ impl FileType {
         self.0.is_dir()
     }
 
-    /// Tests whether this file type represents a regular file.
-    /// The result is mutually exclusive to the results of
-    /// [`is_dir`] and [`is_symlink`]; only zero or one of these
-    /// tests may pass.
+    /// 測試此檔案型別是否代表一般檔案。
+    /// 結果與 [`is_dir`] 和 [`is_symlink`] 的結果互斥；
+    /// 這些測試中最多只有零個或一個可以通過。
     ///
-    /// When the goal is simply to read from (or write to) the source, the most
-    /// reliable way to test the source can be read (or written to) is to open
-    /// it. Only using `is_file` can break workflows like `diff <( prog_a )` on
-    /// a Unix-like system for example. See [`File::open`] or
-    /// [`OpenOptions::open`] for more information.
+    /// 當目標只是從來源讀取（或寫入到來源）時，測試來源是否可讀（或可寫）最可靠
+    /// 的方法是嘗試開啟它。只使用 `is_file` 可能會破壞工作流程，例如在類 Unix 系統
+    /// 上的 `diff <( prog_a )`。詳情請參閱 [`File::open`] 或 [`OpenOptions::open`]。
     ///
     /// [`is_dir`]: FileType::is_dir
     /// [`is_symlink`]: FileType::is_symlink
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// fn main() -> std::io::Result<()> {
@@ -2425,16 +2294,13 @@ impl FileType {
         self.0.is_file()
     }
 
-    /// Tests whether this file type represents a symbolic link.
-    /// The result is mutually exclusive to the results of
-    /// [`is_dir`] and [`is_file`]; only zero or one of these
-    /// tests may pass.
+    /// 測試此檔案型別是否代表符號連結。
+    /// 結果與 [`is_dir`] 和 [`is_file`] 的結果互斥；
+    /// 這些測試中最多只有零個或一個可以通過。
     ///
-    /// The underlying [`Metadata`] struct needs to be retrieved
-    /// with the [`fs::symlink_metadata`] function and not the
-    /// [`fs::metadata`] function. The [`fs::metadata`] function
-    /// follows symbolic links, so [`is_symlink`] would always
-    /// return `false` for the target file.
+    /// 底層的 [`Metadata`] 結構需要使用 [`fs::symlink_metadata`] 函式而不是
+    /// [`fs::metadata`] 函式來取得。[`fs::metadata`] 函式會追蹤符號連結，
+    /// 因此 [`is_symlink`] 對目標檔案總是回傳 `false`。
     ///
     /// [`fs::metadata`]: metadata
     /// [`fs::symlink_metadata`]: symlink_metadata
@@ -2442,7 +2308,7 @@ impl FileType {
     /// [`is_file`]: FileType::is_file
     /// [`is_symlink`]: FileType::is_symlink
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2503,12 +2369,11 @@ impl Iterator for ReadDir {
 }
 
 impl DirEntry {
-    /// Returns the full path to the file that this entry represents.
+    /// 回傳此項目代表的檔案的完整路徑。
     ///
-    /// The full path is created by joining the original path to `read_dir`
-    /// with the filename of this entry.
+    /// 完整路徑是透過將 `read_dir` 的原始路徑與此項目的檔案名稱連接而建立的。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -2522,7 +2387,7 @@ impl DirEntry {
     /// }
     /// ```
     ///
-    /// This prints output like:
+    /// 這會印出如下輸出：
     ///
     /// ```text
     /// "./whatever.txt"
@@ -2530,28 +2395,27 @@ impl DirEntry {
     /// "./hello_world.rs"
     /// ```
     ///
-    /// The exact text, of course, depends on what files you have in `.`.
+    /// 確切的文字當然取決於您在 `.` 中有哪些檔案。
     #[must_use]
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn path(&self) -> PathBuf {
         self.0.path()
     }
 
-    /// Returns the metadata for the file that this entry points at.
+    /// 回傳此項目指向的檔案的元資料。
     ///
-    /// This function will not traverse symlinks if this entry points at a
-    /// symlink. To traverse symlinks use [`fs::metadata`] or [`fs::File::metadata`].
+    /// 如果此項目指向符號連結，此函式不會追蹤符號連結。
+    /// 要追蹤符號連結，請使用 [`fs::metadata`] 或 [`fs::File::metadata`]。
     ///
     /// [`fs::metadata`]: metadata
     /// [`fs::File::metadata`]: File::metadata
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// On Windows this function is cheap to call (no extra system calls
-    /// needed), but on Unix platforms this function is the equivalent of
-    /// calling `symlink_metadata` on the path.
+    /// 在 Windows 上，此函式呼叫成本低（不需要額外的系統呼叫），但在 Unix 平台上，
+    /// 此函式等同於在路徑上呼叫 `symlink_metadata`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fs;
@@ -2575,18 +2439,16 @@ impl DirEntry {
         self.0.metadata().map(Metadata)
     }
 
-    /// Returns the file type for the file that this entry points at.
+    /// 回傳此項目指向的檔案的檔案型別。
     ///
-    /// This function will not traverse symlinks if this entry points at a
-    /// symlink.
+    /// 如果此項目指向符號連結，此函式不會追蹤符號連結。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// On Windows and most Unix platforms this function is free (no extra
-    /// system calls needed), but some Unix platforms may require the equivalent
-    /// call to `symlink_metadata` to learn about the target file type.
+    /// 在 Windows 和大多數 Unix 平台上，此函式呼叫是免費的（不需要額外的系統呼叫），
+    /// 但某些 Unix 平台可能需要等同於呼叫 `symlink_metadata` 才能了解目標檔案型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fs;
@@ -2610,16 +2472,14 @@ impl DirEntry {
         self.0.file_type().map(FileType)
     }
 
-    /// Returns the file name of this directory entry without any
-    /// leading path component(s).
+    /// 回傳此目錄項目的檔案名稱，不包含任何前置路徑元件。
     ///
-    /// As an example,
-    /// the output of the function will result in "foo" for all the following paths:
+    /// 例如，對於以下所有路徑，此函式的輸出都將是 "foo"：
     /// - "./foo"
     /// - "/the/foo"
     /// - "../../foo"
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fs;
@@ -2654,35 +2514,31 @@ impl AsInner<fs_imp::DirEntry> for DirEntry {
     }
 }
 
-/// Removes a file from the filesystem.
+/// 從檔案系統中移除一個檔案。
 ///
-/// Note that there is no
-/// guarantee that the file is immediately deleted (e.g., depending on
-/// platform, other open file descriptors may prevent immediate removal).
+/// 請注意，不保證檔案會立即被刪除（例如，根據平台不同，其他開啟的檔案描述符
+/// 可能會阻止立即移除）。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `unlink` function on Unix.
-/// On Windows, `DeleteFile` is used or `CreateFileW` and `SetInformationByHandle` for readonly files.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `unlink` 函式。在 Windows 上，使用 `DeleteFile`，
+/// 或對唯讀檔案使用 `CreateFileW` 和 `SetInformationByHandle`。
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * `path` points to a directory.
-/// * The file doesn't exist.
-/// * The user lacks permissions to remove the file.
+/// * `path` 指向一個目錄。
+/// * 檔案不存在。
+/// * 使用者沒有移除檔案的權限。
 ///
-/// This function will only ever return an error of kind `NotFound` if the given
-/// path does not exist. Note that the inverse is not true,
-/// ie. if a path does not exist, its removal may fail for a number of reasons,
-/// such as insufficient permissions.
+/// 只有在給定的路徑不存在時，此函式才會回傳 `NotFound` 類型的錯誤。請注意，
+/// 反過來並不成立，即如果路徑不存在，其移除可能因多種原因而失敗，例如權限不足。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -2698,29 +2554,25 @@ pub fn remove_file<P: AsRef<Path>>(path: P) -> io::Result<()> {
     fs_imp::remove_file(path.as_ref())
 }
 
-/// Given a path, queries the file system to get information about a file,
-/// directory, etc.
+/// 給定一個路徑，查詢檔案系統以取得有關檔案、目錄等的資訊。
 ///
-/// This function will traverse symbolic links to query information about the
-/// destination file.
+/// 此函式將追蹤符號連結以查詢目標檔案的資訊。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `stat` function on Unix
-/// and the `GetFileInformationByHandle` function on Windows.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `stat` 函式和 Windows 上的
+/// `GetFileInformationByHandle` 函式。請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * The user lacks permissions to perform `metadata` call on `path`.
-/// * `path` does not exist.
+/// * 使用者沒有對 `path` 執行 `metadata` 呼叫的權限。
+/// * `path` 不存在。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust,no_run
 /// use std::fs;
@@ -2737,25 +2589,23 @@ pub fn metadata<P: AsRef<Path>>(path: P) -> io::Result<Metadata> {
     fs_imp::metadata(path.as_ref()).map(Metadata)
 }
 
-/// Queries the metadata about a file without following symlinks.
+/// 在不追蹤符號連結的情況下查詢有關檔案的元資料。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `lstat` function on Unix
-/// and the `GetFileInformationByHandle` function on Windows.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `lstat` 函式和 Windows 上的
+/// `GetFileInformationByHandle` 函式。請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * The user lacks permissions to perform `metadata` call on `path`.
-/// * `path` does not exist.
+/// * 使用者沒有對 `path` 執行 `metadata` 呼叫的權限。
+/// * `path` 不存在。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust,no_run
 /// use std::fs;
@@ -2772,37 +2622,33 @@ pub fn symlink_metadata<P: AsRef<Path>>(path: P) -> io::Result<Metadata> {
     fs_imp::symlink_metadata(path.as_ref()).map(Metadata)
 }
 
-/// Renames a file or directory to a new name, replacing the original file if
-/// `to` already exists.
+/// 將檔案或目錄重新命名為新名稱，若 `to` 已存在則替換原始檔案。
 ///
-/// This will not work if the new name is on a different mount point.
+/// 如果新名稱在不同的掛載點上，則此操作不起作用。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `rename` function on Unix
-/// and the `MoveFileExW` or `SetFileInformationByHandle` function on Windows.
+/// 此函式目前對應 Unix 上的 `rename` 函式和 Windows 上的 `MoveFileExW`
+/// 或 `SetFileInformationByHandle` 函式。
 ///
-/// Because of this, the behavior when both `from` and `to` exist differs. On
-/// Unix, if `from` is a directory, `to` must also be an (empty) directory. If
-/// `from` is not a directory, `to` must also be not a directory. The behavior
-/// on Windows is the same on Windows 10 1607 and higher if `FileRenameInfoEx`
-/// is supported by the filesystem; otherwise, `from` can be anything, but
-/// `to` must *not* be a directory.
+/// 因此，當 `from` 和 `to` 都存在時的行為有所不同。在 Unix 上，如果 `from` 是
+/// 目錄，`to` 也必須是（空的）目錄。如果 `from` 不是目錄，`to` 也必須不是目錄。
+/// 在 Windows 10 1607 及更高版本上，如果檔案系統支援 `FileRenameInfoEx`，
+/// 則行為相同；否則，`from` 可以是任何東西，但 `to` *不得*是目錄。
 ///
-/// Note that, this [may change in the future][changes].
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * `from` does not exist.
-/// * The user lacks permissions to view contents.
-/// * `from` and `to` are on separate filesystems.
+/// * `from` 不存在。
+/// * 使用者沒有查看內容的權限。
+/// * `from` 和 `to` 在不同的檔案系統上。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -2818,51 +2664,46 @@ pub fn rename<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> io::Result<()> 
     fs_imp::rename(from.as_ref(), to.as_ref())
 }
 
-/// Copies the contents of one file to another. This function will also
-/// copy the permission bits of the original file to the destination file.
+/// 將一個檔案的內容複製到另一個檔案。此函式也會將原始檔案的權限位元複製到
+/// 目標檔案。
 ///
-/// This function will **overwrite** the contents of `to`.
+/// 此函式將**覆蓋** `to` 的內容。
 ///
-/// Note that if `from` and `to` both point to the same file, then the file
-/// will likely get truncated by this operation.
+/// 請注意，如果 `from` 和 `to` 都指向同一個檔案，則此操作可能會截斷該檔案。
 ///
-/// On success, the total number of bytes copied is returned and it is equal to
-/// the length of the `to` file as reported by `metadata`.
+/// 成功時，回傳已複製的總位元組數，它等於 `metadata` 回報的 `to` 檔案的長度。
 ///
-/// If you want to copy the contents of one file to another and you’re
-/// working with [`File`]s, see the [`io::copy`](io::copy()) function.
+/// 如果您想將一個檔案的內容複製到另一個檔案且您正在使用 [`File`]，
+/// 請參閱 [`io::copy`](io::copy()) 函式。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `open` function in Unix
-/// with `O_RDONLY` for `from` and `O_WRONLY`, `O_CREAT`, and `O_TRUNC` for `to`.
-/// `O_CLOEXEC` is set for returned file descriptors.
+/// 此函式目前對應 Unix 上的 `open` 函式，`from` 使用 `O_RDONLY`，
+/// `to` 使用 `O_WRONLY`、`O_CREAT` 和 `O_TRUNC`。
+/// 回傳的檔案描述符設定了 `O_CLOEXEC`。
 ///
-/// On Linux (including Android), this function attempts to use `copy_file_range(2)`,
-/// and falls back to reading and writing if that is not possible.
+/// 在 Linux（包括 Android）上，此函式嘗試使用 `copy_file_range(2)`，
+/// 如果不可能則回退到讀取和寫入。
 ///
-/// On Windows, this function currently corresponds to `CopyFileEx`. Alternate
-/// NTFS streams are copied but only the size of the main stream is returned by
-/// this function.
+/// 在 Windows 上，此函式目前對應 `CopyFileEx`。會複製備用 NTFS 串流，
+/// 但此函式只回傳主串流的大小。
 ///
-/// On MacOS, this function corresponds to `fclonefileat` and `fcopyfile`.
+/// 在 MacOS 上，此函式對應 `fclonefileat` 和 `fcopyfile`。
 ///
-/// Note that platform-specific behavior [may change in the future][changes].
+/// 請注意，平台特定行為[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * `from` is neither a regular file nor a symlink to a regular file.
-/// * `from` does not exist.
-/// * The current process does not have the permission rights to read
-///   `from` or write `to`.
-/// * The parent directory of `to` doesn't exist.
+/// * `from` 既不是一般檔案也不是指向一般檔案的符號連結。
+/// * `from` 不存在。
+/// * 目前行程沒有讀取 `from` 或寫入 `to` 的權限。
+/// * `to` 的父目錄不存在。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -2880,37 +2721,32 @@ pub fn copy<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> io::Result<u64> {
     fs_imp::copy(from.as_ref(), to.as_ref())
 }
 
-/// Creates a new hard link on the filesystem.
+/// 在檔案系統上建立一個新的硬連結。
 ///
-/// The `link` path will be a link pointing to the `original` path. Note that
-/// systems often require these two paths to both be located on the same
-/// filesystem.
+/// `link` 路徑將是指向 `original` 路徑的連結。請注意，系統通常要求這兩個路徑
+/// 都位於同一個檔案系統上。
 ///
-/// If `original` names a symbolic link, it is platform-specific whether the
-/// symbolic link is followed. On platforms where it's possible to not follow
-/// it, it is not followed, and the created hard link points to the symbolic
-/// link itself.
+/// 如果 `original` 命名了一個符號連結，是否追蹤符號連結是平台特定的。在可以
+/// 不追蹤的平台上，它不會被追蹤，且建立的硬連結指向符號連結本身。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds the `CreateHardLink` function on Windows.
-/// On most Unix systems, it corresponds to the `linkat` function with no flags.
-/// On Android, VxWorks, and Redox, it instead corresponds to the `link` function.
-/// On MacOS, it uses the `linkat` function if it is available, but on very old
-/// systems where `linkat` is not available, `link` is selected at runtime instead.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Windows 上的 `CreateHardLink` 函式。在大多數 Unix 系統上，
+/// 它對應不帶旗標的 `linkat` 函式。在 Android、VxWorks 和 Redox 上，它對應
+/// `link` 函式。在 MacOS 上，如果 `linkat` 可用則使用它，但在非常舊的系統上
+/// 如果 `linkat` 不可用，則在執行期改用 `link`。
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * The `original` path is not a file or doesn't exist.
-/// * The 'link' path already exists.
+/// * `original` 路徑不是檔案或不存在。
+/// * `link` 路徑已存在。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -2926,19 +2762,17 @@ pub fn hard_link<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> io::Re
     fs_imp::hard_link(original.as_ref(), link.as_ref())
 }
 
-/// Creates a new symbolic link on the filesystem.
+/// 在檔案系統上建立一個新的符號連結。
 ///
-/// The `link` path will be a symbolic link pointing to the `original` path.
-/// On Windows, this will be a file symlink, not a directory symlink;
-/// for this reason, the platform-specific [`std::os::unix::fs::symlink`]
-/// and [`std::os::windows::fs::symlink_file`] or [`symlink_dir`] should be
-/// used instead to make the intent explicit.
+/// `link` 路徑將是指向 `original` 路徑的符號連結。在 Windows 上，這將是檔案符號連結，
+/// 而非目錄符號連結；因此，應該改用平台特定的 [`std::os::unix::fs::symlink`]
+/// 和 [`std::os::windows::fs::symlink_file`] 或 [`symlink_dir`] 以明確表達意圖。
 ///
 /// [`std::os::unix::fs::symlink`]: crate::os::unix::fs::symlink
 /// [`std::os::windows::fs::symlink_file`]: crate::os::windows::fs::symlink_file
 /// [`symlink_dir`]: crate::os::windows::fs::symlink_dir
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -2958,26 +2792,24 @@ pub fn soft_link<P: AsRef<Path>, Q: AsRef<Path>>(original: P, link: Q) -> io::Re
     fs_imp::symlink(original.as_ref(), link.as_ref())
 }
 
-/// Reads a symbolic link, returning the file that the link points to.
+/// 讀取符號連結，回傳連結指向的檔案。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `readlink` function on Unix
-/// and the `CreateFile` function with `FILE_FLAG_OPEN_REPARSE_POINT` and
-/// `FILE_FLAG_BACKUP_SEMANTICS` flags on Windows.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `readlink` 函式和 Windows 上帶有
+/// `FILE_FLAG_OPEN_REPARSE_POINT` 和 `FILE_FLAG_BACKUP_SEMANTICS` 旗標的
+/// `CreateFile` 函式。請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * `path` is not a symbolic link.
-/// * `path` does not exist.
+/// * `path` 不是符號連結。
+/// * `path` 不存在。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -2992,33 +2824,29 @@ pub fn read_link<P: AsRef<Path>>(path: P) -> io::Result<PathBuf> {
     fs_imp::read_link(path.as_ref())
 }
 
-/// Returns the canonical, absolute form of a path with all intermediate
-/// components normalized and symbolic links resolved.
+/// 回傳路徑的規範化絕對形式，所有中間元件都已正規化且符號連結已解析。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `realpath` function on Unix
-/// and the `CreateFile` and `GetFinalPathNameByHandle` functions on Windows.
-/// Note that this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `realpath` 函式和 Windows 上的 `CreateFile`
+/// 和 `GetFinalPathNameByHandle` 函式。請注意，這[在未來可能會改變][changes]。
 ///
-/// On Windows, this converts the path to use [extended length path][path]
-/// syntax, which allows your program to use longer path names, but means you
-/// can only join backslash-delimited paths to it, and it may be incompatible
-/// with other applications (if passed to the application on the command-line,
-/// or written to a file another application may read).
+/// 在 Windows 上，這會將路徑轉換為使用[擴充長度路徑][path]語法，這允許您的程式
+/// 使用較長的路徑名稱，但這意味著您只能將以反斜線分隔的路徑連接到它，並且它可能
+/// 與其他應用程式不相容（如果在命令列上傳遞給應用程式，或寫入另一個應用程式可能
+/// 讀取的檔案）。
 ///
 /// [changes]: io#platform-specific-behavior
 /// [path]: https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * `path` does not exist.
-/// * A non-final component in path is not a directory.
+/// * `path` 不存在。
+/// * 路徑中的非最終元件不是目錄。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -3035,32 +2863,28 @@ pub fn canonicalize<P: AsRef<Path>>(path: P) -> io::Result<PathBuf> {
     fs_imp::canonicalize(path.as_ref())
 }
 
-/// Creates a new, empty directory at the provided path.
+/// 在提供的路徑處建立一個新的空目錄。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `mkdir` function on Unix
-/// and the `CreateDirectoryW` function on Windows.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `mkdir` 函式和 Windows 上的 `CreateDirectoryW` 函式。
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// **NOTE**: If a parent of the given path doesn't exist, this function will
-/// return an error. To create a directory and all its missing parents at the
-/// same time, use the [`create_dir_all`] function.
+/// **注意**：如果給定路徑的父路徑不存在，此函式將回傳錯誤。要同時建立目錄及其
+/// 所有缺失的父路徑，請使用 [`create_dir_all`] 函式。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * User lacks permissions to create directory at `path`.
-/// * A parent of the given path doesn't exist. (To create a directory and all
-///   its missing parents at the same time, use the [`create_dir_all`]
-///   function.)
-/// * `path` already exists.
+/// * 使用者沒有在 `path` 處建立目錄的權限。
+/// * 給定路徑的父路徑不存在。（要同時建立目錄及其所有缺失的父路徑，
+///   請使用 [`create_dir_all`] 函式。）
+/// * `path` 已存在。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -3077,38 +2901,33 @@ pub fn create_dir<P: AsRef<Path>>(path: P) -> io::Result<()> {
     DirBuilder::new().create(path.as_ref())
 }
 
-/// Recursively create a directory and all of its parent components if they
-/// are missing.
+/// 遞迴地建立目錄及其所有缺失的父元件。
 ///
-/// This function is not atomic. If it returns an error, any parent components it was able to create
-/// will remain.
+/// 此函式不是原子的。如果它回傳錯誤，它已能建立的任何父元件將保留。
 ///
-/// If the empty path is passed to this function, it always succeeds without
-/// creating any directories.
+/// 如果傳遞空路徑給此函式，它總是成功而不建立任何目錄。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to multiple calls to the `mkdir`
-/// function on Unix and the `CreateDirectoryW` function on Windows.
+/// 此函式目前對應 Unix 上對 `mkdir` 函式的多次呼叫和 Windows 上的
+/// `CreateDirectoryW` 函式。
 ///
-/// Note that, this [may change in the future][changes].
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// The function will return an error if any directory specified in path does not exist and
-/// could not be created. There may be other error conditions; see [`fs::create_dir`] for specifics.
+/// 如果路徑中指定的任何目錄不存在且無法建立，此函式將回傳錯誤。
+/// 可能存在其他錯誤條件；詳情請參閱 [`fs::create_dir`]。
 ///
-/// Notable exception is made for situations where any of the directories
-/// specified in the `path` could not be created as it was being created concurrently.
-/// Such cases are considered to be successful. That is, calling `create_dir_all`
-/// concurrently from multiple threads or processes is guaranteed not to fail
-/// due to a race condition with itself.
+/// 對於在 `path` 中指定的任何目錄因被同時建立而無法建立的情況，
+/// 有一個值得注意的例外。此類情況被視為成功。也就是說，從多個執行緒或行程
+/// 同時呼叫 `create_dir_all` 保證不會因為與自身的競爭條件而失敗。
 ///
 /// [`fs::create_dir`]: create_dir
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -3123,36 +2942,30 @@ pub fn create_dir_all<P: AsRef<Path>>(path: P) -> io::Result<()> {
     DirBuilder::new().recursive(true).create(path.as_ref())
 }
 
-/// Removes an empty directory.
+/// 移除一個空目錄。
 ///
-/// If you want to remove a directory that is not empty, as well as all
-/// of its contents recursively, consider using [`remove_dir_all`]
-/// instead.
+/// 如果您想移除非空目錄及其所有內容（遞迴地），請考慮改用 [`remove_dir_all`]。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `rmdir` function on Unix
-/// and the `RemoveDirectory` function on Windows.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `rmdir` 函式和 Windows 上的 `RemoveDirectory` 函式。
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * `path` doesn't exist.
-/// * `path` isn't a directory.
-/// * The user lacks permissions to remove the directory at the provided `path`.
-/// * The directory isn't empty.
+/// * `path` 不存在。
+/// * `path` 不是目錄。
+/// * 使用者沒有移除所提供 `path` 處的目錄的權限。
+/// * 目錄不為空。
 ///
-/// This function will only ever return an error of kind `NotFound` if the given
-/// path does not exist. Note that the inverse is not true,
-/// ie. if a path does not exist, its removal may fail for a number of reasons,
-/// such as insufficient permissions.
+/// 只有在給定的路徑不存在時，此函式才會回傳 `NotFound` 類型的錯誤。請注意，
+/// 反過來並不成立，即如果路徑不存在，其移除可能因多種原因而失敗，例如權限不足。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -3168,56 +2981,50 @@ pub fn remove_dir<P: AsRef<Path>>(path: P) -> io::Result<()> {
     fs_imp::remove_dir(path.as_ref())
 }
 
-/// Removes a directory at this path, after removing all its contents. Use
-/// carefully!
+/// 在移除所有內容後，移除此路徑處的目錄。請謹慎使用！
 ///
-/// This function does **not** follow symbolic links and it will simply remove the
-/// symbolic link itself.
+/// 此函式**不會**追蹤符號連結，只會移除符號連結本身。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// These implementation details [may change in the future][changes].
+/// 這些實作細節[在未來可能會改變][changes]。
 ///
-/// - "Unix-like": By default, this function currently corresponds to
-/// `openat`, `fdopendir`, `unlinkat` and `lstat`
-/// on Unix-family platforms, except where noted otherwise.
-/// - "Windows": This function currently corresponds to `CreateFileW`,
-/// `GetFileInformationByHandleEx`, `SetFileInformationByHandle`, and `NtCreateFile`.
+/// - "類 Unix"：預設情況下，此函式目前對應 Unix 系列平台上的
+/// `openat`、`fdopendir`、`unlinkat` 和 `lstat`，除非另有說明。
+/// - "Windows"：此函式目前對應 `CreateFileW`、`GetFileInformationByHandleEx`、
+/// `SetFileInformationByHandle` 和 `NtCreateFile`。
 ///
-/// ## Time-of-check to time-of-use (TOCTOU) race conditions
-/// See the [module-level TOCTOU explanation](self#time-of-check-to-time-of-use-toctou).
+/// ## 檢查時間到使用時間（TOCTOU）競爭條件
+/// 請參閱[模組層級的 TOCTOU 說明](self#time-of-check-to-time-of-use-toctou)。
 ///
-/// On most platforms, `fs::remove_dir_all` protects against symlink TOCTOU races by default.
-/// However, on the following platforms, this protection is not provided and the function should
-/// not be used in security-sensitive contexts:
-/// - **Miri**: Even when emulating targets where the underlying implementation will protect against
-///   TOCTOU races, Miri will not do so.
-/// - **Redox OS**: This function does not protect against TOCTOU races, as Redox does not implement
-///   the required platform support to do so.
+/// 在大多數平台上，`fs::remove_dir_all` 預設情況下會防止符號連結 TOCTOU 競爭。
+/// 但在以下平台上，不提供此保護，不應在安全敏感的上下文中使用此函式：
+/// - **Miri**：即使在模擬底層實作會防止 TOCTOU 競爭的目標時，Miri 也不會這樣做。
+/// - **Redox OS**：此函式不能防止 TOCTOU 競爭，因為 Redox 未實作所需的平台支援。
 ///
 /// [TOCTOU]: self#time-of-check-to-time-of-use-toctou
 /// [changes]: io#platform-specific-behavior
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// See [`fs::remove_file`] and [`fs::remove_dir`].
+/// 請參閱 [`fs::remove_file`] 和 [`fs::remove_dir`]。
 ///
-/// [`remove_dir_all`] will fail if [`remove_dir`] or [`remove_file`] fail on *any* constituent
-/// paths, *including* the root `path`. Consequently,
+/// 如果 [`remove_dir`] 或 [`remove_file`] 對*任何*組成路徑（*包括*根 `path`）失敗，
+/// [`remove_dir_all`] 將失敗。因此：
 ///
-/// - The directory you are deleting *must* exist, meaning that this function is *not idempotent*.
-/// - [`remove_dir_all`] will fail if the `path` is *not* a directory.
+/// - 您要刪除的目錄*必須*存在，這意味著此函式*不是冪等的*。
+/// - 如果 `path` *不是*目錄，[`remove_dir_all`] 將失敗。
 ///
-/// Consider ignoring the error if validating the removal is not required for your use case.
+/// 如果您的使用情境不需要驗證移除操作，請考慮忽略錯誤。
 ///
-/// This function may return [`io::ErrorKind::DirectoryNotEmpty`] if the directory is concurrently
-/// written into, which typically indicates some contents were removed but not all.
-/// [`io::ErrorKind::NotFound`] is only returned if no removal occurs.
+/// 如果目錄被同時寫入，此函式可能回傳 [`io::ErrorKind::DirectoryNotEmpty`]，
+/// 這通常表示部分但不是全部內容已被移除。
+/// 只有在沒有發生任何移除操作時，才回傳 [`io::ErrorKind::NotFound`]。
 ///
 /// [`fs::remove_file`]: remove_file
 /// [`fs::remove_dir`]: remove_dir
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -3232,38 +3039,34 @@ pub fn remove_dir_all<P: AsRef<Path>>(path: P) -> io::Result<()> {
     fs_imp::remove_dir_all(path.as_ref())
 }
 
-/// Returns an iterator over the entries within a directory.
+/// 回傳目錄中項目的疊代器。
 ///
-/// The iterator will yield instances of <code>[io::Result]<[DirEntry]></code>.
-/// New errors may be encountered after an iterator is initially constructed.
-/// Entries for the current and parent directories (typically `.` and `..`) are
-/// skipped.
+/// 疊代器將產生 <code>[io::Result]<[DirEntry]></code> 的實例。
+/// 疊代器最初建立後可能會遇到新的錯誤。
+/// 當前目錄和父目錄的項目（通常是 `.` 和 `..`）會被跳過。
 ///
-/// The order in which `read_dir` returns entries can change between calls. If reproducible
-/// ordering is required, the entries should be explicitly sorted.
+/// `read_dir` 在各次呼叫之間回傳項目的順序可能會改變。如果需要可重現的順序，
+/// 應該明確地對項目進行排序。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `opendir` function on Unix
-/// and the `FindFirstFileEx` function on Windows. Advancing the iterator
-/// currently corresponds to `readdir` on Unix and `FindNextFile` on Windows.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `opendir` 函式和 Windows 上的 `FindFirstFileEx` 函式。
+/// 推進疊代器目前對應 Unix 上的 `readdir` 和 Windows 上的 `FindNextFile`。
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// The order in which this iterator returns entries is platform and filesystem
-/// dependent.
+/// 此疊代器回傳項目的順序取決於平台和檔案系統。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * The provided `path` doesn't exist.
-/// * The process lacks permissions to view the contents.
-/// * The `path` points at a non-directory file.
+/// * 提供的 `path` 不存在。
+/// * 行程沒有查看內容的權限。
+/// * `path` 指向非目錄檔案。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::io;
@@ -3311,40 +3114,36 @@ pub fn read_dir<P: AsRef<Path>>(path: P) -> io::Result<ReadDir> {
     fs_imp::read_dir(path.as_ref()).map(ReadDir)
 }
 
-/// Changes the permissions found on a file or a directory.
+/// 變更在檔案或目錄上找到的權限。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// This function currently corresponds to the `chmod` function on Unix
-/// and the `SetFileAttributes` function on Windows.
-/// Note that, this [may change in the future][changes].
+/// 此函式目前對應 Unix 上的 `chmod` 函式和 Windows 上的 `SetFileAttributes` 函式。
+/// 請注意，這[在未來可能會改變][changes]。
 ///
 /// [changes]: io#platform-specific-behavior
 ///
-/// ## Symlinks
-/// On UNIX-like systems, this function will update the permission bits
-/// of the file pointed to by the symlink.
+/// ## 符號連結
+/// 在類 UNIX 系統上，此函式將更新符號連結指向的檔案的權限位元。
 ///
-/// Note that this behavior can lead to privilege escalation vulnerabilities,
-/// where the ability to create a symlink in one directory allows you to
-/// cause the permissions of another file or directory to be modified.
+/// 請注意，此行為可能導致權限提升漏洞，其中在一個目錄中建立符號連結的能力
+/// 允許您導致另一個檔案或目錄的權限被修改。
 ///
-/// For this reason, using this function with symlinks should be avoided.
-/// When possible, permissions should be set at creation time instead.
+/// 因此，應避免將此函式與符號連結一起使用。
+/// 在可能的情況下，應在建立時設定權限。
 ///
-/// # Rationale
-/// POSIX does not specify an `lchmod` function,
-/// and symlinks can be followed regardless of what permission bits are set.
+/// # 原理
+/// POSIX 未指定 `lchmod` 函式，
+/// 且無論設定了什麼權限位元，都可以追蹤符號連結。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function will return an error in the following situations, but is not
-/// limited to just these cases:
+/// 此函式將在以下情況下回傳錯誤，但不限於這些情況：
 ///
-/// * `path` does not exist.
-/// * The user lacks the permission to change attributes of the file.
+/// * `path` 不存在。
+/// * 使用者沒有變更檔案屬性的權限。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;
@@ -3362,17 +3161,17 @@ pub fn set_permissions<P: AsRef<Path>>(path: P, perm: Permissions) -> io::Result
     fs_imp::set_permissions(path.as_ref(), perm.0)
 }
 
-/// Set the permissions of a file, unless it is a symlink.
+/// 設定檔案的權限，除非它是符號連結。
 ///
-/// Note that the non-final path elements are allowed to be symlinks.
+/// 請注意，非最終路徑元素允許是符號連結。
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// Currently unimplemented on Windows.
+/// 目前在 Windows 上未實作。
 ///
-/// On Unix platforms, this results in a [`FilesystemLoop`] error if the last element is a symlink.
+/// 在 Unix 平台上，如果最後一個元素是符號連結，則會導致 [`FilesystemLoop`] 錯誤。
 ///
-/// This behavior may change in the future.
+/// 此行為在未來可能會改變。
 ///
 /// [`FilesystemLoop`]: crate::io::ErrorKind::FilesystemLoop
 #[doc(alias = "chmod", alias = "SetFileAttributes")]
@@ -3382,10 +3181,9 @@ pub fn set_permissions_nofollow<P: AsRef<Path>>(path: P, perm: Permissions) -> i
 }
 
 impl DirBuilder {
-    /// Creates a new set of options with default mode/security settings for all
-    /// platforms and also non-recursive.
+    /// 建立一組新的選項，所有平台使用預設的模式/安全設定，且為非遞迴模式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fs::DirBuilder;
@@ -3398,13 +3196,12 @@ impl DirBuilder {
         DirBuilder { inner: fs_imp::DirBuilder::new(), recursive: false }
     }
 
-    /// Indicates that directories should be created recursively, creating all
-    /// parent directories. Parents that do not exist are created with the same
-    /// security and permissions settings.
+    /// 指示應遞迴地建立目錄，建立所有父目錄。不存在的父目錄將以相同的
+    /// 安全性和權限設定建立。
     ///
-    /// This option defaults to `false`.
+    /// 此選項預設為 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fs::DirBuilder;
@@ -3418,13 +3215,11 @@ impl DirBuilder {
         self
     }
 
-    /// Creates the specified directory with the options configured in this
-    /// builder.
+    /// 使用此建構器中設定的選項建立指定的目錄。
     ///
-    /// It is considered an error if the directory already exists unless
-    /// recursive mode is enabled.
+    /// 如果目錄已存在，除非啟用了遞迴模式，否則視為錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::{self, DirBuilder};
@@ -3498,21 +3293,21 @@ impl AsInnerMut<fs_imp::DirBuilder> for DirBuilder {
     }
 }
 
-/// Returns `Ok(true)` if the path points at an existing entity.
+/// 如果路徑指向現有的實體，則回傳 `Ok(true)`。
 ///
-/// This function will traverse symbolic links to query information about the
-/// destination file. In case of broken symbolic links this will return `Ok(false)`.
+/// 此函式將追蹤符號連結以查詢目標檔案的資訊。如果是損壞的符號連結，
+/// 則回傳 `Ok(false)`。
 ///
-/// As opposed to the [`Path::exists`] method, this will only return `Ok(true)` or `Ok(false)`
-/// if the path was _verified_ to exist or not exist. If its existence can neither be confirmed
-/// nor denied, an `Err(_)` will be propagated instead. This can be the case if e.g. listing
-/// permission is denied on one of the parent directories.
+/// 與 [`Path::exists`] 方法不同，只有在路徑被_驗證_為存在或不存在時，
+/// 此函式才會回傳 `Ok(true)` 或 `Ok(false)`。如果其存在性既無法確認也無法
+/// 否認，則會改為傳播 `Err(_)`。例如，如果某個父目錄的列出權限被拒絕，
+/// 就可能出現這種情況。
 ///
-/// Note that while this avoids some pitfalls of the `exists()` method, it still can not
-/// prevent time-of-check to time-of-use ([TOCTOU]) bugs. You should only use it in scenarios
-/// where those bugs are not an issue.
+/// 請注意，雖然這避免了 `exists()` 方法的一些陷阱，但它仍然無法防止
+/// 檢查時間到使用時間（[TOCTOU]）的錯誤。您應該只在這些錯誤不成問題的
+/// 場景中使用它。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::fs;

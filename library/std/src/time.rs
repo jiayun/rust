@@ -1,8 +1,8 @@
-//! Temporal quantification.
+//! 時間量化。
 //!
-//! # Examples
+//! # 範例
 //!
-//! There are multiple ways to create a new [`Duration`]:
+//! 有多種方式可以建立新的 [`Duration`]：
 //!
 //! ```
 //! # use std::time::Duration;
@@ -17,7 +17,7 @@
 //! assert_eq!(total, Duration::new(10, 7));
 //! ```
 //!
-//! Using [`Instant`] to calculate how long a function took to run:
+//! 使用 [`Instant`] 來計算一個函式執行所花費的時間：
 //!
 //! ```ignore (incomplete)
 //! let now = Instant::now();
@@ -41,30 +41,24 @@ use crate::fmt;
 use crate::ops::{Add, AddAssign, Sub, SubAssign};
 use crate::sys::{FromInner, IntoInner, time};
 
-/// A measurement of a monotonically nondecreasing clock.
-/// Opaque and useful only with [`Duration`].
+/// 單調非遞減時鐘的計量值。
+/// 不透明型別，僅能與 [`Duration`] 搭配使用。
 ///
-/// Instants are always guaranteed, barring [platform bugs], to be no less than any previously
-/// measured instant when created, and are often useful for tasks such as measuring
-/// benchmarks or timing how long an operation takes.
+/// 除非遭遇[平台錯誤][platform bugs]，`Instant` 始終保證不小於之前所測量的任何時刻，
+/// 因此常用於基準測試或計算某項操作所需時間等任務。
 ///
-/// Note, however, that instants are **not** guaranteed to be **steady**. In other
-/// words, each tick of the underlying clock might not be the same length (e.g.
-/// some seconds may be longer than others). An instant may jump forwards or
-/// experience time dilation (slow down or speed up), but it will never go
-/// backwards.
-/// As part of this non-guarantee it is also not specified whether system suspends count as
-/// elapsed time or not. The behavior varies across platforms and Rust versions.
+/// 但請注意，`Instant` **不**保證是**穩定**的。換句話說，底層時鐘的每個刻度長度可能不同
+///（例如某些秒可能比其他秒更長）。時刻可能向前跳躍或發生時間膨脹（變快或變慢），
+/// 但永遠不會向後退。
+/// 作為這項非保證的一部分，系統暫停是否計入已過時間也未作規定，
+/// 此行為因平台和 Rust 版本而異。
 ///
-/// Instants are opaque types that can only be compared to one another. There is
-/// no method to get "the number of seconds" from an instant. Instead, it only
-/// allows measuring the duration between two instants (or comparing two
-/// instants).
+/// `Instant` 是不透明型別，只能與彼此進行比較。沒有方法可以從 `Instant` 取得
+/// 「秒數」，它只允許測量兩個時刻之間的持續時間（或比較兩個時刻）。
 ///
-/// The size of an `Instant` struct may vary depending on the target operating
-/// system.
+/// `Instant` 結構體的大小可能因目標作業系統而異。
 ///
-/// Example:
+/// 範例：
 ///
 /// ```no_run
 /// use std::time::{Duration, Instant};
@@ -82,11 +76,10 @@ use crate::sys::{FromInner, IntoInner, time};
 ///
 /// [platform bugs]: Instant#monotonicity
 ///
-/// # OS-specific behaviors
+/// # 作業系統特定行為
 ///
-/// An `Instant` is a wrapper around system-specific types and it may behave
-/// differently depending on the underlying operating system. For example,
-/// the following snippet is fine on Linux but panics on macOS:
+/// `Instant` 是系統特定型別的包裝器，其行為可能因底層作業系統而異。例如，
+/// 下列程式碼片段在 Linux 上可正常執行，但在 macOS 上會 panic：
 ///
 /// ```no_run
 /// use std::time::{Instant, Duration};
@@ -101,14 +94,13 @@ use crate::sys::{FromInner, IntoInner, time};
 /// println!("{:?}", now + duration);
 /// ```
 ///
-/// For cross-platform code, you can comfortably use durations of up to around one hundred years.
+/// 對於跨平台程式碼，您可以放心使用最長約一百年的持續時間。
 ///
-/// # Underlying System calls
+/// # 底層系統呼叫
 ///
-/// The following system calls are [currently] being used by `now()` to find out
-/// the current time:
+/// 以下系統呼叫是 `now()` [目前][currently]用於取得目前時間的方式：
 ///
-/// |  Platform |               System call                                            |
+/// |  平台     |               系統呼叫                                               |
 /// |-----------|----------------------------------------------------------------------|
 /// | SGX       | [`insecure_time` usercall]. More information on [timekeeping in SGX] |
 /// | UNIX      | [clock_gettime] with `CLOCK_MONOTONIC`                               |
@@ -125,25 +117,25 @@ use crate::sys::{FromInner, IntoInner, time};
 /// [__wasi_clock_time_get]: https://github.com/WebAssembly/WASI/blob/main/legacy/preview1/docs.md#clock_time_get
 /// [clock_gettime]: https://pubs.opengroup.org/onlinepubs/9799919799/functions/clock_getres.html
 ///
-/// **Disclaimer:** These system calls might change over time.
+/// **免責聲明：** 這些系統呼叫可能隨時間而改變。
 ///
-/// > Note: mathematical operations like [`add`] may panic if the underlying
-/// > structure cannot represent the new point in time.
+/// > 注意：像 [`add`] 這樣的數學運算，若底層結構無法表示新的時間點，可能會 panic。
 ///
 /// [`add`]: Instant::add
 ///
-/// ## Monotonicity
+/// ## 單調性
 ///
-/// On all platforms `Instant` will try to use an OS API that guarantees monotonic behavior
-/// if available, which is the case for all [tier 1] platforms.
-/// In practice such guarantees are – under rare circumstances – broken by hardware, virtualization
-/// or operating system bugs. To work around these bugs and platforms not offering monotonic clocks
-/// [`duration_since`], [`elapsed`] and [`sub`] saturate to zero. In older Rust versions this
-/// lead to a panic instead. [`checked_duration_since`] can be used to detect and handle situations
-/// where monotonicity is violated, or `Instant`s are subtracted in the wrong order.
+/// 在所有平台上，`Instant` 會嘗試使用提供單調行為保證的 OS API（若可用），
+/// 所有[第一層][tier 1]平台均適用此保證。
+/// 實務上，在罕見情況下，此保證可能因硬體、虛擬化或作業系統錯誤而遭到破壞。
+/// 為了解決這些錯誤及不提供單調時鐘的平台，
+/// [`duration_since`]、[`elapsed`] 和 [`sub`] 會飽和至零。
+/// 在較舊的 Rust 版本中，這會導致 panic。
+/// [`checked_duration_since`] 可用於偵測和處理單調性被違反，
+/// 或 `Instant` 以錯誤順序相減的情況。
 ///
-/// This workaround obscures programming errors where earlier and later instants are accidentally
-/// swapped. For this reason future Rust versions may reintroduce panics.
+/// 此解決方案會遮蓋程式中較早和較晚時刻意外互換的錯誤。
+/// 因此，未來的 Rust 版本可能會重新引入 panic。
 ///
 /// [tier 1]: https://doc.rust-lang.org/rustc/platform-support.html
 /// [`duration_since`]: Instant::duration_since
@@ -156,38 +148,28 @@ use crate::sys::{FromInner, IntoInner, time};
 #[cfg_attr(not(test), rustc_diagnostic_item = "Instant")]
 pub struct Instant(time::Instant);
 
-/// A measurement of the system clock, useful for talking to
-/// external entities like the file system or other processes.
+/// 系統時鐘的計量值，適用於與檔案系統或其他行程等外部實體通訊。
 ///
-/// Distinct from the [`Instant`] type, this time measurement **is not
-/// monotonic**. This means that you can save a file to the file system, then
-/// save another file to the file system, **and the second file has a
-/// `SystemTime` measurement earlier than the first**. In other words, an
-/// operation that happens after another operation in real time may have an
-/// earlier `SystemTime`!
+/// 與 [`Instant`] 型別不同，此時間計量**不是單調的**。這意味著您可以先儲存一個檔案
+/// 到檔案系統，然後再儲存另一個檔案，**而第二個檔案的 `SystemTime` 計量值可能早於
+/// 第一個**。換句話說，在實際時間上發生於另一操作之後的操作，其 `SystemTime` 可能更早！
 ///
-/// Consequently, comparing two `SystemTime` instances to learn about the
-/// duration between them returns a [`Result`] instead of an infallible [`Duration`]
-/// to indicate that this sort of time drift may happen and needs to be handled.
+/// 因此，比較兩個 `SystemTime` 實例以了解它們之間的持續時間時，
+/// 會回傳 [`Result`] 而非不可失敗的 [`Duration`]，
+/// 以表示這種時間漂移可能發生且需要處理。
 ///
-/// Although a `SystemTime` cannot be directly inspected, the [`UNIX_EPOCH`]
-/// constant is provided in this module as an anchor in time to learn
-/// information about a `SystemTime`. By calculating the duration from this
-/// fixed point in time, a `SystemTime` can be converted to a human-readable time,
-/// or perhaps some other string representation.
+/// 雖然 `SystemTime` 無法直接檢查，但此模組中提供了 [`UNIX_EPOCH`] 常數作為
+/// 時間錨點，用於了解 `SystemTime` 的相關資訊。透過計算與此固定時間點的持續時間，
+/// `SystemTime` 可以轉換為人類可讀的時間，或其他字串表示。
 ///
-/// The size of a `SystemTime` struct may vary depending on the target operating
-/// system.
+/// `SystemTime` 結構體的大小可能因目標作業系統而異。
 ///
-/// A `SystemTime` does not count leap seconds.
-/// `SystemTime::now()`'s behavior around a leap second
-/// is the same as the operating system's wall clock.
-/// The precise behavior near a leap second
-/// (e.g. whether the clock appears to run slow or fast, or stop, or jump)
-/// depends on platform and configuration,
-/// so should not be relied on.
+/// `SystemTime` 不計算閏秒。
+/// `SystemTime::now()` 在閏秒附近的行為與作業系統的掛鐘相同。
+/// 閏秒附近的精確行為（例如時鐘看起來是否變慢、變快、停止或跳躍）
+/// 取決於平台和設定，因此不應依賴此行為。
 ///
-/// Example:
+/// 範例：
 ///
 /// ```no_run
 /// use std::time::{Duration, SystemTime};
@@ -211,16 +193,14 @@ pub struct Instant(time::Instant);
 /// }
 /// ```
 ///
-/// # Platform-specific behavior
+/// # 平台特定行為
 ///
-/// The precision of `SystemTime` can depend on the underlying OS-specific time format.
-/// For example, on Windows the time is represented in 100 nanosecond intervals whereas Linux
-/// can represent nanosecond intervals.
+/// `SystemTime` 的精度可能取決於底層作業系統特定的時間格式。
+/// 例如，Windows 上時間以 100 奈秒為單位表示，而 Linux 可以表示奈秒間隔。
 ///
-/// The following system calls are [currently] being used by `now()` to find out
-/// the current time:
+/// 以下系統呼叫是 `now()` [目前][currently]用於取得目前時間的方式：
 ///
-/// |  Platform |               System call                                            |
+/// |  平台     |               系統呼叫                                               |
 /// |-----------|----------------------------------------------------------------------|
 /// | SGX       | [`insecure_time` usercall]. More information on [timekeeping in SGX] |
 /// | UNIX      | [clock_gettime (Realtime Clock)]                                     |
@@ -238,10 +218,9 @@ pub struct Instant(time::Instant);
 /// [GetSystemTimePreciseAsFileTime]: https://docs.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemtimepreciseasfiletime
 /// [GetSystemTimeAsFileTime]: https://docs.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-getsystemtimeasfiletime
 ///
-/// **Disclaimer:** These system calls might change over time.
+/// **免責聲明：** 這些系統呼叫可能隨時間而改變。
 ///
-/// > Note: mathematical operations like [`add`] may panic if the underlying
-/// > structure cannot represent the new point in time.
+/// > 注意：像 [`add`] 這樣的數學運算，若底層結構無法表示新的時間點，可能會 panic。
 ///
 /// [`add`]: SystemTime::add
 /// [`UNIX_EPOCH`]: SystemTime::UNIX_EPOCH
@@ -249,11 +228,10 @@ pub struct Instant(time::Instant);
 #[stable(feature = "time2", since = "1.8.0")]
 pub struct SystemTime(time::SystemTime);
 
-/// An error returned from the `duration_since` and `elapsed` methods on
-/// `SystemTime`, used to learn how far in the opposite direction a system time
-/// lies.
+/// 從 `SystemTime` 的 `duration_since` 和 `elapsed` 方法回傳的錯誤，
+/// 用於了解系統時間在相反方向上偏離了多遠。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::thread::sleep;
@@ -272,9 +250,9 @@ pub struct SystemTime(time::SystemTime);
 pub struct SystemTimeError(Duration);
 
 impl Instant {
-    /// Returns an instant corresponding to "now".
+    /// 回傳對應於「現在」的時刻。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Instant;
@@ -288,18 +266,18 @@ impl Instant {
         Instant(time::Instant::now())
     }
 
-    /// Returns the amount of time elapsed from another instant to this one,
-    /// or zero duration if that instant is later than this one.
+    /// 回傳從另一個時刻到此時刻所經過的時間量，
+    /// 若該時刻晚於此時刻則回傳零持續時間。
     ///
     /// # Panics
     ///
-    /// Previous Rust versions panicked when `earlier` was later than `self`. Currently this
-    /// method saturates. Future versions may reintroduce the panic in some circumstances.
-    /// See [Monotonicity].
+    /// 先前的 Rust 版本在 `earlier` 晚於 `self` 時會 panic。目前此方法會飽和處理。
+    /// 未來版本可能在某些情況下重新引入 panic。
+    /// 請參閱 [Monotonicity]。
     ///
     /// [Monotonicity]: Instant#monotonicity
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::time::{Duration, Instant};
@@ -317,15 +295,15 @@ impl Instant {
         self.checked_duration_since(earlier).unwrap_or_default()
     }
 
-    /// Returns the amount of time elapsed from another instant to this one,
-    /// or None if that instant is later than this one.
+    /// 回傳從另一個時刻到此時刻所經過的時間量，
+    /// 若該時刻晚於此時刻則回傳 None。
     ///
-    /// Due to [monotonicity bugs], even under correct logical ordering of the passed `Instant`s,
-    /// this method can return `None`.
+    /// 由於[單調性錯誤][monotonicity bugs]，即使傳入的 `Instant` 在邏輯上順序正確，
+    /// 此方法也可能回傳 `None`。
     ///
     /// [monotonicity bugs]: Instant#monotonicity
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::time::{Duration, Instant};
@@ -343,10 +321,10 @@ impl Instant {
         self.0.checked_sub_instant(&earlier.0)
     }
 
-    /// Returns the amount of time elapsed from another instant to this one,
-    /// or zero duration if that instant is later than this one.
+    /// 回傳從另一個時刻到此時刻所經過的時間量，
+    /// 若該時刻晚於此時刻則回傳零持續時間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::time::{Duration, Instant};
@@ -364,17 +342,17 @@ impl Instant {
         self.checked_duration_since(earlier).unwrap_or_default()
     }
 
-    /// Returns the amount of time elapsed since this instant.
+    /// 回傳自此時刻起所經過的時間量。
     ///
     /// # Panics
     ///
-    /// Previous Rust versions panicked when the current time was earlier than self. Currently this
-    /// method returns a Duration of zero in that case. Future versions may reintroduce the panic.
-    /// See [Monotonicity].
+    /// 先前的 Rust 版本在目前時間早於 self 時會 panic。目前此方法在該情況下
+    /// 回傳零 Duration。未來版本可能重新引入 panic。
+    /// 請參閱 [Monotonicity]。
     ///
     /// [Monotonicity]: Instant#monotonicity
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::thread::sleep;
@@ -391,17 +369,15 @@ impl Instant {
         Instant::now() - *self
     }
 
-    /// Returns `Some(t)` where `t` is the time `self + duration` if `t` can be represented as
-    /// `Instant` (which means it's inside the bounds of the underlying data structure), `None`
-    /// otherwise.
+    /// 若 `t` 可表示為 `Instant`（意即在底層資料結構的範圍內），
+    /// 則回傳 `Some(t)`，其中 `t` 為時間 `self + duration`，否則回傳 `None`。
     #[stable(feature = "time_checked_add", since = "1.34.0")]
     pub fn checked_add(&self, duration: Duration) -> Option<Instant> {
         self.0.checked_add_duration(&duration).map(Instant)
     }
 
-    /// Returns `Some(t)` where `t` is the time `self - duration` if `t` can be represented as
-    /// `Instant` (which means it's inside the bounds of the underlying data structure), `None`
-    /// otherwise.
+    /// 若 `t` 可表示為 `Instant`（意即在底層資料結構的範圍內），
+    /// 則回傳 `Some(t)`，其中 `t` 為時間 `self - duration`，否則回傳 `None`。
     #[stable(feature = "time_checked_add", since = "1.34.0")]
     pub fn checked_sub(&self, duration: Duration) -> Option<Instant> {
         self.0.checked_sub_duration(&duration).map(Instant)
@@ -423,8 +399,8 @@ impl Add<Duration> for Instant {
 
     /// # Panics
     ///
-    /// This function may panic if the resulting point in time cannot be represented by the
-    /// underlying data structure. See [`Instant::checked_add`] for a version without panic.
+    /// 若結果時間點無法由底層資料結構表示，此函式可能會 panic。
+    /// 請參閱不會 panic 的版本 [`Instant::checked_add`]。
     fn add(self, other: Duration) -> Instant {
         self.checked_add(other).expect("overflow when adding duration to instant")
     }
@@ -457,14 +433,14 @@ impl SubAssign<Duration> for Instant {
 impl Sub<Instant> for Instant {
     type Output = Duration;
 
-    /// Returns the amount of time elapsed from another instant to this one,
-    /// or zero duration if that instant is later than this one.
+    /// 回傳從另一個時刻到此時刻所經過的時間量，
+    /// 若該時刻晚於此時刻則回傳零持續時間。
     ///
     /// # Panics
     ///
-    /// Previous Rust versions panicked when `other` was later than `self`. Currently this
-    /// method saturates. Future versions may reintroduce the panic in some circumstances.
-    /// See [Monotonicity].
+    /// 先前的 Rust 版本在 `other` 晚於 `self` 時會 panic。目前此方法會飽和處理。
+    /// 未來版本可能在某些情況下重新引入 panic。
+    /// 請參閱 [Monotonicity]。
     ///
     /// [Monotonicity]: Instant#monotonicity
     fn sub(self, other: Instant) -> Duration {
@@ -480,24 +456,22 @@ impl fmt::Debug for Instant {
 }
 
 impl SystemTime {
-    /// An anchor in time which can be used to create new `SystemTime` instances or
-    /// learn about where in time a `SystemTime` lies.
+    /// 可用於建立新 `SystemTime` 實例或了解 `SystemTime` 所在時間位置的時間錨點。
     //
     // NOTE! this documentation is duplicated, here and in std::time::UNIX_EPOCH.
     // The two copies are not quite identical, because of the difference in naming.
     ///
-    /// This constant is defined to be "1970-01-01 00:00:00 UTC" on all systems with
-    /// respect to the system clock. Using `duration_since` on an existing
-    /// `SystemTime` instance can tell how far away from this point in time a
-    /// measurement lies, and using `UNIX_EPOCH + duration` can be used to create a
-    /// `SystemTime` instance to represent another fixed point in time.
+    /// 此常數在所有系統上定義為相對於系統時鐘的「1970-01-01 00:00:00 UTC」。
+    /// 對現有的 `SystemTime` 實例使用 `duration_since`，可以了解該計量值距此時間點
+    /// 有多遠，而使用 `UNIX_EPOCH + duration` 可以建立代表另一固定時間點的
+    /// `SystemTime` 實例。
     ///
-    /// `duration_since(UNIX_EPOCH).unwrap().as_secs()` returns
-    /// the number of non-leap seconds since the start of 1970 UTC.
-    /// This is a POSIX `time_t` (as a `u64`),
-    /// and is the same time representation as used in many Internet protocols.
+    /// `duration_since(UNIX_EPOCH).unwrap().as_secs()` 回傳
+    /// 自 1970 UTC 開始以來的非閏秒數。
+    /// 這是一個 POSIX `time_t`（以 `u64` 表示），
+    /// 與許多網際網路協定中使用的時間表示方式相同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::time::SystemTime;
@@ -510,14 +484,12 @@ impl SystemTime {
     #[stable(feature = "assoc_unix_epoch", since = "1.28.0")]
     pub const UNIX_EPOCH: SystemTime = UNIX_EPOCH;
 
-    /// Represents the maximum value representable by [`SystemTime`] on this platform.
+    /// 代表此平台上 [`SystemTime`] 可表示的最大值。
     ///
-    /// This value differs a lot between platforms, but it is always the case
-    /// that any positive addition of a [`Duration`], whose value is greater
-    /// than or equal to the time precision of the operating system, to
-    /// [`SystemTime::MAX`] will fail.
+    /// 此值在不同平台之間差異很大，但始終保證：對 [`SystemTime::MAX`] 進行任何正向加法，
+    /// 若 [`Duration`] 的值大於或等於作業系統的時間精度，則會失敗。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(time_systemtime_limits)]
@@ -546,20 +518,17 @@ impl SystemTime {
     #[unstable(feature = "time_systemtime_limits", issue = "149067")]
     pub const MAX: SystemTime = SystemTime(time::SystemTime::MAX);
 
-    /// Represents the minimum value representable by [`SystemTime`] on this platform.
+    /// 代表此平台上 [`SystemTime`] 可表示的最小值。
     ///
-    /// This value differs a lot between platforms, but it is always the case
-    /// that any positive subtraction of a [`Duration`] from, whose value is
-    /// greater than or equal to the time precision of the operating system, to
-    /// [`SystemTime::MIN`] will fail.
+    /// 此值在不同平台之間差異很大，但始終保證：對 [`SystemTime::MIN`] 進行任何正向減法，
+    /// 若 [`Duration`] 的值大於或等於作業系統的時間精度，則會失敗。
     ///
-    /// Depending on the platform, this may be either less than or equal to
-    /// [`SystemTime::UNIX_EPOCH`], depending on whether the operating system
-    /// supports the representation of timestamps before the Unix epoch or not.
-    /// However, it is always guaranteed that a [`SystemTime::UNIX_EPOCH`] fits
-    /// between a [`SystemTime::MIN`] and [`SystemTime::MAX`].
+    /// 根據平台不同，此值可能小於或等於 [`SystemTime::UNIX_EPOCH`]，
+    /// 取決於作業系統是否支援 Unix epoch 之前的時間戳記表示。
+    /// 但始終保證 [`SystemTime::UNIX_EPOCH`] 介於 [`SystemTime::MIN`] 和
+    /// [`SystemTime::MAX`] 之間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(time_systemtime_limits)]
@@ -587,9 +556,9 @@ impl SystemTime {
     #[unstable(feature = "time_systemtime_limits", issue = "149067")]
     pub const MIN: SystemTime = SystemTime(time::SystemTime::MIN);
 
-    /// Returns the system time corresponding to "now".
+    /// 回傳對應於「現在」的系統時間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::SystemTime;
@@ -602,20 +571,18 @@ impl SystemTime {
         SystemTime(time::SystemTime::now())
     }
 
-    /// Returns the amount of time elapsed from an earlier point in time.
+    /// 回傳從較早時間點起所經過的時間量。
     ///
-    /// This function may fail because measurements taken earlier are not
-    /// guaranteed to always be before later measurements (due to anomalies such
-    /// as the system clock being adjusted either forwards or backwards).
-    /// [`Instant`] can be used to measure elapsed time without this risk of failure.
+    /// 此函式可能失敗，因為較早的計量值不保證總是早於較晚的計量值
+    ///（由於系統時鐘被向前或向後調整等異常情況）。
+    /// 若要在不承擔此失敗風險的情況下測量已過時間，可使用 [`Instant`]。
     ///
-    /// If successful, <code>[Ok]\([Duration])</code> is returned where the duration represents
-    /// the amount of time elapsed from the specified measurement to this one.
+    /// 若成功，回傳 <code>[Ok]\([Duration])</code>，其中持續時間代表從指定計量值
+    /// 到此計量值所經過的時間量。
     ///
-    /// Returns an [`Err`] if `earlier` is later than `self`, and the error
-    /// contains how far from `self` the time is.
+    /// 若 `earlier` 晚於 `self`，則回傳 [`Err`]，且錯誤包含時間距 `self` 有多遠。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::time::SystemTime;
@@ -631,21 +598,18 @@ impl SystemTime {
         self.0.sub_time(&earlier.0).map_err(SystemTimeError)
     }
 
-    /// Returns the difference from this system time to the
-    /// current clock time.
+    /// 回傳從此系統時間到目前時鐘時間的差值。
     ///
-    /// This function may fail as the underlying system clock is susceptible to
-    /// drift and updates (e.g., the system clock could go backwards), so this
-    /// function might not always succeed. If successful, <code>[Ok]\([Duration])</code> is
-    /// returned where the duration represents the amount of time elapsed from
-    /// this time measurement to the current time.
+    /// 此函式可能失敗，因為底層系統時鐘容易受到漂移和更新的影響
+    ///（例如系統時鐘可能向後退），因此此函式不一定總能成功。
+    /// 若成功，回傳 <code>[Ok]\([Duration])</code>，其中持續時間代表從此時間計量值
+    /// 到目前時間所經過的時間量。
     ///
-    /// To measure elapsed time reliably, use [`Instant`] instead.
+    /// 若要可靠地測量已過時間，請改用 [`Instant`]。
     ///
-    /// Returns an [`Err`] if `self` is later than the current system time, and
-    /// the error contains how far from the current system time `self` is.
+    /// 若 `self` 晚於目前系統時間，則回傳 [`Err`]，且錯誤包含 `self` 距目前系統時間有多遠。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::thread::sleep;
@@ -661,23 +625,19 @@ impl SystemTime {
         SystemTime::now().duration_since(*self)
     }
 
-    /// Returns `Some(t)` where `t` is the time `self + duration` if `t` can be represented as
-    /// `SystemTime` (which means it's inside the bounds of the underlying data structure), `None`
-    /// otherwise.
+    /// 若 `t` 可表示為 `SystemTime`（意即在底層資料結構的範圍內），
+    /// 則回傳 `Some(t)`，其中 `t` 為時間 `self + duration`，否則回傳 `None`。
     ///
-    /// In the case that the `duration` is smaller than the time precision of the operating
-    /// system, `Some(self)` will be returned.
+    /// 若 `duration` 小於作業系統的時間精度，將回傳 `Some(self)`。
     #[stable(feature = "time_checked_add", since = "1.34.0")]
     pub fn checked_add(&self, duration: Duration) -> Option<SystemTime> {
         self.0.checked_add_duration(&duration).map(SystemTime)
     }
 
-    /// Returns `Some(t)` where `t` is the time `self - duration` if `t` can be represented as
-    /// `SystemTime` (which means it's inside the bounds of the underlying data structure), `None`
-    /// otherwise.
+    /// 若 `t` 可表示為 `SystemTime`（意即在底層資料結構的範圍內），
+    /// 則回傳 `Some(t)`，其中 `t` 為時間 `self - duration`，否則回傳 `None`。
     ///
-    /// In the case that the `duration` is smaller than the time precision of the operating
-    /// system, `Some(self)` will be returned.
+    /// 若 `duration` 小於作業系統的時間精度，將回傳 `Some(self)`。
     #[stable(feature = "time_checked_add", since = "1.34.0")]
     pub fn checked_sub(&self, duration: Duration) -> Option<SystemTime> {
         self.0.checked_sub_duration(&duration).map(SystemTime)
@@ -690,8 +650,8 @@ impl Add<Duration> for SystemTime {
 
     /// # Panics
     ///
-    /// This function may panic if the resulting point in time cannot be represented by the
-    /// underlying data structure. See [`SystemTime::checked_add`] for a version without panic.
+    /// 若結果時間點無法由底層資料結構表示，此函式可能會 panic。
+    /// 請參閱不會 panic 的版本 [`SystemTime::checked_add`]。
     fn add(self, dur: Duration) -> SystemTime {
         self.checked_add(dur).expect("overflow when adding duration to instant")
     }
@@ -727,24 +687,22 @@ impl fmt::Debug for SystemTime {
     }
 }
 
-/// An anchor in time which can be used to create new `SystemTime` instances or
-/// learn about where in time a `SystemTime` lies.
+/// 可用於建立新 `SystemTime` 實例或了解 `SystemTime` 所在時間位置的時間錨點。
 //
 // NOTE! this documentation is duplicated, here and in SystemTime::UNIX_EPOCH.
 // The two copies are not quite identical, because of the difference in naming.
 ///
-/// This constant is defined to be "1970-01-01 00:00:00 UTC" on all systems with
-/// respect to the system clock. Using `duration_since` on an existing
-/// [`SystemTime`] instance can tell how far away from this point in time a
-/// measurement lies, and using `UNIX_EPOCH + duration` can be used to create a
-/// [`SystemTime`] instance to represent another fixed point in time.
+/// 此常數在所有系統上定義為相對於系統時鐘的「1970-01-01 00:00:00 UTC」。
+/// 對現有的 [`SystemTime`] 實例使用 `duration_since`，可以了解該計量值距此時間點
+/// 有多遠，而使用 `UNIX_EPOCH + duration` 可以建立代表另一固定時間點的
+/// [`SystemTime`] 實例。
 ///
-/// `duration_since(UNIX_EPOCH).unwrap().as_secs()` returns
-/// the number of non-leap seconds since the start of 1970 UTC.
-/// This is a POSIX `time_t` (as a `u64`),
-/// and is the same time representation as used in many Internet protocols.
+/// `duration_since(UNIX_EPOCH).unwrap().as_secs()` 回傳
+/// 自 1970 UTC 開始以來的非閏秒數。
+/// 這是一個 POSIX `time_t`（以 `u64` 表示），
+/// 與許多網際網路協定中使用的時間表示方式相同。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::time::{SystemTime, UNIX_EPOCH};
@@ -758,14 +716,13 @@ impl fmt::Debug for SystemTime {
 pub const UNIX_EPOCH: SystemTime = SystemTime(time::UNIX_EPOCH);
 
 impl SystemTimeError {
-    /// Returns the positive duration which represents how far forward the
-    /// second system time was from the first.
+    /// 回傳正的持續時間，表示第二個系統時間比第一個超前了多少。
     ///
-    /// A `SystemTimeError` is returned from the [`SystemTime::duration_since`]
-    /// and [`SystemTime::elapsed`] methods whenever the second system time
-    /// represents a point later in time than the `self` of the method call.
+    /// 每當第二個系統時間代表比方法呼叫的 `self` 更晚的時間點時，
+    /// [`SystemTime::duration_since`] 和 [`SystemTime::elapsed`] 方法就會回傳
+    /// `SystemTimeError`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::thread::sleep;

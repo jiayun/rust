@@ -1,18 +1,16 @@
-//! Traits, helpers, and type definitions for core I/O functionality.
+//! 核心 I/O 功能的 trait、輔助工具與型別定義。
 //!
-//! The `std::io` module contains a number of common things you'll need
-//! when doing input and output. The most core part of this module is
-//! the [`Read`] and [`Write`] traits, which provide the
-//! most general interface for reading and writing input and output.
+//! `std::io` 模組包含許多在進行輸入輸出時常用的項目。本模組最核心的部分是
+//! [`Read`] 和 [`Write`] 這兩個 trait，它們提供了
+//! 讀取和寫入輸入輸出的最通用介面。
 //!
-//! ## Read and Write
+//! ## Read 和 Write
 //!
-//! Because they are traits, [`Read`] and [`Write`] are implemented by a number
-//! of other types, and you can implement them for your types too. As such,
-//! you'll see a few different types of I/O throughout the documentation in
-//! this module: [`File`]s, [`TcpStream`]s, and sometimes even [`Vec<T>`]s. For
-//! example, [`Read`] adds a [`read`][`Read::read`] method, which we can use on
-//! [`File`]s:
+//! 由於它們是 trait，[`Read`] 和 [`Write`] 被許多其他型別所實作，
+//! 你也可以為自己的型別實作它們。因此，
+//! 你會在本模組的文件中看到幾種不同型別的 I/O：[`File`]、[`TcpStream`]，
+//! 有時甚至是 [`Vec<T>`]。例如，[`Read`] 加入了 [`read`][`Read::read`] 方法，
+//! 我們可以在 [`File`] 上使用它：
 //!
 //! ```no_run
 //! use std::io;
@@ -31,16 +29,15 @@
 //! }
 //! ```
 //!
-//! [`Read`] and [`Write`] are so important, implementors of the two traits have a
-//! nickname: readers and writers. So you'll sometimes see 'a reader' instead
-//! of 'a type that implements the [`Read`] trait'. Much easier!
+//! [`Read`] 和 [`Write`] 非常重要，實作這兩個 trait 的型別有個暱稱：
+//! 讀取器（reader）和寫入器（writer）。因此你有時會看到「一個 reader」，
+//! 而不是「一個實作了 [`Read`] trait 的型別」。簡單多了！
 //!
-//! ## Seek and BufRead
+//! ## Seek 和 BufRead
 //!
-//! Beyond that, there are two important traits that are provided: [`Seek`]
-//! and [`BufRead`]. Both of these build on top of a reader to control
-//! how the reading happens. [`Seek`] lets you control where the next byte is
-//! coming from:
+//! 除此之外，還有兩個重要的 trait：[`Seek`]
+//! 和 [`BufRead`]。這兩者都建立在讀取器之上，用來控制
+//! 讀取的方式。[`Seek`] 讓你控制下一個位元組從哪裡讀取：
 //!
 //! ```no_run
 //! use std::io;
@@ -63,19 +60,18 @@
 //! }
 //! ```
 //!
-//! [`BufRead`] uses an internal buffer to provide a number of other ways to read, but
-//! to show it off, we'll need to talk about buffers in general. Keep reading!
+//! [`BufRead`] 使用內部緩衝區來提供許多其他讀取方式，但
+//! 在展示它之前，我們需要先討論緩衝區的概念。繼續閱讀！
 //!
-//! ## BufReader and BufWriter
+//! ## BufReader 和 BufWriter
 //!
-//! Byte-based interfaces are unwieldy and can be inefficient, as we'd need to be
-//! making near-constant calls to the operating system. To help with this,
-//! `std::io` comes with two structs, [`BufReader`] and [`BufWriter`], which wrap
-//! readers and writers. The wrapper uses a buffer, reducing the number of
-//! calls and providing nicer methods for accessing exactly what you want.
+//! 以位元組為基礎的介面使用起來不便且可能效率低下，因為我們幾乎需要
+//! 不斷地呼叫作業系統。為了解決這個問題，
+//! `std::io` 提供了兩個結構體：[`BufReader`] 和 [`BufWriter`]，
+//! 用來包裝讀取器和寫入器。這個包裝器使用緩衝區，減少了
+//! 系統呼叫次數，並提供更好用的方法來精確存取你想要的資料。
 //!
-//! For example, [`BufReader`] works with the [`BufRead`] trait to add extra
-//! methods to any reader:
+//! 例如，[`BufReader`] 與 [`BufRead`] trait 配合，為任何讀取器加入額外的方法：
 //!
 //! ```no_run
 //! use std::io;
@@ -96,8 +92,8 @@
 //! }
 //! ```
 //!
-//! [`BufWriter`] doesn't add any new ways of writing; it just buffers every call
-//! to [`write`][`Write::write`]:
+//! [`BufWriter`] 不會加入任何新的寫入方式；它只是緩衝每一次對
+//! [`write`][`Write::write`] 的呼叫：
 //!
 //! ```no_run
 //! use std::io;
@@ -119,9 +115,9 @@
 //! }
 //! ```
 //!
-//! ## Standard input and output
+//! ## 標準輸入和輸出
 //!
-//! A very common source of input is standard input:
+//! 最常見的輸入來源是標準輸入：
 //!
 //! ```no_run
 //! use std::io;
@@ -136,9 +132,8 @@
 //! }
 //! ```
 //!
-//! Note that you cannot use the [`?` operator] in functions that do not return
-//! a [`Result<T, E>`][`Result`]. Instead, you can call [`.unwrap()`]
-//! or `match` on the return value to catch any possible errors:
+//! 注意，在不回傳 [`Result<T, E>`][`Result`] 的函式中無法使用 [`?` 運算子][`?` operator]。
+//! 你可以改為對回傳值呼叫 [`.unwrap()`] 或使用 `match` 來處理可能的錯誤：
 //!
 //! ```no_run
 //! use std::io;
@@ -148,7 +143,7 @@
 //! io::stdin().read_line(&mut input).unwrap();
 //! ```
 //!
-//! And a very common source of output is standard output:
+//! 最常見的輸出目標是標準輸出：
 //!
 //! ```no_run
 //! use std::io;
@@ -160,14 +155,12 @@
 //! }
 //! ```
 //!
-//! Of course, using [`io::stdout`] directly is less common than something like
-//! [`println!`].
+//! 當然，直接使用 [`io::stdout`] 沒有像 [`println!`] 那樣常見。
 //!
-//! ## Iterator types
+//! ## 疊代器型別
 //!
-//! A large number of the structures provided by `std::io` are for various
-//! ways of iterating over I/O. For example, [`Lines`] is used to split over
-//! lines:
+//! `std::io` 提供的大量結構體是用於各種
+//! I/O 疊代方式的。例如，[`Lines`] 用於按行分割：
 //!
 //! ```no_run
 //! use std::io;
@@ -186,11 +179,10 @@
 //! }
 //! ```
 //!
-//! ## Functions
+//! ## 函式
 //!
-//! There are a number of [functions][functions-list] that offer access to various
-//! features. For example, we can use three of these functions to copy everything
-//! from standard input to standard output:
+//! 有許多[函式][functions-list]提供對各種功能的存取。
+//! 例如，我們可以使用其中三個函式將所有內容從標準輸入複製到標準輸出：
 //!
 //! ```no_run
 //! use std::io;
@@ -205,10 +197,9 @@
 //!
 //! ## io::Result
 //!
-//! Last, but certainly not least, is [`io::Result`]. This type is used
-//! as the return type of many `std::io` functions that can cause an error, and
-//! can be returned from your own functions as well. Many of the examples in this
-//! module use the [`?` operator]:
+//! 最後但同樣重要的是 [`io::Result`]。這個型別被用作
+//! 許多可能造成錯誤的 `std::io` 函式的回傳型別，
+//! 你自己的函式也可以回傳它。本模組中的許多範例都使用 [`?` 運算子][`?` operator]：
 //!
 //! ```
 //! use std::io;
@@ -224,60 +215,60 @@
 //! }
 //! ```
 //!
-//! The return type of `read_input()`, [`io::Result<()>`][`io::Result`], is a very
-//! common type for functions which don't have a 'real' return value, but do want to
-//! return errors if they happen. In this case, the only purpose of this function is
-//! to read the line and print it, so we use `()`.
+//! `read_input()` 的回傳型別 [`io::Result<()>`][`io::Result`] 是
+//! 一種非常常見的型別，用於那些沒有「真正」回傳值但希望在發生錯誤時
+//! 能夠回傳錯誤的函式。在這個情況下，這個函式的唯一目的
+//! 是讀取一行並印出它，所以我們使用 `()`。
 //!
-//! ## Platform-specific behavior
+//! ## 平台特定行為
 //!
-//! Many I/O functions throughout the standard library are documented to indicate
-//! what various library or syscalls they are delegated to. This is done to help
-//! applications both understand what's happening under the hood as well as investigate
-//! any possibly unclear semantics. Note, however, that this is informative, not a binding
-//! contract. The implementation of many of these functions are subject to change over
-//! time and may call fewer or more syscalls/library functions.
+//! 標準函式庫中的許多 I/O 函式都有文件說明它們委派給哪些
+//! 函式庫或系統呼叫。這樣做是為了幫助
+//! 應用程式了解底層發生了什麼，以及調查
+//! 任何可能不明確的語意。但請注意，這只是提供資訊，並非具有約束力的
+//! 合約。這些函式中許多函式的實作可能會隨時間
+//! 改變，可能會呼叫更少或更多的系統呼叫/函式庫函式。
 //!
-//! ## I/O Safety
+//! ## I/O 安全性
 //!
-//! Rust follows an I/O safety discipline that is comparable to its memory safety discipline. This
-//! means that file descriptors can be *exclusively owned*. (Here, "file descriptor" is meant to
-//! subsume similar concepts that exist across a wide range of operating systems even if they might
-//! use a different name, such as "handle".) An exclusively owned file descriptor is one that no
-//! other code is allowed to access in any way, but the owner is allowed to access and even close
-//! it any time. A type that owns its file descriptor should usually close it in its `drop`
-//! function. Types like [`File`] own their file descriptor. Similarly, file descriptors
-//! can be *borrowed*, granting the temporary right to perform operations on this file descriptor.
-//! This indicates that the file descriptor will not be closed for the lifetime of the borrow, but
-//! it does *not* imply any right to close this file descriptor, since it will likely be owned by
-//! someone else.
+//! Rust 遵循與記憶體安全性紀律相當的 I/O 安全性紀律。這
+//! 意味著檔案描述符可以被*獨佔擁有*。（在此，「檔案描述符」是指
+//! 在各種作業系統中存在的類似概念，即使它們可能
+//! 使用不同的名稱，例如「handle」。）獨佔擁有的檔案描述符是指
+//! 其他程式碼不允許以任何方式存取它，但擁有者可以隨時存取甚至關閉
+//! 它。擁有自己的檔案描述符的型別通常應該在其 `drop`
+//! 函式中關閉它。像 [`File`] 這樣的型別就擁有自己的檔案描述符。同樣地，
+//! 檔案描述符可以被*借用*，授予對此檔案描述符執行操作的臨時權利。
+//! 這表示在借用的生命週期內，該檔案描述符不會被關閉，但
+//! 這*並不*意味著有任何關閉此檔案描述符的權利，因為它很可能被
+//! 其他人所擁有。
 //!
-//! The platform-specific parts of the Rust standard library expose types that reflect these
-//! concepts, see [`os::unix`] and [`os::windows`].
+//! Rust 標準函式庫中平台特定的部分公開了反映這些
+//! 概念的型別，請參閱 [`os::unix`] 和 [`os::windows`]。
 //!
-//! To uphold I/O safety, it is crucial that no code acts on file descriptors it does not own or
-//! borrow, and no code closes file descriptors it does not own. In other words, a safe function
-//! that takes a regular integer, treats it as a file descriptor, and acts on it, is *unsound*.
+//! 為了維護 I/O 安全性，關鍵是沒有程式碼對其不擁有或
+//! 未借用的檔案描述符進行操作，也沒有程式碼關閉其不擁有的檔案描述符。換句話說，
+//! 一個接受普通整數、將其視為檔案描述符並對其進行操作的安全函式是*不健全的*。
 //!
-//! Not upholding I/O safety and acting on a file descriptor without proof of ownership can lead to
-//! misbehavior and even Undefined Behavior in code that relies on ownership of its file
-//! descriptors: a closed file descriptor could be re-allocated, so the original owner of that file
-//! descriptor is now working on the wrong file. Some code might even rely on fully encapsulating
-//! its file descriptors with no operations being performed by any other part of the program.
+//! 不維護 I/O 安全性，在沒有擁有權證明的情況下對檔案描述符進行操作，可能導致
+//! 依賴其檔案描述符擁有權的程式碼出現錯誤行為，甚至未定義行為：
+//! 一個已關閉的檔案描述符可能被重新配置，因此該檔案
+//! 描述符的原始擁有者現在正在操作錯誤的檔案。某些程式碼甚至可能依賴於
+//! 完全封裝其檔案描述符，不允許程式的任何其他部分對其執行操作。
 //!
-//! Note that exclusive ownership of a file descriptor does *not* imply exclusive ownership of the
-//! underlying kernel object that the file descriptor references (also called "open file description" on
-//! some operating systems). File descriptors basically work like [`Arc`]: when you receive an owned
-//! file descriptor, you cannot know whether there are any other file descriptors that reference the
-//! same kernel object. However, when you create a new kernel object, you know that you are holding
-//! the only reference to it. Just be careful not to lend it to anyone, since they can obtain a
-//! clone and then you can no longer know what the reference count is! In that sense, [`OwnedFd`] is
-//! like `Arc` and [`BorrowedFd<'a>`] is like `&'a Arc` (and similar for the Windows types). In
-//! particular, given a `BorrowedFd<'a>`, you are not allowed to close the file descriptor -- just
-//! like how, given a `&'a Arc`, you are not allowed to decrement the reference count and
-//! potentially free the underlying object. There is no equivalent to `Box` for file descriptors in
-//! the standard library (that would be a type that guarantees that the reference count is `1`),
-//! however, it would be possible for a crate to define a type with those semantics.
+//! 注意，對檔案描述符的獨佔擁有*並不*意味著對
+//! 檔案描述符所參照的底層核心物件（在某些作業系統上也稱為「open file description」）
+//! 的獨佔擁有。檔案描述符基本上像 [`Arc`] 一樣工作：當你收到一個擁有的
+//! 檔案描述符時，你無法知道是否有其他檔案描述符參照了
+//! 相同的核心物件。然而，當你建立一個新的核心物件時，你知道你持有
+//! 對它的唯一參照。只需小心不要借給任何人，因為他們可以獲得一個
+//! 複製品，然後你就無法再知道參照計數是多少！在這個意義上，[`OwnedFd`] 就
+//! 像 `Arc`，而 [`BorrowedFd<'a>`] 就像 `&'a Arc`（Windows 型別也類似）。特別是，
+//! 給定一個 `BorrowedFd<'a>`，你不允許關閉該檔案描述符——就像
+//! 給定一個 `&'a Arc`，你不允許遞減參照計數並
+//! 可能釋放底層物件一樣。標準函式庫中沒有相當於 `Box` 的檔案描述符
+//! （那將是一種保證參照計數為 `1` 的型別），
+//! 然而，一個 crate 有可能定義具有這些語意的型別。
 //!
 //! [`File`]: crate::fs::File
 //! [`TcpStream`]: crate::net::TcpStream
@@ -653,31 +644,28 @@ pub(crate) fn default_write_fmt<W: Write + ?Sized>(
     }
 }
 
-/// The `Read` trait allows for reading bytes from a source.
+/// `Read` trait 允許從來源讀取位元組。
 ///
-/// Implementors of the `Read` trait are called 'readers'.
+/// 實作 `Read` trait 的型別稱為「讀取器（reader）」。
 ///
-/// Readers are defined by one required method, [`read()`]. Each call to [`read()`]
-/// will attempt to pull bytes from this source into a provided buffer. A
-/// number of other methods are implemented in terms of [`read()`], giving
-/// implementors a number of ways to read bytes while only needing to implement
-/// a single method.
+/// 讀取器由一個必要方法 [`read()`] 定義。每次呼叫 [`read()`]
+/// 都會嘗試從此來源將位元組拉取到提供的緩衝區中。
+/// 許多其他方法都是根據 [`read()`] 來實作的，使
+/// 實作者只需實作單一方法就能有多種讀取位元組的方式。
 ///
-/// Readers are intended to be composable with one another. Many implementors
-/// throughout [`std::io`] take and provide types which implement the `Read`
-/// trait.
+/// 讀取器被設計為可以彼此組合。[`std::io`] 中的許多實作者
+/// 都接受並提供實作了 `Read` trait 的型別。
 ///
-/// Please note that each call to [`read()`] may involve a system call, and
-/// therefore, using something that implements [`BufRead`], such as
-/// [`BufReader`], will be more efficient.
+/// 請注意，每次呼叫 [`read()`] 都可能涉及系統呼叫，因此
+/// 使用實作了 [`BufRead`] 的型別，例如 [`BufReader`]，將更有效率。
 ///
-/// Repeated calls to the reader use the same cursor, so for example
-/// calling `read_to_end` twice on a [`File`] will only return the file's
-/// contents once. It's recommended to first call `rewind()` in that case.
+/// 對讀取器的重複呼叫使用相同的游標，例如
+/// 對 [`File`] 呼叫兩次 `read_to_end` 只會回傳一次檔案
+/// 內容。在這種情況下，建議先呼叫 `rewind()`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// [`File`]s implement `Read`:
+/// [`File`] 實作了 `Read`：
 ///
 /// ```no_run
 /// use std::io;
@@ -704,7 +692,7 @@ pub(crate) fn default_write_fmt<W: Write + ?Sized>(
 /// }
 /// ```
 ///
-/// Read from [`&str`] because [`&[u8]`][prim@slice] implements `Read`:
+/// 從 [`&str`] 讀取，因為 [`&[u8]`][prim@slice] 實作了 `Read`：
 ///
 /// ```no_run
 /// # use std::io;
@@ -730,64 +718,60 @@ pub(crate) fn default_write_fmt<W: Write + ?Sized>(
 #[doc(notable_trait)]
 #[cfg_attr(not(test), rustc_diagnostic_item = "IoRead")]
 pub trait Read {
-    /// Pull some bytes from this source into the specified buffer, returning
-    /// how many bytes were read.
+    /// 從此來源將一些位元組拉取到指定的緩衝區中，回傳
+    /// 讀取了多少位元組。
     ///
-    /// This function does not provide any guarantees about whether it blocks
-    /// waiting for data, but if an object needs to block for a read and cannot,
-    /// it will typically signal this via an [`Err`] return value.
+    /// 此函式不保證是否會阻塞等待資料，但如果一個物件需要阻塞以進行讀取而無法阻塞，
+    /// 它通常會透過 [`Err`] 回傳值來表示這一點。
     ///
-    /// If the return value of this method is [`Ok(n)`], then implementations must
-    /// guarantee that `0 <= n <= buf.len()`. A nonzero `n` value indicates
-    /// that the buffer `buf` has been filled in with `n` bytes of data from this
-    /// source. If `n` is `0`, then it can indicate one of two scenarios:
+    /// 如果此方法的回傳值是 [`Ok(n)`]，那麼實作必須
+    /// 保證 `0 <= n <= buf.len()`。非零的 `n` 值表示
+    /// 緩衝區 `buf` 已被填入此來源的 `n` 位元組資料。如果 `n` 為 `0`，
+    /// 則可能表示以下兩種情況之一：
     ///
-    /// 1. This reader has reached its "end of file" and will likely no longer
-    ///    be able to produce bytes. Note that this does not mean that the
-    ///    reader will *always* no longer be able to produce bytes. As an example,
-    ///    on Linux, this method will call the `recv` syscall for a [`TcpStream`],
-    ///    where returning zero indicates the connection was shut down correctly. While
-    ///    for [`File`], it is possible to reach the end of file and get zero as result,
-    ///    but if more data is appended to the file, future calls to `read` will return
-    ///    more data.
-    /// 2. The buffer specified was 0 bytes in length.
+    /// 1. 此讀取器已到達「檔案結尾」，很可能不再
+    ///    能夠產生位元組。請注意，這並不意味著該
+    ///    讀取器*永遠*不能再產生位元組。舉個例子，
+    ///    在 Linux 上，此方法對 [`TcpStream`] 會呼叫 `recv` 系統呼叫，
+    ///    回傳零表示連接已正常關閉。而
+    ///    對於 [`File`]，雖然可能到達檔案結尾並得到零作為結果，
+    ///    但如果更多資料被附加到檔案，未來對 `read` 的呼叫將回傳
+    ///    更多資料。
+    /// 2. 指定的緩衝區長度為 0 位元組。
     ///
-    /// It is not an error if the returned value `n` is smaller than the buffer size,
-    /// even when the reader is not at the end of the stream yet.
-    /// This may happen for example because fewer bytes are actually available right now
-    /// (e. g. being close to end-of-file) or because read() was interrupted by a signal.
+    /// 如果回傳值 `n` 小於緩衝區大小，這不是錯誤，
+    /// 即使讀取器尚未到達串流末尾。
+    /// 這可能發生，例如因為目前實際可用的位元組較少
+    ///（例如接近檔案結尾），或者因為 read() 被訊號中斷。
     ///
-    /// As this trait is safe to implement, callers in unsafe code cannot rely on
-    /// `n <= buf.len()` for safety.
-    /// Extra care needs to be taken when `unsafe` functions are used to access the read bytes.
-    /// Callers have to ensure that no unchecked out-of-bounds accesses are possible even if
-    /// `n > buf.len()`.
+    /// 由於這個 trait 是安全可實作的，在 unsafe 程式碼中的呼叫者不能依賴
+    /// `n <= buf.len()` 來保證安全性。
+    /// 在使用 `unsafe` 函式存取讀取到的位元組時需要格外小心。
+    /// 呼叫者必須確保即使 `n > buf.len()`，也不會發生未經檢查的越界存取。
     ///
-    /// *Implementations* of this method can make no assumptions about the contents of `buf` when
-    /// this function is called. It is recommended that implementations only write data to `buf`
-    /// instead of reading its contents.
+    /// 此方法的*實作*在呼叫此函式時，不能對 `buf` 的內容做任何假設。
+    /// 建議實作只向 `buf` 寫入資料，而不是讀取其內容。
     ///
-    /// Correspondingly, however, *callers* of this method in unsafe code must not assume
-    /// any guarantees about how the implementation uses `buf`. The trait is safe to implement,
-    /// so it is possible that the code that's supposed to write to the buffer might also read
-    /// from it. It is your responsibility to make sure that `buf` is initialized
-    /// before calling `read`. Calling `read` with an uninitialized `buf` (of the kind one
-    /// obtains via [`MaybeUninit<T>`]) is not safe, and can lead to undefined behavior.
+    /// 然而，相應地，unsafe 程式碼中此方法的*呼叫者*不能假設
+    /// 實作如何使用 `buf` 的任何保證。這個 trait 是安全可實作的，
+    /// 因此應該向緩衝區寫入的程式碼也可能從中讀取。
+    /// 你有責任確保在呼叫 `read` 之前 `buf` 已被初始化。
+    /// 使用未初始化的 `buf`（例如透過 [`MaybeUninit<T>`] 獲得的）呼叫 `read` 是不安全的，
+    /// 並可能導致未定義行為。
     ///
     /// [`MaybeUninit<T>`]: crate::mem::MaybeUninit
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If this function encounters any form of I/O or other error, an error
-    /// variant will be returned. If an error is returned then it must be
-    /// guaranteed that no bytes were read.
+    /// 如果此函式遭遇任何形式的 I/O 或其他錯誤，將會回傳一個錯誤
+    /// 變體。如果回傳了錯誤，則必須保證沒有位元組被讀取。
     ///
-    /// An error of the [`ErrorKind::Interrupted`] kind is non-fatal and the read
-    /// operation should be retried if there is nothing else to do.
+    /// [`ErrorKind::Interrupted`] 種類的錯誤是非致命的，如果沒有其他事情要做，
+    /// 應該重試讀取操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`Ok(n)`]: Ok
     /// [`File`]: crate::fs::File
@@ -812,55 +796,51 @@ pub trait Read {
     #[stable(feature = "rust1", since = "1.0.0")]
     fn read(&mut self, buf: &mut [u8]) -> Result<usize>;
 
-    /// Like `read`, except that it reads into a slice of buffers.
+    /// 與 `read` 類似，但它讀取到一個緩衝區切片中。
     ///
-    /// Data is copied to fill each buffer in order, with the final buffer
-    /// written to possibly being only partially filled. This method must
-    /// behave equivalently to a single call to `read` with concatenated
-    /// buffers.
+    /// 資料依序複製以填滿每個緩衝區，最後一個被寫入的緩衝區
+    /// 可能只被部分填滿。此方法的行為必須等同於
+    /// 以串接後的緩衝區單次呼叫 `read`。
     ///
-    /// The default implementation calls `read` with either the first nonempty
-    /// buffer provided, or an empty one if none exists.
+    /// 預設實作使用提供的第一個非空緩衝區呼叫 `read`，
+    /// 如果沒有非空緩衝區則使用空緩衝區。
     #[stable(feature = "iovec", since = "1.36.0")]
     fn read_vectored(&mut self, bufs: &mut [IoSliceMut<'_>]) -> Result<usize> {
         default_read_vectored(|b| self.read(b), bufs)
     }
 
-    /// Determines if this `Read`er has an efficient `read_vectored`
-    /// implementation.
+    /// 判斷此 `Read`er 是否有高效的 `read_vectored` 實作。
     ///
-    /// If a `Read`er does not override the default `read_vectored`
-    /// implementation, code using it may want to avoid the method all together
-    /// and coalesce writes into a single buffer for higher performance.
+    /// 如果一個 `Read`er 沒有覆寫預設的 `read_vectored`
+    /// 實作，使用它的程式碼可能希望完全避免使用該方法，
+    /// 並將寫入合併到單一緩衝區以獲得更高效能。
     ///
-    /// The default implementation returns `false`.
+    /// 預設實作回傳 `false`。
     #[unstable(feature = "can_vector", issue = "69941")]
     fn is_read_vectored(&self) -> bool {
         false
     }
 
-    /// Reads all bytes until EOF in this source, placing them into `buf`.
+    /// 讀取此來源中直到 EOF 的所有位元組，並將它們放入 `buf`。
     ///
-    /// All bytes read from this source will be appended to the specified buffer
-    /// `buf`. This function will continuously call [`read()`] to append more data to
-    /// `buf` until [`read()`] returns either [`Ok(0)`] or an error of
-    /// non-[`ErrorKind::Interrupted`] kind.
+    /// 從此來源讀取的所有位元組都將附加到指定的緩衝區
+    /// `buf`。此函式將持續呼叫 [`read()`] 以將更多資料附加到
+    /// `buf`，直到 [`read()`] 回傳 [`Ok(0)`] 或非
+    /// [`ErrorKind::Interrupted`] 種類的錯誤為止。
     ///
-    /// If successful, this function will return the total number of bytes read.
+    /// 如果成功，此函式將回傳讀取的位元組總數。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If this function encounters an error of the kind
-    /// [`ErrorKind::Interrupted`] then the error is ignored and the operation
-    /// will continue.
+    /// 如果此函式遭遇 [`ErrorKind::Interrupted`] 種類的錯誤，
+    /// 則忽略該錯誤並繼續操作。
     ///
-    /// If any other read error is encountered then this function immediately
-    /// returns. Any bytes which have already been read will be appended to
-    /// `buf`.
+    /// 如果遭遇任何其他讀取錯誤，此函式立即回傳。
+    /// 任何已讀取的位元組都將附加到 `buf`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`read()`]: Read::read
     /// [`Ok(0)`]: Ok
@@ -881,17 +861,15 @@ pub trait Read {
     /// }
     /// ```
     ///
-    /// (See also the [`std::fs::read`] convenience function for reading from a
-    /// file.)
+    /// （另請參閱 [`std::fs::read`] 便利函式，用於從檔案讀取。）
     ///
     /// [`std::fs::read`]: crate::fs::read
     ///
-    /// ## Implementing `read_to_end`
+    /// ## 實作 `read_to_end`
     ///
-    /// When implementing the `io::Read` trait, it is recommended to allocate
-    /// memory using [`Vec::try_reserve`]. However, this behavior is not guaranteed
-    /// by all implementations, and `read_to_end` may not handle out-of-memory
-    /// situations gracefully.
+    /// 在實作 `io::Read` trait 時，建議使用 [`Vec::try_reserve`] 來配置
+    /// 記憶體。然而，並非所有實作都保證這種行為，`read_to_end` 可能無法
+    /// 優雅地處理記憶體不足的情況。
     ///
     /// ```no_run
     /// # use std::io::{self, BufRead};
@@ -917,16 +895,16 @@ pub trait Read {
     /// # }
     /// ```
     ///
-    /// # Usage Notes
+    /// # 使用說明
     ///
-    /// `read_to_end` attempts to read a source until EOF, but many sources are continuous streams
-    /// that do not send EOF. In these cases, `read_to_end` will block indefinitely. Standard input
-    /// is one such stream which may be finite if piped, but is typically continuous. For example,
-    /// `cat file | my-rust-program` will correctly terminate with an `EOF` upon closure of cat.
-    /// Reading user input or running programs that remain open indefinitely will never terminate
-    /// the stream with `EOF` (e.g. `yes | my-rust-program`).
+    /// `read_to_end` 嘗試讀取來源直到 EOF，但許多來源是不會發送 EOF 的連續串流。
+    /// 在這些情況下，`read_to_end` 會無限期阻塞。標準輸入
+    /// 就是這樣一個串流，如果是管道傳輸則可能是有限的，但通常是連續的。例如，
+    /// `cat file | my-rust-program` 在 cat 關閉時會正確以 `EOF` 終止。
+    /// 讀取使用者輸入或執行無限期保持開啟的程式永遠不會以
+    /// `EOF` 終止串流（例如 `yes | my-rust-program`）。
     ///
-    /// Using `.lines()` with a [`BufReader`] or using [`read`] can provide a better solution
+    /// 使用 [`BufReader`] 的 `.lines()` 或使用 [`read`] 可以提供更好的解決方案
     ///
     ///[`read`]: Read::read
     ///
@@ -936,23 +914,21 @@ pub trait Read {
         default_read_to_end(self, buf, None)
     }
 
-    /// Reads all bytes until EOF in this source, appending them to `buf`.
+    /// 讀取此來源中直到 EOF 的所有位元組，並將它們附加到 `buf`。
     ///
-    /// If successful, this function returns the number of bytes which were read
-    /// and appended to `buf`.
+    /// 如果成功，此函式回傳讀取並附加到 `buf` 的位元組數。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the data in this stream is *not* valid UTF-8 then an error is
-    /// returned and `buf` is unchanged.
+    /// 如果此串流中的資料*不是*有效的 UTF-8，則回傳錯誤且 `buf` 保持不變。
     ///
-    /// See [`read_to_end`] for other error semantics.
+    /// 其他錯誤語意請參閱 [`read_to_end`]。
     ///
     /// [`read_to_end`]: Read::read_to_end
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`File`]: crate::fs::File
     ///
@@ -970,19 +946,18 @@ pub trait Read {
     /// }
     /// ```
     ///
-    /// (See also the [`std::fs::read_to_string`] convenience function for
-    /// reading from a file.)
+    /// （另請參閱 [`std::fs::read_to_string`] 便利函式，用於從檔案讀取。）
     ///
-    /// # Usage Notes
+    /// # 使用說明
     ///
-    /// `read_to_string` attempts to read a source until EOF, but many sources are continuous streams
-    /// that do not send EOF. In these cases, `read_to_string` will block indefinitely. Standard input
-    /// is one such stream which may be finite if piped, but is typically continuous. For example,
-    /// `cat file | my-rust-program` will correctly terminate with an `EOF` upon closure of cat.
-    /// Reading user input or running programs that remain open indefinitely will never terminate
-    /// the stream with `EOF` (e.g. `yes | my-rust-program`).
+    /// `read_to_string` 嘗試讀取來源直到 EOF，但許多來源是不會發送 EOF 的連續串流。
+    /// 在這些情況下，`read_to_string` 會無限期阻塞。標準輸入
+    /// 就是這樣一個串流，如果是管道傳輸則可能是有限的，但通常是連續的。例如，
+    /// `cat file | my-rust-program` 在 cat 關閉時會正確以 `EOF` 終止。
+    /// 讀取使用者輸入或執行無限期保持開啟的程式永遠不會以
+    /// `EOF` 終止串流（例如 `yes | my-rust-program`）。
     ///
-    /// Using `.lines()` with a [`BufReader`] or using [`read`] can provide a better solution
+    /// 使用 [`BufReader`] 的 `.lines()` 或使用 [`read`] 可以提供更好的解決方案
     ///
     ///[`read`]: Read::read
     ///
@@ -992,36 +967,33 @@ pub trait Read {
         default_read_to_string(self, buf, None)
     }
 
-    /// Reads the exact number of bytes required to fill `buf`.
+    /// 讀取填滿 `buf` 所需的確切位元組數。
     ///
-    /// This function reads as many bytes as necessary to completely fill the
-    /// specified buffer `buf`.
+    /// 此函式讀取盡可能多的位元組以完全填滿
+    /// 指定的緩衝區 `buf`。
     ///
-    /// *Implementations* of this method can make no assumptions about the contents of `buf` when
-    /// this function is called. It is recommended that implementations only write data to `buf`
-    /// instead of reading its contents. The documentation on [`read`] has a more detailed
-    /// explanation of this subject.
+    /// 此方法的*實作*在呼叫此函式時，不能對 `buf` 的內容做任何假設。
+    /// 建議實作只向 `buf` 寫入資料，而不是讀取其內容。
+    /// [`read`] 的文件對此主題有更詳細的說明。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If this function encounters an error of the kind
-    /// [`ErrorKind::Interrupted`] then the error is ignored and the operation
-    /// will continue.
+    /// 如果此函式遭遇 [`ErrorKind::Interrupted`] 種類的錯誤，
+    /// 則忽略該錯誤並繼續操作。
     ///
-    /// If this function encounters an "end of file" before completely filling
-    /// the buffer, it returns an error of the kind [`ErrorKind::UnexpectedEof`].
-    /// The contents of `buf` are unspecified in this case.
+    /// 如果此函式在完全填滿緩衝區之前遭遇「檔案結尾」，
+    /// 它回傳 [`ErrorKind::UnexpectedEof`] 種類的錯誤。
+    /// 在這種情況下，`buf` 的內容是未指定的。
     ///
-    /// If any other read error is encountered then this function immediately
-    /// returns. The contents of `buf` are unspecified in this case.
+    /// 如果遭遇任何其他讀取錯誤，此函式立即回傳。
+    /// 在這種情況下，`buf` 的內容是未指定的。
     ///
-    /// If this function returns an error, it is unspecified how many bytes it
-    /// has read, but it will never read more than would be necessary to
-    /// completely fill the buffer.
+    /// 如果此函式回傳錯誤，其已讀取了多少位元組是未指定的，
+    /// 但它永遠不會讀取超過完全填滿緩衝區所需的位元組數。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`read`]: Read::read
     /// [`File`]: crate::fs::File
@@ -1045,50 +1017,48 @@ pub trait Read {
         default_read_exact(self, buf)
     }
 
-    /// Pull some bytes from this source into the specified buffer.
+    /// 從此來源將一些位元組拉取到指定的緩衝區中。
     ///
-    /// This is equivalent to the [`read`](Read::read) method, except that it is passed a [`BorrowedCursor`] rather than `[u8]` to allow use
-    /// with uninitialized buffers. The new data will be appended to any existing contents of `buf`.
+    /// 這等同於 [`read`](Read::read) 方法，但傳入的是 [`BorrowedCursor`] 而不是 `[u8]`，
+    /// 以允許與未初始化的緩衝區一起使用。新資料將附加到 `buf` 的任何現有內容之後。
     ///
-    /// The default implementation delegates to `read`.
+    /// 預設實作委派給 `read`。
     ///
-    /// This method makes it possible to return both data and an error but it is advised against.
+    /// 此方法讓同時回傳資料和錯誤成為可能，但不建議這樣做。
     #[unstable(feature = "read_buf", issue = "78485")]
     fn read_buf(&mut self, buf: BorrowedCursor<'_>) -> Result<()> {
         default_read_buf(|b| self.read(b), buf)
     }
 
-    /// Reads the exact number of bytes required to fill `cursor`.
+    /// 讀取填滿 `cursor` 所需的確切位元組數。
     ///
-    /// This is similar to the [`read_exact`](Read::read_exact) method, except
-    /// that it is passed a [`BorrowedCursor`] rather than `[u8]` to allow use
-    /// with uninitialized buffers.
+    /// 這與 [`read_exact`](Read::read_exact) 方法類似，但傳入的是 [`BorrowedCursor`]
+    /// 而不是 `[u8]`，以允許與未初始化的緩衝區一起使用。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If this function encounters an error of the kind [`ErrorKind::Interrupted`]
-    /// then the error is ignored and the operation will continue.
+    /// 如果此函式遭遇 [`ErrorKind::Interrupted`] 種類的錯誤，
+    /// 則忽略該錯誤並繼續操作。
     ///
-    /// If this function encounters an "end of file" before completely filling
-    /// the buffer, it returns an error of the kind [`ErrorKind::UnexpectedEof`].
+    /// 如果此函式在完全填滿緩衝區之前遭遇「檔案結尾」，
+    /// 它回傳 [`ErrorKind::UnexpectedEof`] 種類的錯誤。
     ///
-    /// If any other read error is encountered then this function immediately
-    /// returns.
+    /// 如果遭遇任何其他讀取錯誤，此函式立即回傳。
     ///
-    /// If this function returns an error, all bytes read will be appended to `cursor`.
+    /// 如果此函式回傳錯誤，所有已讀取的位元組都將附加到 `cursor`。
     #[unstable(feature = "read_buf", issue = "78485")]
     fn read_buf_exact(&mut self, cursor: BorrowedCursor<'_>) -> Result<()> {
         default_read_buf_exact(self, cursor)
     }
 
-    /// Creates a "by reference" adapter for this instance of `Read`.
+    /// 為此 `Read` 實體建立一個「按參照」的介面卡。
     ///
-    /// The returned adapter also implements `Read` and will simply borrow this
-    /// current reader.
+    /// 回傳的介面卡也實作了 `Read`，並且只是借用這個
+    /// 當前的讀取器。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`File`]: crate::fs::File
     ///
@@ -1123,20 +1093,20 @@ pub trait Read {
         self
     }
 
-    /// Transforms this `Read` instance to an [`Iterator`] over its bytes.
+    /// 將此 `Read` 實體轉換為一個遍歷其位元組的 [`Iterator`]。
     ///
-    /// The returned type implements [`Iterator`] where the [`Item`] is
-    /// <code>[Result]<[u8], [io::Error]></code>.
-    /// The yielded item is [`Ok`] if a byte was successfully read and [`Err`]
-    /// otherwise. EOF is mapped to returning [`None`] from this iterator.
+    /// 回傳的型別實作了 [`Iterator`]，其中 [`Item`] 是
+    /// <code>[Result]<[u8], [io::Error]></code>。
+    /// 如果成功讀取了一個位元組，則產生的項目是 [`Ok`]，否則是 [`Err`]。
+    /// EOF 對應到此疊代器回傳 [`None`]。
     ///
-    /// The default implementation calls `read` for each byte,
-    /// which can be very inefficient for data that's not in memory,
-    /// such as [`File`]. Consider using a [`BufReader`] in such cases.
+    /// 預設實作對每個位元組呼叫 `read`，
+    /// 對於不在記憶體中的資料（例如 [`File`]）可能非常低效。
+    /// 在這種情況下，考慮使用 [`BufReader`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`Item`]: Iterator::Item
     /// [`File`]: crate::fs::File "fs::File"
@@ -1166,15 +1136,15 @@ pub trait Read {
         Bytes { inner: self }
     }
 
-    /// Creates an adapter which will chain this stream with another.
+    /// 建立一個介面卡，將此串流與另一個串流串接。
     ///
-    /// The returned `Read` instance will first read all bytes from this object
-    /// until EOF is encountered. Afterwards the output is equivalent to the
-    /// output of `next`.
+    /// 回傳的 `Read` 實體將首先讀取此物件的所有位元組，
+    /// 直到遭遇 EOF。之後輸出等同於
+    /// `next` 的輸出。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`File`]: crate::fs::File
     ///
@@ -1204,16 +1174,16 @@ pub trait Read {
         Chain { first: self, second: next, done_first: false }
     }
 
-    /// Creates an adapter which will read at most `limit` bytes from it.
+    /// 建立一個介面卡，最多從中讀取 `limit` 個位元組。
     ///
-    /// This function returns a new instance of `Read` which will read at most
-    /// `limit` bytes, after which it will always return EOF ([`Ok(0)`]). Any
-    /// read errors will not count towards the number of bytes read and future
-    /// calls to [`read()`] may succeed.
+    /// 此函式回傳一個新的 `Read` 實體，最多讀取
+    /// `limit` 個位元組，之後它將始終回傳 EOF（[`Ok(0)`]）。任何
+    /// 讀取錯誤不會計入已讀取的位元組數，未來對 [`read()`] 的
+    /// 呼叫可能會成功。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`File`]s implement `Read`:
+    /// [`File`] 實作了 `Read`：
     ///
     /// [`File`]: crate::fs::File
     /// [`Ok(0)`]: Ok
@@ -1243,16 +1213,16 @@ pub trait Read {
         Take { inner: self, len: limit, limit }
     }
 
-    /// Read and return a fixed array of bytes from this source.
+    /// 從此來源讀取並回傳一個固定大小的位元組陣列。
     ///
-    /// This function uses an array sized based on a const generic size known at compile time. You
-    /// can specify the size with turbofish (`reader.read_array::<8>()`), or let type inference
-    /// determine the number of bytes needed based on how the return value gets used. For instance,
-    /// this function works well with functions like [`u64::from_le_bytes`] to turn an array of
-    /// bytes into an integer of the same size.
+    /// 此函式使用在編譯期已知的常數泛型大小來確定陣列大小。你
+    /// 可以用 turbofish 語法指定大小（`reader.read_array::<8>()`），或讓型別推斷
+    /// 根據回傳值的使用方式確定所需的位元組數。例如，
+    /// 此函式與 [`u64::from_le_bytes`] 等函式配合使用效果很好，可以將位元組陣列
+    /// 轉換為相同大小的整數。
     ///
-    /// Like `read_exact`, if this function encounters an "end of file" before reading the desired
-    /// number of bytes, it returns an error of the kind [`ErrorKind::UnexpectedEof`].
+    /// 與 `read_exact` 類似，如果此函式在讀取到期望的
+    /// 位元組數之前遭遇「檔案結尾」，它回傳 [`ErrorKind::UnexpectedEof`] 種類的錯誤。
     ///
     /// ```
     /// #![feature(read_array)]
@@ -1284,40 +1254,38 @@ pub trait Read {
     }
 }
 
-/// Reads all bytes from a [reader][Read] into a new [`String`].
+/// 從一個[讀取器][Read]讀取所有位元組到一個新的 [`String`] 中。
 ///
-/// This is a convenience function for [`Read::read_to_string`]. Using this
-/// function avoids having to create a variable first and provides more type
-/// safety since you can only get the buffer out if there were no errors. (If you
-/// use [`Read::read_to_string`] you have to remember to check whether the read
-/// succeeded because otherwise your buffer will be empty or only partially full.)
+/// 這是 [`Read::read_to_string`] 的便利函式。使用此
+/// 函式避免了先建立變數的需要，並提供了更好的型別
+/// 安全性，因為只有在沒有錯誤的情況下才能獲得緩衝區。（如果你
+/// 使用 [`Read::read_to_string`]，你必須記得檢查讀取是否
+/// 成功，否則你的緩衝區將是空的或只是部分填滿的。）
 ///
-/// # Performance
+/// # 效能
 ///
-/// The downside of this function's increased ease of use and type safety is
-/// that it gives you less control over performance. For example, you can't
-/// pre-allocate memory like you can using [`String::with_capacity`] and
-/// [`Read::read_to_string`]. Also, you can't re-use the buffer if an error
-/// occurs while reading.
+/// 此函式提高了易用性和型別安全性的代價是
+/// 對效能的控制減少了。例如，你無法像使用 [`String::with_capacity`] 和
+/// [`Read::read_to_string`] 那樣預先配置記憶體。另外，如果在讀取時發生錯誤，
+/// 你也無法重複使用緩衝區。
 ///
-/// In many cases, this function's performance will be adequate and the ease of use
-/// and type safety tradeoffs will be worth it. However, there are cases where you
-/// need more control over performance, and in those cases you should definitely use
-/// [`Read::read_to_string`] directly.
+/// 在許多情況下，此函式的效能是足夠的，易用性和型別安全性的
+/// 權衡是值得的。然而，在某些需要對效能有更多控制的情況下，
+/// 你絕對應該直接使用 [`Read::read_to_string`]。
 ///
-/// Note that in some special cases, such as when reading files, this function will
-/// pre-allocate memory based on the size of the input it is reading. In those
-/// cases, the performance should be as good as if you had used
-/// [`Read::read_to_string`] with a manually pre-allocated buffer.
+/// 請注意，在某些特殊情況下，例如讀取檔案時，此函式將
+/// 根據正在讀取的輸入大小預先配置記憶體。在這些
+/// 情況下，效能應該與使用手動預先配置緩衝區的
+/// [`Read::read_to_string`] 一樣好。
 ///
-/// # Errors
+/// # 錯誤
 ///
-/// This function forces you to handle errors because the output (the `String`)
-/// is wrapped in a [`Result`]. See [`Read::read_to_string`] for the errors
-/// that can occur. If any error occurs, you will get an [`Err`], so you
-/// don't have to worry about your buffer being empty or partially full.
+/// 此函式強制你處理錯誤，因為輸出（`String`）
+/// 被包裝在 [`Result`] 中。可能發生的錯誤請參閱 [`Read::read_to_string`]。
+/// 如果發生任何錯誤，你將得到 [`Err`]，所以你
+/// 不必擔心你的緩衝區是空的或部分填滿的。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// # use std::io;
@@ -1329,16 +1297,16 @@ pub trait Read {
 /// }
 /// ```
 ///
-/// # Usage Notes
+/// # 使用說明
 ///
-/// `read_to_string` attempts to read a source until EOF, but many sources are continuous streams
-/// that do not send EOF. In these cases, `read_to_string` will block indefinitely. Standard input
-/// is one such stream which may be finite if piped, but is typically continuous. For example,
-/// `cat file | my-rust-program` will correctly terminate with an `EOF` upon closure of cat.
-/// Reading user input or running programs that remain open indefinitely will never terminate
-/// the stream with `EOF` (e.g. `yes | my-rust-program`).
+/// `read_to_string` 嘗試讀取來源直到 EOF，但許多來源是不會發送 EOF 的連續串流。
+/// 在這些情況下，`read_to_string` 會無限期阻塞。標準輸入
+/// 就是這樣一個串流，如果是管道傳輸則可能是有限的，但通常是連續的。例如，
+/// `cat file | my-rust-program` 在 cat 關閉時會正確以 `EOF` 終止。
+/// 讀取使用者輸入或執行無限期保持開啟的程式永遠不會以
+/// `EOF` 終止串流（例如 `yes | my-rust-program`）。
 ///
-/// Using `.lines()` with a [`BufReader`] or using [`read`] can provide a better solution
+/// 使用 [`BufReader`] 的 `.lines()` 或使用 [`read`] 可以提供更好的解決方案
 ///
 ///[`read`]: Read::read
 ///
@@ -1349,11 +1317,10 @@ pub fn read_to_string<R: Read>(mut reader: R) -> Result<String> {
     Ok(buf)
 }
 
-/// A buffer type used with `Read::read_vectored`.
+/// 與 `Read::read_vectored` 一起使用的緩衝區型別。
 ///
-/// It is semantically a wrapper around a `&mut [u8]`, but is guaranteed to be
-/// ABI compatible with the `iovec` type on Unix platforms and `WSABUF` on
-/// Windows.
+/// 它在語意上是 `&mut [u8]` 的包裝器，但保證與
+/// Unix 平台上的 `iovec` 型別以及 Windows 上的 `WSABUF` ABI 相容。
 #[stable(feature = "iovec", since = "1.36.0")]
 #[repr(transparent)]
 pub struct IoSliceMut<'a>(sys::io::IoSliceMut<'a>);
@@ -1372,27 +1339,27 @@ impl<'a> fmt::Debug for IoSliceMut<'a> {
 }
 
 impl<'a> IoSliceMut<'a> {
-    /// Creates a new `IoSliceMut` wrapping a byte slice.
+    /// 建立一個包裝位元組切片的新 `IoSliceMut`。
     ///
     /// # Panics
     ///
-    /// Panics on Windows if the slice is larger than 4GB.
+    /// 在 Windows 上，如果切片大於 4GB，則 panic。
     #[stable(feature = "iovec", since = "1.36.0")]
     #[inline]
     pub fn new(buf: &'a mut [u8]) -> IoSliceMut<'a> {
         IoSliceMut(sys::io::IoSliceMut::new(buf))
     }
 
-    /// Advance the internal cursor of the slice.
+    /// 推進切片的內部游標。
     ///
-    /// Also see [`IoSliceMut::advance_slices`] to advance the cursors of
-    /// multiple buffers.
+    /// 另請參閱 [`IoSliceMut::advance_slices`] 以推進
+    /// 多個緩衝區的游標。
     ///
     /// # Panics
     ///
-    /// Panics when trying to advance beyond the end of the slice.
+    /// 嘗試推進超過切片末尾時 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::IoSliceMut;
@@ -1411,20 +1378,20 @@ impl<'a> IoSliceMut<'a> {
         self.0.advance(n)
     }
 
-    /// Advance a slice of slices.
+    /// 推進一個切片的切片。
     ///
-    /// Shrinks the slice to remove any `IoSliceMut`s that are fully advanced over.
-    /// If the cursor ends up in the middle of an `IoSliceMut`, it is modified
-    /// to start at that cursor.
+    /// 縮減切片以移除任何已被完全推進過的 `IoSliceMut`。
+    /// 如果游標最終位於某個 `IoSliceMut` 的中間，則將其修改
+    /// 為從該游標位置開始。
     ///
-    /// For example, if we have a slice of two 8-byte `IoSliceMut`s, and we advance by 10 bytes,
-    /// the result will only include the second `IoSliceMut`, advanced by 2 bytes.
+    /// 例如，如果我們有一個由兩個 8 位元組 `IoSliceMut` 組成的切片，且我們推進 10 個位元組，
+    /// 結果將只包含第二個 `IoSliceMut`，推進了 2 個位元組。
     ///
     /// # Panics
     ///
-    /// Panics when trying to advance beyond the end of the slices.
+    /// 嘗試推進超過切片末尾時 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::IoSliceMut;
@@ -1468,9 +1435,9 @@ impl<'a> IoSliceMut<'a> {
         }
     }
 
-    /// Get the underlying bytes as a mutable slice with the original lifetime.
+    /// 以原始生命週期取得底層位元組作為可變切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(io_slice_as_bytes)]
@@ -1506,11 +1473,10 @@ impl<'a> DerefMut for IoSliceMut<'a> {
     }
 }
 
-/// A buffer type used with `Write::write_vectored`.
+/// 與 `Write::write_vectored` 一起使用的緩衝區型別。
 ///
-/// It is semantically a wrapper around a `&[u8]`, but is guaranteed to be
-/// ABI compatible with the `iovec` type on Unix platforms and `WSABUF` on
-/// Windows.
+/// 它在語意上是 `&[u8]` 的包裝器，但保證與
+/// Unix 平台上的 `iovec` 型別以及 Windows 上的 `WSABUF` ABI 相容。
 #[stable(feature = "iovec", since = "1.36.0")]
 #[derive(Copy, Clone)]
 #[repr(transparent)]
@@ -1530,11 +1496,11 @@ impl<'a> fmt::Debug for IoSlice<'a> {
 }
 
 impl<'a> IoSlice<'a> {
-    /// Creates a new `IoSlice` wrapping a byte slice.
+    /// 建立一個包裝位元組切片的新 `IoSlice`。
     ///
     /// # Panics
     ///
-    /// Panics on Windows if the slice is larger than 4GB.
+    /// 在 Windows 上，如果切片大於 4GB，則 panic。
     #[stable(feature = "iovec", since = "1.36.0")]
     #[must_use]
     #[inline]
@@ -1542,16 +1508,16 @@ impl<'a> IoSlice<'a> {
         IoSlice(sys::io::IoSlice::new(buf))
     }
 
-    /// Advance the internal cursor of the slice.
+    /// 推進切片的內部游標。
     ///
-    /// Also see [`IoSlice::advance_slices`] to advance the cursors of multiple
-    /// buffers.
+    /// 另請參閱 [`IoSlice::advance_slices`] 以推進多個
+    /// 緩衝區的游標。
     ///
     /// # Panics
     ///
-    /// Panics when trying to advance beyond the end of the slice.
+    /// 嘗試推進超過切片末尾時 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::IoSlice;
@@ -1570,20 +1536,20 @@ impl<'a> IoSlice<'a> {
         self.0.advance(n)
     }
 
-    /// Advance a slice of slices.
+    /// 推進一個切片的切片。
     ///
-    /// Shrinks the slice to remove any `IoSlice`s that are fully advanced over.
-    /// If the cursor ends up in the middle of an `IoSlice`, it is modified
-    /// to start at that cursor.
+    /// 縮減切片以移除任何已被完全推進過的 `IoSlice`。
+    /// 如果游標最終位於某個 `IoSlice` 的中間，則將其修改
+    /// 為從該游標位置開始。
     ///
-    /// For example, if we have a slice of two 8-byte `IoSlice`s, and we advance by 10 bytes,
-    /// the result will only include the second `IoSlice`, advanced by 2 bytes.
+    /// 例如，如果我們有一個由兩個 8 位元組 `IoSlice` 組成的切片，且我們推進 10 個位元組，
+    /// 結果將只包含第二個 `IoSlice`，推進了 2 個位元組。
     ///
     /// # Panics
     ///
-    /// Panics when trying to advance beyond the end of the slices.
+    /// 嘗試推進超過切片末尾時 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::io::IoSlice;
@@ -1629,12 +1595,12 @@ impl<'a> IoSlice<'a> {
         }
     }
 
-    /// Get the underlying bytes as a slice with the original lifetime.
+    /// 以原始生命週期取得底層位元組作為切片。
     ///
-    /// This doesn't borrow from `self`, so is less restrictive than calling
-    /// `.deref()`, which does.
+    /// 這不從 `self` 借用，因此比呼叫 `.deref()` 的限制更少，
+    /// 而後者確實借用了。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(io_slice_as_bytes)]
@@ -1666,28 +1632,26 @@ impl<'a> Deref for IoSlice<'a> {
     }
 }
 
-/// A trait for objects which are byte-oriented sinks.
+/// 以位元組為導向的接收端物件的 trait。
 ///
-/// Implementors of the `Write` trait are sometimes called 'writers'.
+/// 實作 `Write` trait 的型別有時被稱為「寫入器（writer）」。
 ///
-/// Writers are defined by two required methods, [`write`] and [`flush`]:
+/// 寫入器由兩個必要方法定義：[`write`] 和 [`flush`]：
 ///
-/// * The [`write`] method will attempt to write some data into the object,
-///   returning how many bytes were successfully written.
+/// * [`write`] 方法將嘗試將一些資料寫入物件，
+///   回傳成功寫入了多少位元組。
 ///
-/// * The [`flush`] method is useful for adapters and explicit buffers
-///   themselves for ensuring that all buffered data has been pushed out to the
-///   'true sink'.
+/// * [`flush`] 方法對於介面卡和顯式緩衝區本身很有用，
+///   用於確保所有緩衝的資料都已推送到「真正的接收端」。
 ///
-/// Writers are intended to be composable with one another. Many implementors
-/// throughout [`std::io`] take and provide types which implement the `Write`
-/// trait.
+/// 寫入器被設計為可以彼此組合。[`std::io`] 中的許多實作者
+/// 都接受並提供實作了 `Write` trait 的型別。
 ///
 /// [`write`]: Write::write
 /// [`flush`]: Write::flush
 /// [`std::io`]: self
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::io::prelude::*;
@@ -1707,44 +1671,41 @@ impl<'a> Deref for IoSlice<'a> {
 /// }
 /// ```
 ///
-/// The trait also provides convenience methods like [`write_all`], which calls
-/// `write` in a loop until its entire input has been written.
+/// 這個 trait 還提供了像 [`write_all`] 這樣的便利方法，它會
+/// 在迴圈中呼叫 `write`，直到整個輸入都被寫入。
 ///
 /// [`write_all`]: Write::write_all
 #[stable(feature = "rust1", since = "1.0.0")]
 #[doc(notable_trait)]
 #[cfg_attr(not(test), rustc_diagnostic_item = "IoWrite")]
 pub trait Write {
-    /// Writes a buffer into this writer, returning how many bytes were written.
+    /// 將一個緩衝區寫入此寫入器，回傳寫入了多少位元組。
     ///
-    /// This function will attempt to write the entire contents of `buf`, but
-    /// the entire write might not succeed, or the write may also generate an
-    /// error. Typically, a call to `write` represents one attempt to write to
-    /// any wrapped object.
+    /// 此函式將嘗試寫入 `buf` 的全部內容，但
+    /// 整個寫入可能不會成功，或者寫入也可能產生
+    /// 錯誤。通常，一次 `write` 呼叫代表對任何被包裝物件的一次寫入嘗試。
     ///
-    /// Calls to `write` are not guaranteed to block waiting for data to be
-    /// written, and a write which would otherwise block can be indicated through
-    /// an [`Err`] variant.
+    /// 對 `write` 的呼叫不保證會阻塞等待資料被寫入，
+    /// 而原本應該阻塞的寫入可以透過 [`Err`] 變體來表示。
     ///
-    /// If this method consumed `n > 0` bytes of `buf` it must return [`Ok(n)`].
-    /// If the return value is `Ok(n)` then `n` must satisfy `n <= buf.len()`.
-    /// A return value of `Ok(0)` typically means that the underlying object is
-    /// no longer able to accept bytes and will likely not be able to in the
-    /// future as well, or that the buffer provided is empty.
+    /// 如果此方法消耗了 `buf` 的 `n > 0` 個位元組，它必須回傳 [`Ok(n)`]。
+    /// 如果回傳值是 `Ok(n)`，則 `n` 必須滿足 `n <= buf.len()`。
+    /// 回傳值 `Ok(0)` 通常意味著底層物件不再
+    /// 能夠接受位元組，且將來很可能也無法接受，
+    /// 或者提供的緩衝區是空的。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Each call to `write` may generate an I/O error indicating that the
-    /// operation could not be completed. If an error is returned then no bytes
-    /// in the buffer were written to this writer.
+    /// 每次對 `write` 的呼叫都可能產生一個 I/O 錯誤，表示
+    /// 操作無法完成。如果回傳了錯誤，則緩衝區中沒有位元組
+    /// 被寫入此寫入器。
     ///
-    /// It is **not** considered an error if the entire buffer could not be
-    /// written to this writer.
+    /// 如果整個緩衝區無法寫入此寫入器，這**不**被視為錯誤。
     ///
-    /// An error of the [`ErrorKind::Interrupted`] kind is non-fatal and the
-    /// write operation should be retried if there is nothing else to do.
+    /// [`ErrorKind::Interrupted`] 種類的錯誤是非致命的，如果沒有其他事情要做，
+    /// 應該重試寫入操作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::prelude::*;
@@ -1763,16 +1724,16 @@ pub trait Write {
     #[stable(feature = "rust1", since = "1.0.0")]
     fn write(&mut self, buf: &[u8]) -> Result<usize>;
 
-    /// Like [`write`], except that it writes from a slice of buffers.
+    /// 與 [`write`] 類似，但從一個緩衝區切片中寫入。
     ///
-    /// Data is copied from each buffer in order, with the final buffer
-    /// read from possibly being only partially consumed. This method must
-    /// behave as a call to [`write`] with the buffers concatenated would.
+    /// 資料依序從每個緩衝區複製，最後讀取的緩衝區
+    /// 可能只被部分消費。此方法的行為必須等同於
+    /// 以串接後的緩衝區呼叫 [`write`]。
     ///
-    /// The default implementation calls [`write`] with either the first nonempty
-    /// buffer provided, or an empty one if none exists.
+    /// 預設實作使用提供的第一個非空緩衝區呼叫 [`write`]，
+    /// 如果沒有非空緩衝區則使用空緩衝區。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::IoSlice;
@@ -1799,14 +1760,13 @@ pub trait Write {
         default_write_vectored(|b| self.write(b), bufs)
     }
 
-    /// Determines if this `Write`r has an efficient [`write_vectored`]
-    /// implementation.
+    /// 判斷此 `Write`r 是否有高效的 [`write_vectored`] 實作。
     ///
-    /// If a `Write`r does not override the default [`write_vectored`]
-    /// implementation, code using it may want to avoid the method all together
-    /// and coalesce writes into a single buffer for higher performance.
+    /// 如果一個 `Write`r 沒有覆寫預設的 [`write_vectored`]
+    /// 實作，使用它的程式碼可能希望完全避免使用該方法，
+    /// 並將寫入合併到單一緩衝區以獲得更高效能。
     ///
-    /// The default implementation returns `false`.
+    /// 預設實作回傳 `false`。
     ///
     /// [`write_vectored`]: Write::write_vectored
     #[unstable(feature = "can_vector", issue = "69941")]
@@ -1814,15 +1774,15 @@ pub trait Write {
         false
     }
 
-    /// Flushes this output stream, ensuring that all intermediately buffered
-    /// contents reach their destination.
+    /// 排清此輸出串流，確保所有中間緩衝的
+    /// 內容到達其目的地。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// It is considered an error if not all bytes could be written due to
-    /// I/O errors or EOF being reached.
+    /// 如果由於 I/O 錯誤或到達 EOF 而無法寫入所有位元組，
+    /// 則視為錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::prelude::*;
@@ -1840,25 +1800,24 @@ pub trait Write {
     #[stable(feature = "rust1", since = "1.0.0")]
     fn flush(&mut self) -> Result<()>;
 
-    /// Attempts to write an entire buffer into this writer.
+    /// 嘗試將整個緩衝區寫入此寫入器。
     ///
-    /// This method will continuously call [`write`] until there is no more data
-    /// to be written or an error of non-[`ErrorKind::Interrupted`] kind is
-    /// returned. This method will not return until the entire buffer has been
-    /// successfully written or such an error occurs. The first error that is
-    /// not of [`ErrorKind::Interrupted`] kind generated from this method will be
-    /// returned.
+    /// 此方法將持續呼叫 [`write`]，直到沒有更多資料需要寫入，
+    /// 或者回傳非 [`ErrorKind::Interrupted`] 種類的錯誤。
+    /// 此方法在整個緩衝區成功寫入或發生此類錯誤之前不會回傳。
+    /// 此方法產生的第一個非 [`ErrorKind::Interrupted`] 種類的錯誤將被
+    /// 回傳。
     ///
-    /// If the buffer contains no data, this will never call [`write`].
+    /// 如果緩衝區不包含任何資料，這將永遠不會呼叫 [`write`]。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return the first error of
-    /// non-[`ErrorKind::Interrupted`] kind that [`write`] returns.
+    /// 此函式將回傳 [`write`] 回傳的第一個非
+    /// [`ErrorKind::Interrupted`] 種類的錯誤。
     ///
     /// [`write`]: Write::write
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::prelude::*;
@@ -1886,33 +1845,31 @@ pub trait Write {
         Ok(())
     }
 
-    /// Attempts to write multiple buffers into this writer.
+    /// 嘗試將多個緩衝區寫入此寫入器。
     ///
-    /// This method will continuously call [`write_vectored`] until there is no
-    /// more data to be written or an error of non-[`ErrorKind::Interrupted`]
-    /// kind is returned. This method will not return until all buffers have
-    /// been successfully written or such an error occurs. The first error that
-    /// is not of [`ErrorKind::Interrupted`] kind generated from this method
-    /// will be returned.
+    /// 此方法將持續呼叫 [`write_vectored`]，直到沒有更多資料需要寫入，
+    /// 或者回傳非 [`ErrorKind::Interrupted`]
+    /// 種類的錯誤。此方法在所有緩衝區成功寫入或發生此類錯誤之前不會回傳。
+    /// 此方法產生的第一個非 [`ErrorKind::Interrupted`] 種類的錯誤
+    /// 將被回傳。
     ///
-    /// If the buffer contains no data, this will never call [`write_vectored`].
+    /// 如果緩衝區不包含任何資料，這將永遠不會呼叫 [`write_vectored`]。
     ///
-    /// # Notes
+    /// # 注意
     ///
-    /// Unlike [`write_vectored`], this takes a *mutable* reference to
-    /// a slice of [`IoSlice`]s, not an immutable one. That's because we need to
-    /// modify the slice to keep track of the bytes already written.
+    /// 與 [`write_vectored`] 不同，此方法接受 [`IoSlice`] 切片的*可變*參照，
+    /// 而不是不可變參照。這是因為我們需要
+    /// 修改切片以追蹤已寫入的位元組。
     ///
-    /// Once this function returns, the contents of `bufs` are unspecified, as
-    /// this depends on how many calls to [`write_vectored`] were necessary. It is
-    /// best to understand this function as taking ownership of `bufs` and to
-    /// not use `bufs` afterwards. The underlying buffers, to which the
-    /// [`IoSlice`]s point (but not the [`IoSlice`]s themselves), are unchanged and
-    /// can be reused.
+    /// 此函式回傳後，`bufs` 的內容是未指定的，因為
+    /// 這取決於需要多少次 [`write_vectored`] 呼叫。最好將此函式理解為
+    /// 取得 `bufs` 的所有權，之後不要使用 `bufs`。
+    /// [`IoSlice`] 所指向的底層緩衝區（但不是 [`IoSlice`] 本身）保持不變，
+    /// 可以重複使用。
     ///
     /// [`write_vectored`]: Write::write_vectored
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(write_all_vectored)]
@@ -1951,26 +1908,23 @@ pub trait Write {
         Ok(())
     }
 
-    /// Writes a formatted string into this writer, returning any error
-    /// encountered.
+    /// 將格式化的字串寫入此寫入器，回傳遭遇的任何錯誤。
     ///
-    /// This method is primarily used to interface with the
-    /// [`format_args!()`] macro, and it is rare that this should
-    /// explicitly be called. The [`write!()`] macro should be favored to
-    /// invoke this method instead.
+    /// 此方法主要用於與 [`format_args!()`] 巨集介接，
+    /// 很少需要明確呼叫它。應優先使用 [`write!()`] 巨集
+    /// 來呼叫此方法。
     ///
-    /// This function internally uses the [`write_all`] method on
-    /// this trait and hence will continuously write data so long as no errors
-    /// are received. This also means that partial writes are not indicated in
-    /// this signature.
+    /// 此函式內部使用此 trait 上的 [`write_all`] 方法，
+    /// 因此只要沒有收到錯誤就會持續寫入資料。這也意味著
+    /// 部分寫入不會在此簽名中表示。
     ///
     /// [`write_all`]: Write::write_all
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return any I/O error reported while formatting.
+    /// 此函式將回傳格式化時報告的任何 I/O 錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::prelude::*;
@@ -1995,12 +1949,12 @@ pub trait Write {
         }
     }
 
-    /// Creates a "by reference" adapter for this instance of `Write`.
+    /// 為此 `Write` 實體建立一個「按參照」的介面卡。
     ///
-    /// The returned adapter also implements `Write` and will simply borrow this
-    /// current writer.
+    /// 回傳的介面卡也實作了 `Write`，並且只是借用這個
+    /// 當前的寫入器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::Write;
@@ -2025,15 +1979,13 @@ pub trait Write {
     }
 }
 
-/// The `Seek` trait provides a cursor which can be moved within a stream of
-/// bytes.
+/// `Seek` trait 提供了一個可以在位元組串流中移動的游標。
 ///
-/// The stream typically has a fixed size, allowing seeking relative to either
-/// end or the current offset.
+/// 串流通常具有固定大小，允許相對於任一端點或當前偏移量進行定位。
 ///
-/// # Examples
+/// # 範例
 ///
-/// [`File`]s implement `Seek`:
+/// [`File`] 實作了 `Seek`：
 ///
 /// [`File`]: crate::fs::File
 ///
@@ -2054,32 +2006,31 @@ pub trait Write {
 #[stable(feature = "rust1", since = "1.0.0")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "IoSeek")]
 pub trait Seek {
-    /// Seek to an offset, in bytes, in a stream.
+    /// 定位到串流中以位元組為單位的偏移量。
     ///
-    /// A seek beyond the end of a stream is allowed, but behavior is defined
-    /// by the implementation.
+    /// 允許定位超過串流末尾，但行為由實作定義。
     ///
-    /// If the seek operation completed successfully,
-    /// this method returns the new position from the start of the stream.
-    /// That position can be used later with [`SeekFrom::Start`].
+    /// 如果定位操作成功完成，
+    /// 此方法回傳從串流開頭算起的新位置。
+    /// 該位置之後可以用 [`SeekFrom::Start`] 使用。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Seeking can fail, for example because it might involve flushing a buffer.
+    /// 定位可能失敗，例如因為它可能涉及排清緩衝區。
     ///
-    /// Seeking to a negative offset is considered an error.
+    /// 定位到負偏移量被視為錯誤。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn seek(&mut self, pos: SeekFrom) -> Result<u64>;
 
-    /// Rewind to the beginning of a stream.
+    /// 倒帶到串流的開頭。
     ///
-    /// This is a convenience method, equivalent to `seek(SeekFrom::Start(0))`.
+    /// 這是一個便利方法，等同於 `seek(SeekFrom::Start(0))`。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Rewinding can fail, for example because it might involve flushing a buffer.
+    /// 倒帶可能失敗，例如因為它可能涉及排清緩衝區。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io::{Read, Seek, Write};
@@ -2106,24 +2057,22 @@ pub trait Seek {
         Ok(())
     }
 
-    /// Returns the length of this stream (in bytes).
+    /// 回傳此串流的長度（以位元組為單位）。
     ///
-    /// The default implementation uses up to three seek operations. If this
-    /// method returns successfully, the seek position is unchanged (i.e. the
-    /// position before calling this method is the same as afterwards).
-    /// However, if this method returns an error, the seek position is
-    /// unspecified.
+    /// 預設實作最多使用三次定位操作。如果此
+    /// 方法成功回傳，定位位置不變（即呼叫此方法前後的位置相同）。
+    /// 然而，如果此方法回傳錯誤，定位位置
+    /// 是未指定的。
     ///
-    /// If you need to obtain the length of *many* streams and you don't care
-    /// about the seek position afterwards, you can reduce the number of seek
-    /// operations by simply calling `seek(SeekFrom::End(0))` and using its
-    /// return value (it is also the stream length).
+    /// 如果你需要獲取*許多*串流的長度，且不在乎之後的定位位置，
+    /// 你可以透過簡單地呼叫 `seek(SeekFrom::End(0))` 並使用其
+    /// 回傳值來減少定位操作次數（它也是串流長度）。
     ///
-    /// Note that length of a stream can change over time (for example, when
-    /// data is appended to a file). So calling this method multiple times does
-    /// not necessarily return the same length each time.
+    /// 注意，串流的長度可能隨時間變化（例如，當
+    /// 資料被附加到檔案時）。因此，多次呼叫此方法不一定每次
+    /// 都回傳相同的長度。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(seek_stream_len)]
@@ -2145,11 +2094,11 @@ pub trait Seek {
         stream_len_default(self)
     }
 
-    /// Returns the current seek position from the start of the stream.
+    /// 回傳從串流開頭算起的當前定位位置。
     ///
-    /// This is equivalent to `self.seek(SeekFrom::Current(0))`.
+    /// 這等同於 `self.seek(SeekFrom::Current(0))`。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// use std::{
@@ -2173,13 +2122,13 @@ pub trait Seek {
         self.seek(SeekFrom::Current(0))
     }
 
-    /// Seeks relative to the current position.
+    /// 相對於當前位置進行定位。
     ///
-    /// This is equivalent to `self.seek(SeekFrom::Current(offset))` but
-    /// doesn't return the new position which can allow some implementations
-    /// such as [`BufReader`] to perform more efficient seeks.
+    /// 這等同於 `self.seek(SeekFrom::Current(offset))`，但
+    /// 不回傳新位置，這可以讓某些實作（例如 [`BufReader`]）
+    /// 執行更有效率的定位。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// use std::{
@@ -2216,30 +2165,26 @@ pub(crate) fn stream_len_default<T: Seek + ?Sized>(self_: &mut T) -> Result<u64>
     Ok(len)
 }
 
-/// Enumeration of possible methods to seek within an I/O object.
+/// 在 I/O 物件中定位的可能方法的列舉。
 ///
-/// It is used by the [`Seek`] trait.
+/// 由 [`Seek`] trait 使用。
 #[derive(Copy, PartialEq, Eq, Clone, Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "SeekFrom")]
 pub enum SeekFrom {
-    /// Sets the offset to the provided number of bytes.
+    /// 將偏移量設定為提供的位元組數。
     #[stable(feature = "rust1", since = "1.0.0")]
     Start(#[stable(feature = "rust1", since = "1.0.0")] u64),
 
-    /// Sets the offset to the size of this object plus the specified number of
-    /// bytes.
+    /// 將偏移量設定為此物件的大小加上指定的位元組數。
     ///
-    /// It is possible to seek beyond the end of an object, but it's an error to
-    /// seek before byte 0.
+    /// 可以定位超過物件末尾，但定位到位元組 0 之前是錯誤的。
     #[stable(feature = "rust1", since = "1.0.0")]
     End(#[stable(feature = "rust1", since = "1.0.0")] i64),
 
-    /// Sets the offset to the current position plus the specified number of
-    /// bytes.
+    /// 將偏移量設定為當前位置加上指定的位元組數。
     ///
-    /// It is possible to seek beyond the end of an object, but it's an error to
-    /// seek before byte 0.
+    /// 可以定位超過物件末尾，但定位到位元組 0 之前是錯誤的。
     #[stable(feature = "rust1", since = "1.0.0")]
     Current(#[stable(feature = "rust1", since = "1.0.0")] i64),
 }
@@ -2294,16 +2239,16 @@ fn skip_until<R: BufRead + ?Sized>(r: &mut R, delim: u8) -> Result<usize> {
     }
 }
 
-/// A `BufRead` is a type of `Read`er which has an internal buffer, allowing it
-/// to perform extra ways of reading.
+/// `BufRead` 是一種具有內部緩衝區的 `Read`er 型別，允許它
+/// 執行額外的讀取方式。
 ///
-/// For example, reading line-by-line is inefficient without using a buffer, so
-/// if you want to read by line, you'll need `BufRead`, which includes a
-/// [`read_line`] method as well as a [`lines`] iterator.
+/// 例如，不使用緩衝區逐行讀取是低效的，因此
+/// 如果你想按行讀取，你需要 `BufRead`，它包含一個
+/// [`read_line`] 方法以及一個 [`lines`] 疊代器。
 ///
-/// # Examples
+/// # 範例
 ///
-/// A locked standard input implements `BufRead`:
+/// 鎖定的標準輸入實作了 `BufRead`：
 ///
 /// ```no_run
 /// use std::io;
@@ -2316,11 +2261,11 @@ fn skip_until<R: BufRead + ?Sized>(r: &mut R, delim: u8) -> Result<usize> {
 /// # std::io::Result::Ok(())
 /// ```
 ///
-/// If you have something that implements [`Read`], you can use the [`BufReader`
-/// type][`BufReader`] to turn it into a `BufRead`.
+/// 如果你有實作了 [`Read`] 的東西，你可以使用 [`BufReader`
+/// 型別][`BufReader`] 將其轉換為 `BufRead`。
 ///
-/// For example, [`File`] implements [`Read`], but not `BufRead`.
-/// [`BufReader`] to the rescue!
+/// 例如，[`File`] 實作了 [`Read`]，但沒有實作 `BufRead`。
+/// 這就是 [`BufReader`] 大顯身手的時候！
 ///
 /// [`File`]: crate::fs::File
 /// [`read_line`]: BufRead::read_line
@@ -2346,22 +2291,22 @@ fn skip_until<R: BufRead + ?Sized>(r: &mut R, delim: u8) -> Result<usize> {
 #[stable(feature = "rust1", since = "1.0.0")]
 #[cfg_attr(not(test), rustc_diagnostic_item = "IoBufRead")]
 pub trait BufRead: Read {
-    /// Returns the contents of the internal buffer, filling it with more data, via `Read` methods, if empty.
+    /// 回傳內部緩衝區的內容，如果為空，則透過 `Read` 方法填充更多資料。
     ///
-    /// This is a lower-level method and is meant to be used together with [`consume`],
-    /// which can be used to mark bytes that should not be returned by subsequent calls to `read`.
+    /// 這是一個較低階的方法，旨在與 [`consume`] 一起使用，
+    /// [`consume`] 可用於標記後續 `read` 呼叫不應回傳的位元組。
     ///
     /// [`consume`]: BufRead::consume
     ///
-    /// Returns an empty buffer when the stream has reached EOF.
+    /// 當串流到達 EOF 時回傳空緩衝區。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an I/O error if a `Read` method was called, but returned an error.
+    /// 如果呼叫了 `Read` 方法但回傳了錯誤，此函式將回傳 I/O 錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// A locked standard input implements `BufRead`:
+    /// 鎖定的標準輸入實作了 `BufRead`：
     ///
     /// ```no_run
     /// use std::io;
@@ -2383,37 +2328,37 @@ pub trait BufRead: Read {
     #[stable(feature = "rust1", since = "1.0.0")]
     fn fill_buf(&mut self) -> Result<&[u8]>;
 
-    /// Marks the given `amount` of additional bytes from the internal buffer as having been read.
-    /// Subsequent calls to `read` only return bytes that have not been marked as read.
+    /// 將內部緩衝區中指定 `amount` 個額外位元組標記為已讀取。
+    /// 後續對 `read` 的呼叫只回傳未被標記為已讀取的位元組。
     ///
-    /// This is a lower-level method and is meant to be used together with [`fill_buf`],
-    /// which can be used to fill the internal buffer via `Read` methods.
+    /// 這是一個較低階的方法，旨在與 [`fill_buf`] 一起使用，
+    /// [`fill_buf`] 可用於透過 `Read` 方法填充內部緩衝區。
     ///
-    /// It is a logic error if `amount` exceeds the number of unread bytes in the internal buffer, which is returned by [`fill_buf`].
+    /// 如果 `amount` 超過內部緩衝區中未讀取的位元組數（由 [`fill_buf`] 回傳），
+    /// 這是一個邏輯錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Since `consume()` is meant to be used with [`fill_buf`],
-    /// that method's example includes an example of `consume()`.
+    /// 由於 `consume()` 旨在與 [`fill_buf`] 一起使用，
+    /// 該方法的範例中包含了 `consume()` 的範例。
     ///
     /// [`fill_buf`]: BufRead::fill_buf
     #[stable(feature = "rust1", since = "1.0.0")]
     fn consume(&mut self, amount: usize);
 
-    /// Checks if there is any data left to be `read`.
+    /// 檢查是否還有任何資料可以被 `read`。
     ///
-    /// This function may fill the buffer to check for data,
-    /// so this function returns `Result<bool>`, not `bool`.
+    /// 此函式可能會填充緩衝區以檢查資料，
+    /// 因此此函式回傳 `Result<bool>`，而不是 `bool`。
     ///
-    /// The default implementation calls `fill_buf` and checks that the
-    /// returned slice is empty (which means that there is no data left,
-    /// since EOF is reached).
+    /// 預設實作呼叫 `fill_buf` 並檢查回傳的切片是否為空
+    ///（這意味著沒有剩餘資料，因為已到達 EOF）。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an I/O error if a `Read` method was called, but returned an error.
+    /// 如果呼叫了 `Read` 方法但回傳了錯誤，此函式將回傳 I/O 錯誤。
     ///
-    /// Examples
+    /// 範例
     ///
     /// ```
     /// #![feature(buf_read_has_data_left)]
@@ -2436,33 +2381,32 @@ pub trait BufRead: Read {
         self.fill_buf().map(|b| !b.is_empty())
     }
 
-    /// Reads all bytes into `buf` until the delimiter `byte` or EOF is reached.
+    /// 讀取所有位元組到 `buf`，直到到達分隔符 `byte` 或 EOF。
     ///
-    /// This function will read bytes from the underlying stream until the
-    /// delimiter or EOF is found. Once found, all bytes up to, and including,
-    /// the delimiter (if found) will be appended to `buf`.
+    /// 此函式將從底層串流讀取位元組，直到找到
+    /// 分隔符或 EOF。找到後，所有位元組（包括
+    /// 分隔符（如果找到））都將附加到 `buf`。
     ///
-    /// If successful, this function will return the total number of bytes read.
+    /// 如果成功，此函式將回傳讀取的位元組總數。
     ///
-    /// This function is blocking and should be used carefully: it is possible for
-    /// an attacker to continuously send bytes without ever sending the delimiter
-    /// or EOF.
+    /// 此函式是阻塞的，應謹慎使用：攻擊者可能會
+    /// 持續發送位元組而從不發送分隔符或 EOF。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will ignore all instances of [`ErrorKind::Interrupted`] and
-    /// will otherwise return any errors returned by [`fill_buf`].
+    /// 此函式將忽略所有 [`ErrorKind::Interrupted`] 實例，
+    /// 否則將回傳 [`fill_buf`] 回傳的任何錯誤。
     ///
-    /// If an I/O error is encountered then all bytes read so far will be
-    /// present in `buf` and its length will have been adjusted appropriately.
+    /// 如果遭遇 I/O 錯誤，到目前為止讀取的所有位元組都將
+    /// 出現在 `buf` 中，其長度將被適當調整。
     ///
     /// [`fill_buf`]: BufRead::fill_buf
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`std::io::Cursor`][`Cursor`] is a type that implements `BufRead`. In
-    /// this example, we use [`Cursor`] to read all the bytes in a byte slice
-    /// in hyphen delimited segments:
+    /// [`std::io::Cursor`][`Cursor`] 是一個實作了 `BufRead` 的型別。在
+    /// 此範例中，我們使用 [`Cursor`] 以連字符分隔的段落讀取
+    /// 位元組切片中的所有位元組：
     ///
     /// ```
     /// use std::io::{self, BufRead};
@@ -2495,36 +2439,35 @@ pub trait BufRead: Read {
         read_until(self, byte, buf)
     }
 
-    /// Skips all bytes until the delimiter `byte` or EOF is reached.
+    /// 跳過所有位元組，直到到達分隔符 `byte` 或 EOF。
     ///
-    /// This function will read (and discard) bytes from the underlying stream until the
-    /// delimiter or EOF is found.
+    /// 此函式將從底層串流讀取（並丟棄）位元組，直到找到
+    /// 分隔符或 EOF。
     ///
-    /// If successful, this function will return the total number of bytes read,
-    /// including the delimiter byte if found.
+    /// 如果成功，此函式將回傳讀取的位元組總數，
+    /// 包括找到的分隔符位元組（如果有的話）。
     ///
-    /// This is useful for efficiently skipping data such as NUL-terminated strings
-    /// in binary file formats without buffering.
+    /// 這對於有效率地跳過資料（例如二進位檔案格式中以 NUL 結尾的字串）
+    /// 而不需要緩衝非常有用。
     ///
-    /// This function is blocking and should be used carefully: it is possible for
-    /// an attacker to continuously send bytes without ever sending the delimiter
-    /// or EOF.
+    /// 此函式是阻塞的，應謹慎使用：攻擊者可能會
+    /// 持續發送位元組而從不發送分隔符或 EOF。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will ignore all instances of [`ErrorKind::Interrupted`] and
-    /// will otherwise return any errors returned by [`fill_buf`].
+    /// 此函式將忽略所有 [`ErrorKind::Interrupted`] 實例，
+    /// 否則將回傳 [`fill_buf`] 回傳的任何錯誤。
     ///
-    /// If an I/O error is encountered then all bytes read so far will be
-    /// present in `buf` and its length will have been adjusted appropriately.
+    /// 如果遭遇 I/O 錯誤，到目前為止讀取的所有位元組都將
+    /// 出現在 `buf` 中，其長度將被適當調整。
     ///
     /// [`fill_buf`]: BufRead::fill_buf
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`std::io::Cursor`][`Cursor`] is a type that implements `BufRead`. In
-    /// this example, we use [`Cursor`] to read some NUL-terminated information
-    /// about Ferris from a binary string, skipping the fun fact:
+    /// [`std::io::Cursor`][`Cursor`] 是一個實作了 `BufRead` 的型別。在
+    /// 此範例中，我們使用 [`Cursor`] 從二進位字串中讀取一些關於 Ferris 的
+    /// NUL 結尾資訊，跳過趣聞部分：
     ///
     /// ```
     /// use std::io::{self, BufRead};
@@ -2560,42 +2503,40 @@ pub trait BufRead: Read {
         skip_until(self, byte)
     }
 
-    /// Reads all bytes until a newline (the `0xA` byte) is reached, and append
-    /// them to the provided `String` buffer.
+    /// 讀取所有位元組直到到達換行符（`0xA` 位元組），並將
+    /// 它們附加到提供的 `String` 緩衝區。
     ///
-    /// Previous content of the buffer will be preserved. To avoid appending to
-    /// the buffer, you need to [`clear`] it first.
+    /// 緩衝區的先前內容將被保留。為了避免附加到
+    /// 緩衝區，你需要先 [`clear`] 它。
     ///
-    /// This function will read bytes from the underlying stream until the
-    /// newline delimiter (the `0xA` byte) or EOF is found. Once found, all bytes
-    /// up to, and including, the delimiter (if found) will be appended to
-    /// `buf`.
+    /// 此函式將從底層串流讀取位元組，直到找到換行符分隔符
+    ///（`0xA` 位元組）或 EOF。找到後，所有位元組（包括
+    /// 分隔符（如果找到））都將附加到 `buf`。
     ///
-    /// If successful, this function will return the total number of bytes read.
+    /// 如果成功，此函式將回傳讀取的位元組總數。
     ///
-    /// If this function returns [`Ok(0)`], the stream has reached EOF.
+    /// 如果此函式回傳 [`Ok(0)`]，則串流已到達 EOF。
     ///
-    /// This function is blocking and should be used carefully: it is possible for
-    /// an attacker to continuously send bytes without ever sending a newline
-    /// or EOF. You can use [`take`] to limit the maximum number of bytes read.
+    /// 此函式是阻塞的，應謹慎使用：攻擊者可能會
+    /// 持續發送位元組而從不發送換行符或 EOF。
+    /// 你可以使用 [`take`] 來限制最大讀取位元組數。
     ///
     /// [`Ok(0)`]: Ok
     /// [`clear`]: String::clear
     /// [`take`]: crate::io::Read::take
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function has the same error semantics as [`read_until`] and will
-    /// also return an error if the read bytes are not valid UTF-8. If an I/O
-    /// error is encountered then `buf` may contain some bytes already read in
-    /// the event that all data read so far was valid UTF-8.
+    /// 此函式與 [`read_until`] 具有相同的錯誤語意，如果讀取的位元組
+    /// 不是有效的 UTF-8，也會回傳錯誤。如果遭遇 I/O 錯誤，
+    /// 在到目前為止讀取的所有資料都是有效 UTF-8 的情況下，`buf` 可能包含一些已讀取的位元組。
     ///
     /// [`read_until`]: BufRead::read_until
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`std::io::Cursor`][`Cursor`] is a type that implements `BufRead`. In
-    /// this example, we use [`Cursor`] to read all the lines in a byte slice:
+    /// [`std::io::Cursor`][`Cursor`] 是一個實作了 `BufRead` 的型別。在
+    /// 此範例中，我們使用 [`Cursor`] 讀取位元組切片中的所有行：
     ///
     /// ```
     /// use std::io::{self, BufRead};
@@ -2631,24 +2572,22 @@ pub trait BufRead: Read {
         unsafe { append_to_string(buf, |b| read_until(self, b'\n', b)) }
     }
 
-    /// Returns an iterator over the contents of this reader split on the byte
-    /// `byte`.
+    /// 回傳一個以位元組 `byte` 分割此讀取器內容的疊代器。
     ///
-    /// The iterator returned from this function will return instances of
-    /// <code>[io::Result]<[Vec]\<u8>></code>. Each vector returned will *not* have
-    /// the delimiter byte at the end.
+    /// 此函式回傳的疊代器將回傳
+    /// <code>[io::Result]<[Vec]\<u8>></code> 的實體。每個回傳的向量末尾
+    /// *不*包含分隔符位元組。
     ///
-    /// This function will yield errors whenever [`read_until`] would have
-    /// also yielded an error.
+    /// 每當 [`read_until`] 也會產生錯誤時，此函式也會產生錯誤。
     ///
     /// [io::Result]: self::Result "io::Result"
     /// [`read_until`]: BufRead::read_until
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`std::io::Cursor`][`Cursor`] is a type that implements `BufRead`. In
-    /// this example, we use [`Cursor`] to iterate over all hyphen delimited
-    /// segments in a byte slice
+    /// [`std::io::Cursor`][`Cursor`] 是一個實作了 `BufRead` 的型別。在
+    /// 此範例中，我們使用 [`Cursor`] 疊代位元組切片中所有
+    /// 以連字符分隔的段落
     ///
     /// ```
     /// use std::io::{self, BufRead};
@@ -2669,19 +2608,18 @@ pub trait BufRead: Read {
         Split { buf: self, delim: byte }
     }
 
-    /// Returns an iterator over the lines of this reader.
+    /// 回傳此讀取器各行的疊代器。
     ///
-    /// The iterator returned from this function will yield instances of
-    /// <code>[io::Result]<[String]></code>. Each string returned will *not* have a newline
-    /// byte (the `0xA` byte) or `CRLF` (`0xD`, `0xA` bytes) at the end.
+    /// 此函式回傳的疊代器將產生
+    /// <code>[io::Result]<[String]></code> 的實體。每個回傳的字串末尾
+    /// *不*包含換行位元組（`0xA` 位元組）或 `CRLF`（`0xD`、`0xA` 位元組）。
     ///
     /// [io::Result]: self::Result "io::Result"
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// [`std::io::Cursor`][`Cursor`] is a type that implements `BufRead`. In
-    /// this example, we use [`Cursor`] to iterate over all the lines in a byte
-    /// slice.
+    /// [`std::io::Cursor`][`Cursor`] 是一個實作了 `BufRead` 的型別。在
+    /// 此範例中，我們使用 [`Cursor`] 疊代位元組切片中的所有行。
     ///
     /// ```
     /// use std::io::{self, BufRead};
@@ -2695,9 +2633,9 @@ pub trait BufRead: Read {
     /// assert_eq!(lines_iter.next(), None);
     /// ```
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Each line of the iterator has the same error semantics as [`BufRead::read_line`].
+    /// 疊代器的每一行都與 [`BufRead::read_line`] 具有相同的錯誤語意。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn lines(self) -> Lines<Self>
     where
@@ -2707,10 +2645,10 @@ pub trait BufRead: Read {
     }
 }
 
-/// Adapter to chain together two readers.
+/// 將兩個讀取器串接在一起的介面卡。
 ///
-/// This struct is generally created by calling [`chain`] on a reader.
-/// Please see the documentation of [`chain`] for more details.
+/// 此結構體通常透過在讀取器上呼叫 [`chain`] 來建立。
+/// 更多詳細資訊請參閱 [`chain`] 的文件。
 ///
 /// [`chain`]: Read::chain
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -2722,9 +2660,9 @@ pub struct Chain<T, U> {
 }
 
 impl<T, U> Chain<T, U> {
-    /// Consumes the `Chain`, returning the wrapped readers.
+    /// 消耗 `Chain`，回傳被包裝的讀取器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -2745,13 +2683,12 @@ impl<T, U> Chain<T, U> {
         (self.first, self.second)
     }
 
-    /// Gets references to the underlying readers in this `Chain`.
+    /// 取得此 `Chain` 中底層讀取器的參照。
     ///
-    /// Care should be taken to avoid modifying the internal I/O state of the
-    /// underlying readers as doing so may corrupt the internal state of this
-    /// `Chain`.
+    /// 應注意避免修改底層讀取器的內部 I/O 狀態，
+    /// 因為這樣做可能會破壞此 `Chain` 的內部狀態。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -2772,13 +2709,12 @@ impl<T, U> Chain<T, U> {
         (&self.first, &self.second)
     }
 
-    /// Gets mutable references to the underlying readers in this `Chain`.
+    /// 取得此 `Chain` 中底層讀取器的可變參照。
     ///
-    /// Care should be taken to avoid modifying the internal I/O state of the
-    /// underlying readers as doing so may corrupt the internal state of this
-    /// `Chain`.
+    /// 應注意避免修改底層讀取器的內部 I/O 狀態，
+    /// 因為這樣做可能會破壞此 `Chain` 的內部狀態。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -2909,10 +2845,10 @@ impl<T, U> SizeHint for Chain<T, U> {
     }
 }
 
-/// Reader adapter which limits the bytes read from an underlying reader.
+/// 限制從底層讀取器讀取位元組的讀取器介面卡。
 ///
-/// This struct is generally created by calling [`take`] on a reader.
-/// Please see the documentation of [`take`] for more details.
+/// 此結構體通常透過在讀取器上呼叫 [`take`] 來建立。
+/// 更多詳細資訊請參閱 [`take`] 的文件。
 ///
 /// [`take`]: Read::take
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -2924,15 +2860,14 @@ pub struct Take<T> {
 }
 
 impl<T> Take<T> {
-    /// Returns the number of bytes that can be read before this instance will
-    /// return EOF.
+    /// 回傳此實體在回傳 EOF 之前可以讀取的位元組數。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This instance may reach `EOF` after reading fewer bytes than indicated by
-    /// this method if the underlying [`Read`] instance reaches EOF.
+    /// 如果底層 [`Read`] 實體到達 EOF，此實體可能在讀取的位元組數
+    /// 少於此方法所示的情況下到達 `EOF`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -2954,18 +2889,16 @@ impl<T> Take<T> {
         self.limit
     }
 
-    /// Returns the number of bytes read so far.
+    /// 回傳到目前為止已讀取的位元組數。
     #[unstable(feature = "seek_io_take_position", issue = "97227")]
     pub fn position(&self) -> u64 {
         self.len - self.limit
     }
 
-    /// Sets the number of bytes that can be read before this instance will
-    /// return EOF. This is the same as constructing a new `Take` instance, so
-    /// the amount of bytes read and the previous limit value don't matter when
-    /// calling this method.
+    /// 設定此實體在回傳 EOF 之前可以讀取的位元組數。這與建立一個新的 `Take` 實體相同，
+    /// 因此呼叫此方法時，已讀取的位元組數和先前的限制值都不重要。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -2989,9 +2922,9 @@ impl<T> Take<T> {
         self.limit = limit;
     }
 
-    /// Consumes the `Take`, returning the wrapped reader.
+    /// 消耗 `Take`，回傳被包裝的讀取器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -3014,13 +2947,12 @@ impl<T> Take<T> {
         self.inner
     }
 
-    /// Gets a reference to the underlying reader.
+    /// 取得底層讀取器的參照。
     ///
-    /// Care should be taken to avoid modifying the internal I/O state of the
-    /// underlying reader as doing so may corrupt the internal limit of this
-    /// `Take`.
+    /// 應注意避免修改底層讀取器的內部 I/O 狀態，
+    /// 因為這樣做可能會破壞此 `Take` 的內部限制。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -3043,13 +2975,12 @@ impl<T> Take<T> {
         &self.inner
     }
 
-    /// Gets a mutable reference to the underlying reader.
+    /// 取得底層讀取器的可變參照。
     ///
-    /// Care should be taken to avoid modifying the internal I/O state of the
-    /// underlying reader as doing so may corrupt the internal limit of this
-    /// `Take`.
+    /// 應注意避免修改底層讀取器的內部 I/O 狀態，
+    /// 因為這樣做可能會破壞此 `Take` 的內部限制。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::io;
@@ -3216,10 +3147,10 @@ impl<T: Seek> Seek for Take<T> {
     }
 }
 
-/// An iterator over `u8` values of a reader.
+/// 讀取器的 `u8` 值的疊代器。
 ///
-/// This struct is generally created by calling [`bytes`] on a reader.
-/// Please see the documentation of [`bytes`] for more details.
+/// 此結構體通常透過在讀取器上呼叫 [`bytes`] 來建立。
+/// 更多詳細資訊請參閱 [`bytes`] 的文件。
 ///
 /// [`bytes`]: Read::bytes
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -3339,11 +3270,10 @@ impl SizeHint for &[u8] {
     }
 }
 
-/// An iterator over the contents of an instance of `BufRead` split on a
-/// particular byte.
+/// 在特定位元組上分割 `BufRead` 實體內容的疊代器。
 ///
-/// This struct is generally created by calling [`split`] on a `BufRead`.
-/// Please see the documentation of [`split`] for more details.
+/// 此結構體通常透過在 `BufRead` 上呼叫 [`split`] 來建立。
+/// 更多詳細資訊請參閱 [`split`] 的文件。
 ///
 /// [`split`]: BufRead::split
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -3372,10 +3302,10 @@ impl<B: BufRead> Iterator for Split<B> {
     }
 }
 
-/// An iterator over the lines of an instance of `BufRead`.
+/// `BufRead` 實體各行的疊代器。
 ///
-/// This struct is generally created by calling [`lines`] on a `BufRead`.
-/// Please see the documentation of [`lines`] for more details.
+/// 此結構體通常透過在 `BufRead` 上呼叫 [`lines`] 來建立。
+/// 更多詳細資訊請參閱 [`lines`] 的文件。
 ///
 /// [`lines`]: BufRead::lines
 #[stable(feature = "rust1", since = "1.0.0")]

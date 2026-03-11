@@ -1,7 +1,7 @@
-//! The I/O Prelude.
+//! I/O 預導入模組。
 //!
-//! The purpose of this module is to alleviate imports of many common I/O traits
-//! by adding a glob import to the top of I/O heavy modules:
+//! 此模組的目的是透過在大量使用 I/O 的模組頂端加入萬用字元導入，
+//! 來減少許多常用 I/O traits 的導入：
 //!
 //! ```
 //! # #![allow(unused_imports)]

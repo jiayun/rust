@@ -13,53 +13,43 @@ use crate::hash::{BuildHasher, Hash, RandomState};
 use crate::iter::FusedIterator;
 use crate::ops::Index;
 
-/// A [hash map] implemented with quadratic probing and SIMD lookup.
+/// 使用二次探測法（quadratic probing）和 SIMD 查找實作的[雜湊映射][hash map]。
 ///
-/// By default, `HashMap` uses a hashing algorithm selected to provide
-/// resistance against HashDoS attacks. The algorithm is randomly seeded, and a
-/// reasonable best-effort is made to generate this seed from a high quality,
-/// secure source of randomness provided by the host without blocking the
-/// program. Because of this, the randomness of the seed depends on the output
-/// quality of the system's random number coroutine when the seed is created.
-/// In particular, seeds generated when the system's entropy pool is abnormally
-/// low such as during system boot may be of a lower quality.
+/// 預設情況下，`HashMap` 使用一種雜湊演算法，以抵禦 HashDoS 攻擊。
+/// 該演算法採用隨機種子，並盡力從主機提供的高品質安全隨機來源生成此種子，
+/// 且不會阻塞程式執行。因此，種子的隨機性取決於種子建立時系統亂數產生器的輸出品質。
+/// 特別是在系統熵值異常偏低（例如系統開機期間）時所生成的種子，品質可能較低。
 ///
-/// The default hashing algorithm is currently SipHash 1-3, though this is
-/// subject to change at any point in the future. While its performance is very
-/// competitive for medium sized keys, other hashing algorithms will outperform
-/// it for small keys such as integers as well as large keys such as long
-/// strings, though those algorithms will typically *not* protect against
-/// attacks such as HashDoS.
+/// 目前預設的雜湊演算法為 SipHash 1-3，但未來可能隨時變更。
+/// 雖然它對中等大小的鍵有相當出色的效能，但對於小型鍵（如整數）
+/// 或大型鍵（如長字串），其他雜湊演算法的效能會更好，
+/// 不過這些演算法通常*無法*防禦 HashDoS 等攻擊。
 ///
-/// The hashing algorithm can be replaced on a per-`HashMap` basis using the
-/// [`default`], [`with_hasher`], and [`with_capacity_and_hasher`] methods.
-/// There are many alternative [hashing algorithms available on crates.io].
+/// 可以透過 [`default`]、[`with_hasher`] 和 [`with_capacity_and_hasher`]
+/// 方法，針對每個 `HashMap` 個別替換雜湊演算法。
+/// [crates.io 上有許多替代雜湊演算法可供選擇][hashing algorithms available on crates.io]。
 ///
-/// It is required that the keys implement the [`Eq`] and [`Hash`] traits, although
-/// this can frequently be achieved by using `#[derive(PartialEq, Eq, Hash)]`.
-/// If you implement these yourself, it is important that the following
-/// property holds:
+/// 鍵必須實作 [`Eq`] 和 [`Hash`] trait，通常可透過
+/// `#[derive(PartialEq, Eq, Hash)]` 輕鬆達成。
+/// 若自行實作，必須確保以下性質成立：
 ///
 /// ```text
 /// k1 == k2 -> hash(k1) == hash(k2)
 /// ```
 ///
-/// In other words, if two keys are equal, their hashes must be equal.
-/// Violating this property is a logic error.
+/// 換句話說，若兩個鍵相等，其雜湊值也必須相等。
+/// 違反此性質屬於邏輯錯誤。
 ///
-/// It is also a logic error for a key to be modified in such a way that the key's
-/// hash, as determined by the [`Hash`] trait, or its equality, as determined by
-/// the [`Eq`] trait, changes while it is in the map. This is normally only
-/// possible through [`Cell`], [`RefCell`], global state, I/O, or unsafe code.
+/// 若鍵在映射中時，其由 [`Hash`] trait 決定的雜湊值或由 [`Eq`] trait 決定的相等性發生變化，
+/// 也屬於邏輯錯誤。這通常只能透過 [`Cell`]、[`RefCell`]、全域狀態、I/O 或 unsafe 程式碼實現。
 ///
-/// The behavior resulting from either logic error is not specified, but will
-/// be encapsulated to the `HashMap` that observed the logic error and not
-/// result in undefined behavior. This could include panics, incorrect results,
-/// aborts, memory leaks, and non-termination.
+/// 任一邏輯錯誤所導致的行為是未定義的，但其影響將被限制在觀察到該邏輯錯誤的 `HashMap` 中，
+/// 不會產生未定義行為（undefined behavior）。可能的影響包括：panic、錯誤結果、中止、
+/// 記憶體洩漏及無限執行。
 ///
-/// The hash table implementation is a Rust port of Google's [SwissTable].
-/// The original C++ version of SwissTable can be found [here], and this
-/// [CppCon talk] gives an overview of how the algorithm works.
+/// 雜湊表的實作是 Google [SwissTable] 的 Rust 移植版本。
+/// SwissTable 的原始 C++ 版本可在[此處][here]找到，
+/// 這個 [CppCon talk] 概述了演算法的運作原理。
 ///
 /// [hash map]: crate::collections#use-a-hashmap-when
 /// [hashing algorithms available on crates.io]: https://crates.io/keywords/hasher
@@ -67,16 +57,16 @@ use crate::ops::Index;
 /// [here]: https://github.com/abseil/abseil-cpp/blob/master/absl/container/internal/raw_hash_set.h
 /// [CppCon talk]: https://www.youtube.com/watch?v=ncHmEUmJZf4
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
 ///
-/// // Type inference lets us omit an explicit type signature (which
-/// // would be `HashMap<String, String>` in this example).
+/// // 型別推斷讓我們可以省略明確的型別簽名（在此範例中為
+/// // `HashMap<String, String>`）。
 /// let mut book_reviews = HashMap::new();
 ///
-/// // Review some books.
+/// // 評論一些書籍。
 /// book_reviews.insert(
 ///     "Adventures of Huckleberry Finn".to_string(),
 ///     "My favorite book.".to_string(),
@@ -94,18 +84,17 @@ use crate::ops::Index;
 ///     "Eye lyked it alot.".to_string(),
 /// );
 ///
-/// // Check for a specific one.
-/// // When collections store owned values (String), they can still be
-/// // queried using references (&str).
+/// // 檢查特定項目。
+/// // 當集合儲存擁有所有權的值（String）時，仍可使用參照（&str）查詢。
 /// if !book_reviews.contains_key("Les Misérables") {
 ///     println!("We've got {} reviews, but Les Misérables ain't one.",
 ///              book_reviews.len());
 /// }
 ///
-/// // oops, this review has a lot of spelling mistakes, let's delete it.
+/// // 糟糕，這篇評論有很多拼字錯誤，讓我們刪除它。
 /// book_reviews.remove("The Adventures of Sherlock Holmes");
 ///
-/// // Look up the values associated with some keys.
+/// // 查詢與某些鍵關聯的值。
 /// let to_find = ["Pride and Prejudice", "Alice's Adventure in Wonderland"];
 /// for &book in &to_find {
 ///     match book_reviews.get(book) {
@@ -114,16 +103,16 @@ use crate::ops::Index;
 ///     }
 /// }
 ///
-/// // Look up the value for a key (will panic if the key is not found).
+/// // 查詢鍵對應的值（若找不到鍵則會 panic）。
 /// println!("Review for Jane: {}", book_reviews["Pride and Prejudice"]);
 ///
-/// // Iterate over everything.
+/// // 疊代所有項目。
 /// for (book, review) in &book_reviews {
 ///     println!("{book}: \"{review}\"");
 /// }
 /// ```
 ///
-/// A `HashMap` with a known list of items can be initialized from an array:
+/// 可以從陣列初始化包含已知項目清單的 `HashMap`：
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -138,42 +127,39 @@ use crate::ops::Index;
 ///
 /// ## `Entry` API
 ///
-/// `HashMap` implements an [`Entry` API](#method.entry), which allows
-/// for complex methods of getting, setting, updating and removing keys and
-/// their values:
+/// `HashMap` 實作了 [`Entry` API](#method.entry)，允許以複雜的方式
+/// 取得、設定、更新和移除鍵及其對應的值：
 ///
 /// ```
 /// use std::collections::HashMap;
 ///
-/// // type inference lets us omit an explicit type signature (which
-/// // would be `HashMap<&str, u8>` in this example).
+/// // 型別推斷讓我們可以省略明確的型別簽名（在此範例中為
+/// // `HashMap<&str, u8>`）。
 /// let mut player_stats = HashMap::new();
 ///
 /// fn random_stat_buff() -> u8 {
-///     // could actually return some random value here - let's just return
-///     // some fixed value for now
+///     // 這裡實際上可以回傳某個隨機值 - 暫時回傳固定值
 ///     42
 /// }
 ///
-/// // insert a key only if it doesn't already exist
+/// // 只有在鍵不存在時才插入
 /// player_stats.entry("health").or_insert(100);
 ///
-/// // insert a key using a function that provides a new value only if it
-/// // doesn't already exist
+/// // 使用函式插入鍵，只有在鍵不存在時才提供新值
 /// player_stats.entry("defence").or_insert_with(random_stat_buff);
 ///
-/// // update a key, guarding against the key possibly not being set
+/// // 更新鍵，防範鍵可能未設定的情況
 /// let stat = player_stats.entry("attack").or_insert(100);
 /// *stat += random_stat_buff();
 ///
-/// // modify an entry before an insert with in-place mutation
+/// // 在插入前透過原地修改來修改項目
 /// player_stats.entry("mana").and_modify(|mana| *mana += 200).or_insert(100);
 /// ```
 ///
-/// ## Usage with custom key types
+/// ## 使用自訂鍵型別
 ///
-/// The easiest way to use `HashMap` with a custom key type is to derive [`Eq`] and [`Hash`].
-/// We must also derive [`PartialEq`].
+/// 搭配自訂鍵型別使用 `HashMap` 最簡單的方式是衍生 [`Eq`] 和 [`Hash`]。
+/// 同時也必須衍生 [`PartialEq`]。
 ///
 /// [`RefCell`]: crate::cell::RefCell
 /// [`Cell`]: crate::cell::Cell
@@ -197,30 +183,29 @@ use crate::ops::Index;
 ///     }
 /// }
 ///
-/// // Use a HashMap to store the vikings' health points.
+/// // 使用 HashMap 儲存維京人的生命點數。
 /// let vikings = HashMap::from([
 ///     (Viking::new("Einar", "Norway"), 25),
 ///     (Viking::new("Olaf", "Denmark"), 24),
 ///     (Viking::new("Harald", "Iceland"), 12),
 /// ]);
 ///
-/// // Use derived implementation to print the status of the vikings.
+/// // 使用衍生的實作來印出維京人的狀態。
 /// for (viking, health) in &vikings {
 ///     println!("{viking:?} has {health} hp");
 /// }
 /// ```
 ///
-/// # Usage in `const` and `static`
+/// # 在 `const` 和 `static` 中的使用
 ///
-/// As explained above, `HashMap` is randomly seeded: each `HashMap` instance uses a different seed,
-/// which means that `HashMap::new` normally cannot be used in a `const` or `static` initializer.
+/// 如上所述，`HashMap` 採用隨機種子：每個 `HashMap` 實例使用不同的種子，
+/// 這意味著 `HashMap::new` 通常無法在 `const` 或 `static` 初始化器中使用。
 ///
-/// However, if you need to use a `HashMap` in a `const` or `static` initializer while retaining
-/// random seed generation, you can wrap the `HashMap` in [`LazyLock`].
+/// 然而，若需要在 `const` 或 `static` 初始化器中使用 `HashMap` 並保留隨機種子生成，
+/// 可以將 `HashMap` 包裝在 [`LazyLock`] 中。
 ///
-/// Alternatively, you can construct a `HashMap` in a `const` or `static` initializer using a different
-/// hasher that does not rely on a random seed. **Be aware that a `HashMap` created this way is not
-/// resistant to HashDoS attacks!**
+/// 或者，可以使用不依賴隨機種子的不同雜湊器，在 `const` 或 `static` 初始化器中構建 `HashMap`。
+/// **請注意，以此方式建立的 `HashMap` 不能抵禦 HashDoS 攻擊！**
 ///
 /// [`LazyLock`]: crate::sync::LazyLock
 /// ```rust
@@ -254,12 +239,11 @@ pub struct HashMap<
 }
 
 impl<K, V> HashMap<K, V, RandomState> {
-    /// Creates an empty `HashMap`.
+    /// 建立一個空的 `HashMap`。
     ///
-    /// The hash map is initially created with a capacity of 0, so it will not allocate until it
-    /// is first inserted into.
+    /// 雜湊映射初始容量為 0，直到第一次插入時才會進行記憶體配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -272,13 +256,12 @@ impl<K, V> HashMap<K, V, RandomState> {
         Default::default()
     }
 
-    /// Creates an empty `HashMap` with at least the specified capacity.
+    /// 建立至少具有指定容量的空 `HashMap`。
     ///
-    /// The hash map will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash map will not allocate.
+    /// 雜湊映射在不重新配置記憶體的情況下，至少可以容納 `capacity` 個元素。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，則不會進行記憶體配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -293,12 +276,11 @@ impl<K, V> HashMap<K, V, RandomState> {
 }
 
 impl<K, V, A: Allocator> HashMap<K, V, RandomState, A> {
-    /// Creates an empty `HashMap` using the given allocator.
+    /// 使用指定的配置器建立一個空的 `HashMap`。
     ///
-    /// The hash map is initially created with a capacity of 0, so it will not allocate until it
-    /// is first inserted into.
+    /// 雜湊映射初始容量為 0，直到第一次插入時才會進行記憶體配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -311,14 +293,12 @@ impl<K, V, A: Allocator> HashMap<K, V, RandomState, A> {
         HashMap::with_hasher_in(Default::default(), alloc)
     }
 
-    /// Creates an empty `HashMap` with at least the specified capacity using
-    /// the given allocator.
+    /// 使用指定的配置器建立至少具有指定容量的空 `HashMap`。
     ///
-    /// The hash map will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash map will not allocate.
+    /// 雜湊映射在不重新配置記憶體的情況下，至少可以容納 `capacity` 個元素。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，則不會進行記憶體配置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -333,20 +313,17 @@ impl<K, V, A: Allocator> HashMap<K, V, RandomState, A> {
 }
 
 impl<K, V, S> HashMap<K, V, S> {
-    /// Creates an empty `HashMap` which will use the given hash builder to hash
-    /// keys.
+    /// 建立一個空的 `HashMap`，並使用指定的雜湊建構器對鍵進行雜湊。
     ///
-    /// The created map has the default initial capacity.
+    /// 所建立的映射具有預設初始容量。
     ///
-    /// Warning: `hash_builder` is normally randomly generated, and
-    /// is designed to allow HashMaps to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hash_builder` 通常是隨機生成的，其設計目的是讓 HashMap 能夠抵禦
+    /// 造成大量碰撞和效能極差的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hash_builder` passed should implement the [`BuildHasher`] trait for
-    /// the `HashMap` to be useful, see its documentation for details.
+    /// 傳入的 `hash_builder` 應實作 [`BuildHasher`] trait，
+    /// `HashMap` 才能正常使用，詳情請參閱其說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -363,22 +340,18 @@ impl<K, V, S> HashMap<K, V, S> {
         HashMap { base: base::HashMap::with_hasher(hash_builder) }
     }
 
-    /// Creates an empty `HashMap` with at least the specified capacity, using
-    /// `hasher` to hash the keys.
+    /// 建立至少具有指定容量的空 `HashMap`，並使用 `hasher` 對鍵進行雜湊。
     ///
-    /// The hash map will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash map will not allocate.
+    /// 雜湊映射在不重新配置記憶體的情況下，至少可以容納 `capacity` 個元素。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，則不會進行記憶體配置。
     ///
-    /// Warning: `hasher` is normally randomly generated, and
-    /// is designed to allow HashMaps to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hasher` 通常是隨機生成的，其設計目的是讓 HashMap 能夠抵禦
+    /// 造成大量碰撞和效能極差的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hasher` passed should implement the [`BuildHasher`] trait for
-    /// the `HashMap` to be useful, see its documentation for details.
+    /// 傳入的 `hasher` 應實作 [`BuildHasher`] trait，
+    /// `HashMap` 才能正常使用，詳情請參閱其說明文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -396,38 +369,32 @@ impl<K, V, S> HashMap<K, V, S> {
 }
 
 impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
-    /// Creates an empty `HashMap` which will use the given hash builder and
-    /// allocator.
+    /// 建立一個空的 `HashMap`，並使用指定的雜湊建構器和配置器。
     ///
-    /// The created map has the default initial capacity.
+    /// 所建立的映射具有預設初始容量。
     ///
-    /// Warning: `hash_builder` is normally randomly generated, and
-    /// is designed to allow HashMaps to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hash_builder` 通常是隨機生成的，其設計目的是讓 HashMap 能夠抵禦
+    /// 造成大量碰撞和效能極差的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hash_builder` passed should implement the [`BuildHasher`] trait for
-    /// the `HashMap` to be useful, see its documentation for details.
+    /// 傳入的 `hash_builder` 應實作 [`BuildHasher`] trait，
+    /// `HashMap` 才能正常使用，詳情請參閱其說明文件。
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
     pub fn with_hasher_in(hash_builder: S, alloc: A) -> Self {
         HashMap { base: base::HashMap::with_hasher_in(hash_builder, alloc) }
     }
 
-    /// Creates an empty `HashMap` with at least the specified capacity, using
-    /// `hasher` to hash the keys and `alloc` to allocate memory.
+    /// 建立至少具有指定容量的空 `HashMap`，使用 `hasher` 對鍵進行雜湊，
+    /// 並使用 `alloc` 配置記憶體。
     ///
-    /// The hash map will be able to hold at least `capacity` elements without
-    /// reallocating. This method is allowed to allocate for more elements than
-    /// `capacity`. If `capacity` is zero, the hash map will not allocate.
+    /// 雜湊映射在不重新配置記憶體的情況下，至少可以容納 `capacity` 個元素。
+    /// 此方法允許配置比 `capacity` 更多的空間。若 `capacity` 為零，則不會進行記憶體配置。
     ///
-    /// Warning: `hasher` is normally randomly generated, and
-    /// is designed to allow HashMaps to be resistant to attacks that
-    /// cause many collisions and very poor performance. Setting it
-    /// manually using this function can expose a DoS attack vector.
+    /// 警告：`hasher` 通常是隨機生成的，其設計目的是讓 HashMap 能夠抵禦
+    /// 造成大量碰撞和效能極差的攻擊。使用此函式手動設定可能會暴露 DoS 攻擊向量。
     ///
-    /// The `hasher` passed should implement the [`BuildHasher`] trait for
-    /// the `HashMap` to be useful, see its documentation for details.
+    /// 傳入的 `hasher` 應實作 [`BuildHasher`] trait，
+    /// `HashMap` 才能正常使用，詳情請參閱其說明文件。
     ///
     #[inline]
     #[unstable(feature = "allocator_api", issue = "32838")]
@@ -435,12 +402,12 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         HashMap { base: base::HashMap::with_capacity_and_hasher_in(capacity, hash_builder, alloc) }
     }
 
-    /// Returns the number of elements the map can hold without reallocating.
+    /// 回傳映射在不重新配置記憶體的情況下可容納的元素數量。
     ///
-    /// This number is a lower bound; the `HashMap<K, V>` might be able to hold
-    /// more, but is guaranteed to be able to hold at least this many.
+    /// 此數字為下界；`HashMap<K, V>` 實際可能可以容納更多元素，
+    /// 但保證至少能容納這麼多元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -453,10 +420,10 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         self.base.capacity()
     }
 
-    /// An iterator visiting all keys in arbitrary order.
-    /// The iterator element type is `&'a K`.
+    /// 以任意順序疊代所有鍵的疊代器。
+    /// 疊代器的元素型別為 `&'a K`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -472,21 +439,21 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// }
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over keys takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代鍵需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[rustc_lint_query_instability]
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn keys(&self) -> Keys<'_, K, V> {
         Keys { inner: self.iter() }
     }
 
-    /// Creates a consuming iterator visiting all the keys in arbitrary order.
-    /// The map cannot be used after calling this.
-    /// The iterator element type is `K`.
+    /// 建立一個消耗性疊代器，以任意順序走訪所有鍵。
+    /// 呼叫此方法後，映射將無法繼續使用。
+    /// 疊代器的元素型別為 `K`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -498,16 +465,16 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// ]);
     ///
     /// let mut vec: Vec<&str> = map.into_keys().collect();
-    /// // The `IntoKeys` iterator produces keys in arbitrary order, so the
-    /// // keys must be sorted to test them against a sorted array.
+    /// // `IntoKeys` 疊代器以任意順序產生鍵，因此必須先排序，
+    /// // 才能與已排序的陣列進行比較。
     /// vec.sort_unstable();
     /// assert_eq!(vec, ["a", "b", "c"]);
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over keys takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代鍵需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[inline]
     #[rustc_lint_query_instability]
     #[stable(feature = "map_into_keys_values", since = "1.54.0")]
@@ -515,10 +482,10 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         IntoKeys { inner: self.into_iter() }
     }
 
-    /// An iterator visiting all values in arbitrary order.
-    /// The iterator element type is `&'a V`.
+    /// 以任意順序疊代所有值的疊代器。
+    /// 疊代器的元素型別為 `&'a V`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -534,20 +501,20 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// }
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over values takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代值需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[rustc_lint_query_instability]
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn values(&self) -> Values<'_, K, V> {
         Values { inner: self.iter() }
     }
 
-    /// An iterator visiting all values mutably in arbitrary order.
-    /// The iterator element type is `&'a mut V`.
+    /// 以任意順序可變地疊代所有值的疊代器。
+    /// 疊代器的元素型別為 `&'a mut V`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -567,21 +534,21 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// }
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over values takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代值需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[rustc_lint_query_instability]
     #[stable(feature = "map_values_mut", since = "1.10.0")]
     pub fn values_mut(&mut self) -> ValuesMut<'_, K, V> {
         ValuesMut { inner: self.iter_mut() }
     }
 
-    /// Creates a consuming iterator visiting all the values in arbitrary order.
-    /// The map cannot be used after calling this.
-    /// The iterator element type is `V`.
+    /// 建立一個消耗性疊代器，以任意順序走訪所有值。
+    /// 呼叫此方法後，映射將無法繼續使用。
+    /// 疊代器的元素型別為 `V`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -593,16 +560,16 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// ]);
     ///
     /// let mut vec: Vec<i32> = map.into_values().collect();
-    /// // The `IntoValues` iterator produces values in arbitrary order, so
-    /// // the values must be sorted to test them against a sorted array.
+    /// // `IntoValues` 疊代器以任意順序產生值，因此必須先排序，
+    /// // 才能與已排序的陣列進行比較。
     /// vec.sort_unstable();
     /// assert_eq!(vec, [1, 2, 3]);
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over values takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代值需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[inline]
     #[rustc_lint_query_instability]
     #[stable(feature = "map_into_keys_values", since = "1.54.0")]
@@ -610,10 +577,10 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         IntoValues { inner: self.into_iter() }
     }
 
-    /// An iterator visiting all key-value pairs in arbitrary order.
-    /// The iterator element type is `(&'a K, &'a V)`.
+    /// 以任意順序疊代所有鍵值對的疊代器。
+    /// 疊代器的元素型別為 `(&'a K, &'a V)`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -629,21 +596,20 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// }
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over map takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代映射需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[rustc_lint_query_instability]
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn iter(&self) -> Iter<'_, K, V> {
         Iter { base: self.base.iter() }
     }
 
-    /// An iterator visiting all key-value pairs in arbitrary order,
-    /// with mutable references to the values.
-    /// The iterator element type is `(&'a K, &'a mut V)`.
+    /// 以任意順序疊代所有鍵值對、並帶有值的可變參照的疊代器。
+    /// 疊代器的元素型別為 `(&'a K, &'a mut V)`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -654,7 +620,7 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     ///     ("c", 3),
     /// ]);
     ///
-    /// // Update all values
+    /// // 更新所有值
     /// for (_, val) in map.iter_mut() {
     ///     *val *= 2;
     /// }
@@ -664,19 +630,19 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// }
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, iterating over map takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，疊代映射需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[rustc_lint_query_instability]
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn iter_mut(&mut self) -> IterMut<'_, K, V> {
         IterMut { base: self.base.iter_mut() }
     }
 
-    /// Returns the number of elements in the map.
+    /// 回傳映射中的元素數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -691,9 +657,9 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         self.base.len()
     }
 
-    /// Returns `true` if the map contains no elements.
+    /// 若映射不包含任何元素則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -709,14 +675,12 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         self.base.is_empty()
     }
 
-    /// Clears the map, returning all key-value pairs as an iterator. Keeps the
-    /// allocated memory for reuse.
+    /// 清除映射，並以疊代器形式回傳所有鍵值對。保留已配置的記憶體以供重複使用。
     ///
-    /// If the returned iterator is dropped before being fully consumed, it
-    /// drops the remaining key-value pairs. The returned iterator keeps a
-    /// mutable borrow on the map to optimize its implementation.
+    /// 若回傳的疊代器在完全消耗之前被丟棄，則會丟棄剩餘的鍵值對。
+    /// 回傳的疊代器對映射保持可變借用，以優化其實作。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -739,24 +703,22 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         Drain { base: self.base.drain() }
     }
 
-    /// Creates an iterator which uses a closure to determine if an element (key-value pair) should be removed.
+    /// 建立一個疊代器，使用閉包決定是否應移除某個元素（鍵值對）。
     ///
-    /// If the closure returns `true`, the element is removed from the map and
-    /// yielded. If the closure returns `false`, or panics, the element remains
-    /// in the map and will not be yielded.
+    /// 若閉包回傳 `true`，則該元素會從映射中移除並被產出。
+    /// 若閉包回傳 `false` 或發生 panic，則該元素保留在映射中，不會被產出。
     ///
-    /// The iterator also lets you mutate the value of each element in the
-    /// closure, regardless of whether you choose to keep or remove it.
+    /// 疊代器也允許在閉包中修改每個元素的值，無論是否選擇保留或移除它。
     ///
-    /// If the returned `ExtractIf` is not exhausted, e.g. because it is dropped without iterating
-    /// or the iteration short-circuits, then the remaining elements will be retained.
-    /// Use [`retain`] with a negated predicate if you do not need the returned iterator.
+    /// 若回傳的 `ExtractIf` 未被完全消耗（例如在疊代前就被丟棄，或疊代提前終止），
+    /// 則剩餘的元素將被保留。
+    /// 若不需要回傳的疊代器，請使用帶有否定條件的 [`retain`]。
     ///
     /// [`retain`]: HashMap::retain
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Splitting a map into even and odd keys, reusing the original map:
+    /// 將映射分割為偶數鍵和奇數鍵，並重複使用原始映射：
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -782,12 +744,12 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         ExtractIf { base: self.base.extract_if(pred) }
     }
 
-    /// Retains only the elements specified by the predicate.
+    /// 僅保留滿足謂詞條件的元素。
     ///
-    /// In other words, remove all pairs `(k, v)` for which `f(&k, &mut v)` returns `false`.
-    /// The elements are visited in unsorted (and unspecified) order.
+    /// 換句話說，移除所有使 `f(&k, &mut v)` 回傳 `false` 的鍵值對 `(k, v)`。
+    /// 元素以未排序（且未指定）的順序走訪。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -797,10 +759,10 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
     /// assert_eq!(map.len(), 4);
     /// ```
     ///
-    /// # Performance
+    /// # 效能
     ///
-    /// In the current implementation, this operation takes O(capacity) time
-    /// instead of O(len) because it internally visits empty buckets too.
+    /// 在目前的實作中，此操作需要 O(capacity) 時間而非 O(len)，
+    /// 因為內部也會走訪空桶。
     #[inline]
     #[rustc_lint_query_instability]
     #[stable(feature = "retain_hash_collection", since = "1.18.0")]
@@ -811,10 +773,9 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         self.base.retain(f)
     }
 
-    /// Clears the map, removing all key-value pairs. Keeps the allocated memory
-    /// for reuse.
+    /// 清除映射，移除所有鍵值對。保留已配置的記憶體以供重複使用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -830,9 +791,9 @@ impl<K, V, S, A: Allocator> HashMap<K, V, S, A> {
         self.base.clear();
     }
 
-    /// Returns a reference to the map's [`BuildHasher`].
+    /// 回傳映射的 [`BuildHasher`] 參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -855,17 +816,16 @@ where
     S: BuildHasher,
     A: Allocator,
 {
-    /// Reserves capacity for at least `additional` more elements to be inserted
-    /// in the `HashMap`. The collection may reserve more space to speculatively
-    /// avoid frequent reallocations. After calling `reserve`,
-    /// capacity will be greater than or equal to `self.len() + additional`.
-    /// Does nothing if capacity is already sufficient.
+    /// 為 `HashMap` 中至少 `additional` 個更多的元素預留容量。
+    /// 集合可能會預留更多空間，以投機性地避免頻繁重新配置記憶體。
+    /// 呼叫 `reserve` 後，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不做任何事。
     ///
     /// # Panics
     ///
-    /// Panics if the new allocation size overflows [`usize`].
+    /// 若新的配置大小溢出 [`usize`] 則會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -878,19 +838,16 @@ where
         self.base.reserve(additional)
     }
 
-    /// Tries to reserve capacity for at least `additional` more elements to be inserted
-    /// in the `HashMap`. The collection may reserve more space to speculatively
-    /// avoid frequent reallocations. After calling `try_reserve`,
-    /// capacity will be greater than or equal to `self.len() + additional` if
-    /// it returns `Ok(())`.
-    /// Does nothing if capacity is already sufficient.
+    /// 嘗試為 `HashMap` 中至少 `additional` 個更多的元素預留容量。
+    /// 集合可能會預留更多空間，以投機性地避免頻繁重新配置記憶體。
+    /// 若 `try_reserve` 回傳 `Ok(())`，則呼叫後的容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠則不做任何事。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢出，或配置器回報失敗，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -904,11 +861,10 @@ where
         self.base.try_reserve(additional).map_err(map_try_reserve_error)
     }
 
-    /// Shrinks the capacity of the map as much as possible. It will drop
-    /// down as much as possible while maintaining the internal rules
-    /// and possibly leaving some space in accordance with the resize policy.
+    /// 盡可能縮減映射的容量。在維持內部規則的前提下盡量縮小，
+    /// 並可能依據調整大小策略保留一些空間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -926,13 +882,12 @@ where
         self.base.shrink_to_fit();
     }
 
-    /// Shrinks the capacity of the map with a lower limit. It will drop
-    /// down no lower than the supplied limit while maintaining the internal rules
-    /// and possibly leaving some space in accordance with the resize policy.
+    /// 縮減映射的容量至指定的下限。在維持內部規則的前提下，
+    /// 不會縮減至低於所提供的限制，並可能依據調整大小策略保留一些空間。
     ///
-    /// If the current capacity is less than the lower limit, this is a no-op.
+    /// 若目前容量小於下限，則此操作為無效操作（no-op）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -952,9 +907,9 @@ where
         self.base.shrink_to(min_capacity);
     }
 
-    /// Gets the given key's corresponding entry in the map for in-place manipulation.
+    /// 取得映射中指定鍵對應的項目，以供原地操作使用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -976,13 +931,12 @@ where
         map_entry(self.base.rustc_entry(key))
     }
 
-    /// Returns a reference to the value corresponding to the key.
+    /// 回傳對應鍵的值參照。
     ///
-    /// The key may be any borrowed form of the map's key type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the key type.
+    /// 鍵可以是映射鍵型別的任意借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與鍵型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1002,17 +956,15 @@ where
         self.base.get(k)
     }
 
-    /// Returns the key-value pair corresponding to the supplied key. This is
-    /// potentially useful:
-    /// - for key types where non-identical keys can be considered equal;
-    /// - for getting the `&K` stored key value from a borrowed `&Q` lookup key; or
-    /// - for getting a reference to a key with the same lifetime as the collection.
+    /// 回傳對應提供鍵的鍵值對。在以下情況下特別有用：
+    /// - 對於非相同鍵可被視為相等的鍵型別；
+    /// - 從借用的 `&Q` 查詢鍵取得儲存的 `&K` 鍵值；或
+    /// - 取得與集合具有相同生命週期的鍵參照。
     ///
-    /// The supplied key may be any borrowed form of the map's key type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the key type.
+    /// 提供的鍵可以是映射鍵型別的任意借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與鍵型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1060,19 +1012,19 @@ where
         self.base.get_key_value(k)
     }
 
-    /// Attempts to get mutable references to `N` values in the map at once.
+    /// 嘗試同時取得映射中 `N` 個值的可變參照。
     ///
-    /// Returns an array of length `N` with the results of each query. For soundness, at most one
-    /// mutable reference will be returned to any value. `None` will be used if the key is missing.
+    /// 回傳長度為 `N` 的陣列，包含每次查詢的結果。為了確保健全性，
+    /// 每個值最多只會回傳一個可變參照。若鍵不存在則使用 `None`。
     ///
-    /// This method performs a check to ensure there are no duplicate keys, which currently has a time-complexity of O(n^2),
-    /// so be careful when passing many keys.
+    /// 此方法會執行檢查以確保沒有重複的鍵，目前時間複雜度為 O(n^2)，
+    /// 因此傳入大量鍵時請謹慎。
     ///
     /// # Panics
     ///
-    /// Panics if any keys are overlapping.
+    /// 若任何鍵重疊則會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1142,22 +1094,19 @@ where
         self.base.get_disjoint_mut(ks)
     }
 
-    /// Attempts to get mutable references to `N` values in the map at once, without validating that
-    /// the values are unique.
+    /// 嘗試同時取得映射中 `N` 個值的可變參照，但不驗證這些值是否唯一。
     ///
-    /// Returns an array of length `N` with the results of each query. `None` will be used if
-    /// the key is missing.
+    /// 回傳長度為 `N` 的陣列，包含每次查詢的結果。若鍵不存在則使用 `None`。
     ///
-    /// For a safe alternative see [`get_disjoint_mut`](`HashMap::get_disjoint_mut`).
+    /// 若需要安全的替代方案，請參閱 [`get_disjoint_mut`](`HashMap::get_disjoint_mut`)。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Calling this method with overlapping keys is *[undefined behavior]* even if the resulting
-    /// references are not used.
+    /// 使用重疊的鍵呼叫此方法屬於*[未定義行為][undefined behavior]*，即使所產生的參照未被使用也是如此。
     ///
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1209,13 +1158,12 @@ where
         unsafe { self.base.get_disjoint_unchecked_mut(ks) }
     }
 
-    /// Returns `true` if the map contains a value for the specified key.
+    /// 若映射包含指定鍵的值則回傳 `true`。
     ///
-    /// The key may be any borrowed form of the map's key type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the key type.
+    /// 鍵可以是映射鍵型別的任意借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與鍵型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1236,13 +1184,12 @@ where
         self.base.contains_key(k)
     }
 
-    /// Returns a mutable reference to the value corresponding to the key.
+    /// 回傳對應鍵的值的可變參照。
     ///
-    /// The key may be any borrowed form of the map's key type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the key type.
+    /// 鍵可以是映射鍵型別的任意借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與鍵型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1264,18 +1211,16 @@ where
         self.base.get_mut(k)
     }
 
-    /// Inserts a key-value pair into the map.
+    /// 將鍵值對插入映射中。
     ///
-    /// If the map did not have this key present, [`None`] is returned.
+    /// 若映射中原本沒有此鍵，則回傳 [`None`]。
     ///
-    /// If the map did have this key present, the value is updated, and the old
-    /// value is returned. The key is not updated, though; this matters for
-    /// types that can be `==` without being identical. See the [module-level
-    /// documentation] for more.
+    /// 若映射中已存在此鍵，則更新值並回傳舊值。但鍵本身不會被更新；
+    /// 這對於可以 `==` 但並不相同的型別而言很重要。詳情請參閱[模組層級說明文件][module-level documentation]。
     ///
     /// [module-level documentation]: crate::collections#insert-and-complex-keys
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1296,15 +1241,14 @@ where
         self.base.insert(k, v)
     }
 
-    /// Tries to insert a key-value pair into the map, and returns
-    /// a mutable reference to the value in the entry.
+    /// 嘗試將鍵值對插入映射中，並回傳項目中值的可變參照。
     ///
-    /// If the map already had this key present, nothing is updated, and
-    /// an error containing the occupied entry and the value is returned.
+    /// 若映射中已存在此鍵，則不更新任何內容，
+    /// 並回傳包含已佔用項目和值的錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(map_try_insert)]
@@ -1327,14 +1271,12 @@ where
         }
     }
 
-    /// Removes a key from the map, returning the value at the key if the key
-    /// was previously in the map.
+    /// 從映射中移除鍵，若該鍵先前存在於映射中，則回傳對應的值。
     ///
-    /// The key may be any borrowed form of the map's key type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the key type.
+    /// 鍵可以是映射鍵型別的任意借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與鍵型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1355,14 +1297,12 @@ where
         self.base.remove(k)
     }
 
-    /// Removes a key from the map, returning the stored key and value if the
-    /// key was previously in the map.
+    /// 從映射中移除鍵，若該鍵先前存在於映射中，則回傳儲存的鍵和值。
     ///
-    /// The key may be any borrowed form of the map's key type, but
-    /// [`Hash`] and [`Eq`] on the borrowed form *must* match those for
-    /// the key type.
+    /// 鍵可以是映射鍵型別的任意借用形式，但借用形式的 [`Hash`] 和 [`Eq`]
+    /// *必須*與鍵型別的相符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1449,7 +1389,7 @@ impl<K, V, S> const Default for HashMap<K, V, S>
 where
     S: [const] Default,
 {
-    /// Creates an empty `HashMap<K, V, S>`, with the `Default` value for the hasher.
+    /// 建立一個空的 `HashMap<K, V, S>`，雜湊器使用 `Default` 值。
     #[inline]
     fn default() -> HashMap<K, V, S> {
         HashMap::with_hasher(Default::default())
@@ -1466,11 +1406,11 @@ where
 {
     type Output = V;
 
-    /// Returns a reference to the value corresponding to the supplied key.
+    /// 回傳對應提供鍵的值參照。
     ///
     /// # Panics
     ///
-    /// Panics if the key is not present in the `HashMap`.
+    /// 若鍵不存在於 `HashMap` 中則會 panic。
     #[inline]
     fn index(&self, key: &Q) -> &V {
         self.get(key).expect("no entry found for key")
@@ -1494,12 +1434,12 @@ impl<K, V, const N: usize> From<[(K, V); N]> for HashMap<K, V, RandomState>
 where
     K: Eq + Hash,
 {
-    /// Converts a `[(K, V); N]` into a `HashMap<K, V>`.
+    /// 將 `[(K, V); N]` 轉換為 `HashMap<K, V>`。
     ///
-    /// If any entries in the array have equal keys,
-    /// all but one of the corresponding values will be dropped.
+    /// 若陣列中有任何項目具有相等的鍵，
+    /// 則除一個之外，其餘對應的值都會被丟棄。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -1513,14 +1453,13 @@ where
     }
 }
 
-/// An iterator over the entries of a `HashMap`.
+/// `HashMap` 項目的疊代器。
 ///
-/// This `struct` is created by the [`iter`] method on [`HashMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`iter`] 方法建立。詳情請參閱其說明文件。
 ///
 /// [`iter`]: HashMap::iter
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1560,14 +1499,13 @@ impl<K: Debug, V: Debug> fmt::Debug for Iter<'_, K, V> {
     }
 }
 
-/// A mutable iterator over the entries of a `HashMap`.
+/// `HashMap` 項目的可變疊代器。
 ///
-/// This `struct` is created by the [`iter_mut`] method on [`HashMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`iter_mut`] 方法建立。詳情請參閱其說明文件。
 ///
 /// [`iter_mut`]: HashMap::iter_mut
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1584,7 +1522,7 @@ pub struct IterMut<'a, K: 'a, V: 'a> {
 }
 
 impl<'a, K, V> IterMut<'a, K, V> {
-    /// Returns an iterator of references over the remaining items.
+    /// 回傳剩餘項目的參照疊代器。
     #[inline]
     pub(super) fn iter(&self) -> Iter<'_, K, V> {
         Iter { base: self.base.rustc_iter() }
@@ -1599,14 +1537,14 @@ impl<K, V> Default for IterMut<'_, K, V> {
     }
 }
 
-/// An owning iterator over the entries of a `HashMap`.
+/// `HashMap` 項目的擁有疊代器。
 ///
-/// This `struct` is created by the [`into_iter`] method on [`HashMap`]
-/// (provided by the [`IntoIterator`] trait). See its documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`into_iter`] 方法建立（由 [`IntoIterator`] trait 提供）。
+/// 詳情請參閱其說明文件。
 ///
 /// [`into_iter`]: IntoIterator::into_iter
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1626,7 +1564,7 @@ pub struct IntoIter<
 }
 
 impl<K, V, A: Allocator> IntoIter<K, V, A> {
-    /// Returns an iterator of references over the remaining items.
+    /// 回傳剩餘項目的參照疊代器。
     #[inline]
     pub(super) fn iter(&self) -> Iter<'_, K, V> {
         Iter { base: self.base.rustc_iter() }
@@ -1641,14 +1579,13 @@ impl<K, V> Default for IntoIter<K, V> {
     }
 }
 
-/// An iterator over the keys of a `HashMap`.
+/// `HashMap` 鍵的疊代器。
 ///
-/// This `struct` is created by the [`keys`] method on [`HashMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`keys`] 方法建立。詳情請參閱其說明文件。
 ///
 /// [`keys`]: HashMap::keys
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1688,14 +1625,13 @@ impl<K: Debug, V> fmt::Debug for Keys<'_, K, V> {
     }
 }
 
-/// An iterator over the values of a `HashMap`.
+/// `HashMap` 值的疊代器。
 ///
-/// This `struct` is created by the [`values`] method on [`HashMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`values`] 方法建立。詳情請參閱其說明文件。
 ///
 /// [`values`]: HashMap::values
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1735,14 +1671,13 @@ impl<K, V: Debug> fmt::Debug for Values<'_, K, V> {
     }
 }
 
-/// A draining iterator over the entries of a `HashMap`.
+/// `HashMap` 項目的清空疊代器。
 ///
-/// This `struct` is created by the [`drain`] method on [`HashMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`drain`] 方法建立。詳情請參閱其說明文件。
 ///
 /// [`drain`]: HashMap::drain
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1764,20 +1699,20 @@ pub struct Drain<
 }
 
 impl<'a, K, V, A: Allocator> Drain<'a, K, V, A> {
-    /// Returns an iterator of references over the remaining items.
+    /// 回傳剩餘項目的參照疊代器。
     #[inline]
     pub(super) fn iter(&self) -> Iter<'_, K, V> {
         Iter { base: self.base.rustc_iter() }
     }
 }
 
-/// A draining, filtering iterator over the entries of a `HashMap`.
+/// `HashMap` 項目的清空過濾疊代器。
 ///
-/// This `struct` is created by the [`extract_if`] method on [`HashMap`].
+/// 此 `struct` 由 [`HashMap`] 上的 [`extract_if`] 方法建立。
 ///
 /// [`extract_if`]: HashMap::extract_if
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1800,14 +1735,13 @@ pub struct ExtractIf<
     base: base::ExtractIf<'a, K, V, F, A>,
 }
 
-/// A mutable iterator over the values of a `HashMap`.
+/// `HashMap` 值的可變疊代器。
 ///
-/// This `struct` is created by the [`values_mut`] method on [`HashMap`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`values_mut`] 方法建立。詳情請參閱其說明文件。
 ///
 /// [`values_mut`]: HashMap::values_mut
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1831,14 +1765,14 @@ impl<K, V> Default for ValuesMut<'_, K, V> {
     }
 }
 
-/// An owning iterator over the keys of a `HashMap`.
+/// `HashMap` 鍵的擁有疊代器。
 ///
-/// This `struct` is created by the [`into_keys`] method on [`HashMap`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`into_keys`] 方法建立。
+/// 詳情請參閱其說明文件。
 ///
 /// [`into_keys`]: HashMap::into_keys
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1865,14 +1799,14 @@ impl<K, V> Default for IntoKeys<K, V> {
     }
 }
 
-/// An owning iterator over the values of a `HashMap`.
+/// `HashMap` 值的擁有疊代器。
 ///
-/// This `struct` is created by the [`into_values`] method on [`HashMap`].
-/// See its documentation for more.
+/// 此 `struct` 由 [`HashMap`] 上的 [`into_values`] 方法建立。
+/// 詳情請參閱其說明文件。
 ///
 /// [`into_values`]: HashMap::into_values
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -1899,9 +1833,9 @@ impl<K, V> Default for IntoValues<K, V> {
     }
 }
 
-/// A view into a single entry in a map, which may either be vacant or occupied.
+/// 映射中單一項目的視圖，該項目可能是空的或已佔用的。
 ///
-/// This `enum` is constructed from the [`entry`] method on [`HashMap`].
+/// 此 `enum` 由 [`HashMap`] 上的 [`entry`] 方法建構。
 ///
 /// [`entry`]: HashMap::entry
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -1912,11 +1846,11 @@ pub enum Entry<
     V: 'a,
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator = Global,
 > {
-    /// An occupied entry.
+    /// 已佔用的項目。
     #[stable(feature = "rust1", since = "1.0.0")]
     Occupied(#[stable(feature = "rust1", since = "1.0.0")] OccupiedEntry<'a, K, V, A>),
 
-    /// A vacant entry.
+    /// 空的項目。
     #[stable(feature = "rust1", since = "1.0.0")]
     Vacant(#[stable(feature = "rust1", since = "1.0.0")] VacantEntry<'a, K, V, A>),
 }
@@ -1931,8 +1865,8 @@ impl<K: Debug, V: Debug> Debug for Entry<'_, K, V> {
     }
 }
 
-/// A view into an occupied entry in a `HashMap`.
-/// It is part of the [`Entry`] enum.
+/// `HashMap` 中已佔用項目的視圖。
+/// 它是 [`Entry`] 列舉的一部分。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct OccupiedEntry<
     'a,
@@ -1953,8 +1887,8 @@ impl<K: Debug, V: Debug, A: Allocator> Debug for OccupiedEntry<'_, K, V, A> {
     }
 }
 
-/// A view into a vacant entry in a `HashMap`.
-/// It is part of the [`Entry`] enum.
+/// `HashMap` 中空項目的視圖。
+/// 它是 [`Entry`] 列舉的一部分。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct VacantEntry<
     'a,
@@ -1972,9 +1906,9 @@ impl<K: Debug, V, A: Allocator> Debug for VacantEntry<'_, K, V, A> {
     }
 }
 
-/// The error returned by [`try_insert`](HashMap::try_insert) when the key already exists.
+/// 當鍵已存在時，[`try_insert`](HashMap::try_insert) 所回傳的錯誤。
 ///
-/// Contains the occupied entry, and the value that was not inserted.
+/// 包含已佔用的項目，以及未被插入的值。
 #[unstable(feature = "map_try_insert", issue = "82766")]
 pub struct OccupiedError<
     'a,
@@ -1982,9 +1916,9 @@ pub struct OccupiedError<
     V: 'a,
     #[unstable(feature = "allocator_api", issue = "32838")] A: Allocator = Global,
 > {
-    /// The entry in the map that was already occupied.
+    /// 映射中已被佔用的項目。
     pub entry: OccupiedEntry<'a, K, V, A>,
-    /// The value which was not inserted, because the entry was already occupied.
+    /// 因項目已被佔用而未被插入的值。
     pub value: V,
 }
 
@@ -2044,11 +1978,10 @@ impl<K, V, S, A: Allocator> IntoIterator for HashMap<K, V, S, A> {
     type Item = (K, V);
     type IntoIter = IntoIter<K, V, A>;
 
-    /// Creates a consuming iterator, that is, one that moves each key-value
-    /// pair out of the map in arbitrary order. The map cannot be used after
-    /// calling this.
+    /// 建立一個消耗性疊代器，即以任意順序將每個鍵值對從映射中移出。
+    /// 呼叫此方法後，映射將無法繼續使用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2059,7 +1992,7 @@ impl<K, V, S, A: Allocator> IntoIterator for HashMap<K, V, S, A> {
     ///     ("c", 3),
     /// ]);
     ///
-    /// // Not possible with .iter()
+    /// // 使用 .iter() 無法實現此效果
     /// let vec: Vec<(&str, i32)> = map.into_iter().collect();
     /// ```
     #[inline]
@@ -2466,10 +2399,9 @@ where
 }
 
 impl<'a, K, V, A: Allocator> Entry<'a, K, V, A> {
-    /// Ensures a value is in the entry by inserting the default if empty, and returns
-    /// a mutable reference to the value in the entry.
+    /// 透過在項目為空時插入預設值來確保項目中有值，並回傳項目中值的可變參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2491,10 +2423,9 @@ impl<'a, K, V, A: Allocator> Entry<'a, K, V, A> {
         }
     }
 
-    /// Ensures a value is in the entry by inserting the result of the default function if empty,
-    /// and returns a mutable reference to the value in the entry.
+    /// 透過在項目為空時插入預設函式的結果來確保項目中有值，並回傳項目中值的可變參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2515,14 +2446,13 @@ impl<'a, K, V, A: Allocator> Entry<'a, K, V, A> {
         }
     }
 
-    /// Ensures a value is in the entry by inserting, if empty, the result of the default function.
-    /// This method allows for generating key-derived values for insertion by providing the default
-    /// function a reference to the key that was moved during the `.entry(key)` method call.
+    /// 透過在項目為空時插入預設函式的結果來確保項目中有值。
+    /// 此方法透過向預設函式提供在 `.entry(key)` 方法呼叫期間被移動的鍵的參照，
+    /// 允許生成基於鍵衍生的值來插入。
     ///
-    /// The reference to the moved key is provided so that cloning or copying the key is
-    /// unnecessary, unlike with `.or_insert_with(|| ... )`.
+    /// 提供被移動鍵的參照，使得不必像 `.or_insert_with(|| ... )` 那樣複製（clone 或 copy）鍵。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2545,9 +2475,9 @@ impl<'a, K, V, A: Allocator> Entry<'a, K, V, A> {
         }
     }
 
-    /// Returns a reference to this entry's key.
+    /// 回傳此項目鍵的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2564,10 +2494,9 @@ impl<'a, K, V, A: Allocator> Entry<'a, K, V, A> {
         }
     }
 
-    /// Provides in-place mutable access to an occupied entry before any
-    /// potential inserts into the map.
+    /// 在任何可能的插入操作之前，提供對已佔用項目的原地可變存取。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2599,9 +2528,9 @@ impl<'a, K, V, A: Allocator> Entry<'a, K, V, A> {
         }
     }
 
-    /// Sets the value of the entry, and returns an `OccupiedEntry`.
+    /// 設定項目的值，並回傳一個 `OccupiedEntry`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2625,10 +2554,9 @@ impl<'a, K, V, A: Allocator> Entry<'a, K, V, A> {
 }
 
 impl<'a, K, V: Default> Entry<'a, K, V> {
-    /// Ensures a value is in the entry by inserting the default value if empty,
-    /// and returns a mutable reference to the value in the entry.
+    /// 透過在項目為空時插入預設值來確保項目中有值，並回傳項目中值的可變參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # fn main() {
@@ -2651,9 +2579,9 @@ impl<'a, K, V: Default> Entry<'a, K, V> {
 }
 
 impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
-    /// Gets a reference to the key in the entry.
+    /// 取得項目中鍵的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2668,9 +2596,9 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
         self.base.key()
     }
 
-    /// Take the ownership of the key and value from the map.
+    /// 取得映射中鍵和值的所有權。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2680,7 +2608,7 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
     /// map.entry("poneyland").or_insert(12);
     ///
     /// if let Entry::Occupied(o) = map.entry("poneyland") {
-    ///     // We delete the entry from the map.
+    ///     // 我們從映射中刪除此項目。
     ///     o.remove_entry();
     /// }
     ///
@@ -2692,9 +2620,9 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
         self.base.remove_entry()
     }
 
-    /// Gets a reference to the value in the entry.
+    /// 取得項目中值的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2713,14 +2641,13 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
         self.base.get()
     }
 
-    /// Gets a mutable reference to the value in the entry.
+    /// 取得項目中值的可變參照。
     ///
-    /// If you need a reference to the `OccupiedEntry` which may outlive the
-    /// destruction of the `Entry` value, see [`into_mut`].
+    /// 若需要可能比 `Entry` 值銷毀後存活更長的 `OccupiedEntry` 參照，請參閱 [`into_mut`]。
     ///
     /// [`into_mut`]: Self::into_mut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2734,7 +2661,7 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
     ///     *o.get_mut() += 10;
     ///     assert_eq!(*o.get(), 22);
     ///
-    ///     // We can use the same Entry multiple times.
+    ///     // 我們可以多次使用同一個 Entry。
     ///     *o.get_mut() += 2;
     /// }
     ///
@@ -2746,14 +2673,13 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
         self.base.get_mut()
     }
 
-    /// Converts the `OccupiedEntry` into a mutable reference to the value in the entry
-    /// with a lifetime bound to the map itself.
+    /// 將 `OccupiedEntry` 轉換為項目中值的可變參照，其生命週期與映射本身綁定。
     ///
-    /// If you need multiple references to the `OccupiedEntry`, see [`get_mut`].
+    /// 若需要 `OccupiedEntry` 的多個參照，請參閱 [`get_mut`]。
     ///
     /// [`get_mut`]: Self::get_mut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2775,9 +2701,9 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
         self.base.into_mut()
     }
 
-    /// Sets the value of the entry, and returns the entry's old value.
+    /// 設定項目的值，並回傳項目的舊值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2798,9 +2724,9 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
         self.base.insert(value)
     }
 
-    /// Takes the value out of the entry, and returns it.
+    /// 從項目中取出值並回傳。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2823,10 +2749,9 @@ impl<'a, K, V, A: Allocator> OccupiedEntry<'a, K, V, A> {
 }
 
 impl<'a, K: 'a, V: 'a, A: Allocator> VacantEntry<'a, K, V, A> {
-    /// Gets a reference to the key that would be used when inserting a value
-    /// through the `VacantEntry`.
+    /// 取得透過 `VacantEntry` 插入值時所使用的鍵的參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2840,9 +2765,9 @@ impl<'a, K: 'a, V: 'a, A: Allocator> VacantEntry<'a, K, V, A> {
         self.base.key()
     }
 
-    /// Take ownership of the key.
+    /// 取得鍵的所有權。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2860,10 +2785,9 @@ impl<'a, K: 'a, V: 'a, A: Allocator> VacantEntry<'a, K, V, A> {
         self.base.into_key()
     }
 
-    /// Sets the value of the entry with the `VacantEntry`'s key,
-    /// and returns a mutable reference to it.
+    /// 使用 `VacantEntry` 的鍵設定項目的值，並回傳其可變參照。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2882,10 +2806,9 @@ impl<'a, K: 'a, V: 'a, A: Allocator> VacantEntry<'a, K, V, A> {
         self.base.insert(value)
     }
 
-    /// Sets the value of the entry with the `VacantEntry`'s key,
-    /// and returns an `OccupiedEntry`.
+    /// 使用 `VacantEntry` 的鍵設定項目的值，並回傳一個 `OccupiedEntry`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::collections::HashMap;
@@ -2912,10 +2835,10 @@ where
     K: Eq + Hash,
     S: BuildHasher + Default,
 {
-    /// Constructs a `HashMap<K, V>` from an iterator of key-value pairs.
+    /// 從鍵值對的疊代器構建 `HashMap<K, V>`。
     ///
-    /// If the iterator produces any pairs with equal keys,
-    /// all but one of the corresponding values will be dropped.
+    /// 若疊代器產生任何具有相等鍵的鍵值對，
+    /// 則除一個之外，其餘對應的值都會被丟棄。
     fn from_iter<T: IntoIterator<Item = (K, V)>>(iter: T) -> HashMap<K, V, S> {
         let mut map = HashMap::with_hasher(Default::default());
         map.extend(iter);
@@ -2923,8 +2846,7 @@ where
     }
 }
 
-/// Inserts all new key-values from the iterator and replaces values with existing
-/// keys with new values returned from the iterator.
+/// 從疊代器插入所有新的鍵值，並以疊代器回傳的新值取代現有鍵對應的值。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<K, V, S, A> Extend<(K, V)> for HashMap<K, V, S, A>
 where
