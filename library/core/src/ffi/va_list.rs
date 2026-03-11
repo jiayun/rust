@@ -1,6 +1,6 @@
-//! C's "variable arguments"
+//! C 的「可變參數」
 //!
-//! Better known as "varargs".
+//! 通常稱為「varargs」。
 
 #[cfg(not(target_arch = "xtensa"))]
 use crate::ffi::c_void;
@@ -41,9 +41,9 @@ crate::cfg_select! {
         not(target_os = "uefi"),
         not(windows),
     ) => {
-        /// AArch64 ABI implementation of a `va_list`.
+        /// `va_list` 的 AArch64 ABI 實作。
         ///
-        /// See the [AArch64 Procedure Call Standard] for more details.
+        /// 詳情請參閱 [AArch64 程序呼叫標準][AArch64 Procedure Call Standard]。
         ///
         /// [AArch64 Procedure Call Standard]:
         /// http://infocenter.arm.com/help/topic/com.arm.doc.ihi0055b/IHI0055B_aapcs64.pdf
@@ -58,9 +58,9 @@ crate::cfg_select! {
         }
     }
     all(target_arch = "powerpc", not(target_os = "uefi"), not(windows)) => {
-        /// PowerPC ABI implementation of a `va_list`.
+        /// `va_list` 的 PowerPC ABI 實作。
         ///
-        /// See the [LLVM source] and [GCC header] for more details.
+        /// 詳情請參閱 [LLVM 原始碼][LLVM source] 和 [GCC 標頭檔][GCC header]。
         ///
         /// [LLVM source]:
         /// https://github.com/llvm/llvm-project/blob/af9a4263a1a209953a1d339ef781a954e31268ff/llvm/lib/Target/PowerPC/PPCISelLowering.cpp#L4089-L4111
@@ -77,9 +77,9 @@ crate::cfg_select! {
         }
     }
     target_arch = "s390x" => {
-        /// s390x ABI implementation of a `va_list`.
+        /// `va_list` 的 s390x ABI 實作。
         ///
-        /// See the [S/390x ELF Application Binary Interface Supplement] for more details.
+        /// 詳情請參閱 [S/390x ELF 應用程式二進位介面補充說明][S/390x ELF Application Binary Interface Supplement]。
         ///
         /// [S/390x ELF Application Binary Interface Supplement]:
         /// https://docs.google.com/gview?embedded=true&url=https://github.com/IBM/s390x-abi/releases/download/v1.7/lzsabi_s390x.pdf
@@ -94,9 +94,9 @@ crate::cfg_select! {
         }
     }
     all(target_arch = "x86_64", not(target_os = "uefi"), not(windows)) => {
-        /// x86_64 System V ABI implementation of a `va_list`.
+        /// `va_list` 的 x86_64 System V ABI 實作。
         ///
-        /// See the [System V AMD64 ABI] for more details.
+        /// 詳情請參閱 [System V AMD64 ABI]。
         ///
         /// [System V AMD64 ABI]:
         /// https://refspecs.linuxbase.org/elf/x86_64-abi-0.99.pdf
@@ -111,9 +111,9 @@ crate::cfg_select! {
         }
     }
     target_arch = "xtensa" => {
-        /// Xtensa ABI implementation of a `va_list`.
+        /// `va_list` 的 Xtensa ABI 實作。
         ///
-        /// See the [LLVM source] for more details.
+        /// 詳情請參閱 [LLVM 原始碼][LLVM source]。
         ///
         /// [LLVM source]:
         /// https://github.com/llvm/llvm-project/blob/af9a4263a1a209953a1d339ef781a954e31268ff/llvm/lib/Target/Xtensa/XtensaISelLowering.cpp#L1211-L1215
@@ -128,9 +128,9 @@ crate::cfg_select! {
     }
 
     all(target_arch = "hexagon", target_env = "musl") => {
-        /// Hexagon Musl implementation of a `va_list`.
+        /// `va_list` 的 Hexagon Musl 實作。
         ///
-        /// See the [LLVM source] for more details. On bare metal Hexagon uses an opaque pointer.
+        /// 詳情請參閱 [LLVM 原始碼][LLVM source]。在裸機 Hexagon 上使用不透明指標。
         ///
         /// [LLVM source]:
         /// https://github.com/llvm/llvm-project/blob/0cdc1b6dd4a870fc41d4b15ad97e0001882aba58/clang/lib/CodeGen/Targets/Hexagon.cpp#L407-L417
@@ -155,7 +155,7 @@ crate::cfg_select! {
     // In this implementation the `va_list` type is just an alias for an opaque pointer.
     // That pointer is probably just the next variadic argument on the caller's stack.
     _ => {
-        /// Basic implementation of a `va_list`.
+        /// `va_list` 的基本實作。
         #[repr(transparent)]
         #[derive(Debug)]
         struct VaListInner {
@@ -164,7 +164,7 @@ crate::cfg_select! {
     }
 }
 
-/// A variable argument list, equivalent to `va_list` in C.
+/// 可變參數列表，等同於 C 中的 `va_list`。
 #[repr(transparent)]
 #[lang = "va_list"]
 pub struct VaList<'a> {
@@ -196,17 +196,16 @@ mod sealed {
     impl<T> Sealed for *const T {}
 }
 
-/// Types that are valid to read using [`VaList::arg`].
+/// 可使用 [`VaList::arg`] 讀取的有效型別。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The standard library implements this trait for primitive types that are
-/// expected to have a variable argument application-binary interface (ABI) on all
-/// platforms.
+/// 標準函式庫為原始型別實作了此特徵，這些型別預期在所有平台上
+/// 具有可變參數應用程式二進位介面（ABI）。
 ///
-/// When C passes variable arguments, integers smaller than [`c_int`] and floats smaller
-/// than [`c_double`] are implicitly promoted to [`c_int`] and [`c_double`] respectively.
-/// Implementing this trait for types that are subject to this promotion rule is invalid.
+/// 當 C 傳遞可變參數時，小於 [`c_int`] 的整數和小於 [`c_double`] 的
+/// 浮點數分別被隱式提升為 [`c_int`] 和 [`c_double`]。
+/// 為受此提升規則約束的型別實作此特徵是無效的。
 ///
 /// [`c_int`]: core::ffi::c_int
 /// [`c_double`]: core::ffi::c_double
@@ -232,18 +231,18 @@ unsafe impl<T> VaArgSafe for *mut T {}
 unsafe impl<T> VaArgSafe for *const T {}
 
 impl<'f> VaList<'f> {
-    /// Advance to and read the next variable argument.
+    /// 前進到下一個可變參數並讀取它。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This function is only sound to call when:
+    /// 只有在以下情況下呼叫此函式才是健全的：
     ///
-    /// - there is a next variable argument available.
-    /// - the next argument's type must be ABI-compatible with the type `T`.
-    /// - the next argument must have a properly initialized value of type `T`.
+    /// - 存在下一個可變參數。
+    /// - 下一個參數的型別必須與型別 `T` ABI 相容。
+    /// - 下一個參數必須具有型別 `T` 的正確初始化值。
     ///
-    /// Calling this function with an incompatible type, an invalid value, or when there
-    /// are no more variable arguments, is unsound.
+    /// 以不相容的型別、無效值呼叫此函式，或在沒有更多可變參數時呼叫，
+    /// 均是不健全的。
     ///
     /// [valid]: https://doc.rust-lang.org/nightly/nomicon/what-unsafe-does.html
     #[inline]

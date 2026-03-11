@@ -3,13 +3,12 @@ use crate::ptr;
 
 type BufType = [usize; 32];
 
-/// Rotates the range `[mid-left, mid+right)` such that the element at `mid` becomes the first
-/// element. Equivalently, rotates the range `left` elements to the left or `right` elements to the
-/// right.
+/// 旋轉範圍 `[mid-left, mid+right)`，使 `mid` 處的元素成為第一個元素。
+/// 等價地，將範圍向左旋轉 `left` 個元素，或向右旋轉 `right` 個元素。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The specified range must be valid for reading and writing.
+/// 指定的範圍必須對讀取和寫入有效。
 #[inline]
 pub(super) const unsafe fn ptr_rotate<T>(left: usize, mid: *mut T, right: usize) {
     if T::IS_ZST {
@@ -37,14 +36,13 @@ pub(super) const unsafe fn ptr_rotate<T>(left: usize, mid: *mut T, right: usize)
     }
 }
 
-/// Algorithm 1 is used if `min(left, right)` is small enough to fit onto a stack buffer. The
-/// `min(left, right)` elements are copied onto the buffer, `memmove` is applied to the others, and
-/// the ones on the buffer are moved back into the hole on the opposite side of where they
-/// originated.
+/// 當 `min(left, right)` 足夠小可以放入堆疊緩衝區時使用演算法 1。
+/// `min(left, right)` 個元素被複製到緩衝區，對其他元素應用 `memmove`，
+/// 緩衝區中的元素再被移回它們起源對面的空位。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The specified range must be valid for reading and writing.
+/// 指定的範圍必須對讀取和寫入有效。
 #[inline]
 const unsafe fn ptr_rotate_memmove<T>(left: usize, mid: *mut T, right: usize) {
     // The `[T; 0]` here is to ensure this is appropriately aligned for T
@@ -82,11 +80,10 @@ const unsafe fn ptr_rotate_memmove<T>(left: usize, mid: *mut T, right: usize) {
     }
 }
 
-/// Algorithm 2 is used for small values of `left + right` or for large `T`. The elements
-/// are moved into their final positions one at a time starting at `mid - left` and advancing by
-/// `right` steps modulo `left + right`, such that only one temporary is needed. Eventually, we
-/// arrive back at `mid - left`. However, if `gcd(left + right, right)` is not 1, the above steps
-/// skipped over elements. For example:
+/// 當 `left + right` 較小或 `T` 較大時使用演算法 2。元素從 `mid - left` 開始
+/// 以模 `left + right` 的 `right` 步進，逐一移動到最終位置，因此只需要一個臨時值。
+/// 最終，我們回到 `mid - left`。然而，如果 `gcd(left + right, right)` 不為 1，
+/// 上述步驟會跳過某些元素。例如：
 /// ```text
 /// left = 10, right = 6
 /// the `^` indicates an element in its final place
@@ -105,18 +102,16 @@ const unsafe fn ptr_rotate_memmove<T>(left: usize, mid: *mut T, right: usize) {
 /// 0 7 2 9 4 11 6 13 8 15 . 10 1 12 3 14 5
 /// ^   ^   ^    ^    ^       ^    ^    ^
 /// ```
-/// Fortunately, the number of skipped over elements between finalized elements is always equal, so
-/// we can just offset our starting position and do more rounds (the total number of rounds is the
-/// `gcd(left + right, right)` value). The end result is that all elements are finalized once and
-/// only once.
+/// 幸運的是，已確定元素之間跳過的元素數量總是相等，所以我們只需
+/// 偏移起始位置並進行更多輪次（總輪次數為 `gcd(left + right, right)` 值）。
+/// 最終結果是所有元素都恰好確定一次。
 ///
-/// Algorithm 2 can be vectorized by chunking and performing many rounds at once, but there are too
-/// few rounds on average until `left + right` is enormous, and the worst case of a single
-/// round is always there.
+/// 演算法 2 可以通過分塊並同時執行多輪來向量化，但在 `left + right` 非常大之前
+/// 平均輪次太少，且單輪的最壞情況始終存在。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The specified range must be valid for reading and writing.
+/// 指定的範圍必須對讀取和寫入有效。
 #[inline]
 const unsafe fn ptr_rotate_gcd<T>(left: usize, mid: *mut T, right: usize) {
     // Algorithm 2
@@ -209,7 +204,7 @@ const unsafe fn ptr_rotate_gcd<T>(left: usize, mid: *mut T, right: usize) {
     }
 }
 
-/// Algorithm 3 utilizes repeated swapping of `min(left, right)` elements.
+/// 演算法 3 利用對 `min(left, right)` 個元素的反覆交換。
 ///
 /// ///
 /// ```text
@@ -221,11 +216,11 @@ const unsafe fn ptr_rotate_gcd<T>(left: usize, mid: *mut T, right: usize) {
 /// [4 5 6 . 0 1 2 3] 7 8 9 10 11 12 13 14
 /// we cannot swap any more, but a smaller rotation problem is left to solve
 /// ```
-/// when `left < right` the swapping happens from the left instead.
+/// 當 `left < right` 時，交換從左側開始進行。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The specified range must be valid for reading and writing.
+/// 指定的範圍必須對讀取和寫入有效。
 #[inline]
 const unsafe fn ptr_rotate_swap<T>(mut left: usize, mut mid: *mut T, mut right: usize) {
     loop {

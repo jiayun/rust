@@ -1,61 +1,46 @@
-//! Atomic types
+//! 原子型別
 //!
-//! Atomic types provide primitive shared-memory communication between
-//! threads, and are the building blocks of other concurrent
-//! types.
+//! 原子型別提供執行緒間基本的共享記憶體通訊，是其他並行型別的基礎構建塊。
 //!
-//! This module defines atomic versions of a select number of primitive
-//! types, including [`AtomicBool`], [`AtomicIsize`], [`AtomicUsize`],
-//! [`AtomicI8`], [`AtomicU16`], etc.
-//! Atomic types present operations that, when used correctly, synchronize
-//! updates between threads.
+//! 本模組定義了部分基本型別的原子版本，包括 [`AtomicBool`]、[`AtomicIsize`]、[`AtomicUsize`]、
+//! [`AtomicI8`]、[`AtomicU16`] 等。原子型別提供的操作在正確使用時，能夠同步執行緒間的更新。
 //!
-//! Atomic variables are safe to share between threads (they implement [`Sync`])
-//! but they do not themselves provide the mechanism for sharing and follow the
-//! [threading model](../../../std/thread/index.html#the-threading-model) of Rust.
-//! The most common way to share an atomic variable is to put it into an [`Arc`][arc] (an
-//! atomically-reference-counted shared pointer).
+//! 原子變數可以安全地在執行緒間共享（它們實作了 [`Sync`]），但本身並不提供共享機制，
+//! 並遵循 Rust 的[執行緒模型](../../../std/thread/index.html#the-threading-model)。
+//! 共享原子變數最常見的方式是將其放入 [`Arc`][arc]（原子引用計數的共享指標）中。
 //!
 //! [arc]: ../../../std/sync/struct.Arc.html
 //!
-//! Atomic types may be stored in static variables, initialized using
-//! the constant initializers like [`AtomicBool::new`]. Atomic statics
-//! are often used for lazy global initialization.
+//! 原子型別可以儲存在靜態變數中，使用類似 [`AtomicBool::new`][AtomicBool::new] 這樣的常數初始化器
+//! 進行初始化。原子靜態變數常用於延遲的全域初始化。
 //!
-//! ## Memory model for atomic accesses
+//! ## 原子存取的記憶體模型
 //!
-//! Rust atomics currently follow the same rules as [C++20 atomics][cpp], specifically the rules
-//! from the [`intro.races`][cpp-intro.races] section, without the "consume" memory ordering. Since
-//! C++ uses an object-based memory model whereas Rust is access-based, a bit of translation work
-//! has to be done to apply the C++ rules to Rust: whenever C++ talks about "the value of an
-//! object", we understand that to mean the resulting bytes obtained when doing a read. When the C++
-//! standard talks about "the value of an atomic object", this refers to the result of doing an
-//! atomic load (via the operations provided in this module). A "modification of an atomic object"
-//! refers to an atomic store.
+//! Rust 的原子型別目前遵循與 [C++20 原子型別][cpp]相同的規則，具體來說是
+//! [`intro.races`][cpp-intro.races] 章節中的規則，但不包含「consume」記憶體排序。由於 C++ 使用
+//! 基於物件的記憶體模型，而 Rust 是基於存取的，因此需要進行一些轉換才能將 C++ 規則應用到
+//! Rust 中：每當 C++ 提到「物件的值」時，我們理解為讀取時獲得的位元組結果。C++ 標準中所說的
+//! 「原子物件的值」，是指執行原子載入（透過本模組提供的操作）的結果。「修改原子物件」是指
+//! 原子儲存。
 //!
-//! The end result is *almost* equivalent to saying that creating a *shared reference* to one of the
-//! Rust atomic types corresponds to creating an `atomic_ref` in C++, with the `atomic_ref` being
-//! destroyed when the lifetime of the shared reference ends. The main difference is that Rust
-//! permits concurrent atomic and non-atomic reads to the same memory as those cause no issue in the
-//! C++ memory model, they are just forbidden in C++ because memory is partitioned into "atomic
-//! objects" and "non-atomic objects" (with `atomic_ref` temporarily converting a non-atomic object
-//! into an atomic object).
+//! 最終結果 *幾乎* 等同於說：對 Rust 原子型別之一建立 *共享引用*，相當於在 C++ 中建立
+//! `atomic_ref`，當共享引用的生命週期結束時，該 `atomic_ref` 也被銷毀。主要差異在於 Rust 允許
+//! 對同一記憶體進行並行的原子與非原子讀取，因為這在 C++ 記憶體模型中不會造成問題；在 C++ 中
+//! 這是被禁止的，因為記憶體被劃分為「原子物件」和「非原子物件」（`atomic_ref` 會暫時將非原子
+//! 物件轉換為原子物件）。
 //!
-//! The most important aspect of this model is that *data races* are undefined behavior. A data race
-//! is defined as conflicting non-synchronized accesses where at least one of the accesses is
-//! non-atomic. Here, accesses are *conflicting* if they affect overlapping regions of memory and at
-//! least one of them is a write. (A `compare_exchange` or `compare_exchange_weak` that does not
-//! succeed is not considered a write.) They are *non-synchronized* if neither of them
-//! *happens-before* the other, according to the happens-before order of the memory model.
+//! 此模型最重要的一點是：*資料競爭* 是未定義行為。資料競爭被定義為衝突的非同步存取，其中至少
+//! 一次存取是非原子的。這裡的「衝突」是指存取影響到記憶體的重疊區域，且至少有一次是寫入。
+//! （未成功的 `compare_exchange` 或 `compare_exchange_weak` 不視為寫入。）根據記憶體模型的
+//! happens-before 順序，若兩次存取都不 *happens-before* 另一次，則為 *非同步* 的。
 //!
-//! The other possible cause of undefined behavior in the memory model are mixed-size accesses: Rust
-//! inherits the C++ limitation that non-synchronized conflicting atomic accesses may not partially
-//! overlap. In other words, every pair of non-synchronized atomic accesses must be either disjoint,
-//! access the exact same memory (including using the same access size), or both be reads.
+//! 記憶體模型中另一個可能導致未定義行為的原因是混合大小存取：Rust 繼承了 C++ 的限制，即非同步
+//! 的衝突原子存取不得部分重疊。換句話說，每對非同步原子存取必須是互不相交的、存取完全相同的
+//! 記憶體（包括使用相同的存取大小），或兩者都是讀取。
 //!
-//! Each atomic access takes an [`Ordering`] which defines how the operation interacts with the
-//! happens-before order. These orderings behave the same as the corresponding [C++20 atomic
-//! orderings][cpp_memory_order]. For more information, see the [nomicon].
+//! 每次原子存取都需要一個 [`Ordering`][Ordering]，用以定義操作如何與 happens-before 順序互動。
+//! 這些排序的行為與對應的 [C++20 原子排序][cpp_memory_order]相同。更多資訊請參閱
+//! [nomicon]。
 //!
 //! [cpp]: https://en.cppreference.com/w/cpp/atomic
 //! [cpp-intro.races]: https://timsong-cpp.github.io/cppwp/n4868/intro.multithread#intro.races
@@ -112,88 +97,65 @@
 //! });
 //! ```
 //!
-//! # Portability
+//! # 可攜性
 //!
-//! All atomic types in this module are guaranteed to be [lock-free] if they're
-//! available. This means they don't internally acquire a global mutex. Atomic
-//! types and operations are not guaranteed to be wait-free. This means that
-//! operations like `fetch_or` may be implemented with a compare-and-swap loop.
+//! 本模組中所有原子型別若可用，均保證是[無鎖定（lock-free）][lock-free]的。這意味著它們不會在
+//! 內部獲取全域互斥鎖。原子型別和操作不保證是無等待（wait-free）的。這意味著像 `fetch_or`
+//! 這樣的操作可能使用比較並交換（compare-and-swap）迴圈來實作。
 //!
-//! Atomic operations may be implemented at the instruction layer with
-//! larger-size atomics. For example some platforms use 4-byte atomic
-//! instructions to implement `AtomicI8`. Note that this emulation should not
-//! have an impact on correctness of code, it's just something to be aware of.
+//! 原子操作可能在指令層面以更大尺寸的原子操作來實作。例如，某些平台使用 4 位元組原子指令來
+//! 實作 `AtomicI8`。請注意，這種模擬不應影響程式碼的正確性，只是需要了解的事項。
 //!
-//! The atomic types in this module might not be available on all platforms. The
-//! atomic types here are all widely available, however, and can generally be
-//! relied upon existing. Some notable exceptions are:
+//! 本模組中的原子型別可能並非在所有平台上都可用。不過，這裡的原子型別都被廣泛支援，通常可以
+//! 依賴其存在。一些值得注意的例外：
 //!
-//! * PowerPC and MIPS platforms with 32-bit pointers do not have `AtomicU64` or
-//!   `AtomicI64` types.
-//! * Legacy ARM platforms like ARMv4T and ARMv5TE have very limited hardware
-//!   support for atomics. The bare-metal targets disable this module
-//!   entirely, but the Linux targets [use the kernel] to assist (which comes
-//!   with a performance penalty). It's not until ARMv6K onwards that ARM CPUs
-//!   have support for load/store and Compare and Swap (CAS) atomics in hardware.
-//! * ARMv6-M and ARMv8-M baseline targets (`thumbv6m-*` and
-//!   `thumbv8m.base-*`) only provide `load` and `store` operations, and do
-//!   not support Compare and Swap (CAS) operations, such as `swap`,
-//!   `fetch_add`, etc. Full CAS support is available on ARMv7-M and ARMv8-M
-//!   Mainline (`thumbv7m-*`, `thumbv7em*` and `thumbv8m.main-*`).
+//! * 使用 32 位元指標的 PowerPC 和 MIPS 平台沒有 `AtomicU64` 或 `AtomicI64` 型別。
+//! * ARMv4T 和 ARMv5TE 等老舊 ARM 平台對原子操作的硬體支援非常有限。裸機目標會完全停用本
+//!   模組，但 Linux 目標[使用核心][use the kernel]來輔助（但帶來效能損失）。直到 ARMv6K 及以後，
+//!   ARM CPU 才在硬體中支援載入/儲存和比較並交換（CAS）原子操作。
+//! * ARMv6-M 和 ARMv8-M 基線目標（`thumbv6m-*` 和 `thumbv8m.base-*`）只提供 `load` 和 `store`
+//!   操作，不支援比較並交換（CAS）操作，例如 `swap`、`fetch_add` 等。完整的 CAS 支援在
+//!   ARMv7-M 和 ARMv8-M Mainline（`thumbv7m-*`、`thumbv7em*` 和 `thumbv8m.main-*`）上可用。
 //!
 //! [use the kernel]: https://www.kernel.org/doc/Documentation/arm/kernel_user_helpers.txt
 //!
-//! Note that future platforms may be added that also do not have support for
-//! some atomic operations. Maximally portable code will want to be careful
-//! about which atomic types are used. `AtomicUsize` and `AtomicIsize` are
-//! generally the most portable, but even then they're not available everywhere.
-//! For reference, the `std` library requires `AtomicBool`s and pointer-sized atomics, although
-//! `core` does not.
+//! 請注意，未來可能會新增同樣不支援某些原子操作的平台。追求最大可攜性的程式碼應謹慎選擇使用
+//! 的原子型別。`AtomicUsize` 和 `AtomicIsize` 通常是可攜性最高的，但即使如此也並非隨處可用。
+//! 作為參考，`std` 函式庫需要 `AtomicBool` 和指標大小的原子型別，但 `core` 則不需要。
 //!
-//! The `#[cfg(target_has_atomic)]` attribute can be used to conditionally
-//! compile based on the target's supported bit widths. It is a key-value
-//! option set for each supported size, with values "8", "16", "32", "64",
-//! "128", and "ptr" for pointer-sized atomics.
+//! `#[cfg(target_has_atomic)]` 屬性可用於根據目標支援的位元寬度進行條件編譯。它是為每個支援的
+//! 大小設置的鍵值選項，值為 "8"、"16"、"32"、"64"、"128" 以及表示指標大小原子型別的 "ptr"。
 //!
 //! [lock-free]: https://en.wikipedia.org/wiki/Non-blocking_algorithm
 //!
-//! # Atomic accesses to read-only memory
+//! # 對唯讀記憶體的原子存取
 //!
-//! In general, *all* atomic accesses on read-only memory are undefined behavior. For instance, attempting
-//! to do a `compare_exchange` that will definitely fail (making it conceptually a read-only
-//! operation) can still cause a segmentation fault if the underlying memory page is mapped read-only. Since
-//! atomic `load`s might be implemented using compare-exchange operations, even a `load` can fault
-//! on read-only memory.
+//! 一般而言，*所有* 對唯讀記憶體的原子存取都是未定義行為。例如，嘗試執行一個肯定會失敗的
+//! `compare_exchange`（概念上是唯讀操作），若底層記憶體頁以唯讀方式對映，仍可能導致記憶體區段
+//! 錯誤（segmentation fault）。由於原子 `load` 可能使用比較交換操作來實作，即使是 `load` 也可能
+//! 在唯讀記憶體上發生錯誤。
 //!
-//! For the purpose of this section, "read-only memory" is defined as memory that is read-only in
-//! the underlying target, i.e., the pages are mapped with a read-only flag and any attempt to write
-//! will cause a page fault. In particular, an `&u128` reference that points to memory that is
-//! read-write mapped is *not* considered to point to "read-only memory". In Rust, almost all memory
-//! is read-write; the only exceptions are memory created by `const` items or `static` items without
-//! interior mutability, and memory that was specifically marked as read-only by the operating
-//! system via platform-specific APIs.
+//! 就本節而言，「唯讀記憶體」定義為在底層目標中為唯讀的記憶體，即頁面以唯讀旗標對映，任何寫入
+//! 嘗試都會導致分頁錯誤。特別地，指向讀寫對映記憶體的 `&u128` 引用 *不* 被視為指向「唯讀記憶
+//! 體」。在 Rust 中，幾乎所有記憶體都是讀寫的；唯一的例外是由不具有內部可變性的 `const` 項目
+//! 或 `static` 項目建立的記憶體，以及由作業系統透過平台特定 API 明確標記為唯讀的記憶體。
 //!
-//! As an exception from the general rule stated above, "sufficiently small" atomic loads with
-//! `Ordering::Relaxed` are implemented in a way that works on read-only memory, and are hence not
-//! undefined behavior. The exact size limit for what makes a load "sufficiently small" varies
-//! depending on the target:
+//! 作為上述一般規則的例外，使用 `Ordering::Relaxed` 的「足夠小」原子載入以一種在唯讀記憶體上
+//! 也能工作的方式實作，因此不是未定義行為。使載入「足夠小」的確切大小限制因目標而異：
 //!
-//! | `target_arch` | Size limit |
+//! | `target_arch` | 大小限制 |
 //! |---------------|---------|
-//! | `x86`, `arm`, `loongarch32`, `mips`, `mips32r6`, `powerpc`, `riscv32`, `sparc`, `hexagon` | 4 bytes |
-//! | `x86_64`, `aarch64`, `loongarch64`, `mips64`, `mips64r6`, `powerpc64`, `riscv64`, `sparc64`, `s390x` | 8 bytes |
+//! | `x86`, `arm`, `loongarch32`, `mips`, `mips32r6`, `powerpc`, `riscv32`, `sparc`, `hexagon` | 4 位元組 |
+//! | `x86_64`, `aarch64`, `loongarch64`, `mips64`, `mips64r6`, `powerpc64`, `riscv64`, `sparc64`, `s390x` | 8 位元組 |
 //!
-//! Atomics loads that are larger than this limit as well as atomic loads with ordering other
-//! than `Relaxed`, as well as *all* atomic loads on targets not listed in the table, might still be
-//! read-only under certain conditions, but that is not a stable guarantee and should not be relied
-//! upon.
+//! 超過此限制的原子載入、排序不是 `Relaxed` 的原子載入，以及 *所有* 對未列於表格中目標的原子
+//! 載入，在某些條件下可能仍是唯讀的，但這不是穩定的保證，不應依賴此行為。
 //!
-//! If you need to do an acquire load on read-only memory, you can do a relaxed load followed by an
-//! acquire fence instead.
+//! 若你需要在唯讀記憶體上執行 acquire 載入，可以改為先執行 relaxed 載入，再執行 acquire 柵欄。
 //!
-//! # Examples
+//! # 範例
 //!
-//! A simple spinlock:
+//! 一個簡單的自旋鎖：
 //!
 //! ```ignore-wasm
 //! use std::sync::Arc;
@@ -220,7 +182,7 @@
 //! }
 //! ```
 //!
-//! Keep a global count of live threads:
+//! 保持全域活躍執行緒計數：
 //!
 //! ```
 //! use std::sync::atomic::{AtomicUsize, Ordering};
@@ -252,19 +214,19 @@ use crate::{fmt, intrinsics};
 
 trait Sealed {}
 
-/// A marker trait for primitive types which can be modified atomically.
+/// 可原子修改的基本型別的標記特徵（marker trait）。
 ///
-/// This is an implementation detail for <code>[Atomic]\<T></code> which may disappear or be replaced at any time.
+/// 這是 <code>[Atomic]\<T></code> 的實作細節，可能隨時消失或被替換。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Types implementing this trait must be primitives that can be modified atomically.
+/// 實作此特徵的型別必須是可原子修改的基本型別。
 ///
-/// The associated `Self::AtomicInner` type must have the same size and bit validity as `Self`,
-/// but may have a higher alignment requirement, so the following `transmute`s are sound:
+/// 關聯型別 `Self::AtomicInner` 必須與 `Self` 具有相同的大小和位元有效性，
+/// 但可能有更高的對齊要求，因此以下 `transmute` 是合理的：
 ///
-/// - `&mut Self::AtomicInner` as `&mut Self`
-/// - `Self` as `Self::AtomicInner` or the reverse
+/// - `&mut Self::AtomicInner` 轉換為 `&mut Self`
+/// - `Self` 轉換為 `Self::AtomicInner` 或反向轉換
 #[unstable(
     feature = "atomic_internals",
     reason = "implementation detail which may disappear or be replaced at any time",
@@ -272,7 +234,7 @@ trait Sealed {}
 )]
 #[expect(private_bounds)]
 pub unsafe trait AtomicPrimitive: Sized + Copy + Sealed {
-    /// Temporary implementation detail.
+    /// 臨時的實作細節。
     type AtomicInner: Sized;
 }
 
@@ -327,18 +289,15 @@ impl_atomic_primitive!(AtomicPtr<T>(*mut T), size("ptr"), align(4));
 #[cfg(target_pointer_width = "64")]
 impl_atomic_primitive!(AtomicPtr<T>(*mut T), size("ptr"), align(8));
 
-/// A memory location which can be safely modified from multiple threads.
+/// 可從多個執行緒安全修改的記憶體位置。
 ///
-/// This has the same size and bit validity as the underlying type `T`. However,
-/// the alignment of this type is always equal to its size, even on targets where
-/// `T` has alignment less than its size.
+/// 此型別與底層型別 `T` 具有相同的大小和位元有效性。然而，此型別的對齊始終等於其大小，
+/// 即使在 `T` 的對齊小於其大小的目標平台上也是如此。
 ///
-/// For more about the differences between atomic types and non-atomic types as
-/// well as information about the portability of this type, please see the
-/// [module-level documentation].
+/// 關於原子型別與非原子型別的差異，以及此型別可攜性的更多資訊，請參閱
+/// [模組層級文件][module-level documentation]。
 ///
-/// **Note:** This type is only available on platforms that support atomic loads
-/// and stores of `T`.
+/// **注意：** 此型別僅在支援對 `T` 進行原子載入和儲存的平台上可用。
 ///
 /// [module-level documentation]: crate::sync::atomic
 #[unstable(feature = "generic_atomic", issue = "130539")]
@@ -359,12 +318,11 @@ const EMULATE_ATOMIC_BOOL: bool = cfg!(any(
     target_arch = "loongarch64"
 ));
 
-/// A boolean type which can be safely shared between threads.
+/// 可在執行緒間安全共享的布林型別。
 ///
-/// This type has the same size, alignment, and bit validity as a [`bool`].
+/// 此型別與 [`bool`] 具有相同的大小、對齊和位元有效性。
 ///
-/// **Note**: This type is only available on platforms that support atomic
-/// loads and stores of `u8`.
+/// **注意：** 此型別僅在支援 `u8` 原子載入和儲存的平台上可用。
 #[cfg(target_has_atomic_load_store = "8")]
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "AtomicBool"]
@@ -376,7 +334,7 @@ pub struct AtomicBool {
 #[cfg(target_has_atomic_load_store = "8")]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl Default for AtomicBool {
-    /// Creates an `AtomicBool` initialized to `false`.
+    /// 建立一個初始值為 `false` 的 `AtomicBool`。
     #[inline]
     fn default() -> Self {
         Self::new(false)
@@ -388,12 +346,11 @@ impl Default for AtomicBool {
 #[stable(feature = "rust1", since = "1.0.0")]
 unsafe impl Sync for AtomicBool {}
 
-/// A raw pointer type which can be safely shared between threads.
+/// 可在執行緒間安全共享的原始指標型別。
 ///
-/// This type has the same size and bit validity as a `*mut T`.
+/// 此型別與 `*mut T` 具有相同的大小和位元有效性。
 ///
-/// **Note**: This type is only available on platforms that support atomic
-/// loads and stores of pointers. Its size depends on the target pointer's size.
+/// **注意：** 此型別僅在支援指標原子載入和儲存的平台上可用。其大小取決於目標平台的指標大小。
 #[cfg(target_has_atomic_load_store = "ptr")]
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "AtomicPtr"]
@@ -407,7 +364,7 @@ pub struct AtomicPtr<T> {
 #[cfg(target_has_atomic_load_store = "ptr")]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T> Default for AtomicPtr<T> {
-    /// Creates a null `AtomicPtr<T>`.
+    /// 建立一個空指標 `AtomicPtr<T>`。
     fn default() -> AtomicPtr<T> {
         AtomicPtr::new(crate::ptr::null_mut())
     }
@@ -420,18 +377,15 @@ unsafe impl<T> Send for AtomicPtr<T> {}
 #[stable(feature = "rust1", since = "1.0.0")]
 unsafe impl<T> Sync for AtomicPtr<T> {}
 
-/// Atomic memory orderings
+/// 原子記憶體排序
 ///
-/// Memory orderings specify the way atomic operations synchronize memory.
-/// In its weakest [`Ordering::Relaxed`], only the memory directly touched by the
-/// operation is synchronized. On the other hand, a store-load pair of [`Ordering::SeqCst`]
-/// operations synchronize other memory while additionally preserving a total order of such
-/// operations across all threads.
+/// 記憶體排序規定了原子操作同步記憶體的方式。在最弱的 [`Ordering::Relaxed`][Ordering::Relaxed]
+/// 排序中，只有操作直接影響的記憶體才會被同步。另一方面，一對 [`Ordering::SeqCst`][Ordering::SeqCst]
+/// 儲存-載入操作在同步其他記憶體的同時，還為所有執行緒中的此類操作額外保持全序（total order）。
 ///
-/// Rust's memory orderings are [the same as those of
-/// C++20](https://en.cppreference.com/w/cpp/atomic/memory_order).
+/// Rust 的記憶體排序[與 C++20 相同](https://en.cppreference.com/w/cpp/atomic/memory_order)。
 ///
-/// For more information see the [nomicon].
+/// 更多資訊請參閱 [nomicon]。
 ///
 /// [nomicon]: ../../../nomicon/atomics.html
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -439,69 +393,63 @@ unsafe impl<T> Sync for AtomicPtr<T> {}
 #[non_exhaustive]
 #[rustc_diagnostic_item = "Ordering"]
 pub enum Ordering {
-    /// No ordering constraints, only atomic operations.
+    /// 無排序約束，僅原子操作。
     ///
-    /// Corresponds to [`memory_order_relaxed`] in C++20.
+    /// 對應於 C++20 中的 [`memory_order_relaxed`]。
     ///
     /// [`memory_order_relaxed`]: https://en.cppreference.com/w/cpp/atomic/memory_order#Relaxed_ordering
     #[stable(feature = "rust1", since = "1.0.0")]
     Relaxed,
-    /// When coupled with a store, all previous operations become ordered
-    /// before any load of this value with [`Acquire`] (or stronger) ordering.
-    /// In particular, all previous writes become visible to all threads
-    /// that perform an [`Acquire`] (or stronger) load of this value.
+    /// 與儲存操作搭配使用時，所有先前的操作都會在任何以 [`Acquire`][Acquire]（或更強）排序
+    /// 載入此值之前排序。特別地，所有先前的寫入對於執行 [`Acquire`][Acquire]（或更強）載入
+    /// 此值的所有執行緒都可見。
     ///
-    /// Notice that using this ordering for an operation that combines loads
-    /// and stores leads to a [`Relaxed`] load operation!
+    /// 請注意，將此排序用於同時包含載入和儲存的操作，會導致 [`Relaxed`][Relaxed] 載入操作！
     ///
-    /// This ordering is only applicable for operations that can perform a store.
+    /// 此排序僅適用於可執行儲存的操作。
     ///
-    /// Corresponds to [`memory_order_release`] in C++20.
+    /// 對應於 C++20 中的 [`memory_order_release`]。
     ///
     /// [`memory_order_release`]: https://en.cppreference.com/w/cpp/atomic/memory_order#Release-Acquire_ordering
     #[stable(feature = "rust1", since = "1.0.0")]
     Release,
-    /// When coupled with a load, if the loaded value was written by a store operation with
-    /// [`Release`] (or stronger) ordering, then all subsequent operations
-    /// become ordered after that store. In particular, all subsequent loads will see data
-    /// written before the store.
+    /// 與載入操作搭配使用時，若載入的值是由具有 [`Release`][Release]（或更強）排序的儲存操作
+    /// 寫入的，則所有後續操作都會在該儲存之後排序。特別地，所有後續載入都能看到儲存之前寫入的資料。
     ///
-    /// Notice that using this ordering for an operation that combines loads
-    /// and stores leads to a [`Relaxed`] store operation!
+    /// 請注意，將此排序用於同時包含載入和儲存的操作，會導致 [`Relaxed`][Relaxed] 儲存操作！
     ///
-    /// This ordering is only applicable for operations that can perform a load.
+    /// 此排序僅適用於可執行載入的操作。
     ///
-    /// Corresponds to [`memory_order_acquire`] in C++20.
+    /// 對應於 C++20 中的 [`memory_order_acquire`]。
     ///
     /// [`memory_order_acquire`]: https://en.cppreference.com/w/cpp/atomic/memory_order#Release-Acquire_ordering
     #[stable(feature = "rust1", since = "1.0.0")]
     Acquire,
-    /// Has the effects of both [`Acquire`] and [`Release`] together:
-    /// For loads it uses [`Acquire`] ordering. For stores it uses the [`Release`] ordering.
+    /// 同時具有 [`Acquire`][Acquire] 和 [`Release`][Release] 的效果：
+    /// 對於載入操作使用 [`Acquire`][Acquire] 排序，對於儲存操作使用 [`Release`][Release] 排序。
     ///
-    /// Notice that in the case of `compare_and_swap`, it is possible that the operation ends up
-    /// not performing any store and hence it has just [`Acquire`] ordering. However,
-    /// `AcqRel` will never perform [`Relaxed`] accesses.
+    /// 請注意，在 `compare_and_swap` 的情況下，操作可能最終不執行任何儲存，因此只有
+    /// [`Acquire`][Acquire] 排序。然而，`AcqRel` 永遠不會執行 [`Relaxed`][Relaxed] 存取。
     ///
-    /// This ordering is only applicable for operations that combine both loads and stores.
+    /// 此排序僅適用於同時包含載入和儲存的操作。
     ///
-    /// Corresponds to [`memory_order_acq_rel`] in C++20.
+    /// 對應於 C++20 中的 [`memory_order_acq_rel`]。
     ///
     /// [`memory_order_acq_rel`]: https://en.cppreference.com/w/cpp/atomic/memory_order#Release-Acquire_ordering
     #[stable(feature = "rust1", since = "1.0.0")]
     AcqRel,
-    /// Like [`Acquire`]/[`Release`]/[`AcqRel`] (for load, store, and load-with-store
-    /// operations, respectively) with the additional guarantee that all threads see all
-    /// sequentially consistent operations in the same order.
+    /// 類似 [`Acquire`][Acquire]/[`Release`][Release]/[`AcqRel`][AcqRel]（分別用於載入、儲存和
+    /// 載入並儲存操作），並額外保證所有執行緒以相同順序看到所有順序一致（sequentially consistent）
+    /// 的操作。
     ///
-    /// Corresponds to [`memory_order_seq_cst`] in C++20.
+    /// 對應於 C++20 中的 [`memory_order_seq_cst`]。
     ///
     /// [`memory_order_seq_cst`]: https://en.cppreference.com/w/cpp/atomic/memory_order#Sequentially-consistent_ordering
     #[stable(feature = "rust1", since = "1.0.0")]
     SeqCst,
 }
 
-/// An [`AtomicBool`] initialized to `false`.
+/// 初始化為 `false` 的 [`AtomicBool`][AtomicBool]。
 #[cfg(target_has_atomic_load_store = "8")]
 #[stable(feature = "rust1", since = "1.0.0")]
 #[deprecated(
@@ -513,9 +461,9 @@ pub const ATOMIC_BOOL_INIT: AtomicBool = AtomicBool::new(false);
 
 #[cfg(target_has_atomic_load_store = "8")]
 impl AtomicBool {
-    /// Creates a new `AtomicBool`.
+    /// 建立一個新的 `AtomicBool`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::AtomicBool;
@@ -531,9 +479,9 @@ impl AtomicBool {
         AtomicBool { v: UnsafeCell::new(v as u8) }
     }
 
-    /// Creates a new `AtomicBool` from a pointer.
+    /// 從指標建立新的 `AtomicBool`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{self, AtomicBool};
@@ -559,14 +507,13 @@ impl AtomicBool {
     /// unsafe { drop(Box::from_raw(ptr)) }
     /// ```
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// * `ptr` must be aligned to `align_of::<AtomicBool>()` (note that this is always true, since
-    ///   `align_of::<AtomicBool>() == 1`).
-    /// * `ptr` must be [valid] for both reads and writes for the whole lifetime `'a`.
-    /// * You must adhere to the [Memory model for atomic accesses]. In particular, it is not
-    ///   allowed to mix conflicting atomic and non-atomic accesses, or atomic accesses of different
-    ///   sizes, without synchronization.
+    /// * `ptr` 必須對齊到 `align_of::<AtomicBool>()`（請注意，這始終為真，因為
+    ///   `align_of::<AtomicBool>() == 1`）。
+    /// * `ptr` 在整個生命週期 `'a` 內必須對讀取和寫入都是[有效的][valid]。
+    /// * 你必須遵守[原子存取的記憶體模型][Memory model for atomic accesses]。特別地，在未同步的
+    ///   情況下，不允許混用衝突的原子與非原子存取，或不同大小的原子存取。
     ///
     /// [valid]: crate::ptr#safety
     /// [Memory model for atomic accesses]: self#memory-model-for-atomic-accesses
@@ -578,12 +525,11 @@ impl AtomicBool {
         unsafe { &*ptr.cast() }
     }
 
-    /// Returns a mutable reference to the underlying [`bool`].
+    /// 回傳對底層 [`bool`] 的可變引用。
     ///
-    /// This is safe because the mutable reference guarantees that no other threads are
-    /// concurrently accessing the atomic data.
+    /// 這是安全的，因為可變引用保證沒有其他執行緒同時存取原子資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -600,9 +546,9 @@ impl AtomicBool {
         unsafe { &mut *(self.v.get() as *mut bool) }
     }
 
-    /// Gets atomic access to a `&mut bool`.
+    /// 取得對 `&mut bool` 的原子存取。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(atomic_from_mut)]
@@ -622,12 +568,11 @@ impl AtomicBool {
         unsafe { &mut *(v as *mut bool as *mut Self) }
     }
 
-    /// Gets non-atomic access to a `&mut [AtomicBool]` slice.
+    /// 取得對 `&mut [AtomicBool]` 切片的非原子存取。
     ///
-    /// This is safe because the mutable reference guarantees that no other threads are
-    /// concurrently accessing the atomic data.
+    /// 這是安全的，因為可變引用保證沒有其他執行緒同時存取原子資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```ignore-wasm
     /// #![feature(atomic_from_mut)]
@@ -656,9 +601,9 @@ impl AtomicBool {
         unsafe { &mut *(this as *mut [Self] as *mut [bool]) }
     }
 
-    /// Gets atomic access to a `&mut [bool]` slice.
+    /// 取得對 `&mut [bool]` 切片的原子存取。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust,ignore-wasm
     /// #![feature(atomic_from_mut)]
@@ -682,12 +627,11 @@ impl AtomicBool {
         unsafe { &mut *(v as *mut [bool] as *mut [Self]) }
     }
 
-    /// Consumes the atomic and returns the contained value.
+    /// 消耗原子型別並回傳其包含的值。
     ///
-    /// This is safe because passing `self` by value guarantees that no other threads are
-    /// concurrently accessing the atomic data.
+    /// 這是安全的，因為以值傳遞 `self` 保證沒有其他執行緒同時存取原子資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::AtomicBool;
@@ -702,16 +646,16 @@ impl AtomicBool {
         self.v.into_inner() != 0
     }
 
-    /// Loads a value from the bool.
+    /// 從布林值載入一個值。
     ///
-    /// `load` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. Possible values are [`SeqCst`], [`Acquire`] and [`Relaxed`].
+    /// `load` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 可用值為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 和 [`Relaxed`][Relaxed]。
     ///
-    /// # Panics
+    /// # 恐慌（Panics）
     ///
-    /// Panics if `order` is [`Release`] or [`AcqRel`].
+    /// 若 `order` 為 [`Release`][Release] 或 [`AcqRel`][AcqRel] 則會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -729,16 +673,16 @@ impl AtomicBool {
         unsafe { atomic_load(self.v.get(), order) != 0 }
     }
 
-    /// Stores a value into the bool.
+    /// 將一個值儲存到布林值中。
     ///
-    /// `store` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. Possible values are [`SeqCst`], [`Release`] and [`Relaxed`].
+    /// `store` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 可用值為 [`SeqCst`][SeqCst]、[`Release`][Release] 和 [`Relaxed`][Relaxed]。
     ///
-    /// # Panics
+    /// # 恐慌（Panics）
     ///
-    /// Panics if `order` is [`Acquire`] or [`AcqRel`].
+    /// 若 `order` 為 [`Acquire`][Acquire] 或 [`AcqRel`][AcqRel] 則會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -760,17 +704,15 @@ impl AtomicBool {
         }
     }
 
-    /// Stores a value into the bool, returning the previous value.
+    /// 將一個值儲存到布林值中，並回傳先前的值。
     ///
-    /// `swap` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. All ordering modes are possible. Note that using
-    /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-    /// using [`Release`] makes the load part [`Relaxed`].
+    /// `swap` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -794,26 +736,22 @@ impl AtomicBool {
         }
     }
 
-    /// Stores a value into the [`bool`] if the current value is the same as the `current` value.
+    /// 若當前值與 `current` 相同，則將一個值儲存到 [`bool`] 中。
     ///
-    /// The return value is always the previous value. If it is equal to `current`, then the value
-    /// was updated.
+    /// 回傳值始終是先前的值。若它等於 `current`，則值已被更新。
     ///
-    /// `compare_and_swap` also takes an [`Ordering`] argument which describes the memory
-    /// ordering of this operation. Notice that even when using [`AcqRel`], the operation
-    /// might fail and hence just perform an `Acquire` load, but not have `Release` semantics.
-    /// Using [`Acquire`] makes the store part of this operation [`Relaxed`] if it
-    /// happens, and using [`Release`] makes the load part [`Relaxed`].
+    /// `compare_and_swap` 也接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 請注意，即使使用 [`AcqRel`][AcqRel]，操作也可能失敗，因此只執行 `Acquire` 載入，
+    /// 而不具有 `Release` 語義。使用 [`Acquire`][Acquire] 會使此操作的儲存部分（若發生）
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Migrating to `compare_exchange` and `compare_exchange_weak`
+    /// # 遷移至 `compare_exchange` 和 `compare_exchange_weak`
     ///
-    /// `compare_and_swap` is equivalent to `compare_exchange` with the following mapping for
-    /// memory orderings:
+    /// `compare_and_swap` 等同於使用以下記憶體排序映射的 `compare_exchange`：
     ///
-    /// Original | Success | Failure
+    /// 原始     | 成功    | 失敗
     /// -------- | ------- | -------
     /// Relaxed  | Relaxed | Relaxed
     /// Acquire  | Acquire | Acquire
@@ -821,17 +759,16 @@ impl AtomicBool {
     /// AcqRel   | AcqRel  | Acquire
     /// SeqCst   | SeqCst  | SeqCst
     ///
-    /// `compare_and_swap` and `compare_exchange` also differ in their return type. You can use
-    /// `compare_exchange(...).unwrap_or_else(|x| x)` to recover the behavior of `compare_and_swap`,
-    /// but in most cases it is more idiomatic to check whether the return value is `Ok` or `Err`
-    /// rather than to infer success vs failure based on the value that was read.
+    /// `compare_and_swap` 和 `compare_exchange` 的回傳型別也不同。你可以使用
+    /// `compare_exchange(...).unwrap_or_else(|x| x)` 來恢復 `compare_and_swap` 的行為，
+    /// 但在大多數情況下，更符合慣例的做法是檢查回傳值是 `Ok` 還是 `Err`，而不是根據讀取到
+    /// 的值來推斷成功或失敗。
     ///
-    /// During migration, consider whether it makes sense to use `compare_exchange_weak` instead.
-    /// `compare_exchange_weak` is allowed to fail spuriously even when the comparison succeeds,
-    /// which allows the compiler to generate better assembly code when the compare and swap
-    /// is used in a loop.
+    /// 在遷移過程中，考慮是否有必要改用 `compare_exchange_weak`。
+    /// `compare_exchange_weak` 允許在比較成功時也會發生虛假失敗（spurious failure），
+    /// 這使編譯器在迴圈中使用比較並交換時能夠生成更好的組合語言程式碼。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -860,23 +797,20 @@ impl AtomicBool {
         }
     }
 
-    /// Stores a value into the [`bool`] if the current value is the same as the `current` value.
+    /// 若當前值與 `current` 相同，則將一個值儲存到 [`bool`] 中。
     ///
-    /// The return value is a result indicating whether the new value was written and containing
-    /// the previous value. On success this value is guaranteed to be equal to `current`.
+    /// 回傳值是一個結果，指示新值是否已寫入，並包含先前的值。成功時，此值保證等於 `current`。
     ///
-    /// `compare_exchange` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. `success` describes the required ordering for the
-    /// read-modify-write operation that takes place if the comparison with `current` succeeds.
-    /// `failure` describes the required ordering for the load operation that takes place when
-    /// the comparison fails. Using [`Acquire`] as success ordering makes the store part
-    /// of this operation [`Relaxed`], and using [`Release`] makes the successful load
-    /// [`Relaxed`]. The failure ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+    /// `compare_exchange` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。
+    /// `success` 描述了當與 `current` 的比較成功時所發生的讀-改-寫操作所需的排序。
+    /// `failure` 描述了當比較失敗時所發生的載入操作所需的排序。將 [`Acquire`][Acquire] 用作
+    /// 成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使
+    /// 成功的載入為 [`Relaxed`][Relaxed]。失敗排序只能為 [`SeqCst`][SeqCst]、
+    /// [`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -897,15 +831,13 @@ impl AtomicBool {
     /// assert_eq!(some_bool.load(Ordering::Relaxed), false);
     /// ```
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// `compare_exchange` is a [compare-and-swap operation] and thus exhibits the usual downsides
-    /// of CAS operations. In particular, a load of the value followed by a successful
-    /// `compare_exchange` with the previous load *does not ensure* that other threads have not
-    /// changed the value in the interim. This is usually important when the *equality* check in
-    /// the `compare_exchange` is being used to check the *identity* of a value, but equality
-    /// does not necessarily imply identity. In this case, `compare_exchange` can lead to the
-    /// [ABA problem].
+    /// `compare_exchange` 是一個[比較並交換操作][compare-and-swap operation]，因此具有 CAS
+    /// 操作的常見缺點。特別是，載入值後使用先前載入值成功執行 `compare_exchange`，*不能確保*
+    /// 其他執行緒在此期間未更改該值。當 `compare_exchange` 中的 *相等* 檢查用於檢查值的
+    /// *同一性* 時，這通常很重要，但相等不一定意味著同一性。在這種情況下，`compare_exchange`
+    /// 可能導致 [ABA 問題][ABA problem]。
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
@@ -958,25 +890,22 @@ impl AtomicBool {
         }
     }
 
-    /// Stores a value into the [`bool`] if the current value is the same as the `current` value.
+    /// 若當前值與 `current` 相同，則將一個值儲存到 [`bool`] 中。
     ///
-    /// Unlike [`AtomicBool::compare_exchange`], this function is allowed to spuriously fail even when the
-    /// comparison succeeds, which can result in more efficient code on some platforms. The
-    /// return value is a result indicating whether the new value was written and containing the
-    /// previous value.
+    /// 與 [`AtomicBool::compare_exchange`][AtomicBool::compare_exchange] 不同，此函式即使在比較
+    /// 成功時也允許發生虛假失敗，這在某些平台上可能產生更高效的程式碼。回傳值是一個結果，
+    /// 指示新值是否已寫入，並包含先前的值。
     ///
-    /// `compare_exchange_weak` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. `success` describes the required ordering for the
-    /// read-modify-write operation that takes place if the comparison with `current` succeeds.
-    /// `failure` describes the required ordering for the load operation that takes place when
-    /// the comparison fails. Using [`Acquire`] as success ordering makes the store part
-    /// of this operation [`Relaxed`], and using [`Release`] makes the successful load
-    /// [`Relaxed`]. The failure ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+    /// `compare_exchange_weak` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。
+    /// `success` 描述了當與 `current` 的比較成功時所發生的讀-改-寫操作所需的排序。
+    /// `failure` 描述了當比較失敗時所發生的載入操作所需的排序。將 [`Acquire`][Acquire] 用作
+    /// 成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使
+    /// 成功的載入為 [`Relaxed`][Relaxed]。失敗排序只能為 [`SeqCst`][SeqCst]、
+    /// [`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -993,15 +922,13 @@ impl AtomicBool {
     /// }
     /// ```
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// `compare_exchange` is a [compare-and-swap operation] and thus exhibits the usual downsides
-    /// of CAS operations. In particular, a load of the value followed by a successful
-    /// `compare_exchange` with the previous load *does not ensure* that other threads have not
-    /// changed the value in the interim. This is usually important when the *equality* check in
-    /// the `compare_exchange` is being used to check the *identity* of a value, but equality
-    /// does not necessarily imply identity. In this case, `compare_exchange` can lead to the
-    /// [ABA problem].
+    /// `compare_exchange` 是一個[比較並交換操作][compare-and-swap operation]，因此具有 CAS
+    /// 操作的常見缺點。特別是，載入值後使用先前載入值成功執行 `compare_exchange`，*不能確保*
+    /// 其他執行緒在此期間未更改該值。當 `compare_exchange` 中的 *相等* 檢查用於檢查值的
+    /// *同一性* 時，這通常很重要，但相等不一定意味著同一性。在這種情況下，`compare_exchange`
+    /// 可能導致 [ABA 問題][ABA problem]。
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
@@ -1031,22 +958,19 @@ impl AtomicBool {
         }
     }
 
-    /// Logical "and" with a boolean value.
+    /// 與布林值進行邏輯「且」（AND）運算。
     ///
-    /// Performs a logical "and" operation on the current value and the argument `val`, and sets
-    /// the new value to the result.
+    /// 對當前值和參數 `val` 執行邏輯「且」操作，並將新值設置為結果。
     ///
-    /// Returns the previous value.
+    /// 回傳先前的值。
     ///
-    /// `fetch_and` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. All ordering modes are possible. Note that using
-    /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-    /// using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_and` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -1073,22 +997,19 @@ impl AtomicBool {
         unsafe { atomic_and(self.v.get(), val as u8, order) != 0 }
     }
 
-    /// Logical "nand" with a boolean value.
+    /// 與布林值進行邏輯「與非」（NAND）運算。
     ///
-    /// Performs a logical "nand" operation on the current value and the argument `val`, and sets
-    /// the new value to the result.
+    /// 對當前值和參數 `val` 執行邏輯「與非」操作，並將新值設置為結果。
     ///
-    /// Returns the previous value.
+    /// 回傳先前的值。
     ///
-    /// `fetch_nand` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. All ordering modes are possible. Note that using
-    /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-    /// using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_nand` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -1127,22 +1048,19 @@ impl AtomicBool {
         }
     }
 
-    /// Logical "or" with a boolean value.
+    /// 與布林值進行邏輯「或」（OR）運算。
     ///
-    /// Performs a logical "or" operation on the current value and the argument `val`, and sets the
-    /// new value to the result.
+    /// 對當前值和參數 `val` 執行邏輯「或」操作，並將新值設置為結果。
     ///
-    /// Returns the previous value.
+    /// 回傳先前的值。
     ///
-    /// `fetch_or` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. All ordering modes are possible. Note that using
-    /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-    /// using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_or` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -1169,22 +1087,19 @@ impl AtomicBool {
         unsafe { atomic_or(self.v.get(), val as u8, order) != 0 }
     }
 
-    /// Logical "xor" with a boolean value.
+    /// 與布林值進行邏輯「互斥或」（XOR）運算。
     ///
-    /// Performs a logical "xor" operation on the current value and the argument `val`, and sets
-    /// the new value to the result.
+    /// 對當前值和參數 `val` 執行邏輯「互斥或」操作，並將新值設置為結果。
     ///
-    /// Returns the previous value.
+    /// 回傳先前的值。
     ///
-    /// `fetch_xor` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. All ordering modes are possible. Note that using
-    /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-    /// using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_xor` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -1211,22 +1126,19 @@ impl AtomicBool {
         unsafe { atomic_xor(self.v.get(), val as u8, order) != 0 }
     }
 
-    /// Logical "not" with a boolean value.
+    /// 對布林值執行邏輯「非」（NOT）運算。
     ///
-    /// Performs a logical "not" operation on the current value, and sets
-    /// the new value to the result.
+    /// 對當前值執行邏輯「非」操作，並將新值設置為結果。
     ///
-    /// Returns the previous value.
+    /// 回傳先前的值。
     ///
-    /// `fetch_not` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. All ordering modes are possible. Note that using
-    /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-    /// using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_not` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -1248,19 +1160,16 @@ impl AtomicBool {
         self.fetch_xor(true, order)
     }
 
-    /// Returns a mutable pointer to the underlying [`bool`].
+    /// 回傳指向底層 [`bool`] 的可變原始指標。
     ///
-    /// Doing non-atomic reads and writes on the resulting boolean can be a data race.
-    /// This method is mostly useful for FFI, where the function signature may use
-    /// `*mut bool` instead of `&AtomicBool`.
+    /// 對結果布林值進行非原子讀取和寫入可能會造成資料競爭。
+    /// 此方法主要用於 FFI，其中函式簽章可能使用 `*mut bool` 而不是 `&AtomicBool`。
     ///
-    /// Returning an `*mut` pointer from a shared reference to this atomic is safe because the
-    /// atomic types work with interior mutability. All modifications of an atomic change the value
-    /// through a shared reference, and can do so safely as long as they use atomic operations. Any
-    /// use of the returned raw pointer requires an `unsafe` block and still has to uphold the
-    /// requirements of the [memory model].
+    /// 從此原子型別的共享引用回傳 `*mut` 指標是安全的，因為原子型別使用內部可變性工作。
+    /// 原子型別的所有修改都透過共享引用更改值，只要使用原子操作就可以安全地這樣做。對回傳的
+    /// 原始指標的任何使用都需要 `unsafe` 區塊，並且仍然必須遵守[記憶體模型][memory model]的要求。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```ignore (extern-declaration)
     /// # fn main() {
@@ -1287,41 +1196,33 @@ impl AtomicBool {
         self.v.get().cast()
     }
 
-    /// Fetches the value, and applies a function to it that returns an optional
-    /// new value. Returns a `Result` of `Ok(previous_value)` if the function
-    /// returned `Some(_)`, else `Err(previous_value)`.
+    /// 取得值，並對其應用一個回傳可選新值的函式。若函式回傳 `Some(_)` 則回傳
+    /// `Ok(previous_value)` 的 `Result`，否則回傳 `Err(previous_value)`。
     ///
-    /// Note: This may call the function multiple times if the value has been
-    /// changed from other threads in the meantime, as long as the function
-    /// returns `Some(_)`, but the function will have been applied only once to
-    /// the stored value.
+    /// 注意：若其他執行緒在此期間更改了值，只要函式回傳 `Some(_)`，此函式可能會多次呼叫，
+    /// 但函式只會被應用到儲存值一次。
     ///
-    /// `fetch_update` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. The first describes the required ordering for
-    /// when the operation finally succeeds while the second describes the
-    /// required ordering for loads. These correspond to the success and failure
-    /// orderings of [`AtomicBool::compare_exchange`] respectively.
+    /// `fetch_update` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。第一個描述
+    /// 操作最終成功時所需的排序，第二個描述載入所需的排序。這些分別對應於
+    /// [`AtomicBool::compare_exchange`][AtomicBool::compare_exchange] 的成功和失敗排序。
     ///
-    /// Using [`Acquire`] as success ordering makes the store part of this
-    /// operation [`Relaxed`], and using [`Release`] makes the final successful
-    /// load [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`],
-    /// [`Acquire`] or [`Relaxed`].
+    /// 將 [`Acquire`][Acquire] 用作成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，
+    /// 使用 [`Release`][Release] 會使最終成功的載入為 [`Relaxed`][Relaxed]。（失敗的）載入排序
+    /// 只能為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// This method is not magic; it is not provided by the hardware, and does not act like a
-    /// critical section or mutex.
+    /// 此方法並非魔法；它不是由硬體提供的，也不像臨界區（critical section）或互斥鎖那樣運作。
     ///
-    /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-    /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem].
+    /// 它是建立在原子[比較並交換操作][compare-and-swap operation]之上的，因此受 CAS 操作常見
+    /// 缺點的影響。特別要注意 [ABA 問題][ABA problem]。
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -1356,43 +1257,35 @@ impl AtomicBool {
         Err(prev)
     }
 
-    /// Fetches the value, and applies a function to it that returns an optional
-    /// new value. Returns a `Result` of `Ok(previous_value)` if the function
-    /// returned `Some(_)`, else `Err(previous_value)`.
+    /// 取得值，並對其應用一個回傳可選新值的函式。若函式回傳 `Some(_)` 則回傳
+    /// `Ok(previous_value)` 的 `Result`，否則回傳 `Err(previous_value)`。
     ///
-    /// See also: [`update`](`AtomicBool::update`).
+    /// 另請參閱：[`update`](`AtomicBool::update`)。
     ///
-    /// Note: This may call the function multiple times if the value has been
-    /// changed from other threads in the meantime, as long as the function
-    /// returns `Some(_)`, but the function will have been applied only once to
-    /// the stored value.
+    /// 注意：若其他執行緒在此期間更改了值，只要函式回傳 `Some(_)`，此函式可能會多次呼叫，
+    /// 但函式只會被應用到儲存值一次。
     ///
-    /// `try_update` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. The first describes the required ordering for
-    /// when the operation finally succeeds while the second describes the
-    /// required ordering for loads. These correspond to the success and failure
-    /// orderings of [`AtomicBool::compare_exchange`] respectively.
+    /// `try_update` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。第一個描述
+    /// 操作最終成功時所需的排序，第二個描述載入所需的排序。這些分別對應於
+    /// [`AtomicBool::compare_exchange`][AtomicBool::compare_exchange] 的成功和失敗排序。
     ///
-    /// Using [`Acquire`] as success ordering makes the store part of this
-    /// operation [`Relaxed`], and using [`Release`] makes the final successful
-    /// load [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`],
-    /// [`Acquire`] or [`Relaxed`].
+    /// 將 [`Acquire`][Acquire] 用作成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，
+    /// 使用 [`Release`][Release] 會使最終成功的載入為 [`Relaxed`][Relaxed]。（失敗的）載入排序
+    /// 只能為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// This method is not magic; it is not provided by the hardware, and does not act like a
-    /// critical section or mutex.
+    /// 此方法並非魔法；它不是由硬體提供的，也不像臨界區（critical section）或互斥鎖那樣運作。
     ///
-    /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-    /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem].
+    /// 它是建立在原子[比較並交換操作][compare-and-swap operation]之上的，因此受 CAS 操作常見
+    /// 缺點的影響。特別要注意 [ABA 問題][ABA problem]。
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(atomic_try_update)]
@@ -1420,38 +1313,33 @@ impl AtomicBool {
         self.fetch_update(set_order, fetch_order, f)
     }
 
-    /// Fetches the value, applies a function to it that it return a new value.
-    /// The new value is stored and the old value is returned.
+    /// 取得值，並對其應用一個回傳新值的函式。新值被儲存，舊值被回傳。
     ///
-    /// See also: [`try_update`](`AtomicBool::try_update`).
+    /// 另請參閱：[`try_update`](`AtomicBool::try_update`)。
     ///
-    /// Note: This may call the function multiple times if the value has been changed from other threads in
-    /// the meantime, but the function will have been applied only once to the stored value.
+    /// 注意：若其他執行緒在此期間更改了值，此函式可能會多次呼叫，但函式只會被應用到儲存值一次。
     ///
-    /// `update` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. The first describes the required ordering for
-    /// when the operation finally succeeds while the second describes the
-    /// required ordering for loads. These correspond to the success and failure
-    /// orderings of [`AtomicBool::compare_exchange`] respectively.
+    /// `update` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。第一個描述操作
+    /// 最終成功時所需的排序，第二個描述載入所需的排序。這些分別對應於
+    /// [`AtomicBool::compare_exchange`][AtomicBool::compare_exchange] 的成功和失敗排序。
     ///
-    /// Using [`Acquire`] as success ordering makes the store part
-    /// of this operation [`Relaxed`], and using [`Release`] makes the final successful load
-    /// [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+    /// 將 [`Acquire`][Acquire] 用作成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，
+    /// 使用 [`Release`][Release] 會使最終成功的載入為 [`Relaxed`][Relaxed]。（失敗的）載入排序
+    /// 只能為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic operations on `u8`.
+    /// **注意：** 此方法僅在支援 `u8` 原子操作的平台上可用。
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// This method is not magic; it is not provided by the hardware, and does not act like a
-    /// critical section or mutex.
+    /// 此方法並非魔法；它不是由硬體提供的，也不像臨界區（critical section）或互斥鎖那樣運作。
     ///
-    /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-    /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem].
+    /// 它是建立在原子[比較並交換操作][compare-and-swap operation]之上的，因此受 CAS 操作常見
+    /// 缺點的影響。特別要注意 [ABA 問題][ABA problem]。
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(atomic_try_update)]
@@ -1486,9 +1374,9 @@ impl AtomicBool {
 
 #[cfg(target_has_atomic_load_store = "ptr")]
 impl<T> AtomicPtr<T> {
-    /// Creates a new `AtomicPtr`.
+    /// 建立一個新的 `AtomicPtr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::AtomicPtr;
@@ -1503,9 +1391,9 @@ impl<T> AtomicPtr<T> {
         AtomicPtr { p: UnsafeCell::new(p) }
     }
 
-    /// Creates a new `AtomicPtr` from a pointer.
+    /// 從指標建立新的 `AtomicPtr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{self, AtomicPtr};
@@ -1531,14 +1419,13 @@ impl<T> AtomicPtr<T> {
     /// unsafe { drop(Box::from_raw(ptr)) }
     /// ```
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// * `ptr` must be aligned to `align_of::<AtomicPtr<T>>()` (note that on some platforms this
-    ///   can be bigger than `align_of::<*mut T>()`).
-    /// * `ptr` must be [valid] for both reads and writes for the whole lifetime `'a`.
-    /// * You must adhere to the [Memory model for atomic accesses]. In particular, it is not
-    ///   allowed to mix conflicting atomic and non-atomic accesses, or atomic accesses of different
-    ///   sizes, without synchronization.
+    /// * `ptr` 必須對齊到 `align_of::<AtomicPtr<T>>()`（請注意，在某些平台上這可能大於
+    ///   `align_of::<*mut T>()`）。
+    /// * `ptr` 在整個生命週期 `'a` 內必須對讀取和寫入都是[有效的][valid]。
+    /// * 你必須遵守[原子存取的記憶體模型][Memory model for atomic accesses]。特別地，在未同步的
+    ///   情況下，不允許混用衝突的原子與非原子存取，或不同大小的原子存取。
     ///
     /// [valid]: crate::ptr#safety
     /// [Memory model for atomic accesses]: self#memory-model-for-atomic-accesses
@@ -1550,9 +1437,9 @@ impl<T> AtomicPtr<T> {
         unsafe { &*ptr.cast() }
     }
 
-    /// Creates a new `AtomicPtr` initialized with a null pointer.
+    /// 建立一個以空指標初始化的新 `AtomicPtr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(atomic_ptr_null)]
@@ -1568,12 +1455,11 @@ impl<T> AtomicPtr<T> {
         AtomicPtr::new(crate::ptr::null_mut())
     }
 
-    /// Returns a mutable reference to the underlying pointer.
+    /// 回傳對底層指標的可變引用。
     ///
-    /// This is safe because the mutable reference guarantees that no other threads are
-    /// concurrently accessing the atomic data.
+    /// 這是安全的，因為可變引用保證沒有其他執行緒同時存取原子資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -1590,11 +1476,11 @@ impl<T> AtomicPtr<T> {
         self.p.get_mut()
     }
 
-    /// Gets atomic access to a pointer.
+    /// 取得對指標的原子存取。
     ///
-    /// **Note:** This function is only available on targets where `AtomicPtr<T>` has the same alignment as `*const T`
+    /// **注意：** 此函式僅在 `AtomicPtr<T>` 與 `*const T` 對齊相同的目標平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(atomic_from_mut)]
@@ -1619,12 +1505,11 @@ impl<T> AtomicPtr<T> {
         unsafe { &mut *(v as *mut *mut T as *mut Self) }
     }
 
-    /// Gets non-atomic access to a `&mut [AtomicPtr]` slice.
+    /// 取得對 `&mut [AtomicPtr]` 切片的非原子存取。
     ///
-    /// This is safe because the mutable reference guarantees that no other threads are
-    /// concurrently accessing the atomic data.
+    /// 這是安全的，因為可變引用保證沒有其他執行緒同時存取原子資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```ignore-wasm
     /// #![feature(atomic_from_mut)]
@@ -1659,11 +1544,11 @@ impl<T> AtomicPtr<T> {
         unsafe { &mut *(this as *mut [Self] as *mut [*mut T]) }
     }
 
-    /// Gets atomic access to a slice of pointers.
+    /// 取得對指標切片的原子存取。
     ///
-    /// **Note:** This function is only available on targets where `AtomicPtr<T>` has the same alignment as `*const T`
+    /// **注意：** 此函式僅在 `AtomicPtr<T>` 與 `*const T` 對齊相同的目標平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```ignore-wasm
     /// #![feature(atomic_from_mut)]
@@ -1697,12 +1582,11 @@ impl<T> AtomicPtr<T> {
         unsafe { &mut *(v as *mut [*mut T] as *mut [Self]) }
     }
 
-    /// Consumes the atomic and returns the contained value.
+    /// 消耗原子型別並回傳其包含的值。
     ///
-    /// This is safe because passing `self` by value guarantees that no other threads are
-    /// concurrently accessing the atomic data.
+    /// 這是安全的，因為以值傳遞 `self` 保證沒有其他執行緒同時存取原子資料。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::AtomicPtr;
@@ -1718,16 +1602,16 @@ impl<T> AtomicPtr<T> {
         self.p.into_inner()
     }
 
-    /// Loads a value from the pointer.
+    /// 從指標載入一個值。
     ///
-    /// `load` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. Possible values are [`SeqCst`], [`Acquire`] and [`Relaxed`].
+    /// `load` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 可用值為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 和 [`Relaxed`][Relaxed]。
     ///
-    /// # Panics
+    /// # 恐慌（Panics）
     ///
-    /// Panics if `order` is [`Release`] or [`AcqRel`].
+    /// 若 `order` 為 [`Release`][Release] 或 [`AcqRel`][AcqRel] 則會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -1745,16 +1629,16 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_load(self.p.get(), order) }
     }
 
-    /// Stores a value into the pointer.
+    /// 將一個值儲存到指標中。
     ///
-    /// `store` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. Possible values are [`SeqCst`], [`Release`] and [`Relaxed`].
+    /// `store` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 可用值為 [`SeqCst`][SeqCst]、[`Release`][Release] 和 [`Relaxed`][Relaxed]。
     ///
-    /// # Panics
+    /// # 恐慌（Panics）
     ///
-    /// Panics if `order` is [`Acquire`] or [`AcqRel`].
+    /// 若 `order` 為 [`Acquire`][Acquire] 或 [`AcqRel`][AcqRel] 則會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -1777,17 +1661,15 @@ impl<T> AtomicPtr<T> {
         }
     }
 
-    /// Stores a value into the pointer, returning the previous value.
+    /// 將一個值儲存到指標中，並回傳先前的值。
     ///
-    /// `swap` takes an [`Ordering`] argument which describes the memory ordering
-    /// of this operation. All ordering modes are possible. Note that using
-    /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-    /// using [`Release`] makes the load part [`Relaxed`].
+    /// `swap` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on pointers.
+    /// **注意：** 此方法僅在支援指標原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -1809,26 +1691,22 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_swap(self.p.get(), ptr, order) }
     }
 
-    /// Stores a value into the pointer if the current value is the same as the `current` value.
+    /// 若當前值與 `current` 相同，則將一個值儲存到指標中。
     ///
-    /// The return value is always the previous value. If it is equal to `current`, then the value
-    /// was updated.
+    /// 回傳值始終是先前的值。若它等於 `current`，則值已被更新。
     ///
-    /// `compare_and_swap` also takes an [`Ordering`] argument which describes the memory
-    /// ordering of this operation. Notice that even when using [`AcqRel`], the operation
-    /// might fail and hence just perform an `Acquire` load, but not have `Release` semantics.
-    /// Using [`Acquire`] makes the store part of this operation [`Relaxed`] if it
-    /// happens, and using [`Release`] makes the load part [`Relaxed`].
+    /// `compare_and_swap` 也接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 請注意，即使使用 [`AcqRel`][AcqRel]，操作也可能失敗，因此只執行 `Acquire` 載入，
+    /// 而不具有 `Release` 語義。使用 [`Acquire`][Acquire] 會使此操作的儲存部分（若發生）
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on pointers.
+    /// **注意：** 此方法僅在支援指標原子操作的平台上可用。
     ///
-    /// # Migrating to `compare_exchange` and `compare_exchange_weak`
+    /// # 遷移至 `compare_exchange` 和 `compare_exchange_weak`
     ///
-    /// `compare_and_swap` is equivalent to `compare_exchange` with the following mapping for
-    /// memory orderings:
+    /// `compare_and_swap` 等同於使用以下記憶體排序映射的 `compare_exchange`：
     ///
-    /// Original | Success | Failure
+    /// 原始     | 成功    | 失敗
     /// -------- | ------- | -------
     /// Relaxed  | Relaxed | Relaxed
     /// Acquire  | Acquire | Acquire
@@ -1836,17 +1714,16 @@ impl<T> AtomicPtr<T> {
     /// AcqRel   | AcqRel  | Acquire
     /// SeqCst   | SeqCst  | SeqCst
     ///
-    /// `compare_and_swap` and `compare_exchange` also differ in their return type. You can use
-    /// `compare_exchange(...).unwrap_or_else(|x| x)` to recover the behavior of `compare_and_swap`,
-    /// but in most cases it is more idiomatic to check whether the return value is `Ok` or `Err`
-    /// rather than to infer success vs failure based on the value that was read.
+    /// `compare_and_swap` 和 `compare_exchange` 的回傳型別也不同。你可以使用
+    /// `compare_exchange(...).unwrap_or_else(|x| x)` 來恢復 `compare_and_swap` 的行為，
+    /// 但在大多數情況下，更符合慣例的做法是檢查回傳值是 `Ok` 還是 `Err`，而不是根據讀取到
+    /// 的值來推斷成功或失敗。
     ///
-    /// During migration, consider whether it makes sense to use `compare_exchange_weak` instead.
-    /// `compare_exchange_weak` is allowed to fail spuriously even when the comparison succeeds,
-    /// which allows the compiler to generate better assembly code when the compare and swap
-    /// is used in a loop.
+    /// 在遷移過程中，考慮是否有必要改用 `compare_exchange_weak`。
+    /// `compare_exchange_weak` 允許在比較成功時也會發生虛假失敗（spurious failure），
+    /// 這使編譯器在迴圈中使用比較並交換時能夠生成更好的組合語言程式碼。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -1874,23 +1751,20 @@ impl<T> AtomicPtr<T> {
         }
     }
 
-    /// Stores a value into the pointer if the current value is the same as the `current` value.
+    /// 若當前值與 `current` 相同，則將一個值儲存到指標中。
     ///
-    /// The return value is a result indicating whether the new value was written and containing
-    /// the previous value. On success this value is guaranteed to be equal to `current`.
+    /// 回傳值是一個結果，指示新值是否已寫入，並包含先前的值。成功時，此值保證等於 `current`。
     ///
-    /// `compare_exchange` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. `success` describes the required ordering for the
-    /// read-modify-write operation that takes place if the comparison with `current` succeeds.
-    /// `failure` describes the required ordering for the load operation that takes place when
-    /// the comparison fails. Using [`Acquire`] as success ordering makes the store part
-    /// of this operation [`Relaxed`], and using [`Release`] makes the successful load
-    /// [`Relaxed`]. The failure ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+    /// `compare_exchange` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。
+    /// `success` 描述了當與 `current` 的比較成功時所發生的讀-改-寫操作所需的排序。
+    /// `failure` 描述了當比較失敗時所發生的載入操作所需的排序。將 [`Acquire`][Acquire] 用作
+    /// 成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使
+    /// 成功的載入為 [`Relaxed`][Relaxed]。失敗排序只能為 [`SeqCst`][SeqCst]、
+    /// [`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on pointers.
+    /// **注意：** 此方法僅在支援指標原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -1904,16 +1778,14 @@ impl<T> AtomicPtr<T> {
     ///                                       Ordering::SeqCst, Ordering::Relaxed);
     /// ```
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// `compare_exchange` is a [compare-and-swap operation] and thus exhibits the usual downsides
-    /// of CAS operations. In particular, a load of the value followed by a successful
-    /// `compare_exchange` with the previous load *does not ensure* that other threads have not
-    /// changed the value in the interim. This is usually important when the *equality* check in
-    /// the `compare_exchange` is being used to check the *identity* of a value, but equality
-    /// does not necessarily imply identity. This is a particularly common case for pointers, as
-    /// a pointer holding the same address does not imply that the same object exists at that
-    /// address! In this case, `compare_exchange` can lead to the [ABA problem].
+    /// `compare_exchange` 是一個[比較並交換操作][compare-and-swap operation]，因此具有 CAS
+    /// 操作的常見缺點。特別是，載入值後使用先前載入值成功執行 `compare_exchange`，*不能確保*
+    /// 其他執行緒在此期間未更改該值。當 `compare_exchange` 中的 *相等* 檢查用於檢查值的
+    /// *同一性* 時，這通常很重要，但相等不一定意味著同一性。對於指標來說，這是一個特別常見
+    /// 的情況，因為持有相同位址的指標並不意味著該位址存在相同的物件！在這種情況下，
+    /// `compare_exchange` 可能導致 [ABA 問題][ABA problem]。
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
@@ -1933,25 +1805,22 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_compare_exchange(self.p.get(), current, new, success, failure) }
     }
 
-    /// Stores a value into the pointer if the current value is the same as the `current` value.
+    /// 若當前值與 `current` 相同，則將一個值儲存到指標中。
     ///
-    /// Unlike [`AtomicPtr::compare_exchange`], this function is allowed to spuriously fail even when the
-    /// comparison succeeds, which can result in more efficient code on some platforms. The
-    /// return value is a result indicating whether the new value was written and containing the
-    /// previous value.
+    /// 與 [`AtomicPtr::compare_exchange`][AtomicPtr::compare_exchange] 不同，此函式即使在比較
+    /// 成功時也允許發生虛假失敗，這在某些平台上可能產生更高效的程式碼。回傳值是一個結果，
+    /// 指示新值是否已寫入，並包含先前的值。
     ///
-    /// `compare_exchange_weak` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. `success` describes the required ordering for the
-    /// read-modify-write operation that takes place if the comparison with `current` succeeds.
-    /// `failure` describes the required ordering for the load operation that takes place when
-    /// the comparison fails. Using [`Acquire`] as success ordering makes the store part
-    /// of this operation [`Relaxed`], and using [`Release`] makes the successful load
-    /// [`Relaxed`]. The failure ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+    /// `compare_exchange_weak` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。
+    /// `success` 描述了當與 `current` 的比較成功時所發生的讀-改-寫操作所需的排序。
+    /// `failure` 描述了當比較失敗時所發生的載入操作所需的排序。將 [`Acquire`][Acquire] 用作
+    /// 成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使
+    /// 成功的載入為 [`Relaxed`][Relaxed]。失敗排序只能為 [`SeqCst`][SeqCst]、
+    /// [`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on pointers.
+    /// **注意：** 此方法僅在支援指標原子操作的平台上可用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -1968,16 +1837,14 @@ impl<T> AtomicPtr<T> {
     /// }
     /// ```
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// `compare_exchange` is a [compare-and-swap operation] and thus exhibits the usual downsides
-    /// of CAS operations. In particular, a load of the value followed by a successful
-    /// `compare_exchange` with the previous load *does not ensure* that other threads have not
-    /// changed the value in the interim. This is usually important when the *equality* check in
-    /// the `compare_exchange` is being used to check the *identity* of a value, but equality
-    /// does not necessarily imply identity. This is a particularly common case for pointers, as
-    /// a pointer holding the same address does not imply that the same object exists at that
-    /// address! In this case, `compare_exchange` can lead to the [ABA problem].
+    /// `compare_exchange` 是一個[比較並交換操作][compare-and-swap operation]，因此具有 CAS
+    /// 操作的常見缺點。特別是，載入值後使用先前載入值成功執行 `compare_exchange`，*不能確保*
+    /// 其他執行緒在此期間未更改該值。當 `compare_exchange` 中的 *相等* 檢查用於檢查值的
+    /// *同一性* 時，這通常很重要，但相等不一定意味著同一性。對於指標來說，這是一個特別常見
+    /// 的情況，因為持有相同位址的指標並不意味著該位址存在相同的物件！在這種情況下，
+    /// `compare_exchange` 可能導致 [ABA 問題][ABA problem]。
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
@@ -2000,42 +1867,33 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_compare_exchange_weak(self.p.get(), current, new, success, failure) }
     }
 
-    /// Fetches the value, and applies a function to it that returns an optional
-    /// new value. Returns a `Result` of `Ok(previous_value)` if the function
-    /// returned `Some(_)`, else `Err(previous_value)`.
+    /// 取得值，並對其應用一個回傳可選新值的函式。若函式回傳 `Some(_)` 則回傳
+    /// `Ok(previous_value)` 的 `Result`，否則回傳 `Err(previous_value)`。
     ///
-    /// Note: This may call the function multiple times if the value has been
-    /// changed from other threads in the meantime, as long as the function
-    /// returns `Some(_)`, but the function will have been applied only once to
-    /// the stored value.
+    /// 注意：若其他執行緒在此期間更改了值，只要函式回傳 `Some(_)`，此函式可能會多次呼叫，
+    /// 但函式只會被應用到儲存值一次。
     ///
-    /// `fetch_update` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. The first describes the required ordering for
-    /// when the operation finally succeeds while the second describes the
-    /// required ordering for loads. These correspond to the success and failure
-    /// orderings of [`AtomicPtr::compare_exchange`] respectively.
+    /// `fetch_update` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。第一個描述
+    /// 操作最終成功時所需的排序，第二個描述載入所需的排序。這些分別對應於
+    /// [`AtomicPtr::compare_exchange`][AtomicPtr::compare_exchange] 的成功和失敗排序。
     ///
-    /// Using [`Acquire`] as success ordering makes the store part of this
-    /// operation [`Relaxed`], and using [`Release`] makes the final successful
-    /// load [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`],
-    /// [`Acquire`] or [`Relaxed`].
+    /// 將 [`Acquire`][Acquire] 用作成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，
+    /// 使用 [`Release`][Release] 會使最終成功的載入為 [`Relaxed`][Relaxed]。（失敗的）載入排序
+    /// 只能為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on pointers.
+    /// **注意：** 此方法僅在支援指標原子操作的平台上可用。
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// This method is not magic; it is not provided by the hardware, and does not act like a
-    /// critical section or mutex.
+    /// 此方法並非魔法；它不是由硬體提供的，也不像臨界區（critical section）或互斥鎖那樣運作。
     ///
-    /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-    /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem],
-    /// which is a particularly common pitfall for pointers!
+    /// 它是建立在原子[比較並交換操作][compare-and-swap operation]之上的，因此受 CAS 操作常見
+    /// 缺點的影響。特別要注意 [ABA 問題][ABA problem]，這對指標來說是個特別常見的陷阱！
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// use std::sync::atomic::{AtomicPtr, Ordering};
@@ -2078,44 +1936,35 @@ impl<T> AtomicPtr<T> {
         }
         Err(prev)
     }
-    /// Fetches the value, and applies a function to it that returns an optional
-    /// new value. Returns a `Result` of `Ok(previous_value)` if the function
-    /// returned `Some(_)`, else `Err(previous_value)`.
+    /// 取得值，並對其應用一個回傳可選新值的函式。若函式回傳 `Some(_)` 則回傳
+    /// `Ok(previous_value)` 的 `Result`，否則回傳 `Err(previous_value)`。
     ///
-    /// See also: [`update`](`AtomicPtr::update`).
+    /// 另請參閱：[`update`](`AtomicPtr::update`)。
     ///
-    /// Note: This may call the function multiple times if the value has been
-    /// changed from other threads in the meantime, as long as the function
-    /// returns `Some(_)`, but the function will have been applied only once to
-    /// the stored value.
+    /// 注意：若其他執行緒在此期間更改了值，只要函式回傳 `Some(_)`，此函式可能會多次呼叫，
+    /// 但函式只會被應用到儲存值一次。
     ///
-    /// `try_update` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. The first describes the required ordering for
-    /// when the operation finally succeeds while the second describes the
-    /// required ordering for loads. These correspond to the success and failure
-    /// orderings of [`AtomicPtr::compare_exchange`] respectively.
+    /// `try_update` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。第一個描述
+    /// 操作最終成功時所需的排序，第二個描述載入所需的排序。這些分別對應於
+    /// [`AtomicPtr::compare_exchange`][AtomicPtr::compare_exchange] 的成功和失敗排序。
     ///
-    /// Using [`Acquire`] as success ordering makes the store part of this
-    /// operation [`Relaxed`], and using [`Release`] makes the final successful
-    /// load [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`],
-    /// [`Acquire`] or [`Relaxed`].
+    /// 將 [`Acquire`][Acquire] 用作成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，
+    /// 使用 [`Release`][Release] 會使最終成功的載入為 [`Relaxed`][Relaxed]。（失敗的）載入排序
+    /// 只能為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on pointers.
+    /// **注意：** 此方法僅在支援指標原子操作的平台上可用。
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// This method is not magic; it is not provided by the hardware, and does not act like a
-    /// critical section or mutex.
+    /// 此方法並非魔法；它不是由硬體提供的，也不像臨界區（critical section）或互斥鎖那樣運作。
     ///
-    /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-    /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem],
-    /// which is a particularly common pitfall for pointers!
+    /// 它是建立在原子[比較並交換操作][compare-and-swap operation]之上的，因此受 CAS 操作常見
+    /// 缺點的影響。特別要注意 [ABA 問題][ABA problem]，這對指標來說是個特別常見的陷阱！
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(atomic_try_update)]
@@ -2152,40 +2001,33 @@ impl<T> AtomicPtr<T> {
         self.fetch_update(set_order, fetch_order, f)
     }
 
-    /// Fetches the value, applies a function to it that it return a new value.
-    /// The new value is stored and the old value is returned.
+    /// 取得值，並對其應用一個回傳新值的函式。新值被儲存，舊值被回傳。
     ///
-    /// See also: [`try_update`](`AtomicPtr::try_update`).
+    /// 另請參閱：[`try_update`](`AtomicPtr::try_update`)。
     ///
-    /// Note: This may call the function multiple times if the value has been changed from other threads in
-    /// the meantime, but the function will have been applied only once to the stored value.
+    /// 注意：若其他執行緒在此期間更改了值，此函式可能會多次呼叫，但函式只會被應用到儲存值一次。
     ///
-    /// `update` takes two [`Ordering`] arguments to describe the memory
-    /// ordering of this operation. The first describes the required ordering for
-    /// when the operation finally succeeds while the second describes the
-    /// required ordering for loads. These correspond to the success and failure
-    /// orderings of [`AtomicPtr::compare_exchange`] respectively.
+    /// `update` 接受兩個 [`Ordering`][Ordering] 參數來描述此操作的記憶體排序。第一個描述操作
+    /// 最終成功時所需的排序，第二個描述載入所需的排序。這些分別對應於
+    /// [`AtomicPtr::compare_exchange`][AtomicPtr::compare_exchange] 的成功和失敗排序。
     ///
-    /// Using [`Acquire`] as success ordering makes the store part
-    /// of this operation [`Relaxed`], and using [`Release`] makes the final successful load
-    /// [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+    /// 將 [`Acquire`][Acquire] 用作成功排序會使此操作的儲存部分為 [`Relaxed`][Relaxed]，
+    /// 使用 [`Release`][Release] 會使最終成功的載入為 [`Relaxed`][Relaxed]。（失敗的）載入排序
+    /// 只能為 [`SeqCst`][SeqCst]、[`Acquire`][Acquire] 或 [`Relaxed`][Relaxed]。
     ///
-    /// **Note:** This method is only available on platforms that support atomic
-    /// operations on pointers.
+    /// **注意：** 此方法僅在支援指標原子操作的平台上可用。
     ///
-    /// # Considerations
+    /// # 注意事項
     ///
-    /// This method is not magic; it is not provided by the hardware, and does not act like a
-    /// critical section or mutex.
+    /// 此方法並非魔法；它不是由硬體提供的，也不像臨界區（critical section）或互斥鎖那樣運作。
     ///
-    /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-    /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem],
-    /// which is a particularly common pitfall for pointers!
+    /// 它是建立在原子[比較並交換操作][compare-and-swap operation]之上的，因此受 CAS 操作常見
+    /// 缺點的影響。特別要注意 [ABA 問題][ABA problem]，這對指標來說是個特別常見的陷阱！
     ///
     /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
     /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(atomic_try_update)]
@@ -2220,29 +2062,24 @@ impl<T> AtomicPtr<T> {
         }
     }
 
-    /// Offsets the pointer's address by adding `val` (in units of `T`),
-    /// returning the previous pointer.
+    /// 透過加上 `val`（以 `T` 為單位）偏移指標的位址，並回傳先前的指標。
     ///
-    /// This is equivalent to using [`wrapping_add`] to atomically perform the
-    /// equivalent of `ptr = ptr.wrapping_add(val);`.
+    /// 這等同於使用 [`wrapping_add`][wrapping_add] 以原子方式執行 `ptr = ptr.wrapping_add(val);`
+    /// 的等效操作。
     ///
-    /// This method operates in units of `T`, which means that it cannot be used
-    /// to offset the pointer by an amount which is not a multiple of
-    /// `size_of::<T>()`. This can sometimes be inconvenient, as you may want to
-    /// work with a deliberately misaligned pointer. In such cases, you may use
-    /// the [`fetch_byte_add`](Self::fetch_byte_add) method instead.
+    /// 此方法以 `T` 為單位操作，這意味著它不能用於將指標偏移不是 `size_of::<T>()` 倍數的量。
+    /// 這有時可能不方便，例如當你想要使用刻意未對齊的指標時。在這種情況下，你可以改用
+    /// [`fetch_byte_add`](Self::fetch_byte_add) 方法。
     ///
-    /// `fetch_ptr_add` takes an [`Ordering`] argument which describes the
-    /// memory ordering of this operation. All ordering modes are possible. Note
-    /// that using [`Acquire`] makes the store part of this operation
-    /// [`Relaxed`], and using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_ptr_add` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note**: This method is only available on platforms that support atomic
-    /// operations on [`AtomicPtr`].
+    /// **注意：** 此方法僅在支援 [`AtomicPtr`][AtomicPtr] 原子操作的平台上可用。
     ///
     /// [`wrapping_add`]: pointer::wrapping_add
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use core::sync::atomic::{AtomicPtr, Ordering};
@@ -2261,29 +2098,24 @@ impl<T> AtomicPtr<T> {
         self.fetch_byte_add(val.wrapping_mul(size_of::<T>()), order)
     }
 
-    /// Offsets the pointer's address by subtracting `val` (in units of `T`),
-    /// returning the previous pointer.
+    /// 透過減去 `val`（以 `T` 為單位）偏移指標的位址，並回傳先前的指標。
     ///
-    /// This is equivalent to using [`wrapping_sub`] to atomically perform the
-    /// equivalent of `ptr = ptr.wrapping_sub(val);`.
+    /// 這等同於使用 [`wrapping_sub`][wrapping_sub] 以原子方式執行 `ptr = ptr.wrapping_sub(val);`
+    /// 的等效操作。
     ///
-    /// This method operates in units of `T`, which means that it cannot be used
-    /// to offset the pointer by an amount which is not a multiple of
-    /// `size_of::<T>()`. This can sometimes be inconvenient, as you may want to
-    /// work with a deliberately misaligned pointer. In such cases, you may use
-    /// the [`fetch_byte_sub`](Self::fetch_byte_sub) method instead.
+    /// 此方法以 `T` 為單位操作，這意味著它不能用於將指標偏移不是 `size_of::<T>()` 倍數的量。
+    /// 這有時可能不方便，例如當你想要使用刻意未對齊的指標時。在這種情況下，你可以改用
+    /// [`fetch_byte_sub`](Self::fetch_byte_sub) 方法。
     ///
-    /// `fetch_ptr_sub` takes an [`Ordering`] argument which describes the memory
-    /// ordering of this operation. All ordering modes are possible. Note that
-    /// using [`Acquire`] makes the store part of this operation [`Relaxed`],
-    /// and using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_ptr_sub` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note**: This method is only available on platforms that support atomic
-    /// operations on [`AtomicPtr`].
+    /// **注意：** 此方法僅在支援 [`AtomicPtr`][AtomicPtr] 原子操作的平台上可用。
     ///
     /// [`wrapping_sub`]: pointer::wrapping_sub
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use core::sync::atomic::{AtomicPtr, Ordering};
@@ -2306,23 +2138,20 @@ impl<T> AtomicPtr<T> {
         self.fetch_byte_sub(val.wrapping_mul(size_of::<T>()), order)
     }
 
-    /// Offsets the pointer's address by adding `val` *bytes*, returning the
-    /// previous pointer.
+    /// 透過加上 `val` *位元組* 偏移指標的位址，並回傳先前的指標。
     ///
-    /// This is equivalent to using [`wrapping_byte_add`] to atomically
-    /// perform `ptr = ptr.wrapping_byte_add(val)`.
+    /// 這等同於使用 [`wrapping_byte_add`][wrapping_byte_add] 以原子方式執行
+    /// `ptr = ptr.wrapping_byte_add(val)`。
     ///
-    /// `fetch_byte_add` takes an [`Ordering`] argument which describes the
-    /// memory ordering of this operation. All ordering modes are possible. Note
-    /// that using [`Acquire`] makes the store part of this operation
-    /// [`Relaxed`], and using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_byte_add` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note**: This method is only available on platforms that support atomic
-    /// operations on [`AtomicPtr`].
+    /// **注意：** 此方法僅在支援 [`AtomicPtr`][AtomicPtr] 原子操作的平台上可用。
     ///
     /// [`wrapping_byte_add`]: pointer::wrapping_byte_add
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use core::sync::atomic::{AtomicPtr, Ordering};
@@ -2342,23 +2171,20 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_add(self.p.get(), val, order).cast() }
     }
 
-    /// Offsets the pointer's address by subtracting `val` *bytes*, returning the
-    /// previous pointer.
+    /// 透過減去 `val` *位元組* 偏移指標的位址，並回傳先前的指標。
     ///
-    /// This is equivalent to using [`wrapping_byte_sub`] to atomically
-    /// perform `ptr = ptr.wrapping_byte_sub(val)`.
+    /// 這等同於使用 [`wrapping_byte_sub`][wrapping_byte_sub] 以原子方式執行
+    /// `ptr = ptr.wrapping_byte_sub(val)`。
     ///
-    /// `fetch_byte_sub` takes an [`Ordering`] argument which describes the
-    /// memory ordering of this operation. All ordering modes are possible. Note
-    /// that using [`Acquire`] makes the store part of this operation
-    /// [`Relaxed`], and using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_byte_sub` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note**: This method is only available on platforms that support atomic
-    /// operations on [`AtomicPtr`].
+    /// **注意：** 此方法僅在支援 [`AtomicPtr`][AtomicPtr] 原子操作的平台上可用。
     ///
     /// [`wrapping_byte_sub`]: pointer::wrapping_byte_sub
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use core::sync::atomic::{AtomicPtr, Ordering};
@@ -2378,33 +2204,27 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_sub(self.p.get(), val, order).cast() }
     }
 
-    /// Performs a bitwise "or" operation on the address of the current pointer,
-    /// and the argument `val`, and stores a pointer with provenance of the
-    /// current pointer and the resulting address.
+    /// 對當前指標的位址和參數 `val` 執行位元「或」（OR）操作，並儲存一個具有當前指標
+    /// 來源（provenance）和結果位址的指標。
     ///
-    /// This is equivalent to using [`map_addr`] to atomically perform
-    /// `ptr = ptr.map_addr(|a| a | val)`. This can be used in tagged
-    /// pointer schemes to atomically set tag bits.
+    /// 這等同於使用 [`map_addr`][map_addr] 以原子方式執行 `ptr = ptr.map_addr(|a| a | val)`。
+    /// 這可用於帶標籤指標方案，以原子方式設置標籤位元。
     ///
-    /// **Caveat**: This operation returns the previous value. To compute the
-    /// stored value without losing provenance, you may use [`map_addr`]. For
-    /// example: `a.fetch_or(val).map_addr(|a| a | val)`.
+    /// **注意事項**：此操作回傳先前的值。要計算儲存的值而不失去來源，你可以使用
+    /// [`map_addr`][map_addr]。例如：`a.fetch_or(val).map_addr(|a| a | val)`。
     ///
-    /// `fetch_or` takes an [`Ordering`] argument which describes the memory
-    /// ordering of this operation. All ordering modes are possible. Note that
-    /// using [`Acquire`] makes the store part of this operation [`Relaxed`],
-    /// and using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_or` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note**: This method is only available on platforms that support atomic
-    /// operations on [`AtomicPtr`].
+    /// **注意：** 此方法僅在支援 [`AtomicPtr`][AtomicPtr] 原子操作的平台上可用。
     ///
-    /// This API and its claimed semantics are part of the Strict Provenance
-    /// experiment, see the [module documentation for `ptr`][crate::ptr] for
-    /// details.
+    /// 此 API 及其所聲稱的語義是嚴格來源（Strict Provenance）實驗的一部分，詳情請參閱
+    /// [`ptr` 的模組文件][crate::ptr]。
     ///
     /// [`map_addr`]: pointer::map_addr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use core::sync::atomic::{AtomicPtr, Ordering};
@@ -2429,33 +2249,27 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_or(self.p.get(), val, order).cast() }
     }
 
-    /// Performs a bitwise "and" operation on the address of the current
-    /// pointer, and the argument `val`, and stores a pointer with provenance of
-    /// the current pointer and the resulting address.
+    /// 對當前指標的位址和參數 `val` 執行位元「且」（AND）操作，並儲存一個具有當前指標
+    /// 來源（provenance）和結果位址的指標。
     ///
-    /// This is equivalent to using [`map_addr`] to atomically perform
-    /// `ptr = ptr.map_addr(|a| a & val)`. This can be used in tagged
-    /// pointer schemes to atomically unset tag bits.
+    /// 這等同於使用 [`map_addr`][map_addr] 以原子方式執行 `ptr = ptr.map_addr(|a| a & val)`。
+    /// 這可用於帶標籤指標方案，以原子方式清除標籤位元。
     ///
-    /// **Caveat**: This operation returns the previous value. To compute the
-    /// stored value without losing provenance, you may use [`map_addr`]. For
-    /// example: `a.fetch_and(val).map_addr(|a| a & val)`.
+    /// **注意事項**：此操作回傳先前的值。要計算儲存的值而不失去來源，你可以使用
+    /// [`map_addr`][map_addr]。例如：`a.fetch_and(val).map_addr(|a| a & val)`。
     ///
-    /// `fetch_and` takes an [`Ordering`] argument which describes the memory
-    /// ordering of this operation. All ordering modes are possible. Note that
-    /// using [`Acquire`] makes the store part of this operation [`Relaxed`],
-    /// and using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_and` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note**: This method is only available on platforms that support atomic
-    /// operations on [`AtomicPtr`].
+    /// **注意：** 此方法僅在支援 [`AtomicPtr`][AtomicPtr] 原子操作的平台上可用。
     ///
-    /// This API and its claimed semantics are part of the Strict Provenance
-    /// experiment, see the [module documentation for `ptr`][crate::ptr] for
-    /// details.
+    /// 此 API 及其所聲稱的語義是嚴格來源（Strict Provenance）實驗的一部分，詳情請參閱
+    /// [`ptr` 的模組文件][crate::ptr]。
     ///
     /// [`map_addr`]: pointer::map_addr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use core::sync::atomic::{AtomicPtr, Ordering};
@@ -2479,33 +2293,27 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_and(self.p.get(), val, order).cast() }
     }
 
-    /// Performs a bitwise "xor" operation on the address of the current
-    /// pointer, and the argument `val`, and stores a pointer with provenance of
-    /// the current pointer and the resulting address.
+    /// 對當前指標的位址和參數 `val` 執行位元「互斥或」（XOR）操作，並儲存一個具有當前指標
+    /// 來源（provenance）和結果位址的指標。
     ///
-    /// This is equivalent to using [`map_addr`] to atomically perform
-    /// `ptr = ptr.map_addr(|a| a ^ val)`. This can be used in tagged
-    /// pointer schemes to atomically toggle tag bits.
+    /// 這等同於使用 [`map_addr`][map_addr] 以原子方式執行 `ptr = ptr.map_addr(|a| a ^ val)`。
+    /// 這可用於帶標籤指標方案，以原子方式切換標籤位元。
     ///
-    /// **Caveat**: This operation returns the previous value. To compute the
-    /// stored value without losing provenance, you may use [`map_addr`]. For
-    /// example: `a.fetch_xor(val).map_addr(|a| a ^ val)`.
+    /// **注意事項**：此操作回傳先前的值。要計算儲存的值而不失去來源，你可以使用
+    /// [`map_addr`][map_addr]。例如：`a.fetch_xor(val).map_addr(|a| a ^ val)`。
     ///
-    /// `fetch_xor` takes an [`Ordering`] argument which describes the memory
-    /// ordering of this operation. All ordering modes are possible. Note that
-    /// using [`Acquire`] makes the store part of this operation [`Relaxed`],
-    /// and using [`Release`] makes the load part [`Relaxed`].
+    /// `fetch_xor` 接受一個 [`Ordering`][Ordering] 參數，用於描述此操作的記憶體排序。
+    /// 所有排序模式都是可能的。請注意，使用 [`Acquire`][Acquire] 會使此操作的儲存部分
+    /// 為 [`Relaxed`][Relaxed]，使用 [`Release`][Release] 會使載入部分為 [`Relaxed`][Relaxed]。
     ///
-    /// **Note**: This method is only available on platforms that support atomic
-    /// operations on [`AtomicPtr`].
+    /// **注意：** 此方法僅在支援 [`AtomicPtr`][AtomicPtr] 原子操作的平台上可用。
     ///
-    /// This API and its claimed semantics are part of the Strict Provenance
-    /// experiment, see the [module documentation for `ptr`][crate::ptr] for
-    /// details.
+    /// 此 API 及其所聲稱的語義是嚴格來源（Strict Provenance）實驗的一部分，詳情請參閱
+    /// [`ptr` 的模組文件][crate::ptr]。
     ///
     /// [`map_addr`]: pointer::map_addr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use core::sync::atomic::{AtomicPtr, Ordering};
@@ -2527,19 +2335,16 @@ impl<T> AtomicPtr<T> {
         unsafe { atomic_xor(self.p.get(), val, order).cast() }
     }
 
-    /// Returns a mutable pointer to the underlying pointer.
+    /// 回傳指向底層指標的可變原始指標。
     ///
-    /// Doing non-atomic reads and writes on the resulting pointer can be a data race.
-    /// This method is mostly useful for FFI, where the function signature may use
-    /// `*mut *mut T` instead of `&AtomicPtr<T>`.
+    /// 對結果指標進行非原子讀取和寫入可能會造成資料競爭。
+    /// 此方法主要用於 FFI，其中函式簽章可能使用 `*mut *mut T` 而不是 `&AtomicPtr<T>`。
     ///
-    /// Returning an `*mut` pointer from a shared reference to this atomic is safe because the
-    /// atomic types work with interior mutability. All modifications of an atomic change the value
-    /// through a shared reference, and can do so safely as long as they use atomic operations. Any
-    /// use of the returned raw pointer requires an `unsafe` block and still has to uphold the
-    /// requirements of the [memory model].
+    /// 從此原子型別的共享引用回傳 `*mut` 指標是安全的，因為原子型別使用內部可變性工作。
+    /// 原子型別的所有修改都透過共享引用更改值，只要使用原子操作就可以安全地這樣做。對回傳的
+    /// 原始指標的任何使用都需要 `unsafe` 區塊，並且仍然必須遵守[記憶體模型][memory model]的要求。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```ignore (extern-declaration)
     /// use std::sync::atomic::AtomicPtr;
@@ -2571,9 +2376,9 @@ impl<T> AtomicPtr<T> {
 #[stable(feature = "atomic_bool_from", since = "1.24.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<bool> for AtomicBool {
-    /// Converts a `bool` into an `AtomicBool`.
+    /// 將 `bool` 轉換為 `AtomicBool`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::sync::atomic::AtomicBool;
@@ -2590,7 +2395,7 @@ impl const From<bool> for AtomicBool {
 #[stable(feature = "atomic_from", since = "1.23.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<*mut T> for AtomicPtr<T> {
-    /// Converts a `*mut T` into an `AtomicPtr<T>`.
+    /// 將 `*mut T` 轉換為 `AtomicPtr<T>`。
     #[inline]
     fn from(p: *mut T) -> Self {
         Self::new(p)
@@ -2622,34 +2427,30 @@ macro_rules! atomic_int {
      $min_fn:ident, $max_fn:ident,
      $align:expr,
      $int_type:ident $atomic_type:ident) => {
-        /// An integer type which can be safely shared between threads.
+        /// 可在執行緒間安全共享的整數型別。
         ///
-        /// This type has the same
+        /// 此型別與底層整數型別 [`
+        #[doc = $s_int_type]
+        /// `] 具有相同的
         #[doc = if_8_bit!(
             $int_type,
-            yes = ["size, alignment, and bit validity"],
-            no = ["size and bit validity"],
+            yes = ["大小、對齊和位元有效性"],
+            no = ["大小和位元有效性"],
         )]
-        /// as the underlying integer type, [`
-        #[doc = $s_int_type]
-        /// `].
+        /// 。
         #[doc = if_8_bit! {
             $int_type,
             no = [
-                "However, the alignment of this type is always equal to its ",
-                "size, even on targets where [`", $s_int_type, "`] has a ",
-                "lesser alignment."
+                "然而，此型別的對齊始終等於其大小，即使在 [`", $s_int_type, "`] 的對齊小於其大小的目標平台上也是如此。"
             ],
         }]
         ///
-        /// For more about the differences between atomic types and
-        /// non-atomic types as well as information about the portability of
-        /// this type, please see the [module-level documentation].
+        /// 關於原子型別與非原子型別的差異，以及此型別可攜性的更多資訊，請參閱
+        /// [模組層級文件][module-level documentation]。
         ///
-        /// **Note:** This type is only available on platforms that support
-        /// atomic loads and stores of [`
+        /// **注意：** 此型別僅在支援 [`
         #[doc = $s_int_type]
-        /// `].
+        /// `] 原子載入和儲存的平台上可用。
         ///
         /// [module-level documentation]: crate::sync::atomic
         #[$stable]
@@ -2687,9 +2488,9 @@ macro_rules! atomic_int {
         unsafe impl Sync for $atomic_type {}
 
         impl $atomic_type {
-            /// Creates a new atomic integer.
+            /// 建立一個新的原子整數。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::", stringify!($atomic_type), ";")]
@@ -2704,9 +2505,9 @@ macro_rules! atomic_int {
                 Self {v: UnsafeCell::new(v)}
             }
 
-            /// Creates a new reference to an atomic integer from a pointer.
+            /// 從指標建立對原子整數的新引用。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{self, ", stringify!($atomic_type), "};")]
@@ -2733,25 +2534,24 @@ macro_rules! atomic_int {
             /// unsafe { drop(Box::from_raw(ptr)) }
             /// ```
             ///
-            /// # Safety
+            /// # 安全性
             ///
-            /// * `ptr` must be aligned to
+            /// * `ptr` 必須對齊到
             #[doc = concat!("  `align_of::<", stringify!($atomic_type), ">()`")]
             #[doc = if_8_bit!{
                 $int_type,
                 yes = [
-                    "  (note that this is always true, since `align_of::<",
-                    stringify!($atomic_type), ">() == 1`)."
+                    "  （請注意，這始終為真，因為 `align_of::<",
+                    stringify!($atomic_type), ">() == 1`）。"
                 ],
                 no = [
-                    "  (note that on some platforms this can be bigger than `align_of::<",
-                    stringify!($int_type), ">()`)."
+                    "  （請注意，在某些平台上這可能大於 `align_of::<",
+                    stringify!($int_type), ">()`）。"
                 ],
             }]
-            /// * `ptr` must be [valid] for both reads and writes for the whole lifetime `'a`.
-            /// * You must adhere to the [Memory model for atomic accesses]. In particular, it is not
-            ///   allowed to mix conflicting atomic and non-atomic accesses, or atomic accesses of different
-            ///   sizes, without synchronization.
+            /// * `ptr` 在整個生命週期 `'a` 內必須對讀取和寫入都是[有效的][valid]。
+            /// * 你必須遵守[原子存取的記憶體模型][Memory model for atomic accesses]。特別地，
+            ///   在未同步的情況下，不允許混用衝突的原子與非原子存取，或不同大小的原子存取。
             ///
             /// [valid]: crate::ptr#safety
             /// [Memory model for atomic accesses]: self#memory-model-for-atomic-accesses
@@ -2764,12 +2564,11 @@ macro_rules! atomic_int {
             }
 
 
-            /// Returns a mutable reference to the underlying integer.
+            /// 回傳對底層整數的可變引用。
             ///
-            /// This is safe because the mutable reference guarantees that no other threads are
-            /// concurrently accessing the atomic data.
+            /// 這是安全的，因為可變引用保證沒有其他執行緒同時存取原子資料。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -2785,17 +2584,17 @@ macro_rules! atomic_int {
                 self.v.get_mut()
             }
 
-            #[doc = concat!("Get atomic access to a `&mut ", stringify!($int_type), "`.")]
+            #[doc = concat!("取得對 `&mut ", stringify!($int_type), "` 的原子存取。")]
             ///
             #[doc = if_8_bit! {
                 $int_type,
                 no = [
-                    "**Note:** This function is only available on targets where `",
-                    stringify!($atomic_type), "` has the same alignment as `", stringify!($int_type), "`."
+                    "**注意：** 此函式僅在 `",
+                    stringify!($atomic_type), "` 與 `", stringify!($int_type), "` 對齊相同的目標平台上可用。"
                 ],
             }]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(atomic_from_mut)]
@@ -2819,12 +2618,11 @@ macro_rules! atomic_int {
                 unsafe { &mut *(v as *mut $int_type as *mut Self) }
             }
 
-            #[doc = concat!("Get non-atomic access to a `&mut [", stringify!($atomic_type), "]` slice")]
+            #[doc = concat!("取得對 `&mut [", stringify!($atomic_type), "]` 切片的非原子存取")]
             ///
-            /// This is safe because the mutable reference guarantees that no other threads are
-            /// concurrently accessing the atomic data.
+            /// 這是安全的，因為可變引用保證沒有其他執行緒正在同時存取原子資料。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```ignore-wasm
             /// #![feature(atomic_from_mut)]
@@ -2855,17 +2653,17 @@ macro_rules! atomic_int {
                 unsafe { &mut *(this as *mut [Self] as *mut [$int_type]) }
             }
 
-            #[doc = concat!("Get atomic access to a `&mut [", stringify!($int_type), "]` slice.")]
+            #[doc = concat!("取得對 `&mut [", stringify!($int_type), "]` 切片的原子存取。")]
             ///
             #[doc = if_8_bit! {
                 $int_type,
                 no = [
-                    "**Note:** This function is only available on targets where `",
-                    stringify!($atomic_type), "` has the same alignment as `", stringify!($int_type), "`."
+                    "**注意：** 此函式僅在 `",
+                    stringify!($atomic_type), "` 與 `", stringify!($int_type), "` 對齊相同的目標平台上可用。"
                 ],
             }]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```ignore-wasm
             /// #![feature(atomic_from_mut)]
@@ -2894,12 +2692,11 @@ macro_rules! atomic_int {
                 unsafe { &mut *(v as *mut [$int_type] as *mut [Self]) }
             }
 
-            /// Consumes the atomic and returns the contained value.
+            /// 消耗原子值並回傳其中包含的值。
             ///
-            /// This is safe because passing `self` by value guarantees that no other threads are
-            /// concurrently accessing the atomic data.
+            /// 這是安全的，因為以值傳遞 `self` 保證沒有其他執行緒正在同時存取原子資料。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::", stringify!($atomic_type), ";")]
@@ -2914,16 +2711,16 @@ macro_rules! atomic_int {
                 self.v.into_inner()
             }
 
-            /// Loads a value from the atomic integer.
+            /// 從原子整數載入一個值。
             ///
-            /// `load` takes an [`Ordering`] argument which describes the memory ordering of this operation.
-            /// Possible values are [`SeqCst`], [`Acquire`] and [`Relaxed`].
+            /// `load` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 可能的值為 [`SeqCst`]、[`Acquire`] 和 [`Relaxed`]。
             ///
-            /// # Panics
+            /// # 恐慌（Panics）
             ///
-            /// Panics if `order` is [`Release`] or [`AcqRel`].
+            /// 如果 `order` 是 [`Release`] 或 [`AcqRel`] 則 panic。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -2940,16 +2737,16 @@ macro_rules! atomic_int {
                 unsafe { atomic_load(self.v.get(), order) }
             }
 
-            /// Stores a value into the atomic integer.
+            /// 將一個值儲存到原子整數中。
             ///
-            /// `store` takes an [`Ordering`] argument which describes the memory ordering of this operation.
-            ///  Possible values are [`SeqCst`], [`Release`] and [`Relaxed`].
+            /// `store` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 可能的值為 [`SeqCst`]、[`Release`] 和 [`Relaxed`]。
             ///
-            /// # Panics
+            /// # 恐慌（Panics）
             ///
-            /// Panics if `order` is [`Acquire`] or [`AcqRel`].
+            /// 如果 `order` 是 [`Acquire`] 或 [`AcqRel`] 則 panic。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -2968,17 +2765,16 @@ macro_rules! atomic_int {
                 unsafe { atomic_store(self.v.get(), val, order); }
             }
 
-            /// Stores a value into the atomic integer, returning the previous value.
+            /// 將一個值儲存到原子整數中，並回傳先前的值。
             ///
-            /// `swap` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `swap` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -2997,27 +2793,23 @@ macro_rules! atomic_int {
                 unsafe { atomic_swap(self.v.get(), val, order) }
             }
 
-            /// Stores a value into the atomic integer if the current value is the same as
-            /// the `current` value.
+            /// 若原子整數的當前值與 `current` 值相同，則將一個值儲存到原子整數中。
             ///
-            /// The return value is always the previous value. If it is equal to `current`, then the
-            /// value was updated.
+            /// 回傳值始終是先前的值。如果它等於 `current`，則表示值已被更新。
             ///
-            /// `compare_and_swap` also takes an [`Ordering`] argument which describes the memory
-            /// ordering of this operation. Notice that even when using [`AcqRel`], the operation
-            /// might fail and hence just perform an `Acquire` load, but not have `Release` semantics.
-            /// Using [`Acquire`] makes the store part of this operation [`Relaxed`] if it
-            /// happens, and using [`Release`] makes the load part [`Relaxed`].
+            /// `compare_and_swap` 也接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 注意，即使使用 [`AcqRel`]，操作也可能失敗，因此只執行 `Acquire` 載入，而沒有
+            /// `Release` 語義。使用 [`Acquire`] 會在儲存部分發生時使其為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Migrating to `compare_exchange` and `compare_exchange_weak`
+            /// # 遷移至 `compare_exchange` 和 `compare_exchange_weak`
             ///
-            /// `compare_and_swap` is equivalent to `compare_exchange` with the following mapping for
-            /// memory orderings:
+            /// `compare_and_swap` 等效於 `compare_exchange`，以下是記憶體排序的對應關係：
             ///
-            /// Original | Success | Failure
+            /// 原始       | 成功    | 失敗
             /// -------- | ------- | -------
             /// Relaxed  | Relaxed | Relaxed
             /// Acquire  | Acquire | Acquire
@@ -3025,17 +2817,16 @@ macro_rules! atomic_int {
             /// AcqRel   | AcqRel  | Acquire
             /// SeqCst   | SeqCst  | SeqCst
             ///
-            /// `compare_and_swap` and `compare_exchange` also differ in their return type. You can use
-            /// `compare_exchange(...).unwrap_or_else(|x| x)` to recover the behavior of `compare_and_swap`,
-            /// but in most cases it is more idiomatic to check whether the return value is `Ok` or `Err`
-            /// rather than to infer success vs failure based on the value that was read.
+            /// `compare_and_swap` 和 `compare_exchange` 的回傳型別也不同。你可以使用
+            /// `compare_exchange(...).unwrap_or_else(|x| x)` 來恢復 `compare_and_swap` 的行為，
+            /// 但在大多數情況下，更慣用的做法是檢查回傳值是 `Ok` 還是 `Err`，
+            /// 而不是根據讀取到的值來推斷成功或失敗。
             ///
-            /// During migration, consider whether it makes sense to use `compare_exchange_weak` instead.
-            /// `compare_exchange_weak` is allowed to fail spuriously even when the comparison succeeds,
-            /// which allows the compiler to generate better assembly code when the compare and swap
-            /// is used in a loop.
+            /// 遷移期間，考慮是否改用 `compare_exchange_weak` 更合適。
+            /// `compare_exchange_weak` 允許在比較成功時也虛假地失敗，
+            /// 這讓編譯器在比較與交換用於迴圈時能產生更好的組合語言程式碼。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3070,25 +2861,21 @@ macro_rules! atomic_int {
                 }
             }
 
-            /// Stores a value into the atomic integer if the current value is the same as
-            /// the `current` value.
+            /// 若原子整數的當前值與 `current` 值相同，則將一個值儲存到原子整數中。
             ///
-            /// The return value is a result indicating whether the new value was written and
-            /// containing the previous value. On success this value is guaranteed to be equal to
-            /// `current`.
+            /// 回傳值是一個結果，指示新值是否已被寫入，並包含先前的值。
+            /// 成功時，此值保證等於 `current`。
             ///
-            /// `compare_exchange` takes two [`Ordering`] arguments to describe the memory
-            /// ordering of this operation. `success` describes the required ordering for the
-            /// read-modify-write operation that takes place if the comparison with `current` succeeds.
-            /// `failure` describes the required ordering for the load operation that takes place when
-            /// the comparison fails. Using [`Acquire`] as success ordering makes the store part
-            /// of this operation [`Relaxed`], and using [`Release`] makes the successful load
-            /// [`Relaxed`]. The failure ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+            /// `compare_exchange` 接受兩個 [`排序`][`Ordering`] 參數來描述此操作的記憶體排序。
+            /// `success` 描述當與 `current` 的比較成功時所發生的讀取-修改-寫入操作所需的排序。
+            /// `failure` 描述當比較失敗時所發生的載入操作所需的排序。使用 [`Acquire`] 作為成功排序
+            /// 會使此操作的儲存部分為 [`Relaxed`]，使用 [`Release`] 會使成功的載入為 [`Relaxed`]。
+            /// 失敗排序只能是 [`SeqCst`]、[`Acquire`] 或 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3108,16 +2895,13 @@ macro_rules! atomic_int {
             /// assert_eq!(some_var.load(Ordering::Relaxed), 10);
             /// ```
             ///
-            /// # Considerations
+            /// # 注意事項
             ///
-            /// `compare_exchange` is a [compare-and-swap operation] and thus exhibits the usual downsides
-            /// of CAS operations. In particular, a load of the value followed by a successful
-            /// `compare_exchange` with the previous load *does not ensure* that other threads have not
-            /// changed the value in the interim! This is usually important when the *equality* check in
-            /// the `compare_exchange` is being used to check the *identity* of a value, but equality
-            /// does not necessarily imply identity. This is a particularly common case for pointers, as
-            /// a pointer holding the same address does not imply that the same object exists at that
-            /// address! In this case, `compare_exchange` can lead to the [ABA problem].
+            /// `compare_exchange` 是一個[比較並交換操作][compare-and-swap operation]，因此表現出 CAS 操作的
+            /// 一般缺點。特別是，載入值後以先前載入的值成功執行 `compare_exchange`，*並不能確保*其他執行緒
+            /// 在此期間沒有更改該值！當 `compare_exchange` 中的*相等性*檢查被用於檢查值的*身份*時，這通常
+            /// 很重要，但相等性不一定意味著身份。這對於指標來說是特別常見的情況，因為持有相同位址的指標
+            /// 並不意味著該位址存在相同的物件！在這種情況下，`compare_exchange` 可能導致 [ABA 問題][ABA problem]。
             ///
             /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
             /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
@@ -3135,27 +2919,23 @@ macro_rules! atomic_int {
                 unsafe { atomic_compare_exchange(self.v.get(), current, new, success, failure) }
             }
 
-            /// Stores a value into the atomic integer if the current value is the same as
-            /// the `current` value.
+            /// 若原子整數的當前值與 `current` 值相同，則將一個值儲存到原子整數中。
             ///
-            #[doc = concat!("Unlike [`", stringify!($atomic_type), "::compare_exchange`],")]
-            /// this function is allowed to spuriously fail even
-            /// when the comparison succeeds, which can result in more efficient code on some
-            /// platforms. The return value is a result indicating whether the new value was
-            /// written and containing the previous value.
+            #[doc = concat!("與 [`", stringify!($atomic_type), "::compare_exchange`] 不同，")]
+            /// 此函式允許在比較成功時也虛假地失敗，
+            /// 這在某些平台上可能產生更高效的程式碼。回傳值是一個結果，
+            /// 指示新值是否已被寫入，並包含先前的值。
             ///
-            /// `compare_exchange_weak` takes two [`Ordering`] arguments to describe the memory
-            /// ordering of this operation. `success` describes the required ordering for the
-            /// read-modify-write operation that takes place if the comparison with `current` succeeds.
-            /// `failure` describes the required ordering for the load operation that takes place when
-            /// the comparison fails. Using [`Acquire`] as success ordering makes the store part
-            /// of this operation [`Relaxed`], and using [`Release`] makes the successful load
-            /// [`Relaxed`]. The failure ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+            /// `compare_exchange_weak` 接受兩個 [`排序`][`Ordering`] 參數來描述此操作的記憶體排序。
+            /// `success` 描述當與 `current` 的比較成功時所發生的讀取-修改-寫入操作所需的排序。
+            /// `failure` 描述當比較失敗時所發生的載入操作所需的排序。使用 [`Acquire`] 作為成功排序
+            /// 會使此操作的儲存部分為 [`Relaxed`]，使用 [`Release`] 會使成功的載入為 [`Relaxed`]。
+            /// 失敗排序只能是 [`SeqCst`]、[`Acquire`] 或 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3172,16 +2952,13 @@ macro_rules! atomic_int {
             /// }
             /// ```
             ///
-            /// # Considerations
+            /// # 注意事項
             ///
-            /// `compare_exchange` is a [compare-and-swap operation] and thus exhibits the usual downsides
-            /// of CAS operations. In particular, a load of the value followed by a successful
-            /// `compare_exchange` with the previous load *does not ensure* that other threads have not
-            /// changed the value in the interim. This is usually important when the *equality* check in
-            /// the `compare_exchange` is being used to check the *identity* of a value, but equality
-            /// does not necessarily imply identity. This is a particularly common case for pointers, as
-            /// a pointer holding the same address does not imply that the same object exists at that
-            /// address! In this case, `compare_exchange` can lead to the [ABA problem].
+            /// `compare_exchange` 是一個[比較並交換操作][compare-and-swap operation]，因此表現出 CAS 操作的
+            /// 一般缺點。特別是，載入值後以先前載入的值成功執行 `compare_exchange`，*並不能確保*其他執行緒
+            /// 在此期間沒有更改該值。當 `compare_exchange` 中的*相等性*檢查被用於檢查值的*身份*時，這通常
+            /// 很重要，但相等性不一定意味著身份。這對於指標來說是特別常見的情況，因為持有相同位址的指標
+            /// 並不意味著該位址存在相同的物件！在這種情況下，`compare_exchange` 可能導致 [ABA 問題][ABA problem]。
             ///
             /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
             /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
@@ -3201,19 +2978,18 @@ macro_rules! atomic_int {
                 }
             }
 
-            /// Adds to the current value, returning the previous value.
+            /// 對當前值進行加法，並回傳先前的值。
             ///
-            /// This operation wraps around on overflow.
+            /// 此操作在溢出時回繞。
             ///
-            /// `fetch_add` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_add` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3232,19 +3008,18 @@ macro_rules! atomic_int {
                 unsafe { atomic_add(self.v.get(), val, order) }
             }
 
-            /// Subtracts from the current value, returning the previous value.
+            /// 對當前值進行減法，並回傳先前的值。
             ///
-            /// This operation wraps around on overflow.
+            /// 此操作在溢出時回繞。
             ///
-            /// `fetch_sub` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_sub` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3263,22 +3038,20 @@ macro_rules! atomic_int {
                 unsafe { atomic_sub(self.v.get(), val, order) }
             }
 
-            /// Bitwise "and" with the current value.
+            /// 對當前值進行位元「與」運算。
             ///
-            /// Performs a bitwise "and" operation on the current value and the argument `val`, and
-            /// sets the new value to the result.
+            /// 對當前值和參數 `val` 執行位元「與」操作，並將新值設為結果。
             ///
-            /// Returns the previous value.
+            /// 回傳先前的值。
             ///
-            /// `fetch_and` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_and` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3297,22 +3070,20 @@ macro_rules! atomic_int {
                 unsafe { atomic_and(self.v.get(), val, order) }
             }
 
-            /// Bitwise "nand" with the current value.
+            /// 對當前值進行位元「與非」運算。
             ///
-            /// Performs a bitwise "nand" operation on the current value and the argument `val`, and
-            /// sets the new value to the result.
+            /// 對當前值和參數 `val` 執行位元「與非」操作，並將新值設為結果。
             ///
-            /// Returns the previous value.
+            /// 回傳先前的值。
             ///
-            /// `fetch_nand` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_nand` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3331,22 +3102,20 @@ macro_rules! atomic_int {
                 unsafe { atomic_nand(self.v.get(), val, order) }
             }
 
-            /// Bitwise "or" with the current value.
+            /// 對當前值進行位元「或」運算。
             ///
-            /// Performs a bitwise "or" operation on the current value and the argument `val`, and
-            /// sets the new value to the result.
+            /// 對當前值和參數 `val` 執行位元「或」操作，並將新值設為結果。
             ///
-            /// Returns the previous value.
+            /// 回傳先前的值。
             ///
-            /// `fetch_or` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_or` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3365,22 +3134,20 @@ macro_rules! atomic_int {
                 unsafe { atomic_or(self.v.get(), val, order) }
             }
 
-            /// Bitwise "xor" with the current value.
+            /// 對當前值進行位元「互斥或」運算。
             ///
-            /// Performs a bitwise "xor" operation on the current value and the argument `val`, and
-            /// sets the new value to the result.
+            /// 對當前值和參數 `val` 執行位元「互斥或」操作，並將新值設為結果。
             ///
-            /// Returns the previous value.
+            /// 回傳先前的值。
             ///
-            /// `fetch_xor` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_xor` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3399,41 +3166,37 @@ macro_rules! atomic_int {
                 unsafe { atomic_xor(self.v.get(), val, order) }
             }
 
-            /// Fetches the value, and applies a function to it that returns an optional
-            /// new value. Returns a `Result` of `Ok(previous_value)` if the function returned `Some(_)`, else
-            /// `Err(previous_value)`.
+            /// 取得值，並對其應用一個函式，該函式回傳可選的新值。
+            /// 如果函式回傳 `Some(_)` 則回傳 `Ok(previous_value)`，否則回傳 `Err(previous_value)`。
             ///
-            /// Note: This may call the function multiple times if the value has been changed from other threads in
-            /// the meantime, as long as the function returns `Some(_)`, but the function will have been applied
-            /// only once to the stored value.
+            /// 注意：如果在此期間其他執行緒更改了值，且函式回傳 `Some(_)`，
+            /// 此方法可能多次呼叫函式，但函式只會對已儲存的值應用一次。
             ///
-            /// `fetch_update` takes two [`Ordering`] arguments to describe the memory ordering of this operation.
-            /// The first describes the required ordering for when the operation finally succeeds while the second
-            /// describes the required ordering for loads. These correspond to the success and failure orderings of
+            /// `fetch_update` 接受兩個 [`排序`][`Ordering`] 參數來描述此操作的記憶體排序。
+            /// 第一個描述操作最終成功時所需的排序，第二個描述載入所需的排序。
+            /// 這些分別對應於
             #[doc = concat!("[`", stringify!($atomic_type), "::compare_exchange`]")]
-            /// respectively.
+            /// 的成功和失敗排序。
             ///
-            /// Using [`Acquire`] as success ordering makes the store part
-            /// of this operation [`Relaxed`], and using [`Release`] makes the final successful load
-            /// [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+            /// 使用 [`Acquire`] 作為成功排序會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使最終成功的載入為 [`Relaxed`]。
+            /// 失敗的載入排序只能是 [`SeqCst`]、[`Acquire`] 或 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Considerations
+            /// # 注意事項
             ///
-            /// This method is not magic; it is not provided by the hardware, and does not act like a
-            /// critical section or mutex.
+            /// 此方法並非魔法；它不由硬體提供，且不像臨界區段或互斥鎖那樣運作。
             ///
-            /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-            /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem]
-            /// if this atomic integer is an index or more generally if knowledge of only the *bitwise value*
-            /// of the atomic is not in and of itself sufficient to ensure any required preconditions.
+            /// 它建立在原子[比較並交換操作][compare-and-swap operation]之上，因此受到 CAS 操作的
+            /// 一般缺點的影響。特別是，如果此原子整數是索引，或者更一般地說，如果僅知道原子的
+            /// *位元值*本身不足以確保任何必要的前提條件，請注意 [ABA 問題][ABA problem]。
             ///
             /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
             /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```rust
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3464,43 +3227,39 @@ macro_rules! atomic_int {
                 Err(prev)
             }
 
-            /// Fetches the value, and applies a function to it that returns an optional
-            /// new value. Returns a `Result` of `Ok(previous_value)` if the function returned `Some(_)`, else
-            /// `Err(previous_value)`.
+            /// 取得值，並對其應用一個函式，該函式回傳可選的新值。
+            /// 如果函式回傳 `Some(_)` 則回傳 `Ok(previous_value)`，否則回傳 `Err(previous_value)`。
             ///
-            #[doc = concat!("See also: [`update`](`", stringify!($atomic_type), "::update`).")]
+            #[doc = concat!("另請參閱：[`update`](`", stringify!($atomic_type), "::update`)。")]
             ///
-            /// Note: This may call the function multiple times if the value has been changed from other threads in
-            /// the meantime, as long as the function returns `Some(_)`, but the function will have been applied
-            /// only once to the stored value.
+            /// 注意：如果在此期間其他執行緒更改了值，且函式回傳 `Some(_)`，
+            /// 此方法可能多次呼叫函式，但函式只會對已儲存的值應用一次。
             ///
-            /// `try_update` takes two [`Ordering`] arguments to describe the memory ordering of this operation.
-            /// The first describes the required ordering for when the operation finally succeeds while the second
-            /// describes the required ordering for loads. These correspond to the success and failure orderings of
+            /// `try_update` 接受兩個 [`排序`][`Ordering`] 參數來描述此操作的記憶體排序。
+            /// 第一個描述操作最終成功時所需的排序，第二個描述載入所需的排序。
+            /// 這些分別對應於
             #[doc = concat!("[`", stringify!($atomic_type), "::compare_exchange`]")]
-            /// respectively.
+            /// 的成功和失敗排序。
             ///
-            /// Using [`Acquire`] as success ordering makes the store part
-            /// of this operation [`Relaxed`], and using [`Release`] makes the final successful load
-            /// [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+            /// 使用 [`Acquire`] 作為成功排序會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使最終成功的載入為 [`Relaxed`]。
+            /// 失敗的載入排序只能是 [`SeqCst`]、[`Acquire`] 或 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Considerations
+            /// # 注意事項
             ///
-            /// This method is not magic; it is not provided by the hardware, and does not act like a
-            /// critical section or mutex.
+            /// 此方法並非魔法；它不由硬體提供，且不像臨界區段或互斥鎖那樣運作。
             ///
-            /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-            /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem]
-            /// if this atomic integer is an index or more generally if knowledge of only the *bitwise value*
-            /// of the atomic is not in and of itself sufficient to ensure any required preconditions.
+            /// 它建立在原子[比較並交換操作][compare-and-swap operation]之上，因此受到 CAS 操作的
+            /// 一般缺點的影響。特別是，如果此原子整數是索引，或者更一般地說，如果僅知道原子的
+            /// *位元值*本身不足以確保任何必要的前提條件，請注意 [ABA 問題][ABA problem]。
             ///
             /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
             /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```rust
             /// #![feature(atomic_try_update)]
@@ -3528,42 +3287,40 @@ macro_rules! atomic_int {
                 self.fetch_update(set_order, fetch_order, f)
             }
 
-            /// Fetches the value, applies a function to it that it return a new value.
-            /// The new value is stored and the old value is returned.
+            /// 取得值，對其應用一個回傳新值的函式。
+            /// 新值被儲存，舊值被回傳。
             ///
-            #[doc = concat!("See also: [`try_update`](`", stringify!($atomic_type), "::try_update`).")]
+            #[doc = concat!("另請參閱：[`try_update`](`", stringify!($atomic_type), "::try_update`)。")]
             ///
-            /// Note: This may call the function multiple times if the value has been changed from other threads in
-            /// the meantime, but the function will have been applied only once to the stored value.
+            /// 注意：如果在此期間其他執行緒更改了值，此方法可能多次呼叫函式，
+            /// 但函式只會對已儲存的值應用一次。
             ///
-            /// `update` takes two [`Ordering`] arguments to describe the memory ordering of this operation.
-            /// The first describes the required ordering for when the operation finally succeeds while the second
-            /// describes the required ordering for loads. These correspond to the success and failure orderings of
+            /// `update` 接受兩個 [`排序`][`Ordering`] 參數來描述此操作的記憶體排序。
+            /// 第一個描述操作最終成功時所需的排序，第二個描述載入所需的排序。
+            /// 這些分別對應於
             #[doc = concat!("[`", stringify!($atomic_type), "::compare_exchange`]")]
-            /// respectively.
+            /// 的成功和失敗排序。
             ///
-            /// Using [`Acquire`] as success ordering makes the store part
-            /// of this operation [`Relaxed`], and using [`Release`] makes the final successful load
-            /// [`Relaxed`]. The (failed) load ordering can only be [`SeqCst`], [`Acquire`] or [`Relaxed`].
+            /// 使用 [`Acquire`] 作為成功排序會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使最終成功的載入為 [`Relaxed`]。
+            /// 失敗的載入排序只能是 [`SeqCst`]、[`Acquire`] 或 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Considerations
+            /// # 注意事項
             ///
             /// [CAS operation]: https://en.wikipedia.org/wiki/Compare-and-swap
-            /// This method is not magic; it is not provided by the hardware, and does not act like a
-            /// critical section or mutex.
+            /// 此方法並非魔法；它不由硬體提供，且不像臨界區段或互斥鎖那樣運作。
             ///
-            /// It is implemented on top of an atomic [compare-and-swap operation], and thus is subject to
-            /// the usual drawbacks of CAS operations. In particular, be careful of the [ABA problem]
-            /// if this atomic integer is an index or more generally if knowledge of only the *bitwise value*
-            /// of the atomic is not in and of itself sufficient to ensure any required preconditions.
+            /// 它建立在原子[比較並交換操作][compare-and-swap operation]之上，因此受到 CAS 操作的
+            /// 一般缺點的影響。特別是，如果此原子整數是索引，或者更一般地說，如果僅知道原子的
+            /// *位元值*本身不足以確保任何必要的前提條件，請注意 [ABA 問題][ABA problem]。
             ///
             /// [ABA Problem]: https://en.wikipedia.org/wiki/ABA_problem
             /// [compare-and-swap operation]: https://en.wikipedia.org/wiki/Compare-and-swap
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```rust
             /// #![feature(atomic_try_update)]
@@ -3594,22 +3351,20 @@ macro_rules! atomic_int {
                 }
             }
 
-            /// Maximum with the current value.
+            /// 取當前值的最大值。
             ///
-            /// Finds the maximum of the current value and the argument `val`, and
-            /// sets the new value to the result.
+            /// 找出當前值和參數 `val` 的最大值，並將新值設為結果。
             ///
-            /// Returns the previous value.
+            /// 回傳先前的值。
             ///
-            /// `fetch_max` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_max` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3619,7 +3374,7 @@ macro_rules! atomic_int {
             /// assert_eq!(foo.load(Ordering::SeqCst), 42);
             /// ```
             ///
-            /// If you want to obtain the maximum value in one step, you can use the following:
+            /// 如果你想在一個步驟中取得最大值，可以使用以下方法：
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3639,22 +3394,20 @@ macro_rules! atomic_int {
                 unsafe { $max_fn(self.v.get(), val, order) }
             }
 
-            /// Minimum with the current value.
+            /// 取當前值的最小值。
             ///
-            /// Finds the minimum of the current value and the argument `val`, and
-            /// sets the new value to the result.
+            /// 找出當前值和參數 `val` 的最小值，並將新值設為結果。
             ///
-            /// Returns the previous value.
+            /// 回傳先前的值。
             ///
-            /// `fetch_min` takes an [`Ordering`] argument which describes the memory ordering
-            /// of this operation. All ordering modes are possible. Note that using
-            /// [`Acquire`] makes the store part of this operation [`Relaxed`], and
-            /// using [`Release`] makes the load part [`Relaxed`].
+            /// `fetch_min` 接受一個 [`排序`][`Ordering`] 參數，用於描述此操作的記憶體排序。
+            /// 所有排序模式均可使用。注意，使用 [`Acquire`] 會使此操作的儲存部分為 [`Relaxed`]，
+            /// 使用 [`Release`] 會使載入部分為 [`Relaxed`]。
             ///
-            /// **Note**: This method is only available on platforms that support atomic operations on
-            #[doc = concat!("[`", $s_int_type, "`].")]
+            /// **注意**：此方法僅在支援對
+            #[doc = concat!("[`", $s_int_type, "`] 進行原子操作的平台上可用。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3666,7 +3419,7 @@ macro_rules! atomic_int {
             /// assert_eq!(foo.load(Ordering::Relaxed), 22);
             /// ```
             ///
-            /// If you want to obtain the minimum value in one step, you can use the following:
+            /// 如果你想在一個步驟中取得最小值，可以使用以下方法：
             ///
             /// ```
             #[doc = concat!($extra_feature, "use std::sync::atomic::{", stringify!($atomic_type), ", Ordering};")]
@@ -3686,19 +3439,17 @@ macro_rules! atomic_int {
                 unsafe { $min_fn(self.v.get(), val, order) }
             }
 
-            /// Returns a mutable pointer to the underlying integer.
+            /// 回傳指向底層整數的可變指標。
             ///
-            /// Doing non-atomic reads and writes on the resulting integer can be a data race.
-            /// This method is mostly useful for FFI, where the function signature may use
-            #[doc = concat!("`*mut ", stringify!($int_type), "` instead of `&", stringify!($atomic_type), "`.")]
+            /// 對結果整數進行非原子讀寫可能導致資料競爭。
+            /// 此方法主要用於 FFI，其中函式簽名可能使用
+            #[doc = concat!("`*mut ", stringify!($int_type), "` 而非 `&", stringify!($atomic_type), "`。")]
             ///
-            /// Returning an `*mut` pointer from a shared reference to this atomic is safe because the
-            /// atomic types work with interior mutability. All modifications of an atomic change the value
-            /// through a shared reference, and can do so safely as long as they use atomic operations. Any
-            /// use of the returned raw pointer requires an `unsafe` block and still has to uphold the
-            /// requirements of the [memory model].
+            /// 從此原子的共享引用回傳 `*mut` 指標是安全的，因為原子型別使用內部可變性。
+            /// 對原子的所有修改都透過共享引用更改值，只要使用原子操作就可以安全地執行。
+            /// 使用回傳的原始指標需要 `unsafe` 區塊，且仍須遵守[記憶體模型][memory model]的要求。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```ignore (extern-declaration)
             /// # fn main() {
@@ -3962,7 +3713,7 @@ macro_rules! atomic_int_ptr_sized {
             usize AtomicUsize
         }
 
-        /// An [`AtomicIsize`] initialized to `0`.
+        /// 初始化為 `0` 的 [`AtomicIsize`]。
         #[cfg(target_pointer_width = $target_pointer_width)]
         #[stable(feature = "rust1", since = "1.0.0")]
         #[deprecated(
@@ -3972,7 +3723,7 @@ macro_rules! atomic_int_ptr_sized {
         )]
         pub const ATOMIC_ISIZE_INIT: AtomicIsize = AtomicIsize::new(0);
 
-        /// An [`AtomicUsize`] initialized to `0`.
+        /// 初始化為 `0` 的 [`AtomicUsize`]。
         #[cfg(target_pointer_width = $target_pointer_width)]
         #[stable(feature = "rust1", since = "1.0.0")]
         #[deprecated(
@@ -4049,7 +3800,7 @@ unsafe fn atomic_swap<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
     }
 }
 
-/// Returns the previous value (like __sync_fetch_and_add).
+/// 回傳先前的值（類似 __sync_fetch_and_add）。
 #[inline]
 #[cfg(target_has_atomic)]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -4066,7 +3817,7 @@ unsafe fn atomic_add<T: Copy, U: Copy>(dst: *mut T, val: U, order: Ordering) -> 
     }
 }
 
-/// Returns the previous value (like __sync_fetch_and_sub).
+/// 回傳先前的值（類似 __sync_fetch_and_sub）。
 #[inline]
 #[cfg(target_has_atomic)]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -4083,7 +3834,7 @@ unsafe fn atomic_sub<T: Copy, U: Copy>(dst: *mut T, val: U, order: Ordering) -> 
     }
 }
 
-/// Publicly exposed for stdarch; nobody else should use this.
+/// 公開給 stdarch 使用；其他人不應使用此函式。
 #[inline]
 #[cfg(target_has_atomic)]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -4280,7 +4031,7 @@ unsafe fn atomic_xor<T: Copy, U: Copy>(dst: *mut T, val: U, order: Ordering) -> 
     }
 }
 
-/// Updates `*dst` to the max value of `val` and the old value (signed comparison)
+/// 更新 `*dst` 為 `val` 和舊值的最大值（有號比較）
 #[inline]
 #[cfg(target_has_atomic)]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -4297,7 +4048,7 @@ unsafe fn atomic_max<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
     }
 }
 
-/// Updates `*dst` to the min value of `val` and the old value (signed comparison)
+/// 更新 `*dst` 為 `val` 和舊值的最小值（有號比較）
 #[inline]
 #[cfg(target_has_atomic)]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -4314,7 +4065,7 @@ unsafe fn atomic_min<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
     }
 }
 
-/// Updates `*dst` to the max value of `val` and the old value (unsigned comparison)
+/// 更新 `*dst` 為 `val` 和舊值的最大值（無號比較）
 #[inline]
 #[cfg(target_has_atomic)]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -4331,7 +4082,7 @@ unsafe fn atomic_umax<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
     }
 }
 
-/// Updates `*dst` to the min value of `val` and the old value (unsigned comparison)
+/// 更新 `*dst` 為 `val` 和舊值的最小值（無號比較）
 #[inline]
 #[cfg(target_has_atomic)]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -4348,36 +4099,34 @@ unsafe fn atomic_umin<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
     }
 }
 
-/// An atomic fence.
+/// 原子柵欄。
 ///
-/// Fences create synchronization between themselves and atomic operations or fences in other
-/// threads. To achieve this, a fence prevents the compiler and CPU from reordering certain types of
-/// memory operations around it.
+/// 柵欄在自身與其他執行緒中的原子操作或柵欄之間建立同步。為實現這一點，
+/// 柵欄阻止編譯器和 CPU 在其周圍重新排序某些類型的記憶體操作。
 ///
-/// There are 3 different ways to use an atomic fence:
+/// 使用原子柵欄有 3 種不同方式：
 ///
-/// - atomic - fence synchronization: an atomic operation with (at least) [`Release`] ordering
-///   semantics synchronizes with a fence with (at least) [`Acquire`] ordering semantics.
-/// - fence - atomic synchronization: a fence with (at least) [`Release`] ordering semantics
-///   synchronizes with an atomic operation with (at least) [`Acquire`] ordering semantics.
-/// - fence - fence synchronization: a fence with (at least) [`Release`] ordering semantics
-///   synchronizes with a fence with (at least) [`Acquire`] ordering semantics.
+/// - 原子 - 柵欄同步：具有（至少）[`Release`] 排序語義的原子操作與具有（至少）[`Acquire`]
+///   排序語義的柵欄同步。
+/// - 柵欄 - 原子同步：具有（至少）[`Release`] 排序語義的柵欄與具有（至少）[`Acquire`]
+///   排序語義的原子操作同步。
+/// - 柵欄 - 柵欄同步：具有（至少）[`Release`] 排序語義的柵欄與具有（至少）[`Acquire`]
+///   排序語義的柵欄同步。
 ///
-/// These 3 ways complement the regular, fence-less, atomic - atomic synchronization.
+/// 這 3 種方式補充了常規的、無柵欄的原子 - 原子同步。
 ///
-/// ## Atomic - Fence
+/// ## 原子 - 柵欄
 ///
-/// An atomic operation on one thread will synchronize with a fence on another thread when:
+/// 當以下條件成立時，一個執行緒上的原子操作將與另一個執行緒上的柵欄同步：
 ///
-/// -   on thread 1:
-///     -   an atomic operation 'X' with (at least) [`Release`] ordering semantics on some atomic
-///         object 'm',
+/// -   在執行緒 1 上：
+///     -   在某個原子物件 'm' 上具有（至少）[`Release`] 排序語義的原子操作 'X'，
 ///
-/// -   is paired on thread 2 with:
-///     -   an atomic read 'Y' with any order on 'm',
-///     -   followed by a fence 'B' with (at least) [`Acquire`] ordering semantics.
+/// -   與執行緒 2 上的以下操作配對：
+///     -   對 'm' 以任意順序進行原子讀取 'Y'，
+///     -   接著是具有（至少）[`Acquire`] 排序語義的柵欄 'B'。
 ///
-/// This provides a happens-before dependence between X and B.
+/// 這提供了 X 和 B 之間的先行發生依賴關係。
 ///
 /// ```text
 ///     Thread 1                                          Thread 2
@@ -4391,18 +4140,18 @@ unsafe fn atomic_umin<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
 ///                                                  }
 /// ```
 ///
-/// ## Fence - Atomic
+/// ## 柵欄 - 原子
 ///
-/// A fence on one thread will synchronize with an atomic operation on another thread when:
+/// 當以下條件成立時，一個執行緒上的柵欄將與另一個執行緒上的原子操作同步：
 ///
-/// -   on thread:
-///     -   a fence 'A' with (at least) [`Release`] ordering semantics,
-///     -   followed by an atomic write 'X' with any ordering on some atomic object 'm',
+/// -   在執行緒上：
+///     -   具有（至少）[`Release`] 排序語義的柵欄 'A'，
+///     -   接著是對某個原子物件 'm' 以任意順序進行的原子寫入 'X'，
 ///
-/// -   is paired on thread 2 with:
-///     -   an atomic operation 'Y' with (at least) [`Acquire`] ordering semantics.
+/// -   與執行緒 2 上的以下操作配對：
+///     -   具有（至少）[`Acquire`] 排序語義的原子操作 'Y'。
 ///
-/// This provides a happens-before dependence between A and Y.
+/// 這提供了 A 和 Y 之間的先行發生依賴關係。
 ///
 /// ```text
 ///     Thread 1                                          Thread 2
@@ -4416,19 +4165,19 @@ unsafe fn atomic_umin<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
 ///                                                  }
 /// ```
 ///
-/// ## Fence - Fence
+/// ## 柵欄 - 柵欄
 ///
-/// A fence on one thread will synchronize with a fence on another thread when:
+/// 當以下條件成立時，一個執行緒上的柵欄將與另一個執行緒上的柵欄同步：
 ///
-/// -   on thread 1:
-///     -   a fence 'A' which has (at least) [`Release`] ordering semantics,
-///     -   followed by an atomic write 'X' with any ordering on some atomic object 'm',
+/// -   在執行緒 1 上：
+///     -   具有（至少）[`Release`] 排序語義的柵欄 'A'，
+///     -   接著是對某個原子物件 'm' 以任意順序進行的原子寫入 'X'，
 ///
-/// -   is paired on thread 2 with:
-///     -   an atomic read 'Y' with any ordering on 'm',
-///     -   followed by a fence 'B' with (at least) [`Acquire`] ordering semantics.
+/// -   與執行緒 2 上的以下操作配對：
+///     -   對 'm' 以任意順序進行的原子讀取 'Y'，
+///     -   接著是具有（至少）[`Acquire`] 排序語義的柵欄 'B'。
 ///
-/// This provides a happens-before dependence between A and B.
+/// 這提供了 A 和 B 之間的先行發生依賴關係。
 ///
 /// ```text
 ///     Thread 1                                          Thread 2
@@ -4443,28 +4192,25 @@ unsafe fn atomic_umin<T: Copy>(dst: *mut T, val: T, order: Ordering) -> T {
 ///                                                  }
 /// ```
 ///
-/// ## Mandatory Atomic
+/// ## 強制原子
 ///
-/// Note that in the examples above, it is crucial that the access to `m` are atomic. Fences cannot
-/// be used to establish synchronization between non-atomic accesses in different threads. However,
-/// thanks to the happens-before relationship, any non-atomic access that happen-before the atomic
-/// operation or fence with (at least) [`Release`] ordering semantics are now also properly
-/// synchronized with any non-atomic accesses that happen-after the atomic operation or fence with
-/// (at least) [`Acquire`] ordering semantics.
+/// 注意，在上述範例中，對 `m` 的存取必須是原子的，這一點至關重要。柵欄不能用於在
+/// 不同執行緒的非原子存取之間建立同步。然而，由於先行發生關係，任何在具有（至少）
+/// [`Release`] 排序語義的原子操作或柵欄之前發生的非原子存取，現在也與在具有（至少）
+/// [`Acquire`] 排序語義的原子操作或柵欄之後發生的任何非原子存取正確同步。
 ///
-/// ## Memory Ordering
+/// ## 記憶體排序
 ///
-/// A fence which has [`SeqCst`] ordering, in addition to having both [`Acquire`] and [`Release`]
-/// semantics, participates in the global program order of the other [`SeqCst`] operations and/or
-/// fences.
+/// 具有 [`SeqCst`] 排序的柵欄除了同時具有 [`Acquire`] 和 [`Release`] 語義外，
+/// 還參與其他 [`SeqCst`] 操作和/或柵欄的全域程式順序。
 ///
-/// Accepts [`Acquire`], [`Release`], [`AcqRel`] and [`SeqCst`] orderings.
+/// 接受 [`Acquire`]、[`Release`]、[`AcqRel`] 和 [`SeqCst`] 排序。
 ///
-/// # Panics
+/// # 恐慌（Panics）
 ///
-/// Panics if `order` is [`Relaxed`].
+/// 如果 `order` 是 [`Relaxed`] 則 panic。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::sync::atomic::AtomicBool;
@@ -4516,43 +4262,37 @@ pub fn fence(order: Ordering) {
     }
 }
 
-/// A "compiler-only" atomic fence.
+/// 「僅限編譯器」的原子柵欄。
 ///
-/// Like [`fence`], this function establishes synchronization with other atomic operations and
-/// fences. However, unlike [`fence`], `compiler_fence` only establishes synchronization with
-/// operations *in the same thread*. This may at first sound rather useless, since code within a
-/// thread is typically already totally ordered and does not need any further synchronization.
-/// However, there are cases where code can run on the same thread without being ordered:
-/// - The most common case is that of a *signal handler*: a signal handler runs in the same thread
-///   as the code it interrupted, but it is not ordered with respect to that code. `compiler_fence`
-///   can be used to establish synchronization between a thread and its signal handler, the same way
-///   that `fence` can be used to establish synchronization across threads.
-/// - Similar situations can arise in embedded programming with interrupt handlers, or in custom
-///   implementations of preemptive green threads. In general, `compiler_fence` can establish
-///   synchronization with code that is guaranteed to run on the same hardware CPU.
+/// 與 [`柵欄`][`fence`] 類似，此函式與其他原子操作和柵欄建立同步。然而，與 [`fence`] 不同，
+/// `compiler_fence` 僅與*同一執行緒*中的操作建立同步。這乍看之下似乎毫無用處，因為執行緒內的
+/// 程式碼通常已經完全有序，不需要進一步的同步。然而，在某些情況下，程式碼可以在同一執行緒上
+/// 運行而沒有排序：
+/// - 最常見的情況是*信號處理器*：信號處理器在與其中斷的程式碼相同的執行緒中運行，
+///   但它與該程式碼沒有排序關係。`compiler_fence` 可用於在執行緒與其信號處理器之間建立同步，
+///   就像 `fence` 可用於在執行緒之間建立同步一樣。
+/// - 在嵌入式程式設計的中斷處理器中，或在搶佔式綠色執行緒的自定義實作中，也會出現類似情況。
+///   一般而言，`compiler_fence` 可以與保證在同一硬體 CPU 上運行的程式碼建立同步。
 ///
-/// See [`fence`] for how a fence can be used to achieve synchronization. Note that just like
-/// [`fence`], synchronization still requires atomic operations to be used in both threads -- it is
-/// not possible to perform synchronization entirely with fences and non-atomic operations.
+/// 有關如何使用柵欄來實現同步，請參閱 [`fence`][`fence`]。請注意，就像 [`fence`][`fence`] 一樣，
+/// 同步仍然需要在兩個執行緒中使用原子操作——不可能僅透過柵欄和非原子操作來執行同步。
 ///
-/// `compiler_fence` does not emit any machine code, but restricts the kinds of memory re-ordering
-/// the compiler is allowed to do. `compiler_fence` corresponds to [`atomic_signal_fence`] in C and
-/// C++.
+/// `compiler_fence` 不發出任何機器碼，但限制了編譯器允許執行的記憶體重新排序類型。
+/// `compiler_fence` 對應於 C 和 C++ 中的 [`atomic_signal_fence`]。
 ///
 /// [`atomic_signal_fence`]: https://en.cppreference.com/w/cpp/atomic/atomic_signal_fence
 ///
-/// # Panics
+/// # 恐慌（Panics）
 ///
-/// Panics if `order` is [`Relaxed`].
+/// 如果 `order` 是 [`Relaxed`] 則 panic。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Without the two `compiler_fence` calls, the read of `IMPORTANT_VARIABLE` in `signal_handler`
-/// is *undefined behavior* due to a data race, despite everything happening in a single thread.
-/// This is because the signal handler is considered to run concurrently with its associated
-/// thread, and explicit synchronization is required to pass data between a thread and its
-/// signal handler. The code below uses two `compiler_fence` calls to establish the usual
-/// release-acquire synchronization pattern (see [`fence`] for an image).
+/// 如果沒有兩個 `compiler_fence` 呼叫，`signal_handler` 中對 `IMPORTANT_VARIABLE` 的讀取
+/// 將因資料競爭而產生*未定義行為*，儘管所有事情都發生在單一執行緒中。這是因為信號處理器被認為
+/// 與其關聯的執行緒並行運行，且需要明確的同步才能在執行緒和其信號處理器之間傳遞資料。
+/// 下面的程式碼使用兩個 `compiler_fence` 呼叫來建立常見的釋放-獲取同步模式
+/// （有關圖示，請參閱 [`fence`][`fence`]）。
 ///
 /// ```
 /// use std::sync::atomic::AtomicBool;
@@ -4618,9 +4358,9 @@ impl<T> fmt::Pointer for AtomicPtr<T> {
     }
 }
 
-/// Signals the processor that it is inside a busy-wait spin-loop ("spin lock").
+/// 向處理器發出信號，表示正在忙碌等待的自旋迴圈（「自旋鎖」）中。
 ///
-/// This function is deprecated in favor of [`hint::spin_loop`].
+/// 此函式已棄用，請改用 [`hint::spin_loop`][`hint::spin_loop`]。
 ///
 /// [`hint::spin_loop`]: crate::hint::spin_loop
 #[inline]

@@ -2,11 +2,11 @@ use crate::ops::DerefMut;
 use crate::pin::Pin;
 use crate::task::{Context, Poll};
 
-/// A trait for dealing with asynchronous iterators.
+/// 處理非同步迭代器的特徵。
 ///
-/// This is the main async iterator trait. For more about the concept of async iterators
-/// generally, please see the [module-level documentation]. In particular, you
-/// may want to know how to [implement `AsyncIterator`][impl].
+/// 這是主要的非同步迭代器特徵。有關非同步迭代器概念的更多資訊，
+/// 請參閱[模組層級文件][module-level documentation]。特別是，你可能想了解
+/// 如何[實作 `AsyncIterator`][impl]。
 ///
 /// [module-level documentation]: index.html
 /// [impl]: index.html#implementing-async-iterator
@@ -15,67 +15,53 @@ use crate::task::{Context, Poll};
 #[doc(alias = "Stream")]
 #[lang = "async_iterator"]
 pub trait AsyncIterator {
-    /// The type of items yielded by the async iterator.
+    /// 非同步迭代器產生的項目型別。
     type Item;
 
-    /// Attempts to pull out the next value of this async iterator, registering the
-    /// current task for wakeup if the value is not yet available, and returning
-    /// `None` if the async iterator is exhausted.
+    /// 嘗試取出此非同步迭代器的下一個值，若值尚未可用則為當前任務登記喚醒，
+    /// 若非同步迭代器已耗盡則回傳 `None`。
     ///
-    /// # Return value
+    /// # 回傳值
     ///
-    /// There are several possible return values, each indicating a distinct
-    /// async iterator state:
+    /// 有幾種可能的回傳值，各自表示不同的非同步迭代器狀態：
     ///
-    /// - `Poll::Pending` means that this async iterator's next value is not ready
-    ///   yet. Implementations will ensure that the current task will be notified
-    ///   when the next value may be ready.
+    /// - `Poll::Pending` 表示此非同步迭代器的下一個值尚未就緒。
+    ///   實作應確保當下一個值可能就緒時，當前任務將被通知。
     ///
-    /// - `Poll::Ready(Some(val))` means that the async iterator has successfully
-    ///   produced a value, `val`, and may produce further values on subsequent
-    ///   `poll_next` calls.
+    /// - `Poll::Ready(Some(val))` 表示非同步迭代器已成功產生值 `val`，
+    ///   並可能在後續的 `poll_next` 呼叫中產生更多值。
     ///
-    /// - `Poll::Ready(None)` means that the async iterator has terminated, and
-    ///   `poll_next` should not be invoked again.
+    /// - `Poll::Ready(None)` 表示非同步迭代器已終止，不應再次呼叫 `poll_next`。
     ///
     /// # Panics
     ///
-    /// Once an async iterator has finished (returned `Ready(None)` from `poll_next`), calling its
-    /// `poll_next` method again may panic, block forever, or cause other kinds of
-    /// problems; the `AsyncIterator` trait places no requirements on the effects of
-    /// such a call. However, as the `poll_next` method is not marked `unsafe`,
-    /// Rust's usual rules apply: calls must never cause undefined behavior
-    /// (memory corruption, incorrect use of `unsafe` functions, or the like),
-    /// regardless of the async iterator's state.
+    /// 一旦非同步迭代器完成（從 `poll_next` 回傳 `Ready(None)`），再次呼叫其
+    /// `poll_next` 方法可能會 panic、永久阻塞或導致其他問題；`AsyncIterator` 特徵
+    /// 對此類呼叫的效果沒有任何要求。但是，由於 `poll_next` 方法未標記為 `unsafe`，
+    /// Rust 的常規規則適用：呼叫絕不能導致未定義行為（記憶體損壞、不正確使用
+    /// `unsafe` 函式等），無論非同步迭代器的狀態如何。
     #[lang = "async_iterator_poll_next"]
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>>;
 
-    /// Returns the bounds on the remaining length of the async iterator.
+    /// 回傳非同步迭代器剩餘長度的界限。
     ///
-    /// Specifically, `size_hint()` returns a tuple where the first element
-    /// is the lower bound, and the second element is the upper bound.
+    /// 具體而言，`size_hint()` 回傳一個元組，其中第一個元素為下界，第二個元素為上界。
     ///
-    /// The second half of the tuple that is returned is an <code>[Option]<[usize]></code>.
-    /// A [`None`] here means that either there is no known upper bound, or the
-    /// upper bound is larger than [`usize`].
+    /// 回傳元組的第二個部分是 <code>[Option]<[usize]></code>。
+    /// 此處的 [`None`] 表示沒有已知的上界，或上界大於 [`usize`]。
     ///
-    /// # Implementation notes
+    /// # 實作注意事項
     ///
-    /// It is not enforced that an async iterator implementation yields the declared
-    /// number of elements. A buggy async iterator may yield less than the lower bound
-    /// or more than the upper bound of elements.
+    /// 不強制要求非同步迭代器實作產生所宣告數量的元素。有缺陷的非同步迭代器可能
+    /// 產生少於下界或多於上界的元素。
     ///
-    /// `size_hint()` is primarily intended to be used for optimizations such as
-    /// reserving space for the elements of the async iterator, but must not be
-    /// trusted to e.g., omit bounds checks in unsafe code. An incorrect
-    /// implementation of `size_hint()` should not lead to memory safety
-    /// violations.
+    /// `size_hint()` 主要用於最佳化目的，例如為非同步迭代器的元素預留空間，
+    /// 但不得被信賴用於例如在 unsafe 程式碼中省略邊界檢查。`size_hint()` 的錯誤
+    /// 實作不應導致記憶體安全性違規。
     ///
-    /// That said, the implementation should provide a correct estimation,
-    /// because otherwise it would be a violation of the trait's protocol.
+    /// 話雖如此，實作應提供正確的估計，否則會違反特徵的協定。
     ///
-    /// The default implementation returns <code>(0, [None])</code> which is correct for any
-    /// async iterator.
+    /// 預設實作回傳 <code>(0, [None])</code>，對任何非同步迭代器都是正確的。
     #[inline]
     fn size_hint(&self) -> (usize, Option<usize>) {
         (0, None)
@@ -114,8 +100,8 @@ where
 
 #[unstable(feature = "async_gen_internals", issue = "none")]
 impl<T> Poll<Option<T>> {
-    /// A helper function for internal desugaring -- produces `Ready(Some(t))`,
-    /// which corresponds to the async iterator yielding a value.
+    /// 內部去語法糖的輔助函式 —— 產生 `Ready(Some(t))`，
+    /// 對應非同步迭代器產生一個值。
     #[doc(hidden)]
     #[unstable(feature = "async_gen_internals", issue = "none")]
     #[lang = "AsyncGenReady"]
@@ -123,31 +109,31 @@ impl<T> Poll<Option<T>> {
         Poll::Ready(Some(t))
     }
 
-    /// A helper constant for internal desugaring -- produces `Pending`,
-    /// which corresponds to the async iterator pending on an `.await`.
+    /// 內部去語法糖的輔助常數 —— 產生 `Pending`，
+    /// 對應非同步迭代器在 `.await` 上等待。
     #[doc(hidden)]
     #[unstable(feature = "async_gen_internals", issue = "none")]
     #[lang = "AsyncGenPending"]
     // FIXME(gen_blocks): This probably could be deduplicated.
     pub const PENDING: Self = Poll::Pending;
 
-    /// A helper constant for internal desugaring -- produces `Ready(None)`,
-    /// which corresponds to the async iterator finishing its iteration.
+    /// 內部去語法糖的輔助常數 —— 產生 `Ready(None)`，
+    /// 對應非同步迭代器完成其迭代。
     #[doc(hidden)]
     #[unstable(feature = "async_gen_internals", issue = "none")]
     #[lang = "AsyncGenFinished"]
     pub const FINISHED: Self = Poll::Ready(None);
 }
 
-/// Converts something into an async iterator
+/// 將某物轉換為非同步迭代器
 #[unstable(feature = "async_iterator", issue = "79024")]
 pub trait IntoAsyncIterator {
-    /// The type of the item yielded by the iterator
+    /// 迭代器產生的項目型別
     type Item;
-    /// The type of the resulting iterator
+    /// 結果迭代器的型別
     type IntoAsyncIter: AsyncIterator<Item = Self::Item>;
 
-    /// Converts `self` into an async iterator
+    /// 將 `self` 轉換為非同步迭代器
     #[lang = "into_async_iter_into_iter"]
     fn into_async_iter(self) -> Self::IntoAsyncIter;
 }

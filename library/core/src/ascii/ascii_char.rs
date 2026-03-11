@@ -6,48 +6,46 @@
 use crate::mem::transmute;
 use crate::{assert_unsafe_precondition, fmt};
 
-/// One of the 128 Unicode characters from U+0000 through U+007F,
-/// often known as the [ASCII] subset.
+/// 128 個 Unicode 字元中從 U+0000 到 U+007F 的其中一個，
+/// 通常稱為 [ASCII] 子集。
 ///
-/// Officially, this is the first [block] in Unicode, _Basic Latin_.
-/// For details, see the [*C0 Controls and Basic Latin*][chart] code chart.
+/// 正式而言，這是 Unicode 中的第一個[區塊][block]，即*基本拉丁文*。
+/// 詳情請參閱 [*C0 控制符與基本拉丁文*][chart] 碼表。
 ///
-/// This block was based on older 7-bit character code standards such as
-/// ANSI X3.4-1977, ISO 646-1973, and [NIST FIPS 1-2].
+/// 此區塊基於較舊的 7 位元字元編碼標準，例如
+/// ANSI X3.4-1977、ISO 646-1973 和 [NIST FIPS 1-2]。
 ///
-/// # When to use this
+/// # 使用時機
 ///
-/// The main advantage of this subset is that it's always valid UTF-8.  As such,
-/// the `&[ascii::Char]` -> `&str` conversion function (as well as other related
-/// ones) are O(1): *no* runtime checks are needed.
+/// 此子集的主要優點是它總是合法的 UTF-8。因此，
+/// `&[ascii::Char]` -> `&str` 轉換函式（以及其他相關函式）
+/// 是 O(1)：*不需要*執行期檢查。
 ///
-/// If you're consuming strings, you should usually handle Unicode and thus
-/// accept `str`s, not limit yourself to `ascii::Char`s.
+/// 如果您在處理字串，通常應該處理 Unicode 並因此
+/// 接受 `str`，而不要將自己限制在 `ascii::Char` 上。
 ///
-/// However, certain formats are intentionally designed to produce ASCII-only
-/// output in order to be 8-bit-clean.  In those cases, it can be simpler and
-/// faster to generate `ascii::Char`s instead of dealing with the variable width
-/// properties of general UTF-8 encoded strings, while still allowing the result
-/// to be used freely with other Rust things that deal in general `str`s.
+/// 然而，某些格式被刻意設計為只產生 ASCII 輸出，以達到 8 位元相容。
+/// 在這些情況下，生成 `ascii::Char` 可能比處理一般 UTF-8 編碼字串的
+/// 可變寬度屬性更簡單快速，同時仍允許結果透過 `as_str` 與其他
+/// 處理一般 `str` 的 Rust 程式碼自由互用。
 ///
-/// For example, a UUID library might offer a way to produce the string
-/// representation of a UUID as an `[ascii::Char; 36]` to avoid memory
-/// allocation yet still allow it to be used as UTF-8 via `as_str` without
-/// paying for validation (or needing `unsafe` code) the way it would if it
-/// were provided as a `[u8; 36]`.
+/// 例如，UUID 函式庫可能提供一種方式，將 UUID 的字串表示
+/// 作為 `[ascii::Char; 36]` 生成，以避免記憶體分配，
+/// 同時仍允許透過 `as_str` 將其用作 UTF-8，
+/// 而無需像提供 `[u8; 36]` 那樣支付驗證代價（或需要 `unsafe` 程式碼）。
 ///
-/// # Layout
+/// # 佈局
 ///
-/// This type is guaranteed to have a size and alignment of 1 byte.
+/// 此型別保證其大小和對齊均為 1 位元組。
 ///
-/// # Names
+/// # 名稱
 ///
-/// The variants on this type are [Unicode names][NamesList] of the characters
-/// in upper camel case, with a few tweaks:
-/// - For `<control>` characters, the primary alias name is used.
-/// - `LATIN` is dropped, as this block has no non-latin letters.
-/// - `LETTER` is dropped, as `CAPITAL`/`SMALL` suffices in this block.
-/// - `DIGIT`s use a single digit rather than writing out `ZERO`, `ONE`, etc.
+/// 此型別上的變體是字元的 [Unicode 名稱][NamesList]，
+/// 採用大駝峰命名法，並有少許調整：
+/// - 對於 `<control>` 字元，使用主要別名。
+/// - 省略 `LATIN`，因為此區塊沒有非拉丁字母。
+/// - 省略 `LETTER`，因為此區塊中 `CAPITAL`/`SMALL` 已足夠區分。
+/// - `DIGIT` 使用單一數字，而非寫出 `ZERO`、`ONE` 等。
 ///
 /// [ASCII]: https://www.unicode.org/glossary/index.html#ASCII
 /// [block]: https://www.unicode.org/glossary/index.html#block
@@ -446,16 +444,16 @@ pub enum AsciiChar {
 }
 
 impl AsciiChar {
-    /// The character with the lowest ASCII code.
+    /// ASCII 碼最小的字元。
     #[unstable(feature = "ascii_char", issue = "110998")]
     pub const MIN: Self = Self::Null;
 
-    /// The character with the highest ASCII code.
+    /// ASCII 碼最大的字元。
     #[unstable(feature = "ascii_char", issue = "110998")]
     pub const MAX: Self = Self::Delete;
 
-    /// Creates an ASCII character from the byte `b`,
-    /// or returns `None` if it's too large.
+    /// 從位元組 `b` 建立 ASCII 字元，
+    /// 若 `b` 過大則回傳 `None`。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const fn from_u8(b: u8) -> Option<Self> {
@@ -467,12 +465,12 @@ impl AsciiChar {
         }
     }
 
-    /// Creates an ASCII character from the byte `b`,
-    /// without checking whether it's valid.
+    /// 從位元組 `b` 建立 ASCII 字元，
+    /// 不檢查其是否合法。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `b` must be in `0..=127`, or else this is UB.
+    /// `b` 必須在 `0..=127` 範圍內，否則這是 UB。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const unsafe fn from_u8_unchecked(b: u8) -> Self {
@@ -480,10 +478,10 @@ impl AsciiChar {
         unsafe { transmute(b) }
     }
 
-    /// When passed the *number* `0`, `1`, …, `9`, returns the *character*
-    /// `'0'`, `'1'`, …, `'9'` respectively.
+    /// 傳入*數字* `0`、`1`、…、`9` 時，分別回傳*字元*
+    /// `'0'`、`'1'`、…、`'9'`。
     ///
-    /// If `d >= 10`, returns `None`.
+    /// 若 `d >= 10` 則回傳 `None`。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const fn digit(d: u8) -> Option<Self> {
@@ -495,21 +493,20 @@ impl AsciiChar {
         }
     }
 
-    /// When passed the *number* `0`, `1`, …, `9`, returns the *character*
-    /// `'0'`, `'1'`, …, `'9'` respectively, without checking that it's in-range.
+    /// 傳入*數字* `0`、`1`、…、`9` 時，分別回傳*字元*
+    /// `'0'`、`'1'`、…、`'9'`，不檢查是否在範圍內。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This is immediate UB if called with `d > 64`.
+    /// 若以 `d > 64` 呼叫，這是立即的 UB。
     ///
-    /// If `d >= 10` and `d <= 64`, this is allowed to return any value or panic.
-    /// Notably, it should not be expected to return hex digits, or any other
-    /// reasonable extension of the decimal digits.
+    /// 若 `d >= 10` 且 `d <= 64`，允許回傳任意值或 panic。
+    /// 特別注意，不應期望此方法回傳十六進位數字或其他
+    /// 合理的十進位數字擴充。
     ///
-    /// (This loose safety condition is intended to simplify soundness proofs
-    /// when writing code using this method, since the implementation doesn't
-    /// need something really specific, not to make those other arguments do
-    /// something useful. It might be tightened before stabilization.)
+    /// （此寬鬆的安全條件旨在簡化使用此方法時編寫程式碼的
+    /// 健全性證明，因為實作不需要非常具體的東西，
+    /// 而不是讓其他參數做有用的事情。它可能在穩定化之前收緊。）
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     #[track_caller]
@@ -529,34 +526,34 @@ impl AsciiChar {
         }
     }
 
-    /// Gets this ASCII character as a byte.
+    /// 以位元組形式取得此 ASCII 字元。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const fn to_u8(self) -> u8 {
         self as u8
     }
 
-    /// Gets this ASCII character as a `char` Unicode Scalar Value.
+    /// 以 `char` Unicode 純量值形式取得此 ASCII 字元。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const fn to_char(self) -> char {
         self as u8 as char
     }
 
-    /// Views this ASCII character as a one-code-unit UTF-8 `str`.
+    /// 以單一碼元的 UTF-8 `str` 形式檢視此 ASCII 字元。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const fn as_str(&self) -> &str {
         crate::slice::from_ref(self).as_str()
     }
 
-    /// Makes a copy of the value in its upper case equivalent.
+    /// 建立值的大寫等效副本。
     ///
-    /// Letters 'a' to 'z' are mapped to 'A' to 'Z'.
+    /// 字母 'a' 到 'z' 映射為 'A' 到 'Z'。
     ///
-    /// To uppercase the value in-place, use [`make_uppercase`].
+    /// 要原地轉換為大寫，請使用 [`make_uppercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -580,13 +577,13 @@ impl AsciiChar {
         unsafe { Self::from_u8_unchecked(uppercase_byte) }
     }
 
-    /// Makes a copy of the value in its lower case equivalent.
+    /// 建立值的小寫等效副本。
     ///
-    /// Letters 'A' to 'Z' are mapped to 'a' to 'z'.
+    /// 字母 'A' 到 'Z' 映射為 'a' 到 'z'。
     ///
-    /// To lowercase the value in-place, use [`make_lowercase`].
+    /// 要原地轉換為小寫，請使用 [`make_lowercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -610,11 +607,11 @@ impl AsciiChar {
         unsafe { Self::from_u8_unchecked(lowercase_byte) }
     }
 
-    /// Checks that two values are a case-insensitive match.
+    /// 檢查兩個值是否不區分大小寫地相等。
     ///
-    /// This is equivalent to `to_lowercase(a) == to_lowercase(b)`.
+    /// 這等同於 `to_lowercase(a) == to_lowercase(b)`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -633,14 +630,14 @@ impl AsciiChar {
         self.to_u8().to_ascii_lowercase() == other.to_u8().to_ascii_lowercase()
     }
 
-    /// Converts this value to its upper case equivalent in-place.
+    /// 原地將此值轉換為大寫等效形式。
     ///
-    /// Letters 'a' to 'z' are mapped to 'A' to 'Z'.
+    /// 字母 'a' 到 'z' 映射為 'A' 到 'Z'。
     ///
-    /// To return a new uppercased value without modifying the existing one, use
-    /// [`to_uppercase`].
+    /// 若要回傳新的大寫值而不修改現有值，請使用
+    /// [`to_uppercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -660,14 +657,14 @@ impl AsciiChar {
         *self = self.to_uppercase();
     }
 
-    /// Converts this value to its lower case equivalent in-place.
+    /// 原地將此值轉換為小寫等效形式。
     ///
-    /// Letters 'A' to 'Z' are mapped to 'a' to 'z'.
+    /// 字母 'A' 到 'Z' 映射為 'a' 到 'z'。
     ///
-    /// To return a new lowercased value without modifying the existing one, use
-    /// [`to_lowercase`].
+    /// 若要回傳新的小寫值而不修改現有值，請使用
+    /// [`to_lowercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -687,12 +684,12 @@ impl AsciiChar {
         *self = self.to_lowercase();
     }
 
-    /// Checks if the value is an alphabetic character:
+    /// 檢查值是否為字母字元：
     ///
-    /// - 0x41 'A' ..= 0x5A 'Z', or
-    /// - 0x61 'a' ..= 0x7A 'z'.
+    /// - 0x41 'A' ..= 0x5A 'Z'，或
+    /// - 0x61 'a' ..= 0x7A 'z'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -725,10 +722,10 @@ impl AsciiChar {
         self.to_u8().is_ascii_alphabetic()
     }
 
-    /// Checks if the value is an uppercase character:
-    /// 0x41 'A' ..= 0x5A 'Z'.
+    /// 檢查值是否為大寫字元：
+    /// 0x41 'A' ..= 0x5A 'Z'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -761,10 +758,10 @@ impl AsciiChar {
         self.to_u8().is_ascii_uppercase()
     }
 
-    /// Checks if the value is a lowercase character:
-    /// 0x61 'a' ..= 0x7A 'z'.
+    /// 檢查值是否為小寫字元：
+    /// 0x61 'a' ..= 0x7A 'z'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -797,13 +794,13 @@ impl AsciiChar {
         self.to_u8().is_ascii_lowercase()
     }
 
-    /// Checks if the value is an alphanumeric character:
+    /// 檢查值是否為英數字元：
     ///
-    /// - 0x41 'A' ..= 0x5A 'Z', or
-    /// - 0x61 'a' ..= 0x7A 'z', or
-    /// - 0x30 '0' ..= 0x39 '9'.
+    /// - 0x41 'A' ..= 0x5A 'Z'，或
+    /// - 0x61 'a' ..= 0x7A 'z'，或
+    /// - 0x30 '0' ..= 0x39 '9'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -836,10 +833,10 @@ impl AsciiChar {
         self.to_u8().is_ascii_alphanumeric()
     }
 
-    /// Checks if the value is a decimal digit:
-    /// 0x30 '0' ..= 0x39 '9'.
+    /// 檢查值是否為十進位數字：
+    /// 0x30 '0' ..= 0x39 '9'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -872,10 +869,10 @@ impl AsciiChar {
         self.to_u8().is_ascii_digit()
     }
 
-    /// Checks if the value is an octal digit:
-    /// 0x30 '0' ..= 0x37 '7'.
+    /// 檢查值是否為八進位數字：
+    /// 0x30 '0' ..= 0x37 '7'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants, is_ascii_octdigit)]
@@ -910,13 +907,13 @@ impl AsciiChar {
         self.to_u8().is_ascii_octdigit()
     }
 
-    /// Checks if the value is a hexadecimal digit:
+    /// 檢查值是否為十六進位數字：
     ///
-    /// - 0x30 '0' ..= 0x39 '9', or
-    /// - 0x41 'A' ..= 0x46 'F', or
-    /// - 0x61 'a' ..= 0x66 'f'.
+    /// - 0x30 '0' ..= 0x39 '9'，或
+    /// - 0x41 'A' ..= 0x46 'F'，或
+    /// - 0x61 'a' ..= 0x66 'f'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -949,14 +946,14 @@ impl AsciiChar {
         self.to_u8().is_ascii_hexdigit()
     }
 
-    /// Checks if the value is a punctuation character:
+    /// 檢查值是否為標點符號字元：
     ///
-    /// - 0x21 ..= 0x2F `! " # $ % & ' ( ) * + , - . /`, or
-    /// - 0x3A ..= 0x40 `: ; < = > ? @`, or
-    /// - 0x5B ..= 0x60 `` [ \ ] ^ _ ` ``, or
+    /// - 0x21 ..= 0x2F `! " # $ % & ' ( ) * + , - . /`，或
+    /// - 0x3A ..= 0x40 `: ; < = > ? @`，或
+    /// - 0x5B ..= 0x60 `` [ \ ] ^ _ ` ``，或
     /// - 0x7B ..= 0x7E `{ | } ~`
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -989,10 +986,10 @@ impl AsciiChar {
         self.to_u8().is_ascii_punctuation()
     }
 
-    /// Checks if the value is a graphic character:
-    /// 0x21 '!' ..= 0x7E '~'.
+    /// 檢查值是否為可顯示字元：
+    /// 0x21 '!' ..= 0x7E '~'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -1025,27 +1022,24 @@ impl AsciiChar {
         self.to_u8().is_ascii_graphic()
     }
 
-    /// Checks if the value is a whitespace character:
-    /// 0x20 SPACE, 0x09 HORIZONTAL TAB, 0x0A LINE FEED,
-    /// 0x0C FORM FEED, or 0x0D CARRIAGE RETURN.
+    /// 檢查值是否為空白字元：
+    /// 0x20 SPACE、0x09 HORIZONTAL TAB、0x0A LINE FEED、
+    /// 0x0C FORM FEED 或 0x0D CARRIAGE RETURN。
     ///
-    /// Rust uses the WhatWG Infra Standard's [definition of ASCII
-    /// whitespace][infra-aw]. There are several other definitions in
-    /// wide use. For instance, [the POSIX locale][pct] includes
-    /// 0x0B VERTICAL TAB as well as all the above characters,
-    /// but—from the very same specification—[the default rule for
-    /// "field splitting" in the Bourne shell][bfs] considers *only*
-    /// SPACE, HORIZONTAL TAB, and LINE FEED as whitespace.
+    /// Rust 使用 WhatWG Infra 標準的 [ASCII 空白字元定義][infra-aw]。
+    /// 還有其他幾種廣泛使用的定義。例如，[POSIX 區域設定][pct] 除了
+    /// 上述所有字元外還包括 0x0B VERTICAL TAB，
+    /// 但——從同一規範中——[Bourne shell 中「欄位分割」的預設規則][bfs]
+    /// 只將 SPACE、HORIZONTAL TAB 和 LINE FEED 視為空白字元。
     ///
-    /// If you are writing a program that will process an existing
-    /// file format, check what that format's definition of whitespace is
-    /// before using this function.
+    /// 若您正在編寫將處理現有檔案格式的程式，請在使用此函式之前
+    /// 檢查該格式對空白字元的定義。
     ///
     /// [infra-aw]: https://infra.spec.whatwg.org/#ascii-whitespace
     /// [pct]: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap07.html#tag_07_03_01
     /// [bfs]: https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html#tag_18_06_05
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -1078,12 +1072,11 @@ impl AsciiChar {
         self.to_u8().is_ascii_whitespace()
     }
 
-    /// Checks if the value is a control character:
-    /// 0x00 NUL ..= 0x1F UNIT SEPARATOR, or 0x7F DELETE.
-    /// Note that most whitespace characters are control
-    /// characters, but SPACE is not.
+    /// 檢查值是否為控制字元：
+    /// 0x00 NUL ..= 0x1F UNIT SEPARATOR 或 0x7F DELETE。
+    /// 注意大多數空白字元是控制字元，但 SPACE 不是。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -1116,13 +1109,11 @@ impl AsciiChar {
         self.to_u8().is_ascii_control()
     }
 
-    /// Returns an iterator that produces an escaped version of a
-    /// character.
+    /// 回傳一個迭代器，產生字元的轉義版本。
     ///
-    /// The behavior is identical to
-    /// [`ascii::escape_default`](crate::ascii::escape_default).
+    /// 行為與 [`ascii::escape_default`](crate::ascii::escape_default) 完全相同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ascii_char, ascii_char_variants)]
@@ -1171,7 +1162,7 @@ macro_rules! into_int_impl {
 into_int_impl!(u8 u16 u32 u64 u128 char);
 
 impl [AsciiChar] {
-    /// Views this slice of ASCII characters as a UTF-8 `str`.
+    /// 以 UTF-8 `str` 形式檢視此 ASCII 字元切片。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const fn as_str(&self) -> &str {
@@ -1182,7 +1173,7 @@ impl [AsciiChar] {
         unsafe { &*str_ptr }
     }
 
-    /// Views this slice of ASCII characters as a slice of `u8` bytes.
+    /// 以 `u8` 位元組切片形式檢視此 ASCII 字元切片。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
     pub const fn as_bytes(&self) -> &[u8] {

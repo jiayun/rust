@@ -1,10 +1,10 @@
 #![stable(feature = "duration_core", since = "1.25.0")]
 
-//! Temporal quantification.
+//! 時間量化。
 //!
-//! # Examples:
+//! # 範例:
 //!
-//! There are multiple ways to create a new [`Duration`]:
+//! 建立新的 [`Duration`] 有多種方式：
 //!
 //! ```
 //! # use std::time::Duration;
@@ -38,20 +38,17 @@ const HOURS_PER_DAY: u64 = 24;
 #[unstable(feature = "duration_units", issue = "120301")]
 const DAYS_PER_WEEK: u64 = 7;
 
-/// A `Duration` type to represent a span of time, typically used for system
-/// timeouts.
+/// 表示一段時間跨度的 `Duration` 型別，通常用於系統逾時。
 ///
-/// Each `Duration` is composed of a whole number of seconds and a fractional part
-/// represented in nanoseconds. If the underlying system does not support
-/// nanosecond-level precision, APIs binding a system timeout will typically round up
-/// the number of nanoseconds.
+/// 每個 `Duration` 由整數秒數和以奈秒表示的小數部分組成。若底層系統不支援
+/// 奈秒精度，綁定系統逾時的 API 通常會將奈秒數向上取整。
 ///
-/// [`Duration`]s implement many common traits, including [`Add`], [`Sub`], and other
-/// [`ops`] traits. It implements [`Default`] by returning a zero-length `Duration`.
+/// [`Duration`] 實作了許多常見特徵，包括 [`Add`]、[`Sub`] 和其他
+/// [`ops`] 特徵。它透過回傳零長度的 `Duration` 來實作 [`Default`]。
 ///
 /// [`ops`]: crate::ops
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::time::Duration;
@@ -65,16 +62,14 @@ const DAYS_PER_WEEK: u64 = 7;
 /// let ten_millis = Duration::from_millis(10);
 /// ```
 ///
-/// # Formatting `Duration` values
+/// # 格式化 `Duration` 值
 ///
-/// `Duration` intentionally does not have a `Display` impl, as there are a
-/// variety of ways to format spans of time for human readability. `Duration`
-/// provides a `Debug` impl that shows the full precision of the value.
+/// `Duration` 有意不提供 `Display` 實作，因為有多種方式可以將時間跨度
+/// 格式化為人類可讀的形式。`Duration` 提供了 `Debug` 實作，顯示值的完整精度。
 ///
-/// The `Debug` output uses the non-ASCII "µs" suffix for microseconds. If your
-/// program output may appear in contexts that cannot rely on full Unicode
-/// compatibility, you may wish to format `Duration` objects yourself or use a
-/// crate to do so.
+/// `Debug` 輸出對微秒使用非 ASCII 的「µs」後綴。若您的程式輸出可能出現在
+/// 無法依賴完整 Unicode 相容性的環境中，您可能希望自行格式化 `Duration` 物件
+/// 或使用 crate 來執行此操作。
 #[stable(feature = "duration", since = "1.3.0")]
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 #[rustc_diagnostic_item = "Duration"]
@@ -84,9 +79,9 @@ pub struct Duration {
 }
 
 impl Duration {
-    /// The duration of one second.
+    /// 一秒的持續時間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constants)]
@@ -97,9 +92,9 @@ impl Duration {
     #[unstable(feature = "duration_constants", issue = "57391")]
     pub const SECOND: Duration = Duration::from_secs(1);
 
-    /// The duration of one millisecond.
+    /// 一毫秒的持續時間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constants)]
@@ -110,9 +105,9 @@ impl Duration {
     #[unstable(feature = "duration_constants", issue = "57391")]
     pub const MILLISECOND: Duration = Duration::from_millis(1);
 
-    /// The duration of one microsecond.
+    /// 一微秒的持續時間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constants)]
@@ -123,9 +118,9 @@ impl Duration {
     #[unstable(feature = "duration_constants", issue = "57391")]
     pub const MICROSECOND: Duration = Duration::from_micros(1);
 
-    /// The duration of one nanosecond.
+    /// 一奈秒的持續時間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constants)]
@@ -136,9 +131,9 @@ impl Duration {
     #[unstable(feature = "duration_constants", issue = "57391")]
     pub const NANOSECOND: Duration = Duration::from_nanos(1);
 
-    /// A duration of zero time.
+    /// 零時間的持續時間。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -150,14 +145,13 @@ impl Duration {
     #[stable(feature = "duration_zero", since = "1.53.0")]
     pub const ZERO: Duration = Duration::from_nanos(0);
 
-    /// The maximum duration.
+    /// 最大持續時間。
     ///
-    /// May vary by platform as necessary. Must be able to contain the difference between
-    /// two instances of [`Instant`] or two instances of [`SystemTime`].
-    /// This constraint gives it a value of about 584,942,417,355 years in practice,
-    /// which is currently used on all platforms.
+    /// 可能因平台而異。必須能夠容納兩個 [`Instant`] 實例或兩個 [`SystemTime`] 實例
+    /// 之間的差值。此限制在實際上給出約 584,942,417,355 年的值，
+    /// 目前所有平台均使用此值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -169,18 +163,15 @@ impl Duration {
     #[stable(feature = "duration_saturating_ops", since = "1.53.0")]
     pub const MAX: Duration = Duration::new(u64::MAX, NANOS_PER_SEC - 1);
 
-    /// Creates a new `Duration` from the specified number of whole seconds and
-    /// additional nanoseconds.
+    /// 從指定的整數秒數和額外的奈秒數建立新的 `Duration`。
     ///
-    /// If the number of nanoseconds is greater than 1 billion (the number of
-    /// nanoseconds in a second), then it will carry over into the seconds provided.
+    /// 若奈秒數大於 10 億（一秒的奈秒數），則多餘的部分將進位到秒數中。
     ///
     /// # Panics
     ///
-    /// This constructor will panic if the carry from the nanoseconds overflows
-    /// the seconds counter.
+    /// 若奈秒的進位溢出秒數計數器，此建構函式將 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -205,9 +196,9 @@ impl Duration {
         }
     }
 
-    /// Creates a new `Duration` from the specified number of whole seconds.
+    /// 從指定的整數秒數建立新的 `Duration`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -225,9 +216,9 @@ impl Duration {
         Duration { secs, nanos: Nanoseconds::ZERO }
     }
 
-    /// Creates a new `Duration` from the specified number of milliseconds.
+    /// 從指定的毫秒數建立新的 `Duration`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -251,9 +242,9 @@ impl Duration {
         Duration { secs, nanos: subsec_nanos }
     }
 
-    /// Creates a new `Duration` from the specified number of microseconds.
+    /// 從指定的微秒數建立新的 `Duration`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -277,14 +268,14 @@ impl Duration {
         Duration { secs, nanos: subsec_nanos }
     }
 
-    /// Creates a new `Duration` from the specified number of nanoseconds.
+    /// 從指定的奈秒數建立新的 `Duration`。
     ///
-    /// Note: Using this on the return value of `as_nanos()` might cause unexpected behavior:
-    /// `as_nanos()` returns a u128, and can return values that do not fit in u64, e.g. 585 years.
-    /// Instead, consider using the pattern `Duration::new(d.as_secs(), d.subsec_nanos())`
-    /// if you cannot copy/clone the Duration directly.
+    /// 注意：將此方法用於 `as_nanos()` 的回傳值可能導致意外行為：
+    /// `as_nanos()` 回傳 u128，並且可以回傳不適合放入 u64 的值，例如 585 年。
+    /// 如果無法直接複製/克隆 Duration，請考慮使用 `Duration::new(d.as_secs(), d.subsec_nanos())`
+    /// 這種模式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -308,13 +299,13 @@ impl Duration {
         Duration { secs, nanos: subsec_nanos }
     }
 
-    /// Creates a new `Duration` from the specified number of nanoseconds.
+    /// 從指定的奈秒數（u128 型別）建立新的 `Duration`。
     ///
     /// # Panics
     ///
-    /// Panics if the given number of nanoseconds is greater than [`Duration::MAX`].
+    /// 若給定的奈秒數大於 [`Duration::MAX`] 則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -343,13 +334,13 @@ impl Duration {
         Duration { secs: secs as u64, nanos: subsec_nanos }
     }
 
-    /// Creates a new `Duration` from the specified number of weeks.
+    /// 從指定的週數建立新的 `Duration`。
     ///
     /// # Panics
     ///
-    /// Panics if the given number of weeks overflows the `Duration` size.
+    /// 若給定的週數溢出 `Duration` 的大小則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constructors)]
@@ -371,13 +362,13 @@ impl Duration {
         Duration::from_secs(weeks * MINS_PER_HOUR * SECS_PER_MINUTE * HOURS_PER_DAY * DAYS_PER_WEEK)
     }
 
-    /// Creates a new `Duration` from the specified number of days.
+    /// 從指定的天數建立新的 `Duration`。
     ///
     /// # Panics
     ///
-    /// Panics if the given number of days overflows the `Duration` size.
+    /// 若給定的天數溢出 `Duration` 的大小則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constructors)]
@@ -399,13 +390,13 @@ impl Duration {
         Duration::from_secs(days * MINS_PER_HOUR * SECS_PER_MINUTE * HOURS_PER_DAY)
     }
 
-    /// Creates a new `Duration` from the specified number of hours.
+    /// 從指定的小時數建立新的 `Duration`。
     ///
     /// # Panics
     ///
-    /// Panics if the given number of hours overflows the `Duration` size.
+    /// 若給定的小時數溢出 `Duration` 的大小則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -427,13 +418,13 @@ impl Duration {
         Duration::from_secs(hours * MINS_PER_HOUR * SECS_PER_MINUTE)
     }
 
-    /// Creates a new `Duration` from the specified number of minutes.
+    /// 從指定的分鐘數建立新的 `Duration`。
     ///
     /// # Panics
     ///
-    /// Panics if the given number of minutes overflows the `Duration` size.
+    /// 若給定的分鐘數溢出 `Duration` 的大小則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -455,9 +446,9 @@ impl Duration {
         Duration::from_secs(mins * SECS_PER_MINUTE)
     }
 
-    /// Returns true if this `Duration` spans no time.
+    /// 若此 `Duration` 不跨越任何時間則回傳 true。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -479,12 +470,12 @@ impl Duration {
         self.secs == 0 && self.nanos.as_inner() == 0
     }
 
-    /// Returns the number of _whole_ seconds contained by this `Duration`.
+    /// 回傳此 `Duration` 包含的完整秒數。
     ///
-    /// The returned value does not include the fractional (nanosecond) part of the
-    /// duration, which can be obtained using [`subsec_nanos`].
+    /// 回傳值不包含持續時間的小數（奈秒）部分，
+    /// 可以使用 [`subsec_nanos`] 取得。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -493,8 +484,8 @@ impl Duration {
     /// assert_eq!(duration.as_secs(), 5);
     /// ```
     ///
-    /// To determine the total number of seconds represented by the `Duration`
-    /// including the fractional part, use [`as_secs_f64`] or [`as_secs_f32`]
+    /// 若要確定 `Duration` 所代表的總秒數（包含小數部分），
+    /// 請使用 [`as_secs_f64`] 或 [`as_secs_f32`]
     ///
     /// [`as_secs_f64`]: Duration::as_secs_f64
     /// [`as_secs_f32`]: Duration::as_secs_f32
@@ -507,13 +498,12 @@ impl Duration {
         self.secs
     }
 
-    /// Returns the fractional part of this `Duration`, in whole milliseconds.
+    /// 以整數毫秒為單位，回傳此 `Duration` 的小數部分。
     ///
-    /// This method does **not** return the length of the duration when
-    /// represented by milliseconds. The returned number always represents a
-    /// fractional portion of a second (i.e., it is less than one thousand).
+    /// 此方法**不**回傳以毫秒表示時的持續時間長度。
+    /// 回傳的數字始終代表一秒的小數部分（即小於一千）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -530,13 +520,12 @@ impl Duration {
         self.nanos.as_inner() / NANOS_PER_MILLI
     }
 
-    /// Returns the fractional part of this `Duration`, in whole microseconds.
+    /// 以整數微秒為單位，回傳此 `Duration` 的小數部分。
     ///
-    /// This method does **not** return the length of the duration when
-    /// represented by microseconds. The returned number always represents a
-    /// fractional portion of a second (i.e., it is less than one million).
+    /// 此方法**不**回傳以微秒表示時的持續時間長度。
+    /// 回傳的數字始終代表一秒的小數部分（即小於一百萬）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -553,13 +542,12 @@ impl Duration {
         self.nanos.as_inner() / NANOS_PER_MICRO
     }
 
-    /// Returns the fractional part of this `Duration`, in nanoseconds.
+    /// 以奈秒為單位，回傳此 `Duration` 的小數部分。
     ///
-    /// This method does **not** return the length of the duration when
-    /// represented by nanoseconds. The returned number always represents a
-    /// fractional portion of a second (i.e., it is less than one billion).
+    /// 此方法**不**回傳以奈秒表示時的持續時間長度。
+    /// 回傳的數字始終代表一秒的小數部分（即小於十億）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -576,9 +564,9 @@ impl Duration {
         self.nanos.as_inner()
     }
 
-    /// Returns the total number of whole milliseconds contained by this `Duration`.
+    /// 回傳此 `Duration` 包含的總整數毫秒數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -595,9 +583,9 @@ impl Duration {
             + (self.nanos.as_inner() / NANOS_PER_MILLI) as u128
     }
 
-    /// Returns the total number of whole microseconds contained by this `Duration`.
+    /// 回傳此 `Duration` 包含的總整數微秒數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -614,9 +602,9 @@ impl Duration {
             + (self.nanos.as_inner() / NANOS_PER_MICRO) as u128
     }
 
-    /// Returns the total number of nanoseconds contained by this `Duration`.
+    /// 回傳此 `Duration` 包含的總奈秒數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -632,9 +620,9 @@ impl Duration {
         self.secs as u128 * NANOS_PER_SEC as u128 + self.nanos.as_inner() as u128
     }
 
-    /// Computes the absolute difference between `self` and `other`.
+    /// 計算 `self` 與 `other` 之間的絕對差值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -651,10 +639,9 @@ impl Duration {
         if let Some(res) = self.checked_sub(other) { res } else { other.checked_sub(self).unwrap() }
     }
 
-    /// Checked `Duration` addition. Computes `self + other`, returning [`None`]
-    /// if overflow occurred.
+    /// 有檢查的 `Duration` 加法。計算 `self + other`，若發生溢出則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -684,10 +671,9 @@ impl Duration {
         }
     }
 
-    /// Saturating `Duration` addition. Computes `self + other`, returning [`Duration::MAX`]
-    /// if overflow occurred.
+    /// 飽和 `Duration` 加法。計算 `self + other`，若發生溢出則回傳 [`Duration::MAX`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constants)]
@@ -708,10 +694,10 @@ impl Duration {
         }
     }
 
-    /// Checked `Duration` subtraction. Computes `self - other`, returning [`None`]
-    /// if the result would be negative or if overflow occurred.
+    /// 有檢查的 `Duration` 減法。計算 `self - other`，
+    /// 若結果為負數或發生溢出則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -741,10 +727,10 @@ impl Duration {
         }
     }
 
-    /// Saturating `Duration` subtraction. Computes `self - other`, returning [`Duration::ZERO`]
-    /// if the result would be negative or if overflow occurred.
+    /// 飽和 `Duration` 減法。計算 `self - other`，
+    /// 若結果為負數或發生溢出則回傳 [`Duration::ZERO`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -764,10 +750,10 @@ impl Duration {
         }
     }
 
-    /// Checked `Duration` multiplication. Computes `self * other`, returning
-    /// [`None`] if overflow occurred.
+    /// 有檢查的 `Duration` 乘法。計算 `self * other`，
+    /// 若發生溢出則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -795,10 +781,10 @@ impl Duration {
         None
     }
 
-    /// Saturating `Duration` multiplication. Computes `self * other`, returning
-    /// [`Duration::MAX`] if overflow occurred.
+    /// 飽和 `Duration` 乘法。計算 `self * other`，
+    /// 若發生溢出則回傳 [`Duration::MAX`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(duration_constants)]
@@ -819,10 +805,10 @@ impl Duration {
         }
     }
 
-    /// Checked `Duration` division. Computes `self / other`, returning [`None`]
-    /// if `other == 0`.
+    /// 有檢查的 `Duration` 除法。計算 `self / other`，
+    /// 若 `other == 0` 則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::time::Duration;
@@ -850,11 +836,11 @@ impl Duration {
         }
     }
 
-    /// Returns the number of seconds contained by this `Duration` as `f64`.
+    /// 以 `f64` 形式回傳此 `Duration` 包含的秒數。
     ///
-    /// The returned value includes the fractional (nanosecond) part of the duration.
+    /// 回傳值包含持續時間的小數（奈秒）部分。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -869,11 +855,11 @@ impl Duration {
         (self.secs as f64) + (self.nanos.as_inner() as f64) / (NANOS_PER_SEC as f64)
     }
 
-    /// Returns the number of seconds contained by this `Duration` as `f32`.
+    /// 以 `f32` 形式回傳此 `Duration` 包含的秒數。
     ///
-    /// The returned value includes the fractional (nanosecond) part of the duration.
+    /// 回傳值包含持續時間的小數（奈秒）部分。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -888,11 +874,11 @@ impl Duration {
         (self.secs as f32) + (self.nanos.as_inner() as f32) / (NANOS_PER_SEC as f32)
     }
 
-    /// Returns the number of milliseconds contained by this `Duration` as `f64`.
+    /// 以 `f64` 形式回傳此 `Duration` 包含的毫秒數。
     ///
-    /// The returned value includes the fractional (nanosecond) part of the duration.
+    /// 回傳值包含持續時間的小數（奈秒）部分。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// #![feature(duration_millis_float)]
     /// use std::time::Duration;
@@ -908,11 +894,11 @@ impl Duration {
             + (self.nanos.as_inner() as f64) / (NANOS_PER_MILLI as f64)
     }
 
-    /// Returns the number of milliseconds contained by this `Duration` as `f32`.
+    /// 以 `f32` 形式回傳此 `Duration` 包含的毫秒數。
     ///
-    /// The returned value includes the fractional (nanosecond) part of the duration.
+    /// 回傳值包含持續時間的小數（奈秒）部分。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// #![feature(duration_millis_float)]
     /// use std::time::Duration;
@@ -928,13 +914,12 @@ impl Duration {
             + (self.nanos.as_inner() as f32) / (NANOS_PER_MILLI as f32)
     }
 
-    /// Creates a new `Duration` from the specified number of seconds represented
-    /// as `f64`.
+    /// 從以 `f64` 表示的指定秒數建立新的 `Duration`。
     ///
     /// # Panics
-    /// This constructor will panic if `secs` is negative, overflows `Duration` or not finite.
+    /// 若 `secs` 為負數、溢出 `Duration` 或非有限數，此建構函式將 panic。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -965,13 +950,12 @@ impl Duration {
         }
     }
 
-    /// Creates a new `Duration` from the specified number of seconds represented
-    /// as `f32`.
+    /// 從以 `f32` 表示的指定秒數建立新的 `Duration`。
     ///
     /// # Panics
-    /// This constructor will panic if `secs` is negative, overflows `Duration` or not finite.
+    /// 若 `secs` 為負數、溢出 `Duration` 或非有限數，此建構函式將 panic。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1002,12 +986,12 @@ impl Duration {
         }
     }
 
-    /// Multiplies `Duration` by `f64`.
+    /// 將 `Duration` 乘以 `f64`。
     ///
     /// # Panics
-    /// This method will panic if result is negative, overflows `Duration` or not finite.
+    /// 若結果為負數、溢出 `Duration` 或非有限數，此方法將 panic。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1023,12 +1007,12 @@ impl Duration {
         Duration::from_secs_f64(rhs * self.as_secs_f64())
     }
 
-    /// Multiplies `Duration` by `f32`.
+    /// 將 `Duration` 乘以 `f32`。
     ///
     /// # Panics
-    /// This method will panic if result is negative, overflows `Duration` or not finite.
+    /// 若結果為負數、溢出 `Duration` 或非有限數，此方法將 panic。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1044,12 +1028,12 @@ impl Duration {
         Duration::from_secs_f32(rhs * self.as_secs_f32())
     }
 
-    /// Divides `Duration` by `f64`.
+    /// 將 `Duration` 除以 `f64`。
     ///
     /// # Panics
-    /// This method will panic if result is negative, overflows `Duration` or not finite.
+    /// 若結果為負數、溢出 `Duration` 或非有限數，此方法將 panic。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1065,12 +1049,12 @@ impl Duration {
         Duration::from_secs_f64(self.as_secs_f64() / rhs)
     }
 
-    /// Divides `Duration` by `f32`.
+    /// 將 `Duration` 除以 `f32`。
     ///
     /// # Panics
-    /// This method will panic if result is negative, overflows `Duration` or not finite.
+    /// 若結果為負數、溢出 `Duration` 或非有限數，此方法將 panic。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1088,9 +1072,9 @@ impl Duration {
         Duration::from_secs_f32(self.as_secs_f32() / rhs)
     }
 
-    /// Divides `Duration` by `Duration` and returns `f64`.
+    /// 將 `Duration` 除以 `Duration` 並回傳 `f64`。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1110,9 +1094,9 @@ impl Duration {
         self_nanos / rhs_nanos
     }
 
-    /// Divides `Duration` by `Duration` and returns `f32`.
+    /// 將 `Duration` 除以 `Duration` 並回傳 `f32`。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1132,9 +1116,9 @@ impl Duration {
         self_nanos / rhs_nanos
     }
 
-    /// Divides `Duration` by `Duration` and returns `u128`, rounding the result towards zero.
+    /// 將 `Duration` 除以 `Duration` 並回傳 `u128`，結果向零取整。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// #![feature(duration_integer_division)]
     /// use std::time::Duration;
@@ -1152,9 +1136,9 @@ impl Duration {
         self.as_nanos().div_floor(rhs.as_nanos())
     }
 
-    /// Divides `Duration` by `Duration` and returns `u128`, rounding the result towards positive infinity.
+    /// 將 `Duration` 除以 `Duration` 並回傳 `u128`，結果向正無窮大取整。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// #![feature(duration_integer_division)]
     /// use std::time::Duration;
@@ -1309,19 +1293,18 @@ impl<'a> Sum<&'a Duration> for Duration {
 #[stable(feature = "duration_debug_impl", since = "1.27.0")]
 impl fmt::Debug for Duration {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        /// Formats a floating point number in decimal notation.
+        /// 以十進制記數法格式化浮點數。
         ///
-        /// The number is given as the `integer_part` and a fractional part.
-        /// The value of the fractional part is `fractional_part / divisor`. So
-        /// `integer_part` = 3, `fractional_part` = 12 and `divisor` = 100
-        /// represents the number `3.012`. Trailing zeros are omitted.
+        /// 數字由 `integer_part` 和小數部分給出。
+        /// 小數部分的值為 `fractional_part / divisor`。所以
+        /// `integer_part` = 3、`fractional_part` = 12 和 `divisor` = 100
+        /// 代表數字 `3.012`。尾隨零被省略。
         ///
-        /// `divisor` must not be above 100_000_000. It also should be a power
-        /// of 10, everything else doesn't make sense. `fractional_part` has
-        /// to be less than `10 * divisor`!
+        /// `divisor` 不得大於 100_000_000。它也應該是 10 的冪次，
+        /// 其他值沒有意義。`fractional_part` 必須小於 `10 * divisor`！
         ///
-        /// A prefix and postfix may be added. The whole thing is padded
-        /// to the formatter's `width`, if specified.
+        /// 可以添加前綴和後綴。若指定了格式化器的 `width`，整個內容
+        /// 將被填充到該寬度。
         fn fmt_decimal(
             f: &mut fmt::Formatter<'_>,
             integer_part: u64,
@@ -1513,13 +1496,12 @@ impl fmt::Debug for Duration {
     }
 }
 
-/// An error which can be returned when converting a floating-point value of seconds
-/// into a [`Duration`].
+/// 將浮點數秒數轉換為 [`Duration`] 時可能回傳的錯誤。
 ///
-/// This error is used as the error type for [`Duration::try_from_secs_f32`] and
-/// [`Duration::try_from_secs_f64`].
+/// 此錯誤用作 [`Duration::try_from_secs_f32`] 和
+/// [`Duration::try_from_secs_f64`] 的錯誤型別。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::time::Duration;
@@ -1638,13 +1620,13 @@ macro_rules! try_from_secs {
 }
 
 impl Duration {
-    /// The checked version of [`from_secs_f32`].
+    /// [`from_secs_f32`] 的有檢查版本。
     ///
     /// [`from_secs_f32`]: Duration::from_secs_f32
     ///
-    /// This constructor will return an `Err` if `secs` is negative, overflows `Duration` or not finite.
+    /// 若 `secs` 為負數、溢出 `Duration` 或非有限數，此建構函式將回傳 `Err`。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///
@@ -1706,13 +1688,13 @@ impl Duration {
         )
     }
 
-    /// The checked version of [`from_secs_f64`].
+    /// [`from_secs_f64`] 的有檢查版本。
     ///
     /// [`from_secs_f64`]: Duration::from_secs_f64
     ///
-    /// This constructor will return an `Err` if `secs` is negative, overflows `Duration` or not finite.
+    /// 若 `secs` 為負數、溢出 `Duration` 或非有限數，此建構函式將回傳 `Err`。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// use std::time::Duration;
     ///

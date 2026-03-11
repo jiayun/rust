@@ -1,41 +1,35 @@
 use crate::pin::Pin;
 
-/// The result of a coroutine resumption.
+/// 協程恢復執行的結果。
 ///
-/// This enum is returned from the `Coroutine::resume` method and indicates the
-/// possible return values of a coroutine. Currently this corresponds to either
-/// a suspension point (`Yielded`) or a termination point (`Complete`).
+/// 此列舉由 `Coroutine::resume` 方法回傳，表示協程可能的回傳值。
+/// 目前對應到暫停點（`Yielded`）或終止點（`Complete`）。
 #[derive(Clone, Copy, PartialEq, PartialOrd, Eq, Ord, Debug, Hash)]
 #[lang = "coroutine_state"]
 #[unstable(feature = "coroutine_trait", issue = "43122")]
 pub enum CoroutineState<Y, R> {
-    /// The coroutine suspended with a value.
+    /// 協程已帶值暫停。
     ///
-    /// This state indicates that a coroutine has been suspended, and typically
-    /// corresponds to a `yield` statement. The value provided in this variant
-    /// corresponds to the expression passed to `yield` and allows coroutines to
-    /// provide a value each time they yield.
+    /// 此狀態表示協程已被暫停，通常對應到 `yield` 陳述式。
+    /// 此變體所提供的值對應傳遞給 `yield` 的表達式，
+    /// 允許協程在每次產出時提供一個值。
     Yielded(Y),
 
-    /// The coroutine completed with a return value.
+    /// 協程已帶回傳值完成。
     ///
-    /// This state indicates that a coroutine has finished execution with the
-    /// provided value. Once a coroutine has returned `Complete` it is
-    /// considered a programmer error to call `resume` again.
+    /// 此狀態表示協程已以所提供的值結束執行。一旦協程回傳
+    /// `Complete`，再次呼叫 `resume` 即為程式設計錯誤。
     Complete(R),
 }
 
-/// The trait implemented by builtin coroutine types.
+/// 內建協程型別所實作的特徵。
 ///
-/// Coroutines are currently an
-/// experimental language feature in Rust. Added in [RFC 2033] coroutines are
-/// currently intended to primarily provide a building block for async/await
-/// syntax but will likely extend to also providing an ergonomic definition for
-/// iterators and other primitives.
+/// 協程目前是 Rust 的實驗性語言功能。在 [RFC 2033] 中新增後，
+/// 協程目前主要作為 async/await 語法的構建塊，但未來可能也會
+/// 擴展為提供迭代器和其他原語的人體工學定義方式。
 ///
-/// The syntax and semantics for coroutines is unstable and will require a
-/// further RFC for stabilization. At this time, though, the syntax is
-/// closure-like:
+/// 協程的語法和語意尚不穩定，需要進一步的 RFC 才能穩定化。
+/// 不過，目前其語法類似閉包：
 ///
 /// ```rust
 /// #![feature(coroutines)]
@@ -62,7 +56,7 @@ pub enum CoroutineState<Y, R> {
 /// }
 /// ```
 ///
-/// More documentation of coroutines can be found in the [unstable book].
+/// 更多協程的文件可在[不穩定書籍][unstable book]中找到。
 ///
 /// [RFC 2033]: https://github.com/rust-lang/rfcs/pull/2033
 /// [unstable book]: ../../unstable-book/language-features/coroutines.html
@@ -71,50 +65,42 @@ pub enum CoroutineState<Y, R> {
 #[fundamental]
 #[must_use = "coroutines are lazy and do nothing unless resumed"]
 pub trait Coroutine<R = ()> {
-    /// The type of value this coroutine yields.
+    /// 此協程產出的值的型別。
     ///
-    /// This associated type corresponds to the `yield` expression and the
-    /// values which are allowed to be returned each time a coroutine yields.
-    /// For example an iterator-as-a-coroutine would likely have this type as
-    /// `T`, the type being iterated over.
+    /// 此關聯型別對應到 `yield` 表達式以及每次協程產出時
+    /// 所允許回傳的值。例如，作為協程的迭代器可能將此型別
+    /// 設為 `T`，即被迭代的型別。
     #[lang = "coroutine_yield"]
     type Yield;
 
-    /// The type of value this coroutine returns.
+    /// 此協程回傳的值的型別。
     ///
-    /// This corresponds to the type returned from a coroutine either with a
-    /// `return` statement or implicitly as the last expression of a coroutine
-    /// literal. For example futures would use this as `Result<T, E>` as it
-    /// represents a completed future.
+    /// 這對應到協程以 `return` 陳述式或隱式地作為協程字面量
+    /// 最後表達式回傳的型別。例如，future 可能將此設為
+    /// `Result<T, E>`，表示已完成的 future。
     #[lang = "coroutine_return"]
     type Return;
 
-    /// Resumes the execution of this coroutine.
+    /// 恢復此協程的執行。
     ///
-    /// This function will resume execution of the coroutine or start execution
-    /// if it hasn't already. This call will return back into the coroutine's
-    /// last suspension point, resuming execution from the latest `yield`. The
-    /// coroutine will continue executing until it either yields or returns, at
-    /// which point this function will return.
+    /// 此函式將恢復協程的執行，若尚未開始則啟動執行。此呼叫將
+    /// 從協程的最後暫停點繼續執行，從最新的 `yield` 處恢復。
+    /// 協程將持續執行，直到它產出或回傳為止，屆時此函式將回傳。
     ///
-    /// # Return value
+    /// # 回傳值
     ///
-    /// The `CoroutineState` enum returned from this function indicates what
-    /// state the coroutine is in upon returning. If the `Yielded` variant is
-    /// returned then the coroutine has reached a suspension point and a value
-    /// has been yielded out. Coroutines in this state are available for
-    /// resumption at a later point.
+    /// 此函式回傳的 `CoroutineState` 列舉表示回傳時協程的狀態。
+    /// 若回傳 `Yielded` 變體，表示協程已到達暫停點，並且有一個值
+    /// 被產出。處於此狀態的協程可在稍後恢復執行。
     ///
-    /// If `Complete` is returned then the coroutine has completely finished
-    /// with the value provided. It is invalid for the coroutine to be resumed
-    /// again.
+    /// 若回傳 `Complete`，表示協程已以所提供的值完全結束執行。
+    /// 再次恢復協程是無效的。
     ///
     /// # Panics
     ///
-    /// This function may panic if it is called after the `Complete` variant has
-    /// been returned previously. While coroutine literals in the language are
-    /// guaranteed to panic on resuming after `Complete`, this is not guaranteed
-    /// for all implementations of the `Coroutine` trait.
+    /// 若在先前已回傳 `Complete` 變體後再次呼叫此函式，可能會發生 panic。
+    /// 雖然語言中的協程字面量保證在 `Complete` 後恢復時會 panic，
+    /// 但並非所有 `Coroutine` 特徵的實作都有此保證。
     #[lang = "coroutine_resume"]
     fn resume(self: Pin<&mut Self>, arg: R) -> CoroutineState<Self::Yield, Self::Return>;
 }

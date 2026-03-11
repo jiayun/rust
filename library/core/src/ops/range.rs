@@ -1,21 +1,21 @@
 use crate::fmt;
 use crate::hash::Hash;
 use crate::marker::Destruct;
-/// An unbounded range (`..`).
+/// 無界範圍（`..`）。
 ///
-/// `RangeFull` is primarily used as a [slicing index], its shorthand is `..`.
-/// It cannot serve as an [`Iterator`] because it doesn't have a starting point.
+/// `RangeFull` 主要作為[切片索引][slicing index]使用，其簡寫為 `..`。
+/// 它無法作為 [`Iterator`] 使用，因為它沒有起始點。
 ///
-/// # Examples
+/// # 範例
 ///
-/// The `..` syntax is a `RangeFull`:
+/// `..` 語法是一個 `RangeFull`：
 ///
 /// ```
 /// assert_eq!(.., std::ops::RangeFull);
 /// ```
 ///
-/// It does not have an [`IntoIterator`] implementation, so you can't use it in
-/// a `for` loop directly. This won't compile:
+/// 它沒有 [`IntoIterator`] 的實作，因此無法直接在
+/// `for` 迴圈中使用。以下程式碼無法編譯：
 ///
 /// ```compile_fail,E0277
 /// for i in .. {
@@ -23,7 +23,7 @@ use crate::marker::Destruct;
 /// }
 /// ```
 ///
-/// Used as a [slicing index], `RangeFull` produces the full array as a slice.
+/// 作為[切片索引][slicing index]使用時，`RangeFull` 會產生整個陣列的切片。
 ///
 /// ```
 /// let arr = [0, 1, 2, 3, 4];
@@ -50,15 +50,14 @@ impl fmt::Debug for RangeFull {
     }
 }
 
-/// A (half-open) range bounded inclusively below and exclusively above
-/// (`start..end`).
+/// 下界包含、上界不包含的（半開）範圍（`start..end`）。
 ///
-/// The range `start..end` contains all values with `start <= x < end`.
-/// It is empty if `start >= end`.
+/// 範圍 `start..end` 包含所有滿足 `start <= x < end` 的值。
+/// 若 `start >= end`，則範圍為空。
 ///
-/// # Examples
+/// # 範例
 ///
-/// The `start..end` syntax is a `Range`:
+/// `start..end` 語法是一個 `Range`：
 ///
 /// ```
 /// assert_eq!((3..5), std::ops::Range { start: 3, end: 5 });
@@ -80,10 +79,10 @@ impl fmt::Debug for RangeFull {
 #[derive_const(Clone, Default, PartialEq)] // not Copy -- see #27186
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Range<Idx> {
-    /// The lower bound of the range (inclusive).
+    /// 範圍的下界（包含）。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub start: Idx,
-    /// The upper bound of the range (exclusive).
+    /// 範圍的上界（不包含）。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub end: Idx,
 }
@@ -99,9 +98,9 @@ impl<Idx: fmt::Debug> fmt::Debug for Range<Idx> {
 }
 
 impl<Idx: PartialOrd<Idx>> Range<Idx> {
-    /// Returns `true` if `item` is contained in the range.
+    /// 若 `item` 包含在範圍內，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!(!(3..5).contains(&2));
@@ -128,9 +127,9 @@ impl<Idx: PartialOrd<Idx>> Range<Idx> {
         <Self as RangeBounds<Idx>>::contains(self, item)
     }
 
-    /// Returns `true` if the range contains no items.
+    /// 若範圍不包含任何項目，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!(!(3..5).is_empty());
@@ -138,7 +137,7 @@ impl<Idx: PartialOrd<Idx>> Range<Idx> {
     /// assert!( (3..2).is_empty());
     /// ```
     ///
-    /// The range is empty if either side is incomparable:
+    /// 若任一端無法比較，則範圍為空：
     ///
     /// ```
     /// assert!(!(3.0..5.0).is_empty());
@@ -156,24 +155,22 @@ impl<Idx: PartialOrd<Idx>> Range<Idx> {
     }
 }
 
-/// A range only bounded inclusively below (`start..`).
+/// 僅有下界包含的範圍（`start..`）。
 ///
-/// The `RangeFrom` `start..` contains all values with `x >= start`.
+/// `RangeFrom` 的 `start..` 包含所有滿足 `x >= start` 的值。
 ///
-/// *Note*: Overflow in the [`Iterator`] implementation (when the contained
-/// data type reaches its numerical limit) is allowed to panic, wrap, or
-/// saturate. This behavior is defined by the implementation of the [`Step`]
-/// trait. For primitive integers, this follows the normal rules, and respects
-/// the overflow checks profile (panic in debug, wrap in release). Note also
-/// that overflow happens earlier than you might assume: the overflow happens
-/// in the call to `next` that yields the maximum value, as the range must be
-/// set to a state to yield the next value.
+/// *注意*：[`Iterator`] 實作中的溢位（當所含資料型別達到數值上限時）
+/// 可能會 panic、回繞或飽和。此行為由 [`Step`] 特徵的實作定義。
+/// 對於原始整數，這遵循正常規則，並遵循溢位檢查設定
+/// （debug 模式下 panic，release 模式下回繞）。另請注意，
+/// 溢位比你預期的更早發生：溢位發生在產生最大值的 `next` 呼叫中，
+/// 因為範圍必須設定為可產生下一個值的狀態。
 ///
 /// [`Step`]: crate::iter::Step
 ///
-/// # Examples
+/// # 範例
 ///
-/// The `start..` syntax is a `RangeFrom`:
+/// `start..` 語法是一個 `RangeFrom`：
 ///
 /// ```
 /// assert_eq!((2..), std::ops::RangeFrom { start: 2 });
@@ -195,7 +192,7 @@ impl<Idx: PartialOrd<Idx>> Range<Idx> {
 #[derive_const(Clone, PartialEq)] // not Copy -- see #27186
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct RangeFrom<Idx> {
-    /// The lower bound of the range (inclusive).
+    /// 範圍的下界（包含）。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub start: Idx,
 }
@@ -210,9 +207,9 @@ impl<Idx: fmt::Debug> fmt::Debug for RangeFrom<Idx> {
 }
 
 impl<Idx: PartialOrd<Idx>> RangeFrom<Idx> {
-    /// Returns `true` if `item` is contained in the range.
+    /// 若 `item` 包含在範圍內，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!(!(3..).contains(&2));
@@ -235,21 +232,21 @@ impl<Idx: PartialOrd<Idx>> RangeFrom<Idx> {
     }
 }
 
-/// A range only bounded exclusively above (`..end`).
+/// 僅有上界不包含的範圍（`..end`）。
 ///
-/// The `RangeTo` `..end` contains all values with `x < end`.
-/// It cannot serve as an [`Iterator`] because it doesn't have a starting point.
+/// `RangeTo` 的 `..end` 包含所有滿足 `x < end` 的值。
+/// 它無法作為 [`Iterator`] 使用，因為它沒有起始點。
 ///
-/// # Examples
+/// # 範例
 ///
-/// The `..end` syntax is a `RangeTo`:
+/// `..end` 語法是一個 `RangeTo`：
 ///
 /// ```
 /// assert_eq!((..5), std::ops::RangeTo { end: 5 });
 /// ```
 ///
-/// It does not have an [`IntoIterator`] implementation, so you can't use it in
-/// a `for` loop directly. This won't compile:
+/// 它沒有 [`IntoIterator`] 的實作，因此無法直接在
+/// `for` 迴圈中使用。以下程式碼無法編譯：
 ///
 /// ```compile_fail,E0277
 /// // error[E0277]: the trait bound `std::ops::RangeTo<{integer}>:
@@ -259,8 +256,8 @@ impl<Idx: PartialOrd<Idx>> RangeFrom<Idx> {
 /// }
 /// ```
 ///
-/// When used as a [slicing index], `RangeTo` produces a slice of all array
-/// elements before the index indicated by `end`.
+/// 作為[切片索引][slicing index]使用時，`RangeTo` 會產生 `end` 索引之前
+/// 所有陣列元素的切片。
 ///
 /// ```
 /// let arr = [0, 1, 2, 3, 4];
@@ -279,7 +276,7 @@ impl<Idx: PartialOrd<Idx>> RangeFrom<Idx> {
 #[derive_const(Clone, PartialEq)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct RangeTo<Idx> {
-    /// The upper bound of the range (exclusive).
+    /// 範圍的上界（不包含）。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub end: Idx,
 }
@@ -294,9 +291,9 @@ impl<Idx: fmt::Debug> fmt::Debug for RangeTo<Idx> {
 }
 
 impl<Idx: PartialOrd<Idx>> RangeTo<Idx> {
-    /// Returns `true` if `item` is contained in the range.
+    /// 若 `item` 包含在範圍內，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!( (..5).contains(&-1_000_000_000));
@@ -319,21 +316,20 @@ impl<Idx: PartialOrd<Idx>> RangeTo<Idx> {
     }
 }
 
-/// A range bounded inclusively below and above (`start..=end`).
+/// 下界和上界均包含的範圍（`start..=end`）。
 ///
-/// The `RangeInclusive` `start..=end` contains all values with `x >= start`
-/// and `x <= end`. It is empty unless `start <= end`.
+/// `RangeInclusive` 的 `start..=end` 包含所有滿足 `x >= start`
+/// 且 `x <= end` 的值。除非 `start <= end`，否則為空。
 ///
-/// This iterator is [fused], but the specific values of `start` and `end` after
-/// iteration has finished are **unspecified** other than that [`.is_empty()`]
-/// will return `true` once no more values will be produced.
+/// 此迭代器已[融合][fused]，但迭代結束後 `start` 和 `end` 的具體值
+/// **未指定**，除了 [`.is_empty()`] 在不再產生值時會回傳 `true`。
 ///
 /// [fused]: crate::iter::FusedIterator
 /// [`.is_empty()`]: RangeInclusive::is_empty
 ///
-/// # Examples
+/// # 範例
 ///
-/// The `start..=end` syntax is a `RangeInclusive`:
+/// `start..=end` 語法是一個 `RangeInclusive`：
 ///
 /// ```
 /// assert_eq!((3..=5), std::ops::RangeInclusive::new(3, 5));
@@ -373,9 +369,9 @@ pub struct RangeInclusive<Idx> {
 }
 
 impl<Idx> RangeInclusive<Idx> {
-    /// Creates a new inclusive range. Equivalent to writing `start..=end`.
+    /// 建立新的包含範圍。等同於寫 `start..=end`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ops::RangeInclusive;
@@ -391,20 +387,18 @@ impl<Idx> RangeInclusive<Idx> {
         Self { start, end, exhausted: false }
     }
 
-    /// Returns the lower bound of the range (inclusive).
+    /// 回傳範圍的下界（包含）。
     ///
-    /// When using an inclusive range for iteration, the values of `start()` and
-    /// [`end()`] are unspecified after the iteration ended. To determine
-    /// whether the inclusive range is empty, use the [`is_empty()`] method
-    /// instead of comparing `start() > end()`.
+    /// 使用包含範圍進行迭代時，迭代結束後 `start()` 和
+    /// [`end()`] 的值未指定。若要判斷包含範圍是否為空，
+    /// 請使用 [`is_empty()`] 方法，而非比較 `start() > end()`。
     ///
-    /// Note: the value returned by this method is unspecified after the range
-    /// has been iterated to exhaustion.
+    /// 注意：迭代耗盡後，此方法回傳的值未指定。
     ///
     /// [`end()`]: RangeInclusive::end
     /// [`is_empty()`]: RangeInclusive::is_empty
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!((3..=5).start(), &3);
@@ -416,20 +410,18 @@ impl<Idx> RangeInclusive<Idx> {
         &self.start
     }
 
-    /// Returns the upper bound of the range (inclusive).
+    /// 回傳範圍的上界（包含）。
     ///
-    /// When using an inclusive range for iteration, the values of [`start()`]
-    /// and `end()` are unspecified after the iteration ended. To determine
-    /// whether the inclusive range is empty, use the [`is_empty()`] method
-    /// instead of comparing `start() > end()`.
+    /// 使用包含範圍進行迭代時，迭代結束後 [`start()`]
+    /// 和 `end()` 的值未指定。若要判斷包含範圍是否為空，
+    /// 請使用 [`is_empty()`] 方法，而非比較 `start() > end()`。
     ///
-    /// Note: the value returned by this method is unspecified after the range
-    /// has been iterated to exhaustion.
+    /// 注意：迭代耗盡後，此方法回傳的值未指定。
     ///
     /// [`start()`]: RangeInclusive::start
     /// [`is_empty()`]: RangeInclusive::is_empty
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!((3..=5).end(), &5);
@@ -441,12 +433,11 @@ impl<Idx> RangeInclusive<Idx> {
         &self.end
     }
 
-    /// Destructures the `RangeInclusive` into (lower bound, upper (inclusive) bound).
+    /// 將 `RangeInclusive` 解構為（下界，上界（包含））。
     ///
-    /// Note: the value returned by this method is unspecified after the range
-    /// has been iterated to exhaustion.
+    /// 注意：迭代耗盡後，此方法回傳的值未指定。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!((3..=5).into_inner(), (3, 5));
@@ -487,9 +478,9 @@ impl<Idx: fmt::Debug> fmt::Debug for RangeInclusive<Idx> {
 }
 
 impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
-    /// Returns `true` if `item` is contained in the range.
+    /// 若 `item` 包含在範圍內，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!(!(3..=5).contains(&2));
@@ -507,7 +498,7 @@ impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
     /// assert!(!(f32::NAN..=1.0).contains(&1.0));
     /// ```
     ///
-    /// This method always returns `false` after iteration has finished:
+    /// 迭代結束後，此方法永遠回傳 `false`：
     ///
     /// ```
     /// let mut r = 3..=5;
@@ -527,9 +518,9 @@ impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
         <Self as RangeBounds<Idx>>::contains(self, item)
     }
 
-    /// Returns `true` if the range contains no items.
+    /// 若範圍不包含任何項目，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!(!(3..=5).is_empty());
@@ -537,7 +528,7 @@ impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
     /// assert!( (3..=2).is_empty());
     /// ```
     ///
-    /// The range is empty if either side is incomparable:
+    /// 若任一端無法比較，則範圍為空：
     ///
     /// ```
     /// assert!(!(3.0..=5.0).is_empty());
@@ -545,7 +536,7 @@ impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
     /// assert!( (f32::NAN..=5.0).is_empty());
     /// ```
     ///
-    /// This method returns `true` after iteration has finished:
+    /// 迭代結束後，此方法回傳 `true`：
     ///
     /// ```
     /// let mut r = 3..=5;
@@ -564,21 +555,21 @@ impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
     }
 }
 
-/// A range only bounded inclusively above (`..=end`).
+/// 僅有上界包含的範圍（`..=end`）。
 ///
-/// The `RangeToInclusive` `..=end` contains all values with `x <= end`.
-/// It cannot serve as an [`Iterator`] because it doesn't have a starting point.
+/// `RangeToInclusive` 的 `..=end` 包含所有滿足 `x <= end` 的值。
+/// 它無法作為 [`Iterator`] 使用，因為它沒有起始點。
 ///
-/// # Examples
+/// # 範例
 ///
-/// The `..=end` syntax is a `RangeToInclusive`:
+/// `..=end` 語法是一個 `RangeToInclusive`：
 ///
 /// ```
 /// assert_eq!((..=5), std::ops::RangeToInclusive{ end: 5 });
 /// ```
 ///
-/// It does not have an [`IntoIterator`] implementation, so you can't use it in a
-/// `for` loop directly. This won't compile:
+/// 它沒有 [`IntoIterator`] 的實作，因此無法直接在
+/// `for` 迴圈中使用。以下程式碼無法編譯：
 ///
 /// ```compile_fail,E0277
 /// // error[E0277]: the trait bound `std::ops::RangeToInclusive<{integer}>:
@@ -588,8 +579,8 @@ impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
 /// }
 /// ```
 ///
-/// When used as a [slicing index], `RangeToInclusive` produces a slice of all
-/// array elements up to and including the index indicated by `end`.
+/// 作為[切片索引][slicing index]使用時，`RangeToInclusive` 會產生
+/// 包含 `end` 索引在內的所有陣列元素的切片。
 ///
 /// ```
 /// let arr = [0, 1, 2, 3, 4];
@@ -608,7 +599,7 @@ impl<Idx: PartialOrd<Idx>> RangeInclusive<Idx> {
 #[derive(Clone, PartialEq, Eq)]
 #[stable(feature = "inclusive_range", since = "1.26.0")]
 pub struct RangeToInclusive<Idx> {
-    /// The upper bound of the range (inclusive)
+    /// 範圍的上界（包含）
     #[stable(feature = "inclusive_range", since = "1.26.0")]
     pub end: Idx,
 }
@@ -623,9 +614,9 @@ impl<Idx: fmt::Debug> fmt::Debug for RangeToInclusive<Idx> {
 }
 
 impl<Idx: PartialOrd<Idx>> RangeToInclusive<Idx> {
-    /// Returns `true` if `item` is contained in the range.
+    /// 若 `item` 包含在範圍內，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!( (..=5).contains(&-1_000_000_000));
@@ -651,11 +642,11 @@ impl<Idx: PartialOrd<Idx>> RangeToInclusive<Idx> {
 // RangeToInclusive<Idx> cannot impl From<RangeTo<Idx>>
 // because underflow would be possible with (..0).into()
 
-/// An endpoint of a range of keys.
+/// 範圍鍵的端點。
 ///
-/// # Examples
+/// # 範例
 ///
-/// `Bound`s are range endpoints:
+/// `Bound` 是範圍的端點：
 ///
 /// ```
 /// use std::ops::Bound::*;
@@ -666,8 +657,8 @@ impl<Idx: PartialOrd<Idx>> RangeToInclusive<Idx> {
 /// assert_eq!((1..12).end_bound(), Excluded(&12));
 /// ```
 ///
-/// Using a tuple of `Bound`s as an argument to [`BTreeMap::range`].
-/// Note that in most cases, it's better to use range syntax (`1..5`) instead.
+/// 使用 `Bound` 的元組作為 [`BTreeMap::range`] 的引數。
+/// 請注意，在大多數情況下，使用範圍語法（`1..5`）更為合適。
 ///
 /// ```
 /// use std::collections::BTreeMap;
@@ -690,19 +681,19 @@ impl<Idx: PartialOrd<Idx>> RangeToInclusive<Idx> {
 #[derive(Copy, Debug, Hash)]
 #[derive_const(Clone, Eq, PartialEq)]
 pub enum Bound<T> {
-    /// An inclusive bound.
+    /// 包含端點。
     #[stable(feature = "collections_bound", since = "1.17.0")]
     Included(#[stable(feature = "collections_bound", since = "1.17.0")] T),
-    /// An exclusive bound.
+    /// 不包含端點。
     #[stable(feature = "collections_bound", since = "1.17.0")]
     Excluded(#[stable(feature = "collections_bound", since = "1.17.0")] T),
-    /// An infinite endpoint. Indicates that there is no bound in this direction.
+    /// 無限端點。表示此方向沒有界限。
     #[stable(feature = "collections_bound", since = "1.17.0")]
     Unbounded,
 }
 
 impl<T> Bound<T> {
-    /// Converts from `&Bound<T>` to `Bound<&T>`.
+    /// 從 `&Bound<T>` 轉換為 `Bound<&T>`。
     #[inline]
     #[stable(feature = "bound_as_ref_shared", since = "1.65.0")]
     #[rustc_const_unstable(feature = "const_range", issue = "none")]
@@ -714,7 +705,7 @@ impl<T> Bound<T> {
         }
     }
 
-    /// Converts from `&mut Bound<T>` to `Bound<&mut T>`.
+    /// 從 `&mut Bound<T>` 轉換為 `Bound<&mut T>`。
     #[inline]
     #[unstable(feature = "bound_as_ref", issue = "80996")]
     pub const fn as_mut(&mut self) -> Bound<&mut T> {
@@ -725,10 +716,10 @@ impl<T> Bound<T> {
         }
     }
 
-    /// Maps a `Bound<T>` to a `Bound<U>` by applying a function to the contained value (including
-    /// both `Included` and `Excluded`), returning a `Bound` of the same kind.
+    /// 透過對所含值（包含 `Included` 和 `Excluded`）套用函式，
+    /// 將 `Bound<T>` 映射為 `Bound<U>`，回傳相同種類的 `Bound`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ops::Bound::*;
@@ -758,9 +749,9 @@ impl<T> Bound<T> {
 }
 
 impl<T: Copy> Bound<&T> {
-    /// Map a `Bound<&T>` to a `Bound<T>` by copying the contents of the bound.
+    /// 透過複製端點內容，將 `Bound<&T>` 映射為 `Bound<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(bound_copied)]
@@ -783,9 +774,9 @@ impl<T: Copy> Bound<&T> {
 }
 
 impl<T: Clone> Bound<&T> {
-    /// Map a `Bound<&T>` to a `Bound<T>` by cloning the contents of the bound.
+    /// 透過複製（clone）端點內容，將 `Bound<&T>` 映射為 `Bound<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ops::Bound::*;
@@ -812,17 +803,17 @@ impl<T: Clone> Bound<&T> {
     }
 }
 
-/// `RangeBounds` is implemented by Rust's built-in range types, produced
-/// by range syntax like `..`, `a..`, `..b`, `..=c`, `d..e`, or `f..=g`.
+/// `RangeBounds` 由 Rust 的內建範圍型別實作，這些型別由
+/// 範圍語法產生，例如 `..`、`a..`、`..b`、`..=c`、`d..e` 或 `f..=g`。
 #[stable(feature = "collections_range", since = "1.28.0")]
 #[rustc_diagnostic_item = "RangeBounds"]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 pub const trait RangeBounds<T: ?Sized> {
-    /// Start index bound.
+    /// 起始索引界限。
     ///
-    /// Returns the start value as a `Bound`.
+    /// 以 `Bound` 的形式回傳起始值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ops::Bound::*;
@@ -834,11 +825,11 @@ pub const trait RangeBounds<T: ?Sized> {
     #[stable(feature = "collections_range", since = "1.28.0")]
     fn start_bound(&self) -> Bound<&T>;
 
-    /// End index bound.
+    /// 結束索引界限。
     ///
-    /// Returns the end value as a `Bound`.
+    /// 以 `Bound` 的形式回傳結束值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ops::Bound::*;
@@ -850,9 +841,9 @@ pub const trait RangeBounds<T: ?Sized> {
     #[stable(feature = "collections_range", since = "1.28.0")]
     fn end_bound(&self) -> Bound<&T>;
 
-    /// Returns `true` if `item` is contained in the range.
+    /// 若 `item` 包含在範圍內，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!( (3..5).contains(&4));
@@ -881,10 +872,10 @@ pub const trait RangeBounds<T: ?Sized> {
         })
     }
 
-    /// Returns `true` if the range contains no items.
-    /// One-sided ranges (`RangeFrom`, etc) always return `false`.
+    /// 若範圍不包含任何項目，則回傳 `true`。
+    /// 單側範圍（`RangeFrom` 等）永遠回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(range_bounds_is_empty)]
@@ -897,7 +888,7 @@ pub const trait RangeBounds<T: ?Sized> {
     /// assert!( RangeBounds::is_empty(&(3..2)));
     /// ```
     ///
-    /// The range is empty if either side is incomparable:
+    /// 若任一端無法比較，則範圍為空：
     ///
     /// ```
     /// #![feature(range_bounds_is_empty)]
@@ -908,7 +899,7 @@ pub const trait RangeBounds<T: ?Sized> {
     /// assert!( RangeBounds::is_empty(&(f32::NAN..5.0)));
     /// ```
     ///
-    /// But never empty if either side is unbounded:
+    /// 但若任一端無界，則永不為空：
     ///
     /// ```
     /// #![feature(range_bounds_is_empty)]
@@ -919,7 +910,7 @@ pub const trait RangeBounds<T: ?Sized> {
     /// assert!(!RangeBounds::<u8>::is_empty(&(..)));
     /// ```
     ///
-    /// `(Excluded(a), Excluded(b))` is only empty if `a >= b`:
+    /// `(Excluded(a), Excluded(b))` 僅在 `a >= b` 時為空：
     ///
     /// ```
     /// #![feature(range_bounds_is_empty)]
@@ -947,18 +938,17 @@ pub const trait RangeBounds<T: ?Sized> {
     }
 }
 
-/// Used to convert a range into start and end bounds, consuming the
-/// range by value.
+/// 用於將範圍轉換為起始和結束界限，按值消費範圍。
 ///
-/// `IntoBounds` is implemented by Rust’s built-in range types, produced
-/// by range syntax like `..`, `a..`, `..b`, `..=c`, `d..e`, or `f..=g`.
+/// `IntoBounds` 由 Rust 的內建範圍型別實作，這些型別由
+/// 範圍語法產生，例如 `..`、`a..`、`..b`、`..=c`、`d..e` 或 `f..=g`。
 #[unstable(feature = "range_into_bounds", issue = "136903")]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 pub const trait IntoBounds<T>: [const] RangeBounds<T> {
-    /// Convert this range into the start and end bounds.
-    /// Returns `(start_bound, end_bound)`.
+    /// 將此範圍轉換為起始和結束界限。
+    /// 回傳 `(start_bound, end_bound)`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(range_into_bounds)]
@@ -970,9 +960,9 @@ pub const trait IntoBounds<T>: [const] RangeBounds<T> {
     /// ```
     fn into_bounds(self) -> (Bound<T>, Bound<T>);
 
-    /// Compute the intersection of  `self` and `other`.
+    /// 計算 `self` 與 `other` 的交集。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(range_into_bounds)]
@@ -986,7 +976,7 @@ pub const trait IntoBounds<T>: [const] RangeBounds<T> {
     /// assert_eq!((7..=13).intersect(8..13), (Included(8), Excluded(13)));
     /// ```
     ///
-    /// Combine with `is_empty` to determine if two ranges overlap.
+    /// 與 `is_empty` 結合使用，可判斷兩個範圍是否重疊。
     ///
     /// ```
     /// #![feature(range_into_bounds)]
@@ -1215,9 +1205,9 @@ impl<'a, T: ?Sized + 'a> const RangeBounds<T> for (Bound<&'a T>, Bound<&'a T>) {
 // This impl intentionally does not have `T: ?Sized`;
 // see https://github.com/rust-lang/rust/pull/61584 for discussion of why.
 //
-/// If you need to use this implementation where `T` is unsized,
-/// consider using the `RangeBounds` impl for a 2-tuple of [`Bound<&T>`][Bound],
-/// i.e. replace `start..` with `(Bound::Included(start), Bound::Unbounded)`.
+/// 若需要在 `T` 為非固定大小的情況下使用此實作，
+/// 請考慮改用 2-元組 [`Bound<&T>`][Bound] 的 `RangeBounds` 實作，
+/// 即將 `start..` 替換為 `(Bound::Included(start), Bound::Unbounded)`。
 #[stable(feature = "collections_range", since = "1.28.0")]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 impl<T> const RangeBounds<T> for RangeFrom<&T> {
@@ -1232,9 +1222,9 @@ impl<T> const RangeBounds<T> for RangeFrom<&T> {
 // This impl intentionally does not have `T: ?Sized`;
 // see https://github.com/rust-lang/rust/pull/61584 for discussion of why.
 //
-/// If you need to use this implementation where `T` is unsized,
-/// consider using the `RangeBounds` impl for a 2-tuple of [`Bound<&T>`][Bound],
-/// i.e. replace `..end` with `(Bound::Unbounded, Bound::Excluded(end))`.
+/// 若需要在 `T` 為非固定大小的情況下使用此實作，
+/// 請考慮改用 2-元組 [`Bound<&T>`][Bound] 的 `RangeBounds` 實作，
+/// 即將 `..end` 替換為 `(Bound::Unbounded, Bound::Excluded(end))`。
 #[stable(feature = "collections_range", since = "1.28.0")]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 impl<T> const RangeBounds<T> for RangeTo<&T> {
@@ -1249,9 +1239,9 @@ impl<T> const RangeBounds<T> for RangeTo<&T> {
 // This impl intentionally does not have `T: ?Sized`;
 // see https://github.com/rust-lang/rust/pull/61584 for discussion of why.
 //
-/// If you need to use this implementation where `T` is unsized,
-/// consider using the `RangeBounds` impl for a 2-tuple of [`Bound<&T>`][Bound],
-/// i.e. replace `start..end` with `(Bound::Included(start), Bound::Excluded(end))`.
+/// 若需要在 `T` 為非固定大小的情況下使用此實作，
+/// 請考慮改用 2-元組 [`Bound<&T>`][Bound] 的 `RangeBounds` 實作，
+/// 即將 `start..end` 替換為 `(Bound::Included(start), Bound::Excluded(end))`。
 #[stable(feature = "collections_range", since = "1.28.0")]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 impl<T> const RangeBounds<T> for Range<&T> {
@@ -1266,9 +1256,9 @@ impl<T> const RangeBounds<T> for Range<&T> {
 // This impl intentionally does not have `T: ?Sized`;
 // see https://github.com/rust-lang/rust/pull/61584 for discussion of why.
 //
-/// If you need to use this implementation where `T` is unsized,
-/// consider using the `RangeBounds` impl for a 2-tuple of [`Bound<&T>`][Bound],
-/// i.e. replace `start..=end` with `(Bound::Included(start), Bound::Included(end))`.
+/// 若需要在 `T` 為非固定大小的情況下使用此實作，
+/// 請考慮改用 2-元組 [`Bound<&T>`][Bound] 的 `RangeBounds` 實作，
+/// 即將 `start..=end` 替換為 `(Bound::Included(start), Bound::Included(end))`。
 #[stable(feature = "collections_range", since = "1.28.0")]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 impl<T> const RangeBounds<T> for RangeInclusive<&T> {
@@ -1283,9 +1273,9 @@ impl<T> const RangeBounds<T> for RangeInclusive<&T> {
 // This impl intentionally does not have `T: ?Sized`;
 // see https://github.com/rust-lang/rust/pull/61584 for discussion of why.
 //
-/// If you need to use this implementation where `T` is unsized,
-/// consider using the `RangeBounds` impl for a 2-tuple of [`Bound<&T>`][Bound],
-/// i.e. replace `..=end` with `(Bound::Unbounded, Bound::Included(end))`.
+/// 若需要在 `T` 為非固定大小的情況下使用此實作，
+/// 請考慮改用 2-元組 [`Bound<&T>`][Bound] 的 `RangeBounds` 實作，
+/// 即將 `..=end` 替換為 `(Bound::Unbounded, Bound::Included(end))`。
 #[stable(feature = "collections_range", since = "1.28.0")]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 impl<T> const RangeBounds<T> for RangeToInclusive<&T> {
@@ -1297,30 +1287,31 @@ impl<T> const RangeBounds<T> for RangeToInclusive<&T> {
     }
 }
 
-/// An internal helper for `split_off` functions indicating
-/// which end a `OneSidedRange` is bounded on.
+/// `split_off` 函式的內部輔助工具，用於指示
+/// `OneSidedRange` 的哪一端有界限。
 #[unstable(feature = "one_sided_range", issue = "69780")]
 #[allow(missing_debug_implementations)]
 pub enum OneSidedRangeBound {
-    /// The range is bounded inclusively from below and is unbounded above.
+    /// 範圍從下方包含界限，且上方無界。
     StartInclusive,
-    /// The range is bounded exclusively from above and is unbounded below.
+    /// 範圍從上方不包含界限，且下方無界。
     End,
-    /// The range is bounded inclusively from above and is unbounded below.
+    /// 範圍從上方包含界限，且下方無界。
     EndInclusive,
 }
 
-/// `OneSidedRange` is implemented for built-in range types that are unbounded
-/// on one side. For example, `a..`, `..b` and `..=c` implement `OneSidedRange`,
-/// but `..`, `d..e`, and `f..=g` do not.
+/// `OneSidedRange` 由 Rust 的內建單側有界範圍型別實作。
+/// 例如，`a..`、`..b` 和 `..=c` 實作 `OneSidedRange`，
+/// 但 `..`、`d..e` 和 `f..=g` 則不實作。
 ///
-/// Types that implement `OneSidedRange<T>` must return `Bound::Unbounded`
-/// from one of `RangeBounds::start_bound` or `RangeBounds::end_bound`.
+/// 實作 `OneSidedRange<T>` 的型別必須從
+/// `RangeBounds::start_bound` 或 `RangeBounds::end_bound` 其中之一
+/// 回傳 `Bound::Unbounded`。
 #[unstable(feature = "one_sided_range", issue = "69780")]
 #[rustc_const_unstable(feature = "const_range", issue = "none")]
 pub const trait OneSidedRange<T>: RangeBounds<T> {
-    /// An internal-only helper function for `split_off` and
-    /// `split_off_mut` that returns the bound of the one-sided range.
+    /// 供 `split_off` 和 `split_off_mut` 使用的內部輔助函式，
+    /// 回傳單側範圍的界限。
     fn bound(self) -> (OneSidedRangeBound, T);
 }
 

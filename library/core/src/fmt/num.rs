@@ -1,16 +1,16 @@
-//! Integer and floating-point number formatting
+//! 整數與浮點數的格式化
 
 use crate::fmt::NumBuffer;
 use crate::mem::MaybeUninit;
 use crate::num::fmt as numfmt;
 use crate::{fmt, str};
 
-/// Formatting of integers with a non-decimal radix.
+/// 以非十進位基數格式化整數。
 macro_rules! radix_integer {
     (fmt::$Trait:ident for $Signed:ident and $Unsigned:ident, $prefix:literal, $dig_tab:literal) => {
         #[stable(feature = "rust1", since = "1.0.0")]
         impl fmt::$Trait for $Unsigned {
-            /// Format unsigned integers in the radix.
+            /// 以指定基數格式化無符號整數。
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                 // Check macro arguments at compile time.
                 const {
@@ -52,7 +52,7 @@ macro_rules! radix_integer {
 
         #[stable(feature = "rust1", since = "1.0.0")]
         impl fmt::$Trait for $Signed {
-            /// Format signed integers in the two’s-complement form.
+            /// 以二補數形式格式化有符號整數。
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                 fmt::$Trait::fmt(&self.cast_unsigned(), f)
             }
@@ -60,7 +60,7 @@ macro_rules! radix_integer {
     };
 }
 
-/// Formatting of integers with a non-decimal radix.
+/// 以非十進位基數格式化整數。
 macro_rules! radix_integers {
     ($Signed:ident, $Unsigned:ident) => {
         radix_integer! { fmt::Binary   for $Signed and $Unsigned, "0b", b"01" }
@@ -104,12 +104,11 @@ static DECIMAL_PAIRS: &[u8; 200] = b"\
       6061626364656667686970717273747576777879\
       8081828384858687888990919293949596979899";
 
-/// This function converts a slice of ascii characters into a `&str` starting from `offset`.
+/// 此函式將 ASCII 字元切片從 `offset` 開始轉換為 `&str`。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// `buf` content starting from `offset` index MUST BE initialized and MUST BE ascii
-/// characters.
+/// 從 `offset` 索引開始的 `buf` 內容必須已初始化且必須為 ASCII 字元。
 unsafe fn slice_buffer_to_str(buf: &[MaybeUninit<u8>], offset: usize) -> &str {
     // SAFETY: `offset` is always included between 0 and `buf`'s length.
     let written = unsafe { buf.get_unchecked(offset..) };
@@ -254,10 +253,10 @@ macro_rules! impl_Display {
         }
 
         impl $Signed {
-            /// Allows users to write an integer (in signed decimal format) into a variable `buf` of
-            /// type [`NumBuffer`] that is passed by the caller by mutable reference.
+            /// 允許使用者將整數（以有符號十進位格式）寫入呼叫者以可變參考傳遞的
+            /// [`NumBuffer`] 型別變數 `buf` 中。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(int_format_into)]
@@ -299,10 +298,10 @@ macro_rules! impl_Display {
         }
 
         impl $Unsigned {
-            /// Allows users to write an integer (in signed decimal format) into a variable `buf` of
-            /// type [`NumBuffer`] that is passed by the caller by mutable reference.
+            /// 允許使用者將整數（以無符號十進位格式）寫入呼叫者以可變參考傳遞的
+            /// [`NumBuffer`] 型別變數 `buf` 中。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(int_format_into)]
@@ -637,8 +636,7 @@ impl fmt::Display for i128 {
 }
 
 impl u128 {
-    /// Format optimized for u128. Computation of 128 bits is limited by processing
-    /// in batches of 16 decimals at a time.
+    /// 針對 u128 最佳化的格式化。128 位元的計算受限於每次批次處理 16 個十進位數字。
     #[doc(hidden)]
     #[unstable(
         feature = "fmt_internals",
@@ -736,10 +734,10 @@ impl u128 {
         offset
     }
 
-    /// Allows users to write an integer (in signed decimal format) into a variable `buf` of
-    /// type [`NumBuffer`] that is passed by the caller by mutable reference.
+    /// 允許使用者將整數（以無符號十進位格式）寫入呼叫者以可變參考傳遞的
+    /// [`NumBuffer`] 型別變數 `buf` 中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(int_format_into)]
@@ -771,10 +769,10 @@ impl u128 {
 }
 
 impl i128 {
-    /// Allows users to write an integer (in signed decimal format) into a variable `buf` of
-    /// type [`NumBuffer`] that is passed by the caller by mutable reference.
+    /// 允許使用者將整數（以有符號十進位格式）寫入呼叫者以可變參考傳遞的
+    /// [`NumBuffer`] 型別變數 `buf` 中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(int_format_into)]
@@ -816,8 +814,7 @@ impl i128 {
     }
 }
 
-/// Encodes the 16 least-significant decimals of n into `buf[OFFSET .. OFFSET +
-/// 16 ]`.
+/// 將 n 的最低 16 個十進位數字編碼到 `buf[OFFSET .. OFFSET + 16]` 中。
 fn enc_16lsd<const OFFSET: usize>(buf: &mut [MaybeUninit<u8>], n: u64) {
     // Consume the least-significant decimals from a working copy.
     let mut remain = n;
@@ -836,10 +833,9 @@ fn enc_16lsd<const OFFSET: usize>(buf: &mut [MaybeUninit<u8>], n: u64) {
     }
 }
 
-/// Euclidean division plus remainder with constant 1E16 basically consumes 16
-/// decimals from n.
+/// 以常數 1E16 進行的歐幾里得除法加餘數，基本上從 n 中消耗 16 個十進位數字。
 ///
-/// The integer division algorithm is based on the following paper:
+/// 整數除法演算法基於以下論文：
 ///
 ///   T. Granlund and P. Montgomery, “Division by Invariant Integers Using Multiplication”
 ///   in Proc. of the SIGPLAN94 Conference on Programming Language Design and

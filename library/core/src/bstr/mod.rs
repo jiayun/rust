@@ -1,4 +1,4 @@
-//! The `ByteStr` type and trait implementations.
+//! `ByteStr` 型別及特徵實作。
 
 mod traits;
 
@@ -9,47 +9,46 @@ use crate::borrow::{Borrow, BorrowMut};
 use crate::fmt;
 use crate::ops::{Deref, DerefMut, DerefPure};
 
-/// A wrapper for `&[u8]` representing a human-readable string that's conventionally, but not
-/// always, UTF-8.
+/// `&[u8]` 的包裝器，代表慣例上（但不總是）為 UTF-8 的人類可讀字串。
 ///
-/// Unlike `&str`, this type permits non-UTF-8 contents, making it suitable for user input,
-/// non-native filenames (as `Path` only supports native filenames), and other applications that
-/// need to round-trip whatever data the user provides.
+/// 與 `&str` 不同，此型別允許非 UTF-8 內容，使其適用於使用者輸入、
+/// 非原生檔案名稱（因為 `Path` 只支援原生檔案名稱），以及其他需要
+/// 往返傳輸使用者提供的任何資料的應用場景。
 ///
-/// For an owned, growable byte string buffer, use
-/// [`ByteString`](../../std/bstr/struct.ByteString.html).
+/// 若需要擁有所有權且可增長的位元組字串緩衝區，請使用
+/// [`ByteString`](../../std/bstr/struct.ByteString.html)。
 ///
-/// `ByteStr` implements `Deref` to `[u8]`, so all methods available on `[u8]` are available on
-/// `ByteStr`.
+/// `ByteStr` 實作了 `Deref` 到 `[u8]`，因此所有可在 `[u8]` 上使用的方法
+/// 都可以在 `ByteStr` 上使用。
 ///
-/// # Representation
+/// # 表示
 ///
-/// A `&ByteStr` has the same representation as a `&str`. That is, a `&ByteStr` is a wide pointer
-/// which includes a pointer to some bytes and a length.
+/// `&ByteStr` 與 `&str` 的表示相同。也就是說，`&ByteStr` 是一個
+/// 包含某些位元組指標和長度的寬指標。
 ///
-/// # Trait implementations
+/// # 特徵實作
 ///
-/// The `ByteStr` type has a number of trait implementations, and in particular, defines equality
-/// and comparisons between `&ByteStr`, `&str`, and `&[u8]`, for convenience.
+/// `ByteStr` 型別有許多特徵實作，特別是為了方便起見，定義了
+/// `&ByteStr`、`&str` 和 `&[u8]` 之間的相等性和比較。
 ///
-/// The `Debug` implementation for `ByteStr` shows its bytes as a normal string, with invalid UTF-8
-/// presented as hex escape sequences.
+/// `ByteStr` 的 `Debug` 實作將其位元組顯示為普通字串，
+/// 無效的 UTF-8 以十六進位轉義序列表示。
 ///
-/// The `Display` implementation behaves as if the `ByteStr` were first lossily converted to a
-/// `str`, with invalid UTF-8 presented as the Unicode replacement character (�).
+/// `Display` 實作的行為如同 `ByteStr` 首先被有損轉換為
+/// ，無效的 UTF-8 以 Unicode 替換字元（�）表示。
 #[unstable(feature = "bstr", issue = "134915")]
 #[repr(transparent)]
 #[doc(alias = "BStr")]
 pub struct ByteStr(pub [u8]);
 
 impl ByteStr {
-    /// Creates a `ByteStr` slice from anything that can be converted to a byte slice.
+    /// 從任何可轉換為位元組切片的東西建立 `ByteStr` 切片。
     ///
-    /// This is a zero-cost conversion.
+    /// 此轉換是零成本的。
     ///
-    /// # Example
+    /// # 範例
     ///
-    /// You can create a `ByteStr` from a byte array, a byte slice or a string slice:
+    /// 您可以從位元組陣列、位元組切片或字串切片建立 `ByteStr`：
     ///
     /// ```
     /// # #![feature(bstr)]
@@ -68,11 +67,11 @@ impl ByteStr {
         ByteStr::from_bytes(bytes.as_ref())
     }
 
-    /// Returns the same string as `&ByteStr`.
+    /// 以 `&ByteStr` 形式回傳相同的字串。
     ///
-    /// This method is redundant when used directly on `&ByteStr`, but
-    /// it helps dereferencing other "container" types,
-    /// for example `Box<ByteStr>` or `Arc<ByteStr>`.
+    /// 直接在 `&ByteStr` 上使用此方法是多餘的，但
+    /// 它有助於對其他「容器」型別進行解參考，
+    /// 例如 `Box<ByteStr>` 或 `Arc<ByteStr>`。
     #[inline]
     // #[unstable(feature = "str_as_str", issue = "130366")]
     #[unstable(feature = "bstr", issue = "134915")]
@@ -80,11 +79,11 @@ impl ByteStr {
         self
     }
 
-    /// Returns the same string as `&mut ByteStr`.
+    /// 以 `&mut ByteStr` 形式回傳相同的字串。
     ///
-    /// This method is redundant when used directly on `&mut ByteStr`, but
-    /// it helps dereferencing other "container" types,
-    /// for example `Box<ByteStr>` or `MutexGuard<ByteStr>`.
+    /// 直接在 `&mut ByteStr` 上使用此方法是多餘的，但
+    /// 它有助於對其他「容器」型別進行解參考，
+    /// 例如 `Box<ByteStr>` 或 `MutexGuard<ByteStr>`。
     #[inline]
     // #[unstable(feature = "str_as_str", issue = "130366")]
     #[unstable(feature = "bstr", issue = "134915")]

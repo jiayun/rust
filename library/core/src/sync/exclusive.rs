@@ -1,4 +1,4 @@
-//! Defines [`Exclusive`].
+//! 定義 [`Exclusive`]。
 
 use core::clone::TrivialClone;
 use core::cmp::Ordering;
@@ -10,23 +10,20 @@ use core::ops::{Coroutine, CoroutineState};
 use core::pin::Pin;
 use core::task::{Context, Poll};
 
-/// `Exclusive` provides _mutable_ access, also referred to as _exclusive_
-/// access to the underlying value. However, it only permits _immutable_, or _shared_
-/// access to the underlying value when that value is [`Sync`].
+/// `Exclusive` 提供對底層值的 _可變_ 存取（也稱為 _獨佔_ 存取）。然而，只有當底層值實作了
+/// [`Sync`] 時，它才允許 _不可變_ 或 _共享_ 存取。
 ///
-/// While this may seem not very useful, it allows `Exclusive` to _unconditionally_
-/// implement `Sync`. Indeed, the safety requirements of `Sync` state that for `Exclusive`
-/// to be `Sync`, it must be sound to _share_ across threads, that is, it must be sound
-/// for `&Exclusive` to cross thread boundaries. By design, a `&Exclusive<T>` for non-`Sync` T
-/// has no API whatsoever, making it useless, thus harmless, thus memory safe.
+/// 雖然這看似不太有用，但它讓 `Exclusive` 能夠 _無條件地_ 實作 `Sync`。事實上，`Sync` 的安全
+/// 要求規定，若要讓 `Exclusive` 為 `Sync`，必須能夠安全地在執行緒間 _共享_，也就是說，
+/// `&Exclusive` 必須能安全地跨越執行緒邊界。根據設計，對於非 `Sync` 的 T，`&Exclusive<T>`
+/// 完全沒有任何 API，使其毫無用處、因而無害、也因此是記憶體安全的。
 ///
-/// Certain constructs like [`Future`]s can only be used with _exclusive_ access,
-/// and are often `Send` but not `Sync`, so `Exclusive` can be used as hint to the
-/// Rust compiler that something is `Sync` in practice.
+/// 某些結構（例如 [`Future`][Future]）只能透過 _獨佔_ 存取使用，且通常是 `Send` 但非 `Sync`，
+/// 因此 `Exclusive` 可作為提示讓 Rust 編譯器知道某個值在實際使用中是 `Sync` 的。
 ///
-/// ## Examples
+/// ## 範例
 ///
-/// Using a non-`Sync` future prevents the wrapping struct from being `Sync`:
+/// 使用非 `Sync` 的 future 會導致包裝結構無法成為 `Sync`：
 ///
 /// ```compile_fail
 /// use core::cell::Cell;
@@ -47,8 +44,7 @@ use core::task::{Context, Poll};
 /// });
 /// ```
 ///
-/// `Exclusive` ensures the struct is `Sync` without stripping the future of its
-/// functionality:
+/// `Exclusive` 確保結構為 `Sync`，同時不剝奪 future 的功能：
 ///
 /// ```
 /// #![feature(exclusive_wrapper)]
@@ -71,13 +67,10 @@ use core::task::{Context, Poll};
 /// });
 /// ```
 ///
-/// ## Parallels with a mutex
+/// ## 與互斥鎖的對比
 ///
-/// In some sense, `Exclusive` can be thought of as a _compile-time_ version of
-/// a mutex, as the borrow-checker guarantees that only one `&mut` can exist
-/// for any value. This is a parallel with the fact that
-/// `&` and `&mut` references together can be thought of as a _compile-time_
-/// version of a read-write lock.
+/// 從某種意義上說，`Exclusive` 可以被視為互斥鎖的 _編譯期_ 版本，因為借用檢查器保證對任意值
+/// 只能存在一個 `&mut`。這與 `&` 和 `&mut` 引用合起來可視為讀寫鎖的 _編譯期_ 版本的概念相呼應。
 #[unstable(feature = "exclusive_wrapper", issue = "98407")]
 #[doc(alias = "SyncWrapper")]
 #[doc(alias = "SyncCell")]
@@ -103,7 +96,7 @@ impl<T: ?Sized> fmt::Debug for Exclusive<T> {
 }
 
 impl<T: Sized> Exclusive<T> {
-    /// Wrap a value in an `Exclusive`
+    /// 將一個值包裝進 `Exclusive`
     #[unstable(feature = "exclusive_wrapper", issue = "98407")]
     #[must_use]
     #[inline]
@@ -111,7 +104,7 @@ impl<T: Sized> Exclusive<T> {
         Self { inner: t }
     }
 
-    /// Unwrap the value contained in the `Exclusive`
+    /// 解包 `Exclusive` 中包含的值
     #[unstable(feature = "exclusive_wrapper", issue = "98407")]
     #[rustc_const_unstable(feature = "exclusive_wrapper", issue = "98407")]
     #[must_use]
@@ -122,7 +115,7 @@ impl<T: Sized> Exclusive<T> {
 }
 
 impl<T: ?Sized> Exclusive<T> {
-    /// Gets exclusive access to the underlying value.
+    /// 取得對底層值的獨佔存取。
     #[unstable(feature = "exclusive_wrapper", issue = "98407")]
     #[must_use]
     #[inline]
@@ -130,12 +123,11 @@ impl<T: ?Sized> Exclusive<T> {
         &mut self.inner
     }
 
-    /// Gets pinned exclusive access to the underlying value.
+    /// 取得對底層值的固定（pinned）獨佔存取。
     ///
-    /// `Exclusive` is considered to _structurally pin_ the underlying
-    /// value, which means _unpinned_ `Exclusive`s can produce _unpinned_
-    /// access to the underlying value, but _pinned_ `Exclusive`s only
-    /// produce _pinned_ access to the underlying value.
+    /// `Exclusive` 被認為會 _結構性地固定_ 底層值，這意味著 _未固定_ 的 `Exclusive`
+    /// 可以產生對底層值的 _未固定_ 存取，但 _已固定_ 的 `Exclusive` 只能產生對底層值
+    /// 的 _固定_ 存取。
     #[unstable(feature = "exclusive_wrapper", issue = "98407")]
     #[must_use]
     #[inline]
@@ -145,9 +137,8 @@ impl<T: ?Sized> Exclusive<T> {
         unsafe { Pin::new_unchecked(&mut self.get_unchecked_mut().inner) }
     }
 
-    /// Build a _mutable_ reference to an `Exclusive<T>` from
-    /// a _mutable_ reference to a `T`. This allows you to skip
-    /// building an `Exclusive` with [`Exclusive::new`].
+    /// 從 `T` 的 _可變_ 引用構建 `Exclusive<T>` 的 _可變_ 引用。
+    /// 這允許你跳過使用 [`Exclusive::new`][Exclusive::new] 來構建 `Exclusive`。
     #[unstable(feature = "exclusive_wrapper", issue = "98407")]
     #[must_use]
     #[inline]
@@ -156,9 +147,8 @@ impl<T: ?Sized> Exclusive<T> {
         unsafe { &mut *(r as *mut T as *mut Exclusive<T>) }
     }
 
-    /// Build a _pinned mutable_ reference to an `Exclusive<T>` from
-    /// a _pinned mutable_ reference to a `T`. This allows you to skip
-    /// building an `Exclusive` with [`Exclusive::new`].
+    /// 從 `T` 的 _固定可變_ 引用構建 `Exclusive<T>` 的 _固定可變_ 引用。
+    /// 這允許你跳過使用 [`Exclusive::new`][Exclusive::new] 來構建 `Exclusive`。
     #[unstable(feature = "exclusive_wrapper", issue = "98407")]
     #[must_use]
     #[inline]

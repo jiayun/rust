@@ -1,41 +1,38 @@
 #![stable(feature = "core_hint", since = "1.27.0")]
 
-//! Hints to compiler that affects how code should be emitted or optimized.
+//! 向編譯器提供影響程式碼生成或最佳化方式的提示。
 //!
-//! Hints may be compile time or runtime.
+//! 提示可以是編譯時或執行時的。
 
 use crate::marker::Destruct;
 use crate::mem::MaybeUninit;
 use crate::{intrinsics, ub_checks};
 
-/// Informs the compiler that the site which is calling this function is not
-/// reachable, possibly enabling further optimizations.
+/// 通知編譯器呼叫此函式的位置是不可到達的，
+/// 可能使編譯器進行進一步的最佳化。
 ///
 /// # Safety
 ///
-/// Reaching this function is *Undefined Behavior*.
+/// 到達此函式是*未定義行為*。
 ///
-/// As the compiler assumes that all forms of Undefined Behavior can never
-/// happen, it will eliminate all branches in the surrounding code that it can
-/// determine will invariably lead to a call to `unreachable_unchecked()`.
+/// 由於編譯器假設所有形式的未定義行為永遠不會發生，
+/// 它將消除周圍程式碼中所有它能判斷必然會導致呼叫
+/// `unreachable_unchecked()` 的分支。
 ///
-/// If the assumptions embedded in using this function turn out to be wrong -
-/// that is, if the site which is calling `unreachable_unchecked()` is actually
-/// reachable at runtime - the compiler may have generated nonsensical machine
-/// instructions for this situation, including in seemingly unrelated code,
-/// causing difficult-to-debug problems.
+/// 若使用此函式所嵌入的假設被證明是錯誤的——也就是說，
+/// 若呼叫 `unreachable_unchecked()` 的位置在執行時實際上
+/// 可以到達——編譯器可能已為此情況生成了無意義的機器指令，
+/// 包括在看似無關的程式碼中，導致難以除錯的問題。
 ///
-/// Use this function sparingly. Consider using the [`unreachable!`] macro,
-/// which may prevent some optimizations but will safely panic in case it is
-/// actually reached at runtime. Benchmark your code to find out if using
-/// `unreachable_unchecked()` comes with a performance benefit.
+/// 請謹慎使用此函式。考慮使用 [`unreachable!`] 巨集，
+/// 雖然可能會阻止某些最佳化，但在執行時實際到達時會安全地 panic。
+/// 請對您的程式碼進行基準測試，以確認使用
+/// `unreachable_unchecked()` 是否帶來效能優勢。
 ///
-/// # Examples
+/// # 範例
 ///
-/// `unreachable_unchecked()` can be used in situations where the compiler
-/// can't prove invariants that were previously established. Such situations
-/// have a higher chance of occurring if those invariants are upheld by
-/// external code that the compiler can't analyze.
+/// `unreachable_unchecked()` 可用於編譯器無法證明先前已建立不變量的情況。
+/// 若這些不變量由編譯器無法分析的外部程式碼維護，則此類情況更容易發生。
 /// ```
 /// fn prepare_inputs(divisors: &mut Vec<u32>) {
 ///     // Note to future-self when making changes: The invariant established
@@ -75,11 +72,9 @@ use crate::{intrinsics, ub_checks};
 ///
 /// ```
 ///
-/// While using `unreachable_unchecked()` is perfectly sound in the following
-/// example, as the compiler is able to prove that a division by zero is not
-/// possible, benchmarking reveals that `unreachable_unchecked()` provides
-/// no benefit over using [`unreachable!`], while the latter does not introduce
-/// the possibility of Undefined Behavior.
+/// 雖然在以下範例中使用 `unreachable_unchecked()` 在技術上是健全的，
+/// 因為編譯器能夠證明除以零是不可能的，但基準測試顯示 `unreachable_unchecked()`
+/// 相比使用 [`unreachable!`] 沒有帶來效能優勢，而後者不會引入未定義行為的可能性。
 ///
 /// ```
 /// fn div_1(a: u32, b: u32) -> u32 {
@@ -111,41 +106,40 @@ pub const unsafe fn unreachable_unchecked() -> ! {
     unsafe { intrinsics::unreachable() }
 }
 
-/// Makes a *soundness* promise to the compiler that `cond` holds.
+/// 向編譯器作出 `cond` 成立的*健全性*承諾。
 ///
-/// This may allow the optimizer to simplify things, but it might also make the generated code
-/// slower. Either way, calling it will most likely make compilation take longer.
+/// 這可能允許最佳化器簡化某些事物，但也可能使生成的程式碼變慢。
+/// 無論如何，呼叫它很可能使編譯時間變長。
 ///
-/// You may know this from other places as
-/// [`llvm.assume`](https://llvm.org/docs/LangRef.html#llvm-assume-intrinsic) or, in C,
-/// [`__builtin_assume`](https://clang.llvm.org/docs/LanguageExtensions.html#builtin-assume).
+/// 您可能在其他地方看過這個，稱為
+/// [`llvm.assume`](https://llvm.org/docs/LangRef.html#llvm-assume-intrinsic) 或在 C 中稱為
+/// [`__builtin_assume`](https://clang.llvm.org/docs/LanguageExtensions.html#builtin-assume)。
 ///
-/// This promotes a correctness requirement to a soundness requirement. Don't do that without
-/// very good reason.
+/// 這將正確性要求提升為健全性要求。若非有非常充分的理由，請勿這樣做。
 ///
-/// # Usage
+/// # 使用方式
 ///
-/// This is a situational tool for micro-optimization, and is allowed to do nothing. Any use
-/// should come with a repeatable benchmark to show the value, with the expectation to drop it
-/// later should the optimizer get smarter and no longer need it.
+/// 這是一個用於微最佳化的情境性工具，允許什麼都不做。任何使用都應附有
+/// 可重複的基準測試來展示其價值，並預期在最佳化器變得更聰明而不再需要它時
+/// 將其移除。
 ///
-/// The more complicated the condition, the less likely this is to be useful. For example,
-/// `assert_unchecked(foo.is_sorted())` is a complex enough value that the compiler is unlikely
-/// to be able to take advantage of it.
+/// 條件越複雜，這就越不可能有用。例如，
+/// `assert_unchecked(foo.is_sorted())` 是一個複雜到編譯器不太可能
+/// 從中受益的值。
 ///
-/// There's also no need to `assert_unchecked` basic properties of things.  For example, the
-/// compiler already knows the range of `count_ones`, so there is no benefit to
-/// `let n = u32::count_ones(x); assert_unchecked(n <= u32::BITS);`.
+/// 也不需要對基本屬性進行 `assert_unchecked`。例如，
+/// 編譯器已知 `count_ones` 的範圍，因此
+/// `let n = u32::count_ones(x); assert_unchecked(n <= u32::BITS);` 沒有好處。
 ///
-/// `assert_unchecked` is logically equivalent to `if !cond { unreachable_unchecked(); }`. If
-/// ever you are tempted to write `assert_unchecked(false)`, you should instead use
-/// [`unreachable_unchecked()`] directly.
+/// `assert_unchecked` 在邏輯上等同於 `if !cond { unreachable_unchecked(); }`。
+/// 若您曾想寫 `assert_unchecked(false)`，您應改為直接使用
+/// [`unreachable_unchecked()`]。
 ///
 /// # Safety
 ///
-/// `cond` must be `true`. It is immediate UB to call this with `false`.
+/// `cond` 必須為 `true`。以 `false` 呼叫此函式是即時的未定義行為。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use core::hint;
@@ -166,8 +160,7 @@ pub const unsafe fn unreachable_unchecked() -> ! {
 /// }
 /// ```
 ///
-/// Without the `assert_unchecked`, the above function produces the following with optimizations
-/// enabled:
+/// 若沒有 `assert_unchecked`，上述函式在啟用最佳化時會產生以下程式碼：
 ///
 /// ```asm
 /// next_value:
@@ -181,7 +174,7 @@ pub const unsafe fn unreachable_unchecked() -> ! {
 ///         ret
 /// ```
 ///
-/// Adding the assertion allows the optimizer to remove the extra check:
+/// 加入斷言可讓最佳化器移除額外的檢查：
 ///
 /// ```asm
 /// next_value:
@@ -190,10 +183,9 @@ pub const unsafe fn unreachable_unchecked() -> ! {
 ///         ret
 /// ```
 ///
-/// This example is quite unlike anything that would be used in the real world: it is redundant
-/// to put an assertion right next to code that checks the same thing, and dereferencing a
-/// pointer already has the builtin assumption that it is nonnull. However, it illustrates the
-/// kind of changes the optimizer can make even when the behavior is less obviously related.
+/// 這個範例與實際使用情況相去甚遠：在檢查相同條件的程式碼旁邊放置斷言是多餘的，
+/// 而且對指標的解參考本身已內建假設其非空。但它說明了即使行為關聯不那麼明顯，
+/// 最佳化器也能做出的此類改變。
 #[track_caller]
 #[inline(always)]
 #[doc(alias = "assume")]
@@ -211,26 +203,20 @@ pub const unsafe fn assert_unchecked(cond: bool) {
     }
 }
 
-/// Emits a machine instruction to signal the processor that it is running in
-/// a busy-wait spin-loop ("spin lock").
+/// 發送機器指令，向處理器發出正在執行忙碌等待自旋迴圈（「自旋鎖」）的訊號。
 ///
-/// Upon receiving the spin-loop signal the processor can optimize its behavior by,
-/// for example, saving power or switching hyper-threads.
+/// 收到自旋迴圈訊號後，處理器可以最佳化其行為，例如節省電力或切換超執行緒。
 ///
-/// This function is different from [`thread::yield_now`] which directly
-/// yields to the system's scheduler, whereas `spin_loop` does not interact
-/// with the operating system.
+/// 此函式與 [`thread::yield_now`][thread::yield_now] 不同，後者直接讓出給
+/// 系統排程器，而 `spin_loop` 不與作業系統互動。
 ///
-/// A common use case for `spin_loop` is implementing bounded optimistic
-/// spinning in a CAS loop in synchronization primitives. To avoid problems
-/// like priority inversion, it is strongly recommended that the spin loop is
-/// terminated after a finite amount of iterations and an appropriate blocking
-/// syscall is made.
+/// `spin_loop` 的常見使用案例是在同步原語的 CAS 迴圈中實作有界樂觀自旋。
+/// 為避免優先順序反轉等問題，強烈建議在有限次迭代後終止自旋迴圈，
+/// 並進行適當的阻塞系統呼叫。
 ///
-/// **Note**: On platforms that do not support receiving spin-loop hints this
-/// function does not do anything at all.
+/// **注意**：在不支援接收自旋迴圈提示的平台上，此函式完全不執行任何操作。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```ignore-wasm
 /// use std::sync::atomic::{AtomicBool, Ordering};
@@ -303,37 +289,33 @@ pub fn spin_loop() {
     }
 }
 
-/// An identity function that *__hints__* to the compiler to be maximally pessimistic about what
-/// `black_box` could do.
+/// 一個恆等函式，*__提示__*編譯器對 `black_box` 可能執行的操作
+/// 保持最大悲觀態度。
 ///
-/// Unlike [`std::convert::identity`], a Rust compiler is encouraged to assume that `black_box` can
-/// use `dummy` in any possible valid way that Rust code is allowed to without introducing undefined
-/// behavior in the calling code. This property makes `black_box` useful for writing code in which
-/// certain optimizations are not desired, such as benchmarks.
+/// 與 [`std::convert::identity`][std::convert::identity] 不同，Rust 編譯器被鼓勵假設
+/// `black_box` 可以在不引入呼叫程式碼未定義行為的情況下，以任何有效的 Rust 程式碼
+/// 允許的方式使用 `dummy`。此屬性使 `black_box` 在撰寫不希望某些最佳化的程式碼時
+/// 很有用，例如基準測試。
 ///
 /// <div class="warning">
 ///
-/// Note however, that `black_box` is only (and can only be) provided on a "best-effort" basis. The
-/// extent to which it can block optimisations may vary depending upon the platform and code-gen
-/// backend used. Programs cannot rely on `black_box` for *correctness*, beyond it behaving as the
-/// identity function. As such, it **must not be relied upon to control critical program behavior.**
-/// This also means that this function does not offer any guarantees for cryptographic or security
-/// purposes.
+/// 但請注意，`black_box` 僅能以「盡力而為」的方式提供（也只能如此提供）。
+/// 它能阻止最佳化的程度可能因平台和所用程式碼生成後端而異。程式不能依賴
+/// `black_box` 來保證*正確性*，僅能依賴它作為恆等函式的行為。因此，
+/// **不得依賴它來控制關鍵程式行為。** 這也意味著此函式不為加密或安全目的提供任何保證。
 ///
-/// This limitation is not specific to `black_box`; there is no mechanism in the entire Rust
-/// language that can provide the guarantees required for constant-time cryptography.
-/// (There is also no such mechanism in LLVM, so the same is true for every other LLVM-based compiler.)
+/// 此限制並非 `black_box` 獨有；整個 Rust 語言中沒有任何機制能提供常數時間密碼學
+/// 所需的保證。（LLVM 中也沒有此類機制，因此每個其他基於 LLVM 的編譯器也是如此。）
 ///
 /// </div>
 ///
 /// [`std::convert::identity`]: crate::convert::identity
 ///
-/// # When is this useful?
+/// # 何時有用？
 ///
-/// While not suitable in those mission-critical cases, `black_box`'s functionality can generally be
-/// relied upon for benchmarking, and should be used there. It will try to ensure that the
-/// compiler doesn't optimize away part of the intended test code based on context. For
-/// example:
+/// 雖然不適合那些關鍵任務的情況，`black_box` 的功能通常可用於基準測試，
+/// 並應在那裡使用。它將嘗試確保編譯器不會根據上下文最佳化掉預期測試程式碼的一部分。
+/// 例如：
 ///
 /// ```
 /// fn contains(haystack: &[&str], needle: &str) -> bool {
@@ -349,19 +331,16 @@ pub fn spin_loop() {
 /// }
 /// ```
 ///
-/// The compiler could theoretically make optimizations like the following:
+/// 編譯器理論上可以進行如下最佳化：
 ///
-/// - The `needle` and `haystack` do not change, move the call to `contains` outside the loop and
-///   delete the loop
-/// - Inline `contains`
-/// - `needle` and `haystack` have values known at compile time, `contains` is always true. Remove
-///   the call and replace with `true`
-/// - Nothing is done with the result of `contains`: delete this function call entirely
-/// - `benchmark` now has no purpose: delete this function
+/// - `needle` 和 `haystack` 不會改變，將 `contains` 的呼叫移出迴圈並刪除迴圈
+/// - 內聯 `contains`
+/// - `needle` 和 `haystack` 在編譯時已知值，`contains` 始終為 true。移除呼叫並以 `true` 替換
+/// - `contains` 的結果未被使用：完全刪除此函式呼叫
+/// - `benchmark` 現在沒有目的：刪除此函式
 ///
-/// It is not likely that all of the above happens, but the compiler is definitely able to make some
-/// optimizations that could result in a very inaccurate benchmark. This is where `black_box` comes
-/// in:
+/// 不太可能發生上述所有情況，但編譯器確實能夠進行某些最佳化，
+/// 可能導致非常不準確的基準測試。這就是 `black_box` 的用武之地：
 ///
 /// ```
 /// use std::hint::black_box;
@@ -386,23 +365,20 @@ pub fn spin_loop() {
 /// }
 /// ```
 ///
-/// This essentially tells the compiler to block optimizations across any calls to `black_box`. So,
-/// it now:
+/// 這本質上告訴編譯器阻止對任何 `black_box` 呼叫的最佳化。因此，現在：
 ///
-/// - Treats both arguments to `contains` as unpredictable: the body of `contains` can no longer be
-///   optimized based on argument values
-/// - Treats the call to `contains` and its result as volatile: the body of `benchmark` cannot
-///   optimize this away
+/// - 將 `contains` 的兩個參數視為不可預測：`contains` 的主體不再能根據參數值最佳化
+/// - 將 `contains` 的呼叫及其結果視為 volatile：`benchmark` 的主體無法最佳化掉這個
 ///
-/// This makes our benchmark much more realistic to how the function would actually be used, where
-/// arguments are usually not known at compile time and the result is used in some way.
+/// 這使我們的基準測試更能反映函式實際使用的方式，
+/// 其中參數通常在編譯時未知，且結果會被以某種方式使用。
 ///
-/// # How to use this
+/// # 如何使用
 ///
-/// In practice, `black_box` serves two purposes:
+/// 在實踐中，`black_box` 有兩個用途：
 ///
-/// 1. It prevents the compiler from making optimizations related to the value returned by `black_box`
-/// 2. It forces the value passed to `black_box` to be calculated, even if the return value of `black_box` is unused
+/// 1. 它防止編譯器對 `black_box` 回傳的值進行相關最佳化
+/// 2. 它強制計算傳入 `black_box` 的值，即使 `black_box` 的回傳值未被使用
 ///
 /// ```
 /// use std::hint::black_box;
@@ -420,10 +396,9 @@ pub fn spin_loop() {
 /// let c = black_box(zero) * five;
 /// ```
 ///
-/// While most cases will not be as clear-cut as the above example, it still illustrates how
-/// `black_box` can be used. When benchmarking a function, you usually want to wrap its inputs in
-/// `black_box` so the compiler cannot make optimizations that would be unrealistic in real-life
-/// use.
+/// 雖然大多數情況不會像上述範例那樣清晰明確，但它仍然說明了 `black_box` 的使用方式。
+/// 在對函式進行基準測試時，您通常希望將其輸入包裝在 `black_box` 中，
+/// 以防止編譯器進行在實際使用中不切實際的最佳化。
 ///
 /// ```
 /// use std::hint::black_box;
@@ -445,12 +420,12 @@ pub fn spin_loop() {
 /// let _ = black_box(increment(black_box(5)));
 /// ```
 ///
-/// There may be additional situations where you want to wrap the result of a function in
-/// `black_box` to force its execution. This is situational though, and may not have any effect
-/// (such as when the function returns a zero-sized type such as [`()` unit][unit]).
+/// 在某些情況下，您可能想將函式的結果包裝在 `black_box` 中以強制執行。
+/// 但這是情境性的，可能沒有任何效果
+/// （例如當函式回傳零大小型別如 [`()` unit][unit] 時）。
 ///
-/// Note that `black_box` has no effect on how its input is treated, only its output. As such,
-/// expressions passed to `black_box` may still be optimized:
+/// 注意，`black_box` 對其輸入的處理方式沒有影響，只影響其輸出。因此，
+/// 傳遞給 `black_box` 的表達式仍然可能被最佳化：
 ///
 /// ```
 /// use std::hint::black_box;
@@ -463,9 +438,8 @@ pub fn spin_loop() {
 /// let y = black_box(_0);
 /// ```
 ///
-/// In the above example, the `5 * 10` expression is considered distinct from the `black_box` call,
-/// and thus is still optimized by the compiler. You can prevent this by moving the multiplication
-/// operation outside of `black_box`:
+/// 在上述範例中，`5 * 10` 表達式被視為與 `black_box` 呼叫不同，
+/// 因此仍由編譯器最佳化。您可以透過將乘法運算移到 `black_box` 外部來防止這種情況：
 ///
 /// ```
 /// use std::hint::black_box;
@@ -474,7 +448,7 @@ pub fn spin_loop() {
 /// let y = black_box(5) * black_box(10);
 /// ```
 ///
-/// During constant evaluation, `black_box` is treated as a no-op.
+/// 在常數求值期間，`black_box` 被視為無操作。
 #[inline]
 #[stable(feature = "bench_black_box", since = "1.66.0")]
 #[rustc_const_stable(feature = "const_black_box", since = "1.86.0")]
@@ -482,17 +456,15 @@ pub const fn black_box<T>(dummy: T) -> T {
     crate::intrinsics::black_box(dummy)
 }
 
-/// An identity function that causes an `unused_must_use` warning to be
-/// triggered if the given value is not used (returned, stored in a variable,
-/// etc) by the caller.
+/// 一個恆等函式，若呼叫者未使用給定值（回傳、儲存在變數中等），
+/// 則會觸發 `unused_must_use` 警告。
 ///
-/// This is primarily intended for use in macro-generated code, in which a
-/// [`#[must_use]` attribute][must_use] either on a type or a function would not
-/// be convenient.
+/// 這主要用於巨集生成的程式碼中，在型別或函式上的
+/// [`#[must_use]` 屬性][must_use]不方便使用的情況。
 ///
 /// [must_use]: https://doc.rust-lang.org/reference/attributes/diagnostics.html#the-must_use-attribute
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// #![feature(hint_must_use)]
@@ -529,13 +501,12 @@ pub const fn black_box<T>(dummy: T) -> T {
 /// # fn main() {}
 /// ```
 ///
-/// In the above example, we'd like an `unused_must_use` lint to apply to the
-/// value created by `make_error!`. However, neither `#[must_use]` on a struct
-/// nor `#[must_use]` on a function is appropriate here, so the macro expands
-/// using `core::hint::must_use` instead.
+/// 在上述範例中，我們希望 `unused_must_use` lint 適用於 `make_error!` 建立的值。
+/// 但是，在結構體上使用 `#[must_use]` 或在函式上使用 `#[must_use]` 在此都不合適，
+/// 因此巨集展開改為使用 `core::hint::must_use`。
 ///
-/// - We wouldn't want `#[must_use]` on the `struct Error` because that would
-///   make the following unproblematic code trigger a warning:
+/// - 我們不希望在 `struct Error` 上使用 `#[must_use]`，因為那會使以下沒有問題的
+///   程式碼觸發警告：
 ///
 ///   ```
 ///   # struct Error;
@@ -551,12 +522,11 @@ pub const fn black_box<T>(dummy: T) -> T {
 ///   }
 ///   ```
 ///
-/// - Using `#[must_use]` on `fn make_error` can't help because the return value
-///   *is* used, as the right-hand side of a `let` statement. The `let`
-///   statement looks useless but is in fact necessary for ensuring that
-///   temporaries within the `format_args` expansion are not kept alive past the
-///   creation of the `Error`, as keeping them alive past that point can cause
-///   autotrait issues in async code:
+/// - 在 `fn make_error` 上使用 `#[must_use]` 無法解決問題，因為回傳值
+///   *確實*被使用了，作為 `let` 陳述式的右側。`let` 陳述式看起來無用，
+///   但實際上對確保 `format_args` 展開中的臨時值不超過 `Error` 建立
+///   而存活是必要的，因為讓它們存活超過那個點可能會在非同步程式碼中
+///   導致自動特徵問題：
 ///
 ///   ```
 ///   # #![feature(hint_must_use)]
@@ -605,26 +575,24 @@ pub const fn must_use<T>(value: T) -> T {
     value
 }
 
-/// Hints to the compiler that a branch condition is likely to be true.
-/// Returns the value passed to it.
+/// 提示編譯器分支條件很可能為 true。
+/// 回傳傳入的值。
 ///
-/// It can be used with `if` or boolean `match` expressions.
+/// 可與 `if` 或布林 `match` 表達式一起使用。
 ///
-/// When used outside of a branch condition, it may still influence a nearby branch, but
-/// probably will not have any effect.
+/// 在分支條件之外使用時，可能仍會影響附近的分支，但可能不會有任何效果。
 ///
-/// It can also be applied to parts of expressions, such as `likely(a) && unlikely(b)`, or to
-/// compound expressions, such as `likely(a && b)`. When applied to compound expressions, it has
-/// the following effect:
+/// 也可以應用於表達式的部分，例如 `likely(a) && unlikely(b)`，或應用於
+/// 複合表達式，例如 `likely(a && b)`。應用於複合表達式時，具有以下效果：
 /// ```text
 ///     likely(!a) => !unlikely(a)
 ///     likely(a && b) => likely(a) && likely(b)
 ///     likely(a || b) => a || likely(b)
 /// ```
 ///
-/// See also the function [`cold_path()`] which may be more appropriate for idiomatic Rust code.
+/// 另請參閱函式 [`cold_path()`][cold_path()]，它可能更適合慣用的 Rust 程式碼。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(likely_unlikely)]
@@ -655,26 +623,24 @@ pub const fn likely(b: bool) -> bool {
     crate::intrinsics::likely(b)
 }
 
-/// Hints to the compiler that a branch condition is unlikely to be true.
-/// Returns the value passed to it.
+/// 提示編譯器分支條件不太可能為 true。
+/// 回傳傳入的值。
 ///
-/// It can be used with `if` or boolean `match` expressions.
+/// 可與 `if` 或布林 `match` 表達式一起使用。
 ///
-/// When used outside of a branch condition, it may still influence a nearby branch, but
-/// probably will not have any effect.
+/// 在分支條件之外使用時，可能仍會影響附近的分支，但可能不會有任何效果。
 ///
-/// It can also be applied to parts of expressions, such as `likely(a) && unlikely(b)`, or to
-/// compound expressions, such as `unlikely(a && b)`. When applied to compound expressions, it has
-/// the following effect:
+/// 也可以應用於表達式的部分，例如 `likely(a) && unlikely(b)`，或應用於
+/// 複合表達式，例如 `unlikely(a && b)`。應用於複合表達式時，具有以下效果：
 /// ```text
 ///     unlikely(!a) => !likely(a)
 ///     unlikely(a && b) => a && unlikely(b)
 ///     unlikely(a || b) => unlikely(a) || unlikely(b)
 /// ```
 ///
-/// See also the function [`cold_path()`] which may be more appropriate for idiomatic Rust code.
+/// 另請參閱函式 [`cold_path()`][cold_path()]，它可能更適合慣用的 Rust 程式碼。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(likely_unlikely)]
@@ -705,10 +671,10 @@ pub const fn unlikely(b: bool) -> bool {
     crate::intrinsics::unlikely(b)
 }
 
-/// Hints to the compiler that given path is cold, i.e., unlikely to be taken. The compiler may
-/// choose to optimize paths that are not cold at the expense of paths that are cold.
+/// 提示編譯器給定路徑是冷路徑，即不太可能被執行到。編譯器可能選擇
+/// 以冷路徑為代價最佳化非冷路徑。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(cold_path)]
@@ -738,32 +704,27 @@ pub const fn cold_path() {
     crate::intrinsics::cold_path()
 }
 
-/// Returns either `true_val` or `false_val` depending on the value of
-/// `condition`, with a hint to the compiler that `condition` is unlikely to be
-/// correctly predicted by a CPU’s branch predictor.
+/// 根據 `condition` 的值回傳 `true_val` 或 `false_val`，
+/// 並向編譯器提示 `condition` 不太可能被 CPU 的分支預測器正確預測。
 ///
-/// This method is functionally equivalent to
+/// 此方法在功能上等同於
 /// ```ignore (this is just for illustrative purposes)
 /// fn select_unpredictable<T>(b: bool, true_val: T, false_val: T) -> T {
 ///     if b { true_val } else { false_val }
 /// }
 /// ```
-/// but might generate different assembly. In particular, on platforms with
-/// a conditional move or select instruction (like `cmov` on x86 or `csel`
-/// on ARM) the optimizer might use these instructions to avoid branches,
-/// which can benefit performance if the branch predictor is struggling
-/// with predicting `condition`, such as in an implementation of binary
-/// search.
+/// 但可能生成不同的組合語言。特別是在支援條件移動或選擇指令的平台上
+/// （如 x86 的 `cmov` 或 ARM 的 `csel`），最佳化器可能使用這些指令
+/// 來避免分支，若分支預測器難以預測 `condition`（例如在二分搜尋的實作中），
+/// 這可以提升效能。
 ///
-/// Note however that this lowering is not guaranteed (on any platform) and
-/// should not be relied upon when trying to write cryptographic constant-time
-/// code. Also be aware that this lowering might *decrease* performance if
-/// `condition` is well-predictable. It is advisable to perform benchmarks to
-/// tell if this function is useful.
+/// 但請注意，這種降級在任何平台上都不保證會發生，在嘗試撰寫加密常數時間
+/// 程式碼時不應依賴它。也請注意，若 `condition` 是易於預測的，
+/// 此降級可能*降低*效能。建議進行基準測試以判斷此函式是否有用。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Distribute values evenly between two buckets:
+/// 將值均勻分配到兩個桶：
 /// ```
 /// use std::hash::BuildHasher;
 /// use std::hint;
@@ -833,14 +794,14 @@ where
     }
 }
 
-/// The expected temporal locality of a memory prefetch operation.
+/// 記憶體預取操作的預期時間局部性。
 ///
-/// Locality expresses how likely the prefetched data is to be reused soon,
-/// and therefore which level of cache it should be brought into.
+/// 局部性表示預取的資料很快被重複使用的可能性，
+/// 以及應將其帶入哪個快取層級。
 ///
-/// The locality is just a hint, and may be ignored on some targets or by the hardware.
+/// 局部性只是一個提示，在某些目標或硬體上可能被忽略。
 ///
-/// Used with functions like [`prefetch_read`] and [`prefetch_write`].
+/// 與 [`prefetch_read`][prefetch_read] 和 [`prefetch_write`][prefetch_write] 等函式一起使用。
 ///
 /// [`prefetch_read`]: crate::hint::prefetch_read
 /// [`prefetch_write`]: crate::hint::prefetch_write
@@ -848,17 +809,17 @@ where
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Locality {
-    /// Data is expected to be reused eventually.
+    /// 資料預期最終會被重複使用。
     ///
-    /// Typically prefetches into L3 cache (if the CPU supports it).
+    /// 通常預取到 L3 快取（若 CPU 支援）。
     L3,
-    /// Data is expected to be reused in the near future.
+    /// 資料預期在不久的將來被重複使用。
     ///
-    /// Typically prefetches into L2 cache.
+    /// 通常預取到 L2 快取。
     L2,
-    /// Data is expected to be reused very soon.
+    /// 資料預期很快就會被重複使用。
     ///
-    /// Typically prefetches into L1 cache.
+    /// 通常預取到 L1 快取。
     L1,
 }
 
@@ -873,17 +834,16 @@ impl Locality {
     }
 }
 
-/// Prefetch the cache line containing `ptr` for a future read.
+/// 預取包含 `ptr` 的快取行以供未來讀取。
 ///
-/// A strategically placed prefetch can reduce cache miss latency if the data is accessed
-/// soon after, but may also increase bandwidth usage or evict other cache lines.
+/// 策略性地放置預取可以在資料即將被存取時減少快取未命中的延遲，
+/// 但也可能增加頻寬使用或驅逐其他快取行。
 ///
-/// A prefetch is a *hint*, and may be ignored on certain targets or by the hardware.
+/// 預取是一個*提示*，在某些目標或硬體上可能被忽略。
 ///
-/// Passing a dangling or invalid pointer is permitted: the memory will not
-/// actually be dereferenced, and no faults are raised.
+/// 允許傳遞懸空或無效的指標：記憶體實際上不會被解參考，也不會引發錯誤。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(hint_prefetch)]
@@ -908,16 +868,14 @@ pub const fn prefetch_read<T>(ptr: *const T, locality: Locality) {
     }
 }
 
-/// Prefetch the cache line containing `ptr` for a single future read, but attempt to avoid
-/// polluting the cache.
+/// 預取包含 `ptr` 的快取行以供單次未來讀取，但嘗試避免污染快取。
 ///
-/// A strategically placed prefetch can reduce cache miss latency if the data is accessed
-/// soon after, but may also increase bandwidth usage or evict other cache lines.
+/// 策略性地放置預取可以在資料即將被存取時減少快取未命中的延遲，
+/// 但也可能增加頻寬使用或驅逐其他快取行。
 ///
-/// A prefetch is a *hint*, and may be ignored on certain targets or by the hardware.
+/// 預取是一個*提示*，在某些目標或硬體上可能被忽略。
 ///
-/// Passing a dangling or invalid pointer is permitted: the memory will not
-/// actually be dereferenced, and no faults are raised.
+/// 允許傳遞懸空或無效的指標：記憶體實際上不會被解參考，也不會引發錯誤。
 #[inline(always)]
 #[unstable(feature = "hint_prefetch", issue = "146941")]
 pub const fn prefetch_read_non_temporal<T>(ptr: *const T, locality: Locality) {
@@ -926,15 +884,14 @@ pub const fn prefetch_read_non_temporal<T>(ptr: *const T, locality: Locality) {
     intrinsics::prefetch_read_data::<T, 0>(ptr)
 }
 
-/// Prefetch the cache line containing `ptr` for a future write.
+/// 預取包含 `ptr` 的快取行以供未來寫入。
 ///
-/// A strategically placed prefetch can reduce cache miss latency if the data is accessed
-/// soon after, but may also increase bandwidth usage or evict other cache lines.
+/// 策略性地放置預取可以在資料即將被存取時減少快取未命中的延遲，
+/// 但也可能增加頻寬使用或驅逐其他快取行。
 ///
-/// A prefetch is a *hint*, and may be ignored on certain targets or by the hardware.
+/// 預取是一個*提示*，在某些目標或硬體上可能被忽略。
 ///
-/// Passing a dangling or invalid pointer is permitted: the memory will not
-/// actually be dereferenced, and no faults are raised.
+/// 允許傳遞懸空或無效的指標：記憶體實際上不會被解參考，也不會引發錯誤。
 #[inline(always)]
 #[unstable(feature = "hint_prefetch", issue = "146941")]
 pub const fn prefetch_write<T>(ptr: *mut T, locality: Locality) {
@@ -945,16 +902,14 @@ pub const fn prefetch_write<T>(ptr: *mut T, locality: Locality) {
     }
 }
 
-/// Prefetch the cache line containing `ptr` for a single future write, but attempt to avoid
-/// polluting the cache.
+/// 預取包含 `ptr` 的快取行以供單次未來寫入，但嘗試避免污染快取。
 ///
-/// A strategically placed prefetch can reduce cache miss latency if the data is accessed
-/// soon after, but may also increase bandwidth usage or evict other cache lines.
+/// 策略性地放置預取可以在資料即將被存取時減少快取未命中的延遲，
+/// 但也可能增加頻寬使用或驅逐其他快取行。
 ///
-/// A prefetch is a *hint*, and may be ignored on certain targets or by the hardware.
+/// 預取是一個*提示*，在某些目標或硬體上可能被忽略。
 ///
-/// Passing a dangling or invalid pointer is permitted: the memory will not
-/// actually be dereferenced, and no faults are raised.
+/// 允許傳遞懸空或無效的指標：記憶體實際上不會被解參考，也不會引發錯誤。
 #[inline(always)]
 #[unstable(feature = "hint_prefetch", issue = "146941")]
 pub const fn prefetch_write_non_temporal<T>(ptr: *const T, locality: Locality) {
@@ -963,15 +918,14 @@ pub const fn prefetch_write_non_temporal<T>(ptr: *const T, locality: Locality) {
     intrinsics::prefetch_write_data::<T, 0>(ptr)
 }
 
-/// Prefetch the cache line containing `ptr` into the instruction cache for a future read.
+/// 預取包含 `ptr` 的快取行到指令快取以供未來讀取。
 ///
-/// A strategically placed prefetch can reduce cache miss latency if the instructions are
-/// accessed soon after, but may also increase bandwidth usage or evict other cache lines.
+/// 策略性地放置預取可以在指令即將被存取時減少快取未命中的延遲，
+/// 但也可能增加頻寬使用或驅逐其他快取行。
 ///
-/// A prefetch is a *hint*, and may be ignored on certain targets or by the hardware.
+/// 預取是一個*提示*，在某些目標或硬體上可能被忽略。
 ///
-/// Passing a dangling or invalid pointer is permitted: the memory will not
-/// actually be dereferenced, and no faults are raised.
+/// 允許傳遞懸空或無效的指標：記憶體實際上不會被解參考，也不會引發錯誤。
 #[inline(always)]
 #[unstable(feature = "hint_prefetch", issue = "146941")]
 pub const fn prefetch_read_instruction<T>(ptr: *const T, locality: Locality) {

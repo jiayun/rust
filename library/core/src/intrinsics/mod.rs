@@ -1,49 +1,42 @@
-//! Compiler intrinsics.
+//! 編譯器內建函式（intrinsics）。
 //!
-//! The functions in this module are implementation details of `core` and should
-//! not be used outside of the standard library. We generally provide access to
-//! intrinsics via stable wrapper functions. Use these instead.
+//! 此模組中的函式是 `core` 的實作細節，不應在標準函式庫之外使用。
+//! 我們通常透過穩定的包裝函式來提供對內建函式的存取，請使用那些包裝函式。
 //!
-//! These are the imports making intrinsics available to Rust code. The actual implementations live in the compiler.
-//! Some of these intrinsics are lowered to MIR in <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_mir_transform/src/lower_intrinsics.rs>.
-//! The remaining intrinsics are implemented for the LLVM backend in <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_codegen_ssa/src/mir/intrinsic.rs>
-//! and <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_codegen_llvm/src/intrinsic.rs>,
-//! and for const evaluation in <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_const_eval/src/interpret/intrinsics.rs>.
+//! 這些是使內建函式可供 Rust 程式碼使用的匯入。實際的實作位於編譯器中。
+//! 部分內建函式在 <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_mir_transform/src/lower_intrinsics.rs> 中被降級至 MIR。
+//! 其餘內建函式在 LLVM 後端的 <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_codegen_ssa/src/mir/intrinsic.rs>
+//! 和 <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_codegen_llvm/src/intrinsic.rs> 中實作，
+//! 並在常數求值方面於 <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_const_eval/src/interpret/intrinsics.rs> 中實作。
 //!
-//! # Const intrinsics
+//! # 常數內建函式（Const intrinsics）
 //!
-//! In order to make an intrinsic unstable usable at compile-time, copy the implementation from
-//! <https://github.com/rust-lang/miri/blob/master/src/intrinsics> to
-//! <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_const_eval/src/interpret/intrinsics.rs>
-//! and make the intrinsic declaration below a `const fn`. This should be done in coordination with
-//! wg-const-eval.
+//! 若要使不穩定的內建函式可在編譯期使用，請將實作從
+//! <https://github.com/rust-lang/miri/blob/master/src/intrinsics> 複製到
+//! <https://github.com/rust-lang/rust/blob/HEAD/compiler/rustc_const_eval/src/interpret/intrinsics.rs>，
+//! 並將下面的內建函式宣告改為 `const fn`。此操作應與 wg-const-eval 協調進行。
 //!
-//! If an intrinsic is supposed to be used from a `const fn` with a `rustc_const_stable` attribute,
-//! `#[rustc_intrinsic_const_stable_indirect]` needs to be added to the intrinsic. Such a change requires
-//! T-lang approval, because it may bake a feature into the language that cannot be replicated in
-//! user code without compiler support.
+//! 若一個內建函式預計從帶有 `rustc_const_stable` 屬性的 `const fn` 中使用，
+//! 則需要在該內建函式上加入 `#[rustc_intrinsic_const_stable_indirect]`。這樣的變更需要
+//! T-lang 的批准，因為它可能會將某個功能烙印進語言中，而使用者程式碼若沒有編譯器支援便無法複製。
 //!
-//! # Volatiles
+//! # 揮發性操作（Volatiles）
 //!
-//! The volatile intrinsics provide operations intended to act on I/O
-//! memory, which are guaranteed to not be reordered by the compiler
-//! across other volatile intrinsics. See [`read_volatile`][ptr::read_volatile]
-//! and [`write_volatile`][ptr::write_volatile].
+//! 揮發性內建函式提供針對 I/O 記憶體的操作，這些操作保證不會被編譯器在其他揮發性內建函式之間重新排序。
+//! 請參見 [`read_volatile`][ptr::read_volatile] 和 [`write_volatile`][ptr::write_volatile]。
 //!
-//! # Atomics
+//! # 原子操作（Atomics）
 //!
-//! The atomic intrinsics provide common atomic operations on machine
-//! words, with multiple possible memory orderings. See the
-//! [atomic types][atomic] docs for details.
+//! 原子操作內建函式提供機器字組上常見的原子操作，支援多種記憶體排序方式。
+//! 詳情請參見[原子型別][atomic]的文件。
 //!
-//! # Unwinding
+//! # 堆疊展開（Unwinding）
 //!
-//! Rust intrinsics may, in general, unwind. If an intrinsic can never unwind, add the
-//! `#[rustc_nounwind]` attribute so that the compiler can make use of this fact.
+//! Rust 的內建函式一般情況下可能會進行堆疊展開。若某個內建函式永遠不會展開，請加入
+//! `#[rustc_nounwind]` 屬性，以便編譯器能利用這一事實。
 //!
-//! However, even for intrinsics that may unwind, rustc assumes that a Rust intrinsics will never
-//! initiate a foreign (non-Rust) unwind, and thus for panic=abort we can always assume that these
-//! intrinsics cannot unwind.
+//! 然而，即使對於可能展開的內建函式，rustc 也假設 Rust 內建函式永遠不會發起外部（非 Rust）的展開，
+//! 因此對於 panic=abort 的情況，我們始終可以假設這些內建函式不會展開。
 
 #![unstable(
     feature = "core_intrinsics",
@@ -69,9 +62,9 @@ pub mod simd;
 #[cfg(all(target_has_atomic = "8", target_has_atomic = "32", target_has_atomic = "ptr"))]
 use crate::sync::atomic::{self, AtomicBool, AtomicI32, AtomicIsize, AtomicU32, Ordering};
 
-/// A type for atomic ordering parameters for intrinsics. This is a separate type from
-/// `atomic::Ordering` so that we can make it `ConstParamTy` and fix the values used here without a
-/// risk of leaking that to stable code.
+/// 用於內建函式的原子排序參數型別。此型別與 `atomic::Ordering` 分開，
+/// 以便我們能將其設為 `ConstParamTy` 並固定此處使用的值，
+/// 而不會有將其洩漏至穩定程式碼的風險。
 #[derive(Debug, ConstParamTy, PartialEq, Eq)]
 pub enum AtomicOrdering {
     // These values must match the compiler's `AtomicOrdering` defined in
@@ -86,12 +79,11 @@ pub enum AtomicOrdering {
 // N.B., these intrinsics take raw pointers because they mutate aliased
 // memory, which is not valid for either `&` or `&mut`.
 
-/// Stores a value if the current value is the same as the `old` value.
-/// `T` must be an integer or pointer type.
+/// 若目前的值與 `old` 值相同，則儲存一個新值。
+/// `T` 必須是整數或指標型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `compare_exchange` method.
-/// For example, [`AtomicBool::compare_exchange`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `compare_exchange` 方法使用。
+/// 例如，[`AtomicBool::compare_exchange`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_cxchg<
@@ -104,12 +96,11 @@ pub unsafe fn atomic_cxchg<
     src: T,
 ) -> (T, bool);
 
-/// Stores a value if the current value is the same as the `old` value.
-/// `T` must be an integer or pointer type. The comparison may spuriously fail.
+/// 若目前的值與 `old` 值相同，則儲存一個新值。
+/// `T` 必須是整數或指標型別。比較操作可能會虛假地失敗。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `compare_exchange_weak` method.
-/// For example, [`AtomicBool::compare_exchange_weak`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `compare_exchange_weak` 方法使用。
+/// 例如，[`AtomicBool::compare_exchange_weak`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_cxchgweak<
@@ -122,154 +113,136 @@ pub unsafe fn atomic_cxchgweak<
     _src: T,
 ) -> (T, bool);
 
-/// Loads the current value of the pointer.
-/// `T` must be an integer or pointer type.
+/// 載入指標的目前值。
+/// `T` 必須是整數或指標型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `load` method. For example, [`AtomicBool::load`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `load` 方法使用。例如，[`AtomicBool::load`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_load<T: Copy, const ORD: AtomicOrdering>(src: *const T) -> T;
 
-/// Stores the value at the specified memory location.
-/// `T` must be an integer or pointer type.
+/// 將值儲存至指定的記憶體位置。
+/// `T` 必須是整數或指標型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `store` method. For example, [`AtomicBool::store`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `store` 方法使用。例如，[`AtomicBool::store`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_store<T: Copy, const ORD: AtomicOrdering>(dst: *mut T, val: T);
 
-/// Stores the value at the specified memory location, returning the old value.
-/// `T` must be an integer or pointer type.
+/// 將值儲存至指定的記憶體位置，並回傳舊值。
+/// `T` 必須是整數或指標型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `swap` method. For example, [`AtomicBool::swap`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `swap` 方法使用。例如，[`AtomicBool::swap`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_xchg<T: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: T) -> T;
 
-/// Adds to the current value, returning the previous value.
-/// `T` must be an integer or pointer type.
-/// `U` must be the same as `T` if that is an integer type, or `usize` if `T` is a pointer type.
+/// 對目前值進行加法，並回傳先前的值。
+/// `T` 必須是整數或指標型別。
+/// 若 `T` 為整數型別，`U` 必須與 `T` 相同；若 `T` 為指標型別，`U` 必須為 `usize`。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `fetch_add` method. For example, [`AtomicIsize::fetch_add`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `fetch_add` 方法使用。例如，[`AtomicIsize::fetch_add`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_xadd<T: Copy, U: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: U) -> T;
 
-/// Subtract from the current value, returning the previous value.
-/// `T` must be an integer or pointer type.
-/// `U` must be the same as `T` if that is an integer type, or `usize` if `T` is a pointer type.
+/// 從目前值進行減法，並回傳先前的值。
+/// `T` 必須是整數或指標型別。
+/// 若 `T` 為整數型別，`U` 必須與 `T` 相同；若 `T` 為指標型別，`U` 必須為 `usize`。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `fetch_sub` method. For example, [`AtomicIsize::fetch_sub`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `fetch_sub` 方法使用。例如，[`AtomicIsize::fetch_sub`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_xsub<T: Copy, U: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: U) -> T;
 
-/// Bitwise and with the current value, returning the previous value.
-/// `T` must be an integer or pointer type.
-/// `U` must be the same as `T` if that is an integer type, or `usize` if `T` is a pointer type.
+/// 對目前值進行位元 AND 操作，並回傳先前的值。
+/// `T` 必須是整數或指標型別。
+/// 若 `T` 為整數型別，`U` 必須與 `T` 相同；若 `T` 為指標型別，`U` 必須為 `usize`。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `fetch_and` method. For example, [`AtomicBool::fetch_and`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `fetch_and` 方法使用。例如，[`AtomicBool::fetch_and`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_and<T: Copy, U: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: U) -> T;
 
-/// Bitwise nand with the current value, returning the previous value.
-/// `T` must be an integer or pointer type.
-/// `U` must be the same as `T` if that is an integer type, or `usize` if `T` is a pointer type.
+/// 對目前值進行位元 NAND 操作，並回傳先前的值。
+/// `T` 必須是整數或指標型別。
+/// 若 `T` 為整數型別，`U` 必須與 `T` 相同；若 `T` 為指標型別，`U` 必須為 `usize`。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`AtomicBool`] type via the `fetch_nand` method. For example, [`AtomicBool::fetch_nand`].
+/// 此內建函式的穩定版本可透過 [`AtomicBool`] 型別的 `fetch_nand` 方法使用。例如，[`AtomicBool::fetch_nand`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_nand<T: Copy, U: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: U) -> T;
 
-/// Bitwise or with the current value, returning the previous value.
-/// `T` must be an integer or pointer type.
-/// `U` must be the same as `T` if that is an integer type, or `usize` if `T` is a pointer type.
+/// 對目前值進行位元 OR 操作，並回傳先前的值。
+/// `T` 必須是整數或指標型別。
+/// 若 `T` 為整數型別，`U` 必須與 `T` 相同；若 `T` 為指標型別，`U` 必須為 `usize`。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `fetch_or` method. For example, [`AtomicBool::fetch_or`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `fetch_or` 方法使用。例如，[`AtomicBool::fetch_or`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_or<T: Copy, U: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: U) -> T;
 
-/// Bitwise xor with the current value, returning the previous value.
-/// `T` must be an integer or pointer type.
-/// `U` must be the same as `T` if that is an integer type, or `usize` if `T` is a pointer type.
+/// 對目前值進行位元 XOR 操作，並回傳先前的值。
+/// `T` 必須是整數或指標型別。
+/// 若 `T` 為整數型別，`U` 必須與 `T` 相同；若 `T` 為指標型別，`U` 必須為 `usize`。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] types via the `fetch_xor` method. For example, [`AtomicBool::fetch_xor`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 型別的 `fetch_xor` 方法使用。例如，[`AtomicBool::fetch_xor`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_xor<T: Copy, U: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: U) -> T;
 
-/// Maximum with the current value using a signed comparison.
-/// `T` must be a signed integer type.
+/// 使用有號數比較與目前值取最大值。
+/// `T` 必須是有號整數型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] signed integer types via the `fetch_max` method. For example, [`AtomicI32::fetch_max`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 有號整數型別的 `fetch_max` 方法使用。例如，[`AtomicI32::fetch_max`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_max<T: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: T) -> T;
 
-/// Minimum with the current value using a signed comparison.
-/// `T` must be a signed integer type.
+/// 使用有號數比較與目前值取最小值。
+/// `T` 必須是有號整數型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] signed integer types via the `fetch_min` method. For example, [`AtomicI32::fetch_min`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 有號整數型別的 `fetch_min` 方法使用。例如，[`AtomicI32::fetch_min`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_min<T: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: T) -> T;
 
-/// Minimum with the current value using an unsigned comparison.
-/// `T` must be an unsigned integer type.
+/// 使用無號數比較與目前值取最小值。
+/// `T` 必須是無號整數型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] unsigned integer types via the `fetch_min` method. For example, [`AtomicU32::fetch_min`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 無號整數型別的 `fetch_min` 方法使用。例如，[`AtomicU32::fetch_min`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_umin<T: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: T) -> T;
 
-/// Maximum with the current value using an unsigned comparison.
-/// `T` must be an unsigned integer type.
+/// 使用無號數比較與目前值取最大值。
+/// `T` 必須是無號整數型別。
 ///
-/// The stabilized version of this intrinsic is available on the
-/// [`atomic`] unsigned integer types via the `fetch_max` method. For example, [`AtomicU32::fetch_max`].
+/// 此內建函式的穩定版本可透過 [`atomic`] 無號整數型別的 `fetch_max` 方法使用。例如，[`AtomicU32::fetch_max`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_umax<T: Copy, const ORD: AtomicOrdering>(dst: *mut T, src: T) -> T;
 
-/// An atomic fence.
+/// 原子記憶體屏障（fence）。
 ///
-/// The stabilized version of this intrinsic is available in
-/// [`atomic::fence`].
+/// 此內建函式的穩定版本可在 [`atomic::fence`] 中使用。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_fence<const ORD: AtomicOrdering>();
 
-/// An atomic fence for synchronization within a single thread.
+/// 用於單一執行緒內部同步的原子記憶體屏障。
 ///
-/// The stabilized version of this intrinsic is available in
-/// [`atomic::compiler_fence`].
+/// 此內建函式的穩定版本可在 [`atomic::compiler_fence`] 中使用。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn atomic_singlethreadfence<const ORD: AtomicOrdering>();
 
-/// The `prefetch` intrinsic is a hint to the code generator to insert a prefetch instruction
-/// for the given address if supported; otherwise, it is a no-op.
-/// Prefetches have no effect on the behavior of the program but can change its performance
-/// characteristics.
+/// `prefetch` 內建函式是對程式碼產生器的提示，若目標架構支援，則為指定位址插入預取指令；否則為空操作。
+/// 預取操作不影響程式的行為，但可以改變其效能特性。
 ///
-/// The `LOCALITY` argument is a temporal locality specifier ranging from (0) - no locality,
-/// to (3) - extremely local keep in cache.
+/// `LOCALITY` 參數是時間局部性指定符，範圍從 (0)（無局部性）到 (3)（極度局部，保留在快取中）。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[miri::intrinsic_fallback_is_spec]
@@ -278,15 +251,12 @@ pub const fn prefetch_read_data<T, const LOCALITY: i32>(data: *const T) {
     let _ = data;
 }
 
-/// The `prefetch` intrinsic is a hint to the code generator to insert a prefetch instruction
-/// for the given address if supported; otherwise, it is a no-op.
-/// Prefetches have no effect on the behavior of the program but can change its performance
-/// characteristics.
+/// `prefetch` 內建函式是對程式碼產生器的提示，若目標架構支援，則為指定位址插入預取指令；否則為空操作。
+/// 預取操作不影響程式的行為，但可以改變其效能特性。
 ///
-/// The `LOCALITY` argument is a temporal locality specifier ranging from (0) - no locality,
-/// to (3) - extremely local keep in cache.
+/// `LOCALITY` 參數是時間局部性指定符，範圍從 (0)（無局部性）到 (3)（極度局部，保留在快取中）。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[miri::intrinsic_fallback_is_spec]
@@ -295,15 +265,12 @@ pub const fn prefetch_write_data<T, const LOCALITY: i32>(data: *const T) {
     let _ = data;
 }
 
-/// The `prefetch` intrinsic is a hint to the code generator to insert a prefetch instruction
-/// for the given address if supported; otherwise, it is a no-op.
-/// Prefetches have no effect on the behavior of the program but can change its performance
-/// characteristics.
+/// `prefetch` 內建函式是對程式碼產生器的提示，若目標架構支援，則為指定位址插入預取指令；否則為空操作。
+/// 預取操作不影響程式的行為，但可以改變其效能特性。
 ///
-/// The `LOCALITY` argument is a temporal locality specifier ranging from (0) - no locality,
-/// to (3) - extremely local keep in cache.
+/// `LOCALITY` 參數是時間局部性指定符，範圍從 (0)（無局部性）到 (3)（極度局部，保留在快取中）。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[miri::intrinsic_fallback_is_spec]
@@ -312,15 +279,12 @@ pub const fn prefetch_read_instruction<T, const LOCALITY: i32>(data: *const T) {
     let _ = data;
 }
 
-/// The `prefetch` intrinsic is a hint to the code generator to insert a prefetch instruction
-/// for the given address if supported; otherwise, it is a no-op.
-/// Prefetches have no effect on the behavior of the program but can change its performance
-/// characteristics.
+/// `prefetch` 內建函式是對程式碼產生器的提示，若目標架構支援，則為指定位址插入預取指令；否則為空操作。
+/// 預取操作不影響程式的行為，但可以改變其效能特性。
 ///
-/// The `LOCALITY` argument is a temporal locality specifier ranging from (0) - no locality,
-/// to (3) - extremely local keep in cache.
+/// `LOCALITY` 參數是時間局部性指定符，範圍從 (0)（無局部性）到 (3)（極度局部，保留在快取中）。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[miri::intrinsic_fallback_is_spec]
@@ -329,68 +293,59 @@ pub const fn prefetch_write_instruction<T, const LOCALITY: i32>(data: *const T) 
     let _ = data;
 }
 
-/// Executes a breakpoint trap, for inspection by a debugger.
+/// 執行中斷點陷阱（breakpoint trap），供除錯器檢查。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn breakpoint();
 
-/// Magic intrinsic that derives its meaning from attributes
-/// attached to the function.
+/// 魔法內建函式，其意義由附加在函式上的屬性決定。
 ///
-/// For example, dataflow uses this to inject static assertions so
-/// that `rustc_peek(potentially_uninitialized)` would actually
-/// double-check that dataflow did indeed compute that it is
-/// uninitialized at that point in the control flow.
+/// 例如，資料流分析使用此函式注入靜態斷言，
+/// 使得 `rustc_peek(potentially_uninitialized)` 實際上能夠
+/// 再次確認資料流分析確實計算出該點在控制流中是未初始化的。
 ///
-/// This intrinsic should not be used outside of the compiler.
+/// 此內建函式不應在編譯器之外使用。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub fn rustc_peek<T>(_: T) -> T;
 
-/// Aborts the execution of the process.
+/// 中止行程的執行。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// [`std::process::abort`](../../std/process/fn.abort.html) is to be preferred if possible,
-/// as its behavior is more user-friendly and more stable.
+/// 若可能，建議優先使用 [`std::process::abort`](../../std/process/fn.abort.html)，
+/// 因為其行為對使用者更為友善且更為穩定。
 ///
-/// The current implementation of `intrinsics::abort` is to invoke an invalid instruction,
-/// on most platforms.
-/// On Unix, the
-/// process will probably terminate with a signal like `SIGABRT`, `SIGILL`, `SIGTRAP`, `SIGSEGV` or
-/// `SIGBUS`.  The precise behavior is not guaranteed and not stable.
+/// `intrinsics::abort` 的目前實作是在大多數平台上呼叫無效指令。
+/// 在 Unix 上，行程可能會以 `SIGABRT`、`SIGILL`、`SIGTRAP`、`SIGSEGV` 或
+/// `SIGBUS` 等訊號終止。確切的行為不保證且不穩定。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub fn abort() -> !;
 
-/// Informs the optimizer that this point in the code is not reachable,
-/// enabling further optimizations.
+/// 通知最佳化器此處的程式碼不可達，從而啟用進一步的最佳化。
 ///
-/// N.B., this is very different from the `unreachable!()` macro: Unlike the
-/// macro, which panics when it is executed, it is *undefined behavior* to
-/// reach code marked with this function.
+/// 注意，這與 `unreachable!()` 巨集非常不同：與巨集在執行時觸發 panic 不同，
+/// 到達以此函式標記的程式碼是*未定義行為*。
 ///
-/// The stabilized version of this intrinsic is [`core::hint::unreachable_unchecked`].
+/// 此內建函式的穩定版本是 [`core::hint::unreachable_unchecked`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unreachable() -> !;
 
-/// Informs the optimizer that a condition is always true.
-/// If the condition is false, the behavior is undefined.
+/// 通知最佳化器某個條件永遠為真。
+/// 若條件為假，則行為是未定義的。
 ///
-/// No code is generated for this intrinsic, but the optimizer will try
-/// to preserve it (and its condition) between passes, which may interfere
-/// with optimization of surrounding code and reduce performance. It should
-/// not be used if the invariant can be discovered by the optimizer on its
-/// own, or if it does not enable any significant optimizations.
+/// 此內建函式不會產生任何程式碼，但最佳化器會嘗試在各個 pass 之間保留它（及其條件），
+/// 這可能會干擾周圍程式碼的最佳化並降低效能。
+/// 若最佳化器本身能夠發現此不變量，或者它不能啟用任何顯著的最佳化，則不應使用它。
 ///
-/// The stabilized version of this intrinsic is [`core::hint::assert_unchecked`].
+/// 此內建函式的穩定版本是 [`core::hint::assert_unchecked`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
@@ -402,14 +357,13 @@ pub const unsafe fn assume(b: bool) {
     }
 }
 
-/// Hints to the compiler that current code path is cold.
+/// 提示編譯器目前的程式碼路徑是冷路徑（不常執行）。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 #[rustc_nounwind]
@@ -417,17 +371,16 @@ pub const unsafe fn assume(b: bool) {
 #[cold]
 pub const fn cold_path() {}
 
-/// Hints to the compiler that branch condition is likely to be true.
-/// Returns the value passed to it.
+/// 提示編譯器分支條件很可能為真。
+/// 回傳傳入的值。
 ///
-/// Any use other than with `if` statements will probably not have an effect.
+/// 除了在 `if` 陳述式中使用之外，其他用法可能不會有任何效果。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_nounwind]
 #[inline(always)]
@@ -440,17 +393,16 @@ pub const fn likely(b: bool) -> bool {
     }
 }
 
-/// Hints to the compiler that branch condition is likely to be false.
-/// Returns the value passed to it.
+/// 提示編譯器分支條件很可能為假。
+/// 回傳傳入的值。
 ///
-/// Any use other than with `if` statements will probably not have an effect.
+/// 除了在 `if` 陳述式中使用之外，其他用法可能不會有任何效果。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_nounwind]
 #[inline(always)]
@@ -463,20 +415,17 @@ pub const fn unlikely(b: bool) -> bool {
     }
 }
 
-/// Returns either `true_val` or `false_val` depending on condition `b` with a
-/// hint to the compiler that this condition is unlikely to be correctly
-/// predicted by a CPU's branch predictor (e.g. a binary search).
+/// 根據條件 `b` 回傳 `true_val` 或 `false_val`，並提示編譯器此條件不太可能被
+/// CPU 的分支預測器正確預測（例如二元搜尋）。
 ///
-/// This is otherwise functionally equivalent to `if b { true_val } else { false_val }`.
+/// 在其他方面，此函式在功能上等同於 `if b { true_val } else { false_val }`。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The public form of this intrinsic is [`core::hint::select_unpredictable`].
-/// However unlike the public form, the intrinsic will not drop the value that
-/// is not selected.
+/// 此內建函式的公開形式是 [`core::hint::select_unpredictable`]。
+/// 然而，與公開形式不同，此內建函式不會丟棄未被選中的值。
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_const_unstable(feature = "const_select_unpredictable", issue = "145938")]
 #[rustc_intrinsic]
@@ -490,131 +439,117 @@ where
     if b { true_val } else { false_val }
 }
 
-/// A guard for unsafe functions that cannot ever be executed if `T` is uninhabited:
-/// This will statically either panic, or do nothing. It does not *guarantee* to ever panic,
-/// and should only be called if an assertion failure will imply language UB in the following code.
+/// 用於 unsafe 函式的保護，若 `T` 為無人居住型別（uninhabited）則永遠不應執行：
+/// 這將靜態地或 panic，或什麼都不做。它不*保證*一定會 panic，
+/// 只應在斷言失敗意味著後續程式碼存在語言 UB 時才應呼叫。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn assert_inhabited<T>();
 
-/// A guard for unsafe functions that cannot ever be executed if `T` does not permit
-/// zero-initialization: This will statically either panic, or do nothing. It does not *guarantee*
-/// to ever panic, and should only be called if an assertion failure will imply language UB in the
-/// following code.
+/// 用於 unsafe 函式的保護，若 `T` 不允許零初始化則永遠不應執行：
+/// 這將靜態地或 panic，或什麼都不做。它不*保證*一定會 panic，
+/// 只應在斷言失敗意味著後續程式碼存在語言 UB 時才應呼叫。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn assert_zero_valid<T>();
 
-/// A guard for `std::mem::uninitialized`. This will statically either panic, or do nothing. It does
-/// not *guarantee* to ever panic, and should only be called if an assertion failure will imply
-/// language UB in the following code.
+/// 用於 `std::mem::uninitialized` 的保護。這將靜態地或 panic，或什麼都不做。
+/// 它不*保證*一定會 panic，只應在斷言失敗意味著後續程式碼存在語言 UB 時才應呼叫。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn assert_mem_uninitialized_valid<T>();
 
-/// Gets a reference to a static `Location` indicating where it was called.
+/// 取得指向呼叫位置的靜態 `Location` 參考。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// Consider using [`core::panic::Location::caller`] instead.
+/// 建議改用 [`core::panic::Location::caller`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn caller_location() -> &'static crate::panic::Location<'static>;
 
-/// Moves a value out of scope without running drop glue.
+/// 將一個值移出作用域而不執行 drop 膠水（drop glue）。
 ///
-/// This exists solely for [`crate::mem::forget_unsized`]; normal `forget` uses
-/// `ManuallyDrop` instead.
+/// 此函式僅為 [`crate::mem::forget_unsized`] 而存在；普通的 `forget` 改用
+/// `ManuallyDrop`。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn forget<T: ?Sized>(_: T);
 
-/// Reinterprets the bits of a value of one type as another type.
+/// 將一個型別的值的位元重新解釋為另一個型別。
 ///
-/// Both types must have the same size. Compilation will fail if this is not guaranteed.
+/// 兩種型別必須具有相同的大小。若無法保證這一點，編譯將會失敗。
 ///
-/// `transmute` is semantically equivalent to a bitwise move of one type
-/// into another. It copies the bits from the source value into the
-/// destination value, then forgets the original. Note that source and destination
-/// are passed by-value, which means if `Src` or `Dst` contain padding, that padding
-/// is *not* guaranteed to be preserved by `transmute`.
+/// `transmute` 在語意上等同於將一種型別的位元移動到另一種型別。
+/// 它將位元從來源值複製到目標值，然後忘記原始值。
+/// 請注意，來源和目標是以值傳遞的，這意味著若 `Src` 或 `Dst` 包含填充（padding），
+/// 該填充*不*保證會被 `transmute` 保留。
 ///
-/// Both the argument and the result must be [valid](../../nomicon/what-unsafe-does.html) at
-/// their given type. Violating this condition leads to [undefined behavior][ub]. The compiler
-/// will generate code *assuming that you, the programmer, ensure that there will never be
-/// undefined behavior*. It is therefore your responsibility to guarantee that every value
-/// passed to `transmute` is valid at both types `Src` and `Dst`. Failing to uphold this condition
-/// may lead to unexpected and unstable compilation results. This makes `transmute` **incredibly
-/// unsafe**. `transmute` should be the absolute last resort.
+/// 參數和結果都必須在其各自的型別上[合法](../../nomicon/what-unsafe-does.html)。
+/// 違反此條件會導致[未定義行為][ub]。編譯器會生成程式碼，
+/// *假設您（程式設計師）確保永遠不會出現未定義行為*。
+/// 因此，您有責任保證傳遞給 `transmute` 的每個值在 `Src` 和 `Dst` 兩種型別上都是合法的。
+/// 未能維護此條件可能會導致意外且不穩定的編譯結果。這使得 `transmute` **極其不安全**。
+/// `transmute` 應該是絕對的最後手段。
 ///
-/// Because `transmute` is a by-value operation, alignment of the *transmuted values
-/// themselves* is not a concern. As with any other function, the compiler already ensures
-/// both `Src` and `Dst` are properly aligned. However, when transmuting values that *point
-/// elsewhere* (such as pointers, references, boxes…), the caller has to ensure proper
-/// alignment of the pointed-to values.
+/// 因為 `transmute` 是按值操作的，*被 transmute 的值本身*的對齊方式不是問題所在。
+/// 與任何其他函式一樣，編譯器已確保 `Src` 和 `Dst` 都已正確對齊。
+/// 然而，在 transmute *指向其他位置*的值（如指標、參考、boxes...）時，
+/// 呼叫者必須確保被指向值的對齊方式正確。
 ///
-/// The [nomicon](../../nomicon/transmutes.html) has additional documentation.
+/// [nomicon](../../nomicon/transmutes.html) 有額外的文件說明。
 ///
 /// [ub]: ../../reference/behavior-considered-undefined.html
 ///
-/// # Transmutation between pointers and integers
+/// # 指標與整數之間的 transmute
 ///
-/// Special care has to be taken when transmuting between pointers and integers, e.g.
-/// transmuting between `*const ()` and `usize`.
+/// 在指標和整數之間進行 transmute 時必須特別小心，例如在 `*const ()` 和 `usize` 之間的 transmute。
 ///
-/// Transmuting *pointers to integers* in a `const` context is [undefined behavior][ub], unless
-/// the pointer was originally created *from* an integer. (That includes this function
-/// specifically, integer-to-pointer casts, and helpers like [`dangling`][crate::ptr::dangling],
-/// but also semantically-equivalent conversions such as punning through `repr(C)` union
-/// fields.) Any attempt to use the resulting value for integer operations will abort
-/// const-evaluation. (And even outside `const`, such transmutation is touching on many
-/// unspecified aspects of the Rust memory model and should be avoided. See below for
-/// alternatives.)
+/// 在 `const` 上下文中將*指標 transmute 為整數*是[未定義行為][ub]，
+/// 除非該指標最初是*由*整數建立的。（這包括此函式本身、整數到指標的轉型，
+/// 以及如 [`dangling`][crate::ptr::dangling] 這樣的輔助函式，
+/// 還有語意上等價的轉換，例如通過 `repr(C)` 聯合體欄位的雙關語。）
+/// 任何嘗試將結果值用於整數運算的行為都會中止常數求值。
+/// （即使在 `const` 之外，這樣的 transmute 也涉及 Rust 記憶體模型的許多未指定方面，應予以避免。
+/// 請參閱下文了解替代方案。）
 ///
-/// Transmuting *integers to pointers* is a largely unspecified operation. It is likely *not*
-/// equivalent to an `as` cast. Doing non-zero-sized memory accesses with a pointer constructed
-/// this way is currently considered undefined behavior.
+/// 將*整數 transmute 為指標*是一個大體上未指定的操作。它很可能*不*等同於 `as` 轉型。
+/// 使用以這種方式構造的指標進行非零大小的記憶體存取，目前被認為是未定義行為。
 ///
-/// All this also applies when the integer is nested inside an array, tuple, struct, or enum.
-/// However, `MaybeUninit<usize>` is not considered an integer type for the purpose of this
-/// section. Transmuting `*const ()` to `MaybeUninit<usize>` is fine---but then calling
-/// `assume_init()` on that result is considered as completing the pointer-to-integer transmute
-/// and thus runs into the issues discussed above.
+/// 以上所有情況同樣適用於整數嵌套在陣列、元組、結構體或列舉內的情況。
+/// 然而，`MaybeUninit<usize>` 在本節中不被視為整數型別。
+/// 將 `*const ()` transmute 到 `MaybeUninit<usize>` 是可以的——但之後對結果呼叫
+/// `assume_init()` 被認為是完成了指標到整數的 transmute，因此會遇到上述討論的問題。
 ///
-/// In particular, doing a pointer-to-integer-to-pointer roundtrip via `transmute` is *not* a
-/// lossless process. If you want to round-trip a pointer through an integer in a way that you
-/// can get back the original pointer, you need to use `as` casts, or replace the integer type
-/// by `MaybeUninit<$int>` (and never call `assume_init()`). If you are looking for a way to
-/// store data of arbitrary type, also use `MaybeUninit<T>` (that will also handle uninitialized
-/// memory due to padding). If you specifically need to store something that is "either an
-/// integer or a pointer", use `*mut ()`: integers can be converted to pointers and back without
-/// any loss (via `as` casts or via `transmute`).
+/// 特別地，通過 `transmute` 進行指標→整數→指標的往返過程*不是*無損的。
+/// 若要以能夠取回原始指標的方式將指標往返轉換為整數，
+/// 需要使用 `as` 轉型，或將整數型別替換為 `MaybeUninit<$int>`（且永遠不呼叫 `assume_init()`）。
+/// 若您需要儲存任意型別的資料，也請使用 `MaybeUninit<T>`（它還能處理由於填充引起的未初始化記憶體）。
+/// 若您特別需要儲存「整數或指標」這樣的內容，請使用 `*mut ()`：整數可以無損地轉換為指標並再轉換回來
+/// （通過 `as` 轉型或 `transmute`）。
 ///
-/// # Examples
+/// # 範例
 ///
-/// There are a few things that `transmute` is really useful for.
+/// `transmute` 有幾種真正有用的用途。
 ///
-/// Turning a pointer into a function pointer. This is *not* portable to
-/// machines where function pointers and data pointers have different sizes.
+/// 將指標轉換為函式指標。這*無法*移植到函式指標和資料指標大小不同的機器上。
 ///
 /// ```
 /// fn foo() -> i32 {
@@ -630,8 +565,7 @@ pub const fn forget<T: ?Sized>(_: T);
 /// assert_eq!(function(), 0);
 /// ```
 ///
-/// Extending a lifetime, or shortening an invariant lifetime. This is
-/// advanced, very unsafe Rust!
+/// 延長生命週期，或縮短不變生命週期。這是進階且非常不安全的 Rust！
 ///
 /// ```
 /// struct R<'a>(&'a i32);
@@ -645,13 +579,12 @@ pub const fn forget<T: ?Sized>(_: T);
 /// }
 /// ```
 ///
-/// # Alternatives
+/// # 替代方案
 ///
-/// Don't despair: many uses of `transmute` can be achieved through other means.
-/// Below are common applications of `transmute` which can be replaced with safer
-/// constructs.
+/// 不必沮喪：`transmute` 的許多用途可以通過其他方式實現。
+/// 以下是 `transmute` 的常見應用，這些應用可以用更安全的構造替換。
 ///
-/// Turning raw bytes (`[u8; SZ]`) into `u32`, `f64`, etc.:
+/// 將原始位元組（`[u8; SZ]`）轉換為 `u32`、`f64` 等：
 ///
 /// ```
 /// # #![allow(unnecessary_transmutes)]
@@ -670,7 +603,7 @@ pub const fn forget<T: ?Sized>(_: T);
 /// assert_eq!(num, 0x78563412);
 /// ```
 ///
-/// Turning a pointer into a `usize`:
+/// 將指標轉換為 `usize`：
 ///
 /// ```no_run
 /// let ptr = &0;
@@ -682,17 +615,15 @@ pub const fn forget<T: ?Sized>(_: T);
 /// let ptr_num_cast = ptr as *const i32 as usize;
 /// ```
 ///
-/// Note that using `transmute` to turn a pointer to a `usize` is (as noted above) [undefined
-/// behavior][ub] in `const` contexts. Also outside of consts, this operation might not behave
-/// as expected -- this is touching on many unspecified aspects of the Rust memory model.
-/// Depending on what the code is doing, the following alternatives are preferable to
-/// pointer-to-integer transmutation:
-/// - If the code just wants to store data of arbitrary type in some buffer and needs to pick a
-///   type for that buffer, it can use [`MaybeUninit`][crate::mem::MaybeUninit].
-/// - If the code actually wants to work on the address the pointer points to, it can use `as`
-///   casts or [`ptr.addr()`][pointer::addr].
+/// 請注意，使用 `transmute` 將指標轉換為 `usize`（如上所述）在 `const` 上下文中是[未定義
+/// 行為][ub]。即使在常數之外，此操作的行為也可能不如預期——這涉及 Rust 記憶體模型的許多未指定方面。
+/// 根據程式碼的實際用途，以下替代方案優於指標到整數的 transmute：
+/// - 若程式碼只是想在某個緩衝區中儲存任意型別的資料並需要為該緩衝區選擇型別，
+///   可以使用 [`MaybeUninit`][crate::mem::MaybeUninit]。
+/// - 若程式碼實際上想對指標所指向的位址進行操作，可以使用 `as` 轉型
+///   或 [`ptr.addr()`][pointer::addr]。
 ///
-/// Turning a `*mut T` into a `&mut T`:
+/// 將 `*mut T` 轉換為 `&mut T`：
 ///
 /// ```
 /// let ptr: *mut i32 = &mut 0;
@@ -704,7 +635,7 @@ pub const fn forget<T: ?Sized>(_: T);
 /// let ref_casted = unsafe { &mut *ptr };
 /// ```
 ///
-/// Turning a `&mut T` into a `&mut U`:
+/// 將 `&mut T` 轉換為 `&mut U`：
 ///
 /// ```
 /// let ptr = &mut 0;
@@ -717,7 +648,7 @@ pub const fn forget<T: ?Sized>(_: T);
 /// let val_casts = unsafe { &mut *(ptr as *mut i32 as *mut u32) };
 /// ```
 ///
-/// Turning a `&str` into a `&[u8]`:
+/// 將 `&str` 轉換為 `&[u8]`：
 ///
 /// ```
 /// // this is not a good way to do this.
@@ -733,13 +664,12 @@ pub const fn forget<T: ?Sized>(_: T);
 /// assert_eq!(b"Rust", &[82, 117, 115, 116]);
 /// ```
 ///
-/// Turning a `Vec<&T>` into a `Vec<Option<&T>>`.
+/// 將 `Vec<&T>` 轉換為 `Vec<Option<&T>>`。
 ///
-/// To transmute the inner type of the contents of a container, you must make sure to not
-/// violate any of the container's invariants. For `Vec`, this means that both the size
-/// *and alignment* of the inner types have to match. Other containers might rely on the
-/// size of the type, alignment, or even the `TypeId`, in which case transmuting wouldn't
-/// be possible at all without violating the container invariants.
+/// 若要 transmute 容器內容的內部型別，必須確保不違反容器的任何不變量。
+/// 對於 `Vec`，這意味著內部型別的大小*和對齊方式*必須匹配。
+/// 其他容器可能依賴型別的大小、對齊方式，甚至 `TypeId`，在這種情況下，
+/// 在不違反容器不變量的情況下，transmute 根本不可能。
 ///
 /// ```
 /// let store = [0, 1, 2, 3];
@@ -778,7 +708,7 @@ pub const fn forget<T: ?Sized>(_: T);
 ///
 /// [`from_raw_parts`]: ../../std/vec/struct.Vec.html#method.from_raw_parts
 ///
-/// Implementing `split_at_mut`:
+/// 實作 `split_at_mut`：
 ///
 /// ```
 /// use std::{slice, mem};
@@ -838,94 +768,86 @@ pub const fn forget<T: ?Sized>(_: T);
 #[rustc_intrinsic]
 pub const unsafe fn transmute<Src, Dst>(src: Src) -> Dst;
 
-/// Like [`transmute`], but even less checked at compile-time: rather than
-/// giving an error for `size_of::<Src>() != size_of::<Dst>()`, it's
-/// **Undefined Behavior** at runtime.
+/// 類似於 [`transmute`]，但在編譯期進行的檢查更少：
+/// 不是對 `size_of::<Src>() != size_of::<Dst>()` 給出錯誤，
+/// 而是在執行時產生**未定義行為**。
 ///
-/// Prefer normal `transmute` where possible, for the extra checking, since
-/// both do exactly the same thing at runtime, if they both compile.
+/// 盡量優先使用普通的 `transmute`，以獲得額外的檢查，
+/// 因為若兩者都能編譯，在執行時它們做的事情完全相同。
 ///
-/// This is not expected to ever be exposed directly to users, rather it
-/// may eventually be exposed through some more-constrained API.
+/// 此函式預計不會直接暴露給使用者，而是最終可能通過某些更受約束的 API 暴露。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn transmute_unchecked<Src, Dst>(src: Src) -> Dst;
 
-/// Returns `true` if the actual type given as `T` requires drop
-/// glue; returns `false` if the actual type provided for `T`
-/// implements `Copy`.
+/// 若作為 `T` 給出的實際型別需要 drop 膠水，則回傳 `true`；
+/// 若為 `T` 提供的實際型別實作了 `Copy`，則回傳 `false`。
 ///
-/// If the actual type neither requires drop glue nor implements
-/// `Copy`, then the return value of this function is unspecified.
+/// 若實際型別既不需要 drop 膠水也不實作 `Copy`，則此函式的回傳值未指定。
 ///
-/// Note that, unlike most intrinsics, this can only be called at compile-time
-/// as backends do not have an implementation for it. The only caller (its
-/// stable counterpart) wraps this intrinsic call in a `const` block so that
-/// backends only see an evaluated constant.
+/// 請注意，與大多數內建函式不同，此函式只能在編譯期呼叫，
+/// 因為後端沒有其實作。唯一的呼叫者（其穩定版本）將此內建函式的呼叫包裝在 `const` 區塊中，
+/// 使後端只看到求值後的常數。
 ///
-/// The stabilized version of this intrinsic is [`mem::needs_drop`](crate::mem::needs_drop).
+/// 此內建函式的穩定版本是 [`mem::needs_drop`](crate::mem::needs_drop)。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn needs_drop<T: ?Sized>() -> bool;
 
-/// Calculates the offset from a pointer.
+/// 計算指標的偏移量。
 ///
-/// This is implemented as an intrinsic to avoid converting to and from an
-/// integer, since the conversion would throw away aliasing information.
+/// 此函式以內建函式的形式實作，以避免與整數之間的相互轉換，
+/// 因為這種轉換會丟失別名資訊（aliasing information）。
 ///
-/// This can only be used with `Ptr` as a raw pointer type (`*mut` or `*const`)
-/// to a `Sized` pointee and with `Delta` as `usize` or `isize`.  Any other
-/// instantiations may arbitrarily misbehave, and that's *not* a compiler bug.
+/// 此函式只能與 `Ptr`（作為指向 `Sized` 被指類型的原始指標型別，即 `*mut` 或 `*const`）
+/// 以及 `Delta`（作為 `usize` 或 `isize`）一起使用。
+/// 任何其他實例化可能會任意地產生錯誤行為，這*不*是編譯器錯誤。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// If the computed offset is non-zero, then both the starting and resulting pointer must be
-/// either in bounds or at the end of an allocation. If either pointer is out
-/// of bounds or arithmetic overflow occurs then this operation is undefined behavior.
+/// 若計算出的偏移量非零，則起始指標和結果指標都必須在分配範圍內或位於分配末尾。
+/// 若任一指標超出範圍或發生算術溢位，則此操作是未定義行為。
 ///
-/// The stabilized version of this intrinsic is [`pointer::offset`].
+/// 此內建函式的穩定版本是 [`pointer::offset`]。
 #[must_use = "returns a new pointer rather than modifying its argument"]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn offset<Ptr: bounds::BuiltinDeref, Delta>(dst: Ptr, offset: Delta) -> Ptr;
 
-/// Calculates the offset from a pointer, potentially wrapping.
+/// 計算指標的偏移量，可能發生迴繞（wrapping）。
 ///
-/// This is implemented as an intrinsic to avoid converting to and from an
-/// integer, since the conversion inhibits certain optimizations.
+/// 此函式以內建函式的形式實作，以避免與整數之間的相互轉換，
+/// 因為這種轉換會抑制某些最佳化。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Unlike the `offset` intrinsic, this intrinsic does not restrict the
-/// resulting pointer to point into or at the end of an allocated
-/// object, and it wraps with two's complement arithmetic. The resulting
-/// value is not necessarily valid to be used to actually access memory.
+/// 與 `offset` 內建函式不同，此內建函式不限制結果指標必須指向已分配物件的內部或末尾，
+/// 並且使用二補數算術進行迴繞。結果值不一定可用於實際的記憶體存取。
 ///
-/// The stabilized version of this intrinsic is [`pointer::wrapping_offset`].
+/// 此內建函式的穩定版本是 [`pointer::wrapping_offset`]。
 #[must_use = "returns a new pointer rather than modifying its argument"]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn arith_offset<T>(dst: *const T, offset: isize) -> *const T;
 
-/// Projects to the `index`-th element of `slice_ptr`, as the same kind of pointer
-/// as the slice was provided -- so `&mut [T] → &mut T`, `&[T] → &T`,
-/// `*mut [T] → *mut T`, or `*const [T] → *const T` -- without a bounds check.
+/// 投影到 `slice_ptr` 的第 `index` 個元素，使用與提供切片相同類型的指標——
+/// 即 `&mut [T] → &mut T`、`&[T] → &T`、
+/// `*mut [T] → *mut T` 或 `*const [T] → *const T`——不進行邊界檢查。
 ///
-/// This is exposed via `<usize as SliceIndex>::get(_unchecked)(_mut)`,
-/// and isn't intended to be used elsewhere.
+/// 此函式通過 `<usize as SliceIndex>::get(_unchecked)(_mut)` 暴露，
+/// 並不打算在其他地方使用。
 ///
-/// Expands in MIR to `{&, &mut, &raw const, &raw mut} (*slice_ptr)[index]`,
-/// depending on the types involved, so no backend support is needed.
+/// 在 MIR 中根據涉及的型別展開為 `{&, &mut, &raw const, &raw mut} (*slice_ptr)[index]`，
+/// 因此不需要後端支援。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// - `index < PtrMetadata(slice_ptr)`, so the indexing is in-bounds for the slice
-/// - the resulting offsetting is in-bounds of the allocation, which is
-///   always the case for references, but needs to be upheld manually for pointers
+/// - `index < PtrMetadata(slice_ptr)`，因此索引在切片範圍內
+/// - 結果偏移量在分配範圍內，對於參考這始終成立，但對於指標需要手動維護
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn slice_get_unchecked<
@@ -937,744 +859,714 @@ pub const unsafe fn slice_get_unchecked<
     index: usize,
 ) -> ItemPtr;
 
-/// Masks out bits of the pointer according to a mask.
+/// 根據遮罩（mask）遮蔽指標的位元。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// Consider using [`pointer::mask`] instead.
+/// 建議改用 [`pointer::mask`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub fn ptr_mask<T>(ptr: *const T, mask: usize) -> *const T;
 
-/// Equivalent to the appropriate `llvm.memcpy.p0i8.0i8.*` intrinsic, with
-/// a size of `count` * `size_of::<T>()` and an alignment of `align_of::<T>()`.
+/// 等同於適當的 `llvm.memcpy.p0i8.0i8.*` 內建函式，
+/// 大小為 `count` * `size_of::<T>()`，對齊方式為 `align_of::<T>()`。
 ///
-/// This intrinsic does not have a stable counterpart.
-/// # Safety
+/// 此內建函式沒有穩定的對應版本。
+/// # 安全性
 ///
-/// The safety requirements are consistent with [`copy_nonoverlapping`]
-/// while the read and write behaviors are volatile,
-/// which means it will not be optimized out unless `_count` or `size_of::<T>()` is equal to zero.
+/// 安全性要求與 [`copy_nonoverlapping`] 一致，
+/// 但讀取和寫入行為是揮發性的，
+/// 這意味著除非 `_count` 或 `size_of::<T>()` 等於零，否則不會被最佳化掉。
 ///
 /// [`copy_nonoverlapping`]: ptr::copy_nonoverlapping
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn volatile_copy_nonoverlapping_memory<T>(dst: *mut T, src: *const T, count: usize);
-/// Equivalent to the appropriate `llvm.memmove.p0i8.0i8.*` intrinsic, with
-/// a size of `count * size_of::<T>()` and an alignment of `align_of::<T>()`.
+/// 等同於適當的 `llvm.memmove.p0i8.0i8.*` 內建函式，
+/// 大小為 `count * size_of::<T>()`，對齊方式為 `align_of::<T>()`。
 ///
-/// The volatile parameter is set to `true`, so it will not be optimized out
-/// unless size is equal to zero.
+/// 揮發性參數設為 `true`，因此除非大小等於零，否則不會被最佳化掉。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn volatile_copy_memory<T>(dst: *mut T, src: *const T, count: usize);
-/// Equivalent to the appropriate `llvm.memset.p0i8.*` intrinsic, with a
-/// size of `count * size_of::<T>()` and an alignment of `align_of::<T>()`.
+/// 等同於適當的 `llvm.memset.p0i8.*` 內建函式，
+/// 大小為 `count * size_of::<T>()`，對齊方式為 `align_of::<T>()`。
 ///
-/// This intrinsic does not have a stable counterpart.
-/// # Safety
+/// 此內建函式沒有穩定的對應版本。
+/// # 安全性
 ///
-/// The safety requirements are consistent with [`write_bytes`] while the write behavior is volatile,
-/// which means it will not be optimized out unless `_count` or `size_of::<T>()` is equal to zero.
+/// 安全性要求與 [`write_bytes`] 一致，但寫入行為是揮發性的，
+/// 這意味著除非 `_count` 或 `size_of::<T>()` 等於零，否則不會被最佳化掉。
 ///
 /// [`write_bytes`]: ptr::write_bytes
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn volatile_set_memory<T>(dst: *mut T, val: u8, count: usize);
 
-/// Performs a volatile load from the `src` pointer.
+/// 從 `src` 指標執行揮發性讀取。
 ///
-/// The stabilized version of this intrinsic is [`core::ptr::read_volatile`].
+/// 此內建函式的穩定版本是 [`core::ptr::read_volatile`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn volatile_load<T>(src: *const T) -> T;
-/// Performs a volatile store to the `dst` pointer.
+/// 對 `dst` 指標執行揮發性寫入。
 ///
-/// The stabilized version of this intrinsic is [`core::ptr::write_volatile`].
+/// 此內建函式的穩定版本是 [`core::ptr::write_volatile`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn volatile_store<T>(dst: *mut T, val: T);
 
-/// Performs a volatile load from the `src` pointer
-/// The pointer is not required to be aligned.
+/// 從 `src` 指標執行揮發性讀取。
+/// 指標不需要對齊。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[rustc_diagnostic_item = "intrinsics_unaligned_volatile_load"]
 pub unsafe fn unaligned_volatile_load<T>(src: *const T) -> T;
-/// Performs a volatile store to the `dst` pointer.
-/// The pointer is not required to be aligned.
+/// 對 `dst` 指標執行揮發性寫入。
+/// 指標不需要對齊。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[rustc_diagnostic_item = "intrinsics_unaligned_volatile_store"]
 pub unsafe fn unaligned_volatile_store<T>(dst: *mut T, val: T);
 
-/// Returns the square root of an `f16`
+/// 回傳 `f16` 的平方根。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::sqrt`](../../std/primitive.f16.html#method.sqrt)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sqrtf16(x: f16) -> f16;
-/// Returns the square root of an `f32`
+/// 回傳 `f32` 的平方根。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::sqrt`](../../std/primitive.f32.html#method.sqrt)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sqrtf32(x: f32) -> f32;
-/// Returns the square root of an `f64`
+/// 回傳 `f64` 的平方根。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::sqrt`](../../std/primitive.f64.html#method.sqrt)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sqrtf64(x: f64) -> f64;
-/// Returns the square root of an `f128`
+/// 回傳 `f128` 的平方根。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::sqrt`](../../std/primitive.f128.html#method.sqrt)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sqrtf128(x: f128) -> f128;
 
-/// Raises an `f16` to an integer power.
+/// 將 `f16` 提升至整數次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::powi`](../../std/primitive.f16.html#method.powi)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powif16(a: f16, x: i32) -> f16;
-/// Raises an `f32` to an integer power.
+/// 將 `f32` 提升至整數次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::powi`](../../std/primitive.f32.html#method.powi)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powif32(a: f32, x: i32) -> f32;
-/// Raises an `f64` to an integer power.
+/// 將 `f64` 提升至整數次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::powi`](../../std/primitive.f64.html#method.powi)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powif64(a: f64, x: i32) -> f64;
-/// Raises an `f128` to an integer power.
+/// 將 `f128` 提升至整數次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::powi`](../../std/primitive.f128.html#method.powi)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powif128(a: f128, x: i32) -> f128;
 
-/// Returns the sine of an `f16`.
+/// 回傳 `f16` 的正弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::sin`](../../std/primitive.f16.html#method.sin)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sinf16(x: f16) -> f16;
-/// Returns the sine of an `f32`.
+/// 回傳 `f32` 的正弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::sin`](../../std/primitive.f32.html#method.sin)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sinf32(x: f32) -> f32;
-/// Returns the sine of an `f64`.
+/// 回傳 `f64` 的正弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::sin`](../../std/primitive.f64.html#method.sin)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sinf64(x: f64) -> f64;
-/// Returns the sine of an `f128`.
+/// 回傳 `f128` 的正弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::sin`](../../std/primitive.f128.html#method.sin)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn sinf128(x: f128) -> f128;
 
-/// Returns the cosine of an `f16`.
+/// 回傳 `f16` 的餘弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::cos`](../../std/primitive.f16.html#method.cos)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn cosf16(x: f16) -> f16;
-/// Returns the cosine of an `f32`.
+/// 回傳 `f32` 的餘弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::cos`](../../std/primitive.f32.html#method.cos)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn cosf32(x: f32) -> f32;
-/// Returns the cosine of an `f64`.
+/// 回傳 `f64` 的餘弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::cos`](../../std/primitive.f64.html#method.cos)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn cosf64(x: f64) -> f64;
-/// Returns the cosine of an `f128`.
+/// 回傳 `f128` 的餘弦值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::cos`](../../std/primitive.f128.html#method.cos)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn cosf128(x: f128) -> f128;
 
-/// Raises an `f16` to an `f16` power.
+/// 將 `f16` 提升至 `f16` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::powf`](../../std/primitive.f16.html#method.powf)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powf16(a: f16, x: f16) -> f16;
-/// Raises an `f32` to an `f32` power.
+/// 將 `f32` 提升至 `f32` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::powf`](../../std/primitive.f32.html#method.powf)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powf32(a: f32, x: f32) -> f32;
-/// Raises an `f64` to an `f64` power.
+/// 將 `f64` 提升至 `f64` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::powf`](../../std/primitive.f64.html#method.powf)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powf64(a: f64, x: f64) -> f64;
-/// Raises an `f128` to an `f128` power.
+/// 將 `f128` 提升至 `f128` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::powf`](../../std/primitive.f128.html#method.powf)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn powf128(a: f128, x: f128) -> f128;
 
-/// Returns the exponential of an `f16`.
+/// 回傳 `f16` 的指數（e^x）。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::exp`](../../std/primitive.f16.html#method.exp)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn expf16(x: f16) -> f16;
-/// Returns the exponential of an `f32`.
+/// 回傳 `f32` 的指數（e^x）。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::exp`](../../std/primitive.f32.html#method.exp)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn expf32(x: f32) -> f32;
-/// Returns the exponential of an `f64`.
+/// 回傳 `f64` 的指數（e^x）。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::exp`](../../std/primitive.f64.html#method.exp)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn expf64(x: f64) -> f64;
-/// Returns the exponential of an `f128`.
+/// 回傳 `f128` 的指數（e^x）。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::exp`](../../std/primitive.f128.html#method.exp)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn expf128(x: f128) -> f128;
 
-/// Returns 2 raised to the power of an `f16`.
+/// 回傳 2 的 `f16` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::exp2`](../../std/primitive.f16.html#method.exp2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn exp2f16(x: f16) -> f16;
-/// Returns 2 raised to the power of an `f32`.
+/// 回傳 2 的 `f32` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::exp2`](../../std/primitive.f32.html#method.exp2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn exp2f32(x: f32) -> f32;
-/// Returns 2 raised to the power of an `f64`.
+/// 回傳 2 的 `f64` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::exp2`](../../std/primitive.f64.html#method.exp2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn exp2f64(x: f64) -> f64;
-/// Returns 2 raised to the power of an `f128`.
+/// 回傳 2 的 `f128` 次方。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::exp2`](../../std/primitive.f128.html#method.exp2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn exp2f128(x: f128) -> f128;
 
-/// Returns the natural logarithm of an `f16`.
+/// 回傳 `f16` 的自然對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::ln`](../../std/primitive.f16.html#method.ln)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn logf16(x: f16) -> f16;
-/// Returns the natural logarithm of an `f32`.
+/// 回傳 `f32` 的自然對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::ln`](../../std/primitive.f32.html#method.ln)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn logf32(x: f32) -> f32;
-/// Returns the natural logarithm of an `f64`.
+/// 回傳 `f64` 的自然對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::ln`](../../std/primitive.f64.html#method.ln)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn logf64(x: f64) -> f64;
-/// Returns the natural logarithm of an `f128`.
+/// 回傳 `f128` 的自然對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::ln`](../../std/primitive.f128.html#method.ln)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn logf128(x: f128) -> f128;
 
-/// Returns the base 10 logarithm of an `f16`.
+/// 回傳 `f16` 的以 10 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::log10`](../../std/primitive.f16.html#method.log10)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log10f16(x: f16) -> f16;
-/// Returns the base 10 logarithm of an `f32`.
+/// 回傳 `f32` 的以 10 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::log10`](../../std/primitive.f32.html#method.log10)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log10f32(x: f32) -> f32;
-/// Returns the base 10 logarithm of an `f64`.
+/// 回傳 `f64` 的以 10 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::log10`](../../std/primitive.f64.html#method.log10)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log10f64(x: f64) -> f64;
-/// Returns the base 10 logarithm of an `f128`.
+/// 回傳 `f128` 的以 10 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::log10`](../../std/primitive.f128.html#method.log10)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log10f128(x: f128) -> f128;
 
-/// Returns the base 2 logarithm of an `f16`.
+/// 回傳 `f16` 的以 2 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::log2`](../../std/primitive.f16.html#method.log2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log2f16(x: f16) -> f16;
-/// Returns the base 2 logarithm of an `f32`.
+/// 回傳 `f32` 的以 2 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::log2`](../../std/primitive.f32.html#method.log2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log2f32(x: f32) -> f32;
-/// Returns the base 2 logarithm of an `f64`.
+/// 回傳 `f64` 的以 2 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::log2`](../../std/primitive.f64.html#method.log2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log2f64(x: f64) -> f64;
-/// Returns the base 2 logarithm of an `f128`.
+/// 回傳 `f128` 的以 2 為底的對數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::log2`](../../std/primitive.f128.html#method.log2)
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub fn log2f128(x: f128) -> f128;
 
-/// Returns `a * b + c` for `f16` values.
+/// 回傳 `f16` 值的 `a * b + c`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::mul_add`](../../std/primitive.f16.html#method.mul_add)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmaf16(a: f16, b: f16, c: f16) -> f16;
-/// Returns `a * b + c` for `f32` values.
+/// 回傳 `f32` 值的 `a * b + c`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::mul_add`](../../std/primitive.f32.html#method.mul_add)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmaf32(a: f32, b: f32, c: f32) -> f32;
-/// Returns `a * b + c` for `f64` values.
+/// 回傳 `f64` 值的 `a * b + c`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::mul_add`](../../std/primitive.f64.html#method.mul_add)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmaf64(a: f64, b: f64, c: f64) -> f64;
-/// Returns `a * b + c` for `f128` values.
+/// 回傳 `f128` 值的 `a * b + c`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::mul_add`](../../std/primitive.f128.html#method.mul_add)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmaf128(a: f128, b: f128, c: f128) -> f128;
 
-/// Returns `a * b + c` for `f16` values, non-deterministically executing
-/// either a fused multiply-add or two operations with rounding of the
-/// intermediate result.
+/// 回傳 `f16` 值的 `a * b + c`，非確定性地執行
+/// 融合乘加（fused multiply-add）或兩個帶中間結果捨入的操作。
 ///
-/// The operation is fused if the code generator determines that target
-/// instruction set has support for a fused operation, and that the fused
-/// operation is more efficient than the equivalent, separate pair of mul
-/// and add instructions. It is unspecified whether or not a fused operation
-/// is selected, and that may depend on optimization level and context, for
-/// example.
+/// 若程式碼產生器判斷目標指令集支援融合操作，且融合操作比等效的獨立乘法和加法指令對更高效，
+/// 則該操作為融合操作。是否選擇融合操作是未指定的，可能取決於最佳化級別和上下文等因素。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmuladdf16(a: f16, b: f16, c: f16) -> f16;
-/// Returns `a * b + c` for `f32` values, non-deterministically executing
-/// either a fused multiply-add or two operations with rounding of the
-/// intermediate result.
+/// 回傳 `f32` 值的 `a * b + c`，非確定性地執行
+/// 融合乘加（fused multiply-add）或兩個帶中間結果捨入的操作。
 ///
-/// The operation is fused if the code generator determines that target
-/// instruction set has support for a fused operation, and that the fused
-/// operation is more efficient than the equivalent, separate pair of mul
-/// and add instructions. It is unspecified whether or not a fused operation
-/// is selected, and that may depend on optimization level and context, for
-/// example.
+/// 若程式碼產生器判斷目標指令集支援融合操作，且融合操作比等效的獨立乘法和加法指令對更高效，
+/// 則該操作為融合操作。是否選擇融合操作是未指定的，可能取決於最佳化級別和上下文等因素。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmuladdf32(a: f32, b: f32, c: f32) -> f32;
-/// Returns `a * b + c` for `f64` values, non-deterministically executing
-/// either a fused multiply-add or two operations with rounding of the
-/// intermediate result.
+/// 回傳 `f64` 值的 `a * b + c`，非確定性地執行
+/// 融合乘加（fused multiply-add）或兩個帶中間結果捨入的操作。
 ///
-/// The operation is fused if the code generator determines that target
-/// instruction set has support for a fused operation, and that the fused
-/// operation is more efficient than the equivalent, separate pair of mul
-/// and add instructions. It is unspecified whether or not a fused operation
-/// is selected, and that may depend on optimization level and context, for
-/// example.
+/// 若程式碼產生器判斷目標指令集支援融合操作，且融合操作比等效的獨立乘法和加法指令對更高效，
+/// 則該操作為融合操作。是否選擇融合操作是未指定的，可能取決於最佳化級別和上下文等因素。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmuladdf64(a: f64, b: f64, c: f64) -> f64;
-/// Returns `a * b + c` for `f128` values, non-deterministically executing
-/// either a fused multiply-add or two operations with rounding of the
-/// intermediate result.
+/// 回傳 `f128` 值的 `a * b + c`，非確定性地執行
+/// 融合乘加（fused multiply-add）或兩個帶中間結果捨入的操作。
 ///
-/// The operation is fused if the code generator determines that target
-/// instruction set has support for a fused operation, and that the fused
-/// operation is more efficient than the equivalent, separate pair of mul
-/// and add instructions. It is unspecified whether or not a fused operation
-/// is selected, and that may depend on optimization level and context, for
-/// example.
+/// 若程式碼產生器判斷目標指令集支援融合操作，且融合操作比等效的獨立乘法和加法指令對更高效，
+/// 則該操作為融合操作。是否選擇融合操作是未指定的，可能取決於最佳化級別和上下文等因素。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn fmuladdf128(a: f128, b: f128, c: f128) -> f128;
 
-/// Returns the largest integer less than or equal to an `f16`.
+/// 回傳小於或等於 `f16` 的最大整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::floor`](../../std/primitive.f16.html#method.floor)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn floorf16(x: f16) -> f16;
-/// Returns the largest integer less than or equal to an `f32`.
+/// 回傳小於或等於 `f32` 的最大整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::floor`](../../std/primitive.f32.html#method.floor)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn floorf32(x: f32) -> f32;
-/// Returns the largest integer less than or equal to an `f64`.
+/// 回傳小於或等於 `f64` 的最大整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::floor`](../../std/primitive.f64.html#method.floor)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn floorf64(x: f64) -> f64;
-/// Returns the largest integer less than or equal to an `f128`.
+/// 回傳小於或等於 `f128` 的最大整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::floor`](../../std/primitive.f128.html#method.floor)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn floorf128(x: f128) -> f128;
 
-/// Returns the smallest integer greater than or equal to an `f16`.
+/// 回傳大於或等於 `f16` 的最小整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::ceil`](../../std/primitive.f16.html#method.ceil)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn ceilf16(x: f16) -> f16;
-/// Returns the smallest integer greater than or equal to an `f32`.
+/// 回傳大於或等於 `f32` 的最小整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::ceil`](../../std/primitive.f32.html#method.ceil)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn ceilf32(x: f32) -> f32;
-/// Returns the smallest integer greater than or equal to an `f64`.
+/// 回傳大於或等於 `f64` 的最小整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::ceil`](../../std/primitive.f64.html#method.ceil)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn ceilf64(x: f64) -> f64;
-/// Returns the smallest integer greater than or equal to an `f128`.
+/// 回傳大於或等於 `f128` 的最小整數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::ceil`](../../std/primitive.f128.html#method.ceil)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn ceilf128(x: f128) -> f128;
 
-/// Returns the integer part of an `f16`.
+/// 回傳 `f16` 的整數部分。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::trunc`](../../std/primitive.f16.html#method.trunc)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn truncf16(x: f16) -> f16;
-/// Returns the integer part of an `f32`.
+/// 回傳 `f32` 的整數部分。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::trunc`](../../std/primitive.f32.html#method.trunc)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn truncf32(x: f32) -> f32;
-/// Returns the integer part of an `f64`.
+/// 回傳 `f64` 的整數部分。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::trunc`](../../std/primitive.f64.html#method.trunc)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn truncf64(x: f64) -> f64;
-/// Returns the integer part of an `f128`.
+/// 回傳 `f128` 的整數部分。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::trunc`](../../std/primitive.f128.html#method.trunc)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn truncf128(x: f128) -> f128;
 
-/// Returns the nearest integer to an `f16`. Rounds half-way cases to the number with an even
-/// least significant digit.
+/// 回傳最接近 `f16` 的整數。對於中間值（半途情況），捨入至最低有效位為偶數的數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::round_ties_even`](../../std/primitive.f16.html#method.round_ties_even)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn round_ties_even_f16(x: f16) -> f16;
 
-/// Returns the nearest integer to an `f32`. Rounds half-way cases to the number with an even
-/// least significant digit.
+/// 回傳最接近 `f32` 的整數。對於中間值（半途情況），捨入至最低有效位為偶數的數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::round_ties_even`](../../std/primitive.f32.html#method.round_ties_even)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn round_ties_even_f32(x: f32) -> f32;
 
-/// Returns the nearest integer to an `f64`. Rounds half-way cases to the number with an even
-/// least significant digit.
+/// 回傳最接近 `f64` 的整數。對於中間值（半途情況），捨入至最低有效位為偶數的數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::round_ties_even`](../../std/primitive.f64.html#method.round_ties_even)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn round_ties_even_f64(x: f64) -> f64;
 
-/// Returns the nearest integer to an `f128`. Rounds half-way cases to the number with an even
-/// least significant digit.
+/// 回傳最接近 `f128` 的整數。對於中間值（半途情況），捨入至最低有效位為偶數的數。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::round_ties_even`](../../std/primitive.f128.html#method.round_ties_even)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn round_ties_even_f128(x: f128) -> f128;
 
-/// Returns the nearest integer to an `f16`. Rounds half-way cases away from zero.
+/// 回傳最接近 `f16` 的整數。對於中間值（半途情況），遠離零捨入。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::round`](../../std/primitive.f16.html#method.round)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn roundf16(x: f16) -> f16;
-/// Returns the nearest integer to an `f32`. Rounds half-way cases away from zero.
+/// 回傳最接近 `f32` 的整數。對於中間值（半途情況），遠離零捨入。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::round`](../../std/primitive.f32.html#method.round)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn roundf32(x: f32) -> f32;
-/// Returns the nearest integer to an `f64`. Rounds half-way cases away from zero.
+/// 回傳最接近 `f64` 的整數。對於中間值（半途情況），遠離零捨入。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::round`](../../std/primitive.f64.html#method.round)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn roundf64(x: f64) -> f64;
-/// Returns the nearest integer to an `f128`. Rounds half-way cases away from zero.
+/// 回傳最接近 `f128` 的整數。對於中間值（半途情況），遠離零捨入。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::round`](../../std/primitive.f128.html#method.round)
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub const fn roundf128(x: f128) -> f128;
 
-/// Float addition that allows optimizations based on algebraic rules.
-/// Requires that inputs and output of the operation are finite, causing UB otherwise.
+/// 浮點加法，允許基於代數規則的最佳化。
+/// 要求操作的輸入和輸出是有限的（finite），否則會產生未定義行為。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn fadd_fast<T: Copy>(a: T, b: T) -> T;
 
-/// Float subtraction that allows optimizations based on algebraic rules.
-/// Requires that inputs and output of the operation are finite, causing UB otherwise.
+/// 浮點減法，允許基於代數規則的最佳化。
+/// 要求操作的輸入和輸出是有限的（finite），否則會產生未定義行為。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn fsub_fast<T: Copy>(a: T, b: T) -> T;
 
-/// Float multiplication that allows optimizations based on algebraic rules.
-/// Requires that inputs and output of the operation are finite, causing UB otherwise.
+/// 浮點乘法，允許基於代數規則的最佳化。
+/// 要求操作的輸入和輸出是有限的（finite），否則會產生未定義行為。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn fmul_fast<T: Copy>(a: T, b: T) -> T;
 
-/// Float division that allows optimizations based on algebraic rules.
-/// Requires that inputs and output of the operation are finite, causing UB otherwise.
+/// 浮點除法，允許基於代數規則的最佳化。
+/// 要求操作的輸入和輸出是有限的（finite），否則會產生未定義行為。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn fdiv_fast<T: Copy>(a: T, b: T) -> T;
 
-/// Float remainder that allows optimizations based on algebraic rules.
-/// Requires that inputs and output of the operation are finite, causing UB otherwise.
+/// 浮點取餘，允許基於代數規則的最佳化。
+/// 要求操作的輸入和輸出是有限的（finite），否則會產生未定義行為。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn frem_fast<T: Copy>(a: T, b: T) -> T;
 
-/// Converts with LLVM’s fptoui/fptosi, which may return undef for values out of range
+/// 使用 LLVM 的 fptoui/fptosi 進行轉換，對於超出範圍的值可能回傳 undef
 /// (<https://github.com/rust-lang/rust/issues/10184>)
 ///
-/// Stabilized as [`f32::to_int_unchecked`] and [`f64::to_int_unchecked`].
+/// 穩定版本為 [`f32::to_int_unchecked`] 和 [`f64::to_int_unchecked`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn float_to_int_unchecked<Float: Copy, Int: Copy>(value: Float) -> Int;
 
-/// Float addition that allows optimizations based on algebraic rules.
+/// 浮點加法，允許基於代數規則的最佳化。
 ///
-/// Stabilized as [`f16::algebraic_add`], [`f32::algebraic_add`], [`f64::algebraic_add`] and [`f128::algebraic_add`].
+/// 穩定版本為 [`f16::algebraic_add`]、[`f32::algebraic_add`]、[`f64::algebraic_add`] 和 [`f128::algebraic_add`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn fadd_algebraic<T: Copy>(a: T, b: T) -> T;
 
-/// Float subtraction that allows optimizations based on algebraic rules.
+/// 浮點減法，允許基於代數規則的最佳化。
 ///
-/// Stabilized as [`f16::algebraic_sub`], [`f32::algebraic_sub`], [`f64::algebraic_sub`] and [`f128::algebraic_sub`].
+/// 穩定版本為 [`f16::algebraic_sub`]、[`f32::algebraic_sub`]、[`f64::algebraic_sub`] 和 [`f128::algebraic_sub`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn fsub_algebraic<T: Copy>(a: T, b: T) -> T;
 
-/// Float multiplication that allows optimizations based on algebraic rules.
+/// 浮點乘法，允許基於代數規則的最佳化。
 ///
-/// Stabilized as [`f16::algebraic_mul`], [`f32::algebraic_mul`], [`f64::algebraic_mul`] and [`f128::algebraic_mul`].
+/// 穩定版本為 [`f16::algebraic_mul`]、[`f32::algebraic_mul`]、[`f64::algebraic_mul`] 和 [`f128::algebraic_mul`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn fmul_algebraic<T: Copy>(a: T, b: T) -> T;
 
-/// Float division that allows optimizations based on algebraic rules.
+/// 浮點除法，允許基於代數規則的最佳化。
 ///
-/// Stabilized as [`f16::algebraic_div`], [`f32::algebraic_div`], [`f64::algebraic_div`] and [`f128::algebraic_div`].
+/// 穩定版本為 [`f16::algebraic_div`]、[`f32::algebraic_div`]、[`f64::algebraic_div`] 和 [`f128::algebraic_div`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn fdiv_algebraic<T: Copy>(a: T, b: T) -> T;
 
-/// Float remainder that allows optimizations based on algebraic rules.
+/// 浮點取餘，允許基於代數規則的最佳化。
 ///
-/// Stabilized as [`f16::algebraic_rem`], [`f32::algebraic_rem`], [`f64::algebraic_rem`] and [`f128::algebraic_rem`].
+/// 穩定版本為 [`f16::algebraic_rem`]、[`f32::algebraic_rem`]、[`f64::algebraic_rem`] 和 [`f128::algebraic_rem`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn frem_algebraic<T: Copy>(a: T, b: T) -> T;
 
-/// Returns the number of bits set in an integer type `T`
+/// 回傳整數型別 `T` 中設定位元（1 的位元）的數量。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `count_ones` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `count_ones` 方法使用。例如，
 /// [`u32::count_ones`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn ctpop<T: Copy>(x: T) -> u32;
 
-/// Returns the number of leading unset bits (zeroes) in an integer type `T`.
+/// 回傳整數型別 `T` 中前導未設定位元（零）的數量。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `leading_zeros` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `leading_zeros` 方法使用。例如，
 /// [`u32::leading_zeros`]
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(core_intrinsics)]
@@ -1687,7 +1579,7 @@ pub const fn ctpop<T: Copy>(x: T) -> u32;
 /// assert_eq!(num_leading, 3);
 /// ```
 ///
-/// An `x` with value `0` will return the bit width of `T`.
+/// 當 `x` 的值為 `0` 時，將回傳 `T` 的位元寬度。
 ///
 /// ```
 /// #![feature(core_intrinsics)]
@@ -1704,12 +1596,11 @@ pub const fn ctpop<T: Copy>(x: T) -> u32;
 #[rustc_intrinsic]
 pub const fn ctlz<T: Copy>(x: T) -> u32;
 
-/// Like `ctlz`, but extra-unsafe as it returns `undef` when
-/// given an `x` with value `0`.
+/// 類似 `ctlz`，但額外不安全，因為當 `x` 的值為 `0` 時會回傳 `undef`。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(core_intrinsics)]
@@ -1726,18 +1617,16 @@ pub const fn ctlz<T: Copy>(x: T) -> u32;
 #[rustc_intrinsic]
 pub const unsafe fn ctlz_nonzero<T: Copy>(x: T) -> u32;
 
-/// Returns the number of trailing unset bits (zeroes) in an integer type `T`.
+/// 回傳整數型別 `T` 中尾隨未設定位元（零）的數量。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `trailing_zeros` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `trailing_zeros` 方法使用。例如，
 /// [`u32::trailing_zeros`]
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(core_intrinsics)]
@@ -1750,7 +1639,7 @@ pub const unsafe fn ctlz_nonzero<T: Copy>(x: T) -> u32;
 /// assert_eq!(num_trailing, 3);
 /// ```
 ///
-/// An `x` with value `0` will return the bit width of `T`:
+/// 當 `x` 的值為 `0` 時，將回傳 `T` 的位元寬度：
 ///
 /// ```
 /// #![feature(core_intrinsics)]
@@ -1767,12 +1656,11 @@ pub const unsafe fn ctlz_nonzero<T: Copy>(x: T) -> u32;
 #[rustc_intrinsic]
 pub const fn cttz<T: Copy>(x: T) -> u32;
 
-/// Like `cttz`, but extra-unsafe as it returns `undef` when
-/// given an `x` with value `0`.
+/// 類似 `cttz`，但額外不安全，因為當 `x` 的值為 `0` 時會回傳 `undef`。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(core_intrinsics)]
@@ -1789,58 +1677,53 @@ pub const fn cttz<T: Copy>(x: T) -> u32;
 #[rustc_intrinsic]
 pub const unsafe fn cttz_nonzero<T: Copy>(x: T) -> u32;
 
-/// Reverses the bytes in an integer type `T`.
+/// 反轉整數型別 `T` 中的位元組。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `swap_bytes` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `swap_bytes` 方法使用。例如，
 /// [`u32::swap_bytes`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn bswap<T: Copy>(x: T) -> T;
 
-/// Reverses the bits in an integer type `T`.
+/// 反轉整數型別 `T` 中的位元。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `reverse_bits` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `reverse_bits` 方法使用。例如，
 /// [`u32::reverse_bits`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn bitreverse<T: Copy>(x: T) -> T;
 
-/// Does a three-way comparison between the two arguments,
-/// which must be of character or integer (signed or unsigned) type.
+/// 對兩個參數進行三路比較，
+/// 這兩個參數必須是字元或整數（有號或無號）型別。
 ///
-/// This was originally added because it greatly simplified the MIR in `cmp`
-/// implementations, and then LLVM 20 added a backend intrinsic for it too.
+/// 最初加入此函式是因為它大大簡化了 `cmp` 實作中的 MIR，
+/// 後來 LLVM 20 也為其加入了後端內建函式。
 ///
-/// The stabilized version of this intrinsic is [`Ord::cmp`].
+/// 此內建函式的穩定版本是 [`Ord::cmp`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn three_way_compare<T: Copy>(lhs: T, rhss: T) -> crate::cmp::Ordering;
 
-/// Combine two values which have no bits in common.
+/// 合併兩個沒有共同位元的值。
 ///
-/// This allows the backend to implement it as `a + b` *or* `a | b`,
-/// depending which is easier to implement on a specific target.
+/// 這允許後端根據特定目標架構更容易實作的方式，將其實作為 `a + b` *或* `a | b`。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Requires that `(a & b) == 0`, or equivalently that `(a | b) == (a + b)`.
+/// 要求 `(a & b) == 0`，或等價地 `(a | b) == (a + b)`。
 ///
-/// Otherwise it's immediate UB.
+/// 否則會立即產生未定義行為。
 #[rustc_const_unstable(feature = "disjoint_bitor", issue = "135758")]
 #[rustc_nounwind]
 #[rustc_intrinsic]
@@ -1851,65 +1734,59 @@ pub const unsafe fn disjoint_bitor<T: [const] fallback::DisjointBitOr>(a: T, b: 
     unsafe { fallback::DisjointBitOr::disjoint_bitor(a, b) }
 }
 
-/// Performs checked integer addition.
+/// 執行有檢查的整數加法。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `overflowing_add` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `overflowing_add` 方法使用。例如，
 /// [`u32::overflowing_add`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn add_with_overflow<T: Copy>(x: T, y: T) -> (T, bool);
 
-/// Performs checked integer subtraction
+/// 執行有檢查的整數減法。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `overflowing_sub` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `overflowing_sub` 方法使用。例如，
 /// [`u32::overflowing_sub`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn sub_with_overflow<T: Copy>(x: T, y: T) -> (T, bool);
 
-/// Performs checked integer multiplication
+/// 執行有檢查的整數乘法。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `overflowing_mul` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `overflowing_mul` 方法使用。例如，
 /// [`u32::overflowing_mul`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn mul_with_overflow<T: Copy>(x: T, y: T) -> (T, bool);
 
-/// Performs full-width multiplication and addition with a carry:
-/// `multiplier * multiplicand + addend + carry`.
+/// 執行帶進位的全寬乘加運算：
+/// `multiplier * multiplicand + addend + carry`。
 ///
-/// This is possible without any overflow.  For `uN`:
+/// 此操作不會溢位。對於 `uN`：
 ///    MAX * MAX + MAX + MAX
 /// => (2ⁿ-1) × (2ⁿ-1) + (2ⁿ-1) + (2ⁿ-1)
 /// => (2²ⁿ - 2ⁿ⁺¹ + 1) + (2ⁿ⁺¹ - 2)
 /// => 2²ⁿ - 1
 ///
-/// For `iN`, the upper bound is MIN * MIN + MAX + MAX => 2²ⁿ⁻² + 2ⁿ - 2,
-/// and the lower bound is MAX * MIN + MIN + MIN => -2²ⁿ⁻² - 2ⁿ + 2ⁿ⁺¹.
+/// 對於 `iN`，上界為 MIN * MIN + MAX + MAX => 2²ⁿ⁻² + 2ⁿ - 2，
+/// 下界為 MAX * MIN + MIN + MIN => -2²ⁿ⁻² - 2ⁿ + 2ⁿ⁺¹。
 ///
-/// This currently supports unsigned integers *only*, no signed ones.
-/// The stabilized versions of this intrinsic are available on integers.
+/// 目前此函式僅支援無號整數，不支援有號整數。
+/// 此內建函式的穩定版本可在整數上使用。
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_const_unstable(feature = "const_carrying_mul_add", issue = "85532")]
 #[rustc_nounwind]
@@ -1924,96 +1801,79 @@ pub const fn carrying_mul_add<T: [const] fallback::CarryingMulAdd<Unsigned = U>,
     multiplier.carrying_mul_add(multiplicand, addend, carry)
 }
 
-/// Performs an exact division, resulting in undefined behavior where
-/// `x % y != 0` or `y == 0` or `x == T::MIN && y == -1`
+/// 執行精確除法，當 `x % y != 0`、`y == 0` 或 `x == T::MIN && y == -1` 時會產生未定義行為。
 ///
-/// This intrinsic does not have a stable counterpart.
+/// 此內建函式沒有穩定的對應版本。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn exact_div<T: Copy>(x: T, y: T) -> T;
 
-/// Performs an unchecked division, resulting in undefined behavior
-/// where `y == 0` or `x == T::MIN && y == -1`
+/// 執行無檢查除法，當 `y == 0` 或 `x == T::MIN && y == -1` 時會產生未定義行為。
 ///
-/// Safe wrappers for this intrinsic are available on the integer
-/// primitives via the `checked_div` method. For example,
+/// 此內建函式的安全包裝器可透過整數基本型別的 `checked_div` 方法使用。例如，
 /// [`u32::checked_div`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unchecked_div<T: Copy>(x: T, y: T) -> T;
-/// Returns the remainder of an unchecked division, resulting in
-/// undefined behavior when `y == 0` or `x == T::MIN && y == -1`
+/// 回傳無檢查除法的餘數，當 `y == 0` 或 `x == T::MIN && y == -1` 時會產生未定義行為。
 ///
-/// Safe wrappers for this intrinsic are available on the integer
-/// primitives via the `checked_rem` method. For example,
+/// 此內建函式的安全包裝器可透過整數基本型別的 `checked_rem` 方法使用。例如，
 /// [`u32::checked_rem`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unchecked_rem<T: Copy>(x: T, y: T) -> T;
 
-/// Performs an unchecked left shift, resulting in undefined behavior when
-/// `y < 0` or `y >= N`, where N is the width of T in bits.
+/// 執行無檢查左移，當 `y < 0` 或 `y >= N`（其中 N 是 T 的位元寬度）時會產生未定義行為。
 ///
-/// Safe wrappers for this intrinsic are available on the integer
-/// primitives via the `checked_shl` method. For example,
+/// 此內建函式的安全包裝器可透過整數基本型別的 `checked_shl` 方法使用。例如，
 /// [`u32::checked_shl`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unchecked_shl<T: Copy, U: Copy>(x: T, y: U) -> T;
-/// Performs an unchecked right shift, resulting in undefined behavior when
-/// `y < 0` or `y >= N`, where N is the width of T in bits.
+/// 執行無檢查右移，當 `y < 0` 或 `y >= N`（其中 N 是 T 的位元寬度）時會產生未定義行為。
 ///
-/// Safe wrappers for this intrinsic are available on the integer
-/// primitives via the `checked_shr` method. For example,
+/// 此內建函式的安全包裝器可透過整數基本型別的 `checked_shr` 方法使用。例如，
 /// [`u32::checked_shr`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unchecked_shr<T: Copy, U: Copy>(x: T, y: U) -> T;
 
-/// Returns the result of an unchecked addition, resulting in
-/// undefined behavior when `x + y > T::MAX` or `x + y < T::MIN`.
+/// 回傳無檢查加法的結果，當 `x + y > T::MAX` 或 `x + y < T::MIN` 時會產生未定義行為。
 ///
-/// The stable counterpart of this intrinsic is `unchecked_add` on the various
-/// integer types, such as [`u16::unchecked_add`] and [`i64::unchecked_add`].
+/// 此內建函式的穩定版本是各種整數型別上的 `unchecked_add`，例如 [`u16::unchecked_add`] 和 [`i64::unchecked_add`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unchecked_add<T: Copy>(x: T, y: T) -> T;
 
-/// Returns the result of an unchecked subtraction, resulting in
-/// undefined behavior when `x - y > T::MAX` or `x - y < T::MIN`.
+/// 回傳無檢查減法的結果，當 `x - y > T::MAX` 或 `x - y < T::MIN` 時會產生未定義行為。
 ///
-/// The stable counterpart of this intrinsic is `unchecked_sub` on the various
-/// integer types, such as [`u16::unchecked_sub`] and [`i64::unchecked_sub`].
+/// 此內建函式的穩定版本是各種整數型別上的 `unchecked_sub`，例如 [`u16::unchecked_sub`] 和 [`i64::unchecked_sub`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unchecked_sub<T: Copy>(x: T, y: T) -> T;
 
-/// Returns the result of an unchecked multiplication, resulting in
-/// undefined behavior when `x * y > T::MAX` or `x * y < T::MIN`.
+/// 回傳無檢查乘法的結果，當 `x * y > T::MAX` 或 `x * y < T::MIN` 時會產生未定義行為。
 ///
-/// The stable counterpart of this intrinsic is `unchecked_mul` on the various
-/// integer types, such as [`u16::unchecked_mul`] and [`i64::unchecked_mul`].
+/// 此內建函式的穩定版本是各種整數型別上的 `unchecked_mul`，例如 [`u16::unchecked_mul`] 和 [`i64::unchecked_mul`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn unchecked_mul<T: Copy>(x: T, y: T) -> T;
 
-/// Performs rotate left.
+/// 執行循環左移。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `rotate_left` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `rotate_left` 方法使用。例如，
 /// [`u32::rotate_left`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
@@ -2027,15 +1887,13 @@ pub const fn rotate_left<T: [const] fallback::FunnelShift>(x: T, shift: u32) -> 
     unsafe { unchecked_funnel_shl(x, x, shift % (mem::size_of::<T>() as u32 * 8)) }
 }
 
-/// Performs rotate right.
+/// 執行循環右移。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `rotate_right` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `rotate_right` 方法使用。例如，
 /// [`u32::rotate_right`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
@@ -2049,90 +1907,77 @@ pub const fn rotate_right<T: [const] fallback::FunnelShift>(x: T, shift: u32) ->
     unsafe { unchecked_funnel_shr(x, x, shift % (mem::size_of::<T>() as u32 * 8)) }
 }
 
-/// Returns (a + b) mod 2<sup>N</sup>, where N is the width of T in bits.
+/// 回傳 (a + b) mod 2<sup>N</sup>，其中 N 是 T 的位元寬度。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `wrapping_add` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `wrapping_add` 方法使用。例如，
 /// [`u32::wrapping_add`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn wrapping_add<T: Copy>(a: T, b: T) -> T;
-/// Returns (a - b) mod 2<sup>N</sup>, where N is the width of T in bits.
+/// 回傳 (a - b) mod 2<sup>N</sup>，其中 N 是 T 的位元寬度。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `wrapping_sub` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `wrapping_sub` 方法使用。例如，
 /// [`u32::wrapping_sub`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn wrapping_sub<T: Copy>(a: T, b: T) -> T;
-/// Returns (a * b) mod 2<sup>N</sup>, where N is the width of T in bits.
+/// 回傳 (a * b) mod 2<sup>N</sup>，其中 N 是 T 的位元寬度。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `wrapping_mul` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `wrapping_mul` 方法使用。例如，
 /// [`u32::wrapping_mul`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn wrapping_mul<T: Copy>(a: T, b: T) -> T;
 
-/// Computes `a + b`, saturating at numeric bounds.
+/// 計算 `a + b`，在數值邊界處飽和（saturating）。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `saturating_add` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `saturating_add` 方法使用。例如，
 /// [`u32::saturating_add`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn saturating_add<T: Copy>(a: T, b: T) -> T;
-/// Computes `a - b`, saturating at numeric bounds.
+/// 計算 `a - b`，在數值邊界處飽和（saturating）。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized versions of this intrinsic are available on the integer
-/// primitives via the `saturating_sub` method. For example,
+/// 此內建函式的穩定版本可透過整數基本型別的 `saturating_sub` 方法使用。例如，
 /// [`u32::saturating_sub`]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn saturating_sub<T: Copy>(a: T, b: T) -> T;
 
-/// Funnel Shift left.
+/// 漏斗左移（Funnel Shift left）。
 ///
-/// Concatenates `a` and `b` (with `a` in the most significant half),
-/// creating an integer twice as wide. Then shift this integer left
-/// by `shift`), and extract the most significant half. If `a` and `b`
-/// are the same, this is equivalent to a rotate left operation.
+/// 將 `a` 和 `b` 串接（`a` 在最高有效半部），
+/// 建立一個寬度為原本兩倍的整數。然後將此整數左移 `shift` 位，
+/// 並提取最高有效半部。若 `a` 和 `b` 相同，此操作等同於循環左移。
 ///
-/// It is undefined behavior if `shift` is greater than or equal to the
-/// bit size of `T`.
+/// 若 `shift` 大於或等於 `T` 的位元大小，則為未定義行為。
 ///
-/// Safe versions of this intrinsic are available on the integer primitives
-/// via the `funnel_shl` method. For example, [`u32::funnel_shl`].
+/// 此內建函式的安全版本可透過整數基本型別的 `funnel_shl` 方法使用。例如，[`u32::funnel_shl`]。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[rustc_const_unstable(feature = "funnel_shifts", issue = "145686")]
@@ -2148,19 +1993,15 @@ pub const unsafe fn unchecked_funnel_shl<T: [const] fallback::FunnelShift>(
     unsafe { a.unchecked_funnel_shl(b, shift) }
 }
 
-/// Funnel Shift right.
+/// 漏斗右移（Funnel Shift right）。
 ///
-/// Concatenates `a` and `b` (with `a` in the most significant half),
-/// creating an integer twice as wide. Then shift this integer right
-/// by `shift` (taken modulo the bit size of `T`), and extract the
-/// least significant half. If `a` and `b` are the same, this is equivalent
-/// to a rotate right operation.
+/// 將 `a` 和 `b` 串接（`a` 在最高有效半部），
+/// 建立一個寬度為原本兩倍的整數。然後將此整數右移 `shift` 位（對 `T` 的位元大小取模），
+/// 並提取最低有效半部。若 `a` 和 `b` 相同，此操作等同於循環右移。
 ///
-/// It is undefined behavior if `shift` is greater than or equal to the
-/// bit size of `T`.
+/// 若 `shift` 大於或等於 `T` 的位元大小，則為未定義行為。
 ///
-/// Safer versions of this intrinsic are available on the integer primitives
-/// via the `funnel_shr` method. For example, [`u32::funnel_shr`]
+/// 此內建函式的更安全版本可透過整數基本型別的 `funnel_shr` 方法使用。例如，[`u32::funnel_shr`]
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[rustc_const_unstable(feature = "funnel_shifts", issue = "145686")]
@@ -2176,59 +2017,55 @@ pub const unsafe fn unchecked_funnel_shr<T: [const] fallback::FunnelShift>(
     unsafe { a.unchecked_funnel_shr(b, shift) }
 }
 
-/// This is an implementation detail of [`crate::ptr::read`] and should
-/// not be used anywhere else.  See its comments for why this exists.
+/// 這是 [`crate::ptr::read`] 的實作細節，不應在其他任何地方使用。
+/// 關於此函式存在的原因，請參見其注釋。
 ///
-/// This intrinsic can *only* be called where the pointer is a local without
-/// projections (`read_via_copy(ptr)`, not `read_via_copy(*ptr)`) so that it
-/// trivially obeys runtime-MIR rules about derefs in operands.
+/// 此內建函式*只能*在指標是不帶投影（projection）的局部變數時呼叫
+/// （`read_via_copy(ptr)`，而非 `read_via_copy(*ptr)`），
+/// 以便它能輕易地遵守運算元中解參考的執行時 MIR 規則。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn read_via_copy<T>(ptr: *const T) -> T;
 
-/// This is an implementation detail of [`crate::ptr::write`] and should
-/// not be used anywhere else.  See its comments for why this exists.
+/// 這是 [`crate::ptr::write`] 的實作細節，不應在其他任何地方使用。
+/// 關於此函式存在的原因，請參見其注釋。
 ///
-/// This intrinsic can *only* be called where the pointer is a local without
-/// projections (`write_via_move(ptr, x)`, not `write_via_move(*ptr, x)`) so
-/// that it trivially obeys runtime-MIR rules about derefs in operands.
+/// 此內建函式*只能*在指標是不帶投影（projection）的局部變數時呼叫
+/// （`write_via_move(ptr, x)`，而非 `write_via_move(*ptr, x)`），
+/// 以便它能輕易地遵守運算元中解參考的執行時 MIR 規則。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn write_via_move<T>(ptr: *mut T, value: T);
 
-/// Returns the value of the discriminant for the variant in 'v';
-/// if `T` has no discriminant, returns `0`.
+/// 回傳 'v' 中變體的判別值（discriminant）；
+/// 若 `T` 沒有判別值，則回傳 `0`。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`core::mem::discriminant`].
+/// 此內建函式的穩定版本是 [`core::mem::discriminant`]。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn discriminant_value<T>(v: &T) -> <T as DiscriminantKind>::Discriminant;
 
-/// Rust's "try catch" construct for unwinding. Invokes the function pointer `try_fn` with the
-/// data pointer `data`, and calls `catch_fn` if unwinding occurs while `try_fn` runs.
-/// Returns `1` if unwinding occurred and `catch_fn` was called; returns `0` otherwise.
+/// Rust 用於堆疊展開的「try catch」結構。使用資料指標 `data` 呼叫函式指標 `try_fn`，
+/// 若在 `try_fn` 執行期間發生展開，則呼叫 `catch_fn`。
+/// 若發生展開且 `catch_fn` 被呼叫，則回傳 `1`；否則回傳 `0`。
 ///
-/// `catch_fn` must not unwind.
+/// `catch_fn` 不得進行展開。
 ///
-/// The third argument is a function called if an unwind occurs (both Rust `panic` and foreign
-/// unwinds). This function takes the data pointer and a pointer to the target- and
-/// runtime-specific exception object that was caught.
+/// 第三個參數是若發生展開（包括 Rust `panic` 和外部展開）時呼叫的函式。
+/// 此函式接受資料指標和指向捕獲的目標和執行時特定異常物件的指標。
 ///
-/// Note that in the case of a foreign unwinding operation, the exception object data may not be
-/// safely usable from Rust, and should not be directly exposed via the standard library. To
-/// prevent unsafe access, the library implementation may either abort the process or present an
-/// opaque error type to the user.
+/// 請注意，在外部展開操作的情況下，異常物件資料可能無法從 Rust 中安全使用，
+/// 不應通過標準函式庫直接暴露。為防止不安全的存取，
+/// 函式庫實作可以中止行程或向使用者呈現不透明的錯誤型別。
 ///
-/// For more information, see the compiler's source, as well as the documentation for the stable
-/// version of this intrinsic, `std::panic::catch_unwind`.
+/// 有關更多資訊，請參見編譯器的原始碼，以及此內建函式的穩定版本 `std::panic::catch_unwind` 的文件。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn catch_unwind(
@@ -2237,32 +2074,31 @@ pub unsafe fn catch_unwind(
     _catch_fn: fn(*mut u8, *mut u8),
 ) -> i32;
 
-/// Emits a `nontemporal` store, which gives a hint to the CPU that the data should not be held
-/// in cache. Except for performance, this is fully equivalent to `ptr.write(val)`.
+/// 發出 `nontemporal`（非臨時）存儲，給 CPU 一個提示，表示該資料不應保留在快取中。
+/// 除效能差異外，這在功能上完全等同於 `ptr.write(val)`。
 ///
-/// Not all architectures provide such an operation. For instance, x86 does not: while `MOVNT`
-/// exists, that operation is *not* equivalent to `ptr.write(val)` (`MOVNT` writes can be reordered
-/// in ways that are not allowed for regular writes).
+/// 並非所有架構都提供此類操作。例如，x86 不提供：雖然存在 `MOVNT`，
+/// 但該操作*不*等同於 `ptr.write(val)`（`MOVNT` 寫入可以以普通寫入不允許的方式重新排序）。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn nontemporal_store<T>(ptr: *mut T, val: T);
 
-/// See documentation of `<*const T>::offset_from` for details.
+/// 詳情請參見 `<*const T>::offset_from` 的文件。
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn ptr_offset_from<T>(ptr: *const T, base: *const T) -> isize;
 
-/// See documentation of `<*const T>::offset_from_unsigned` for details.
+/// 詳情請參見 `<*const T>::offset_from_unsigned` 的文件。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 #[rustc_intrinsic_const_stable_indirect]
 pub const unsafe fn ptr_offset_from_unsigned<T>(ptr: *const T, base: *const T) -> usize;
 
-/// See documentation of `<*const T>::guaranteed_eq` for details.
-/// Returns `2` if the result is unknown.
-/// Returns `1` if the pointers are guaranteed equal.
-/// Returns `0` if the pointers are guaranteed inequal.
+/// 詳情請參見 `<*const T>::guaranteed_eq` 的文件。
+/// 若結果未知，回傳 `2`。
+/// 若指標保證相等，回傳 `1`。
+/// 若指標保證不相等，回傳 `0`。
 #[rustc_intrinsic]
 #[rustc_nounwind]
 #[rustc_do_not_const_check]
@@ -2272,45 +2108,40 @@ pub const fn ptr_guaranteed_cmp<T>(ptr: *const T, other: *const T) -> u8 {
     (ptr == other) as u8
 }
 
-/// Determines whether the raw bytes of the two values are equal.
+/// 判斷兩個值的原始位元組是否相等。
 ///
-/// This is particularly handy for arrays, since it allows things like just
-/// comparing `i96`s instead of forcing `alloca`s for `[6 x i16]`.
+/// 這對於陣列特別有用，因為它允許直接比較 `i96`，
+/// 而不需要為 `[6 x i16]` 強制使用 `alloca`。
 ///
-/// Above some backend-decided threshold this will emit calls to `memcmp`,
-/// like slice equality does, instead of causing massive code size.
+/// 超過某個後端決定的閾值時，此函式會發出 `memcmp` 呼叫，
+/// 類似切片相等性的做法，而不是造成大量程式碼大小。
 ///
-/// Since this works by comparing the underlying bytes, the actual `T` is
-/// not particularly important.  It will be used for its size and alignment,
-/// but any validity restrictions will be ignored, not enforced.
+/// 由於此函式是通過比較底層位元組來工作的，實際的 `T` 型別並不特別重要。
+/// 它將被用於其大小和對齊，但任何有效性限制將被忽略而非強制執行。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// It's UB to call this if any of the *bytes* in `*a` or `*b` are uninitialized.
-/// Note that this is a stricter criterion than just the *values* being
-/// fully-initialized: if `T` has padding, it's UB to call this intrinsic.
+/// 若 `*a` 或 `*b` 中的任何*位元組*未初始化，則呼叫此函式是未定義行為。
+/// 請注意，這比*值*完全初始化的標準更嚴格：若 `T` 有填充，則呼叫此內建函式是未定義行為。
 ///
-/// At compile-time, it is furthermore UB to call this if any of the bytes
-/// in `*a` or `*b` have provenance.
+/// 在編譯期，若 `*a` 或 `*b` 中的任何位元組有來源（provenance），呼叫此函式也是未定義行為。
 ///
-/// (The implementation is allowed to branch on the results of comparisons,
-/// which is UB if any of their inputs are `undef`.)
+/// （實作允許根據比較結果進行分支，若其輸入中有任何 `undef` 則是未定義行為。）
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const unsafe fn raw_eq<T>(a: &T, b: &T) -> bool;
 
-/// Lexicographically compare `[left, left + bytes)` and `[right, right + bytes)`
-/// as unsigned bytes, returning negative if `left` is less, zero if all the
-/// bytes match, or positive if `left` is greater.
+/// 以無號位元組的字典序比較 `[left, left + bytes)` 和 `[right, right + bytes)`，
+/// 若 `left` 較小則回傳負值，若所有位元組匹配則回傳零，若 `left` 較大則回傳正值。
 ///
-/// This underlies things like `<[u8]>::cmp`, and will usually lower to `memcmp`.
+/// 這是 `<[u8]>::cmp` 等操作的底層實作，通常會降級為 `memcmp`。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// `left` and `right` must each be [valid] for reads of `bytes` bytes.
+/// `left` 和 `right` 必須各自對 `bytes` 個位元組的讀取[合法][valid]。
 ///
-/// Note that this applies to the whole range, not just until the first byte
-/// that differs.  That allows optimizations that can read in large chunks.
+/// 請注意，這適用於整個範圍，而不僅限於第一個不同的位元組。
+/// 這允許可以大塊讀取的最佳化。
 ///
 /// [valid]: crate::ptr#safety
 #[rustc_nounwind]
@@ -2318,7 +2149,7 @@ pub const unsafe fn raw_eq<T>(a: &T, b: &T) -> bool;
 #[rustc_const_unstable(feature = "const_cmp", issue = "143800")]
 pub const unsafe fn compare_bytes(left: *const u8, right: *const u8, bytes: usize) -> i32;
 
-/// See documentation of [`std::hint::black_box`] for details.
+/// 詳情請參見 [`std::hint::black_box`] 的文件。
 ///
 /// [`std::hint::black_box`]: crate::hint::black_box
 #[rustc_nounwind]
@@ -2326,34 +2157,30 @@ pub const unsafe fn compare_bytes(left: *const u8, right: *const u8, bytes: usiz
 #[rustc_intrinsic_const_stable_indirect]
 pub const fn black_box<T>(dummy: T) -> T;
 
-/// Selects which function to call depending on the context.
+/// 根據上下文選擇要呼叫的函式。
 ///
-/// If this function is evaluated at compile-time, then a call to this
-/// intrinsic will be replaced with a call to `called_in_const`. It gets
-/// replaced with a call to `called_at_rt` otherwise.
+/// 若此函式在編譯期被求值，則對此內建函式的呼叫將被替換為對 `called_in_const` 的呼叫。
+/// 否則，它會被替換為對 `called_at_rt` 的呼叫。
 ///
-/// This function is safe to call, but note the stability concerns below.
+/// 此函式呼叫是安全的，但請注意下面的穩定性問題。
 ///
-/// # Type Requirements
+/// # 型別要求
 ///
-/// The two functions must be both function items. They cannot be function
-/// pointers or closures. The first function must be a `const fn`.
+/// 兩個函式必須都是函式項目（function items）。它們不能是函式指標或閉包。
+/// 第一個函式必須是 `const fn`。
 ///
-/// `arg` will be the tupled arguments that will be passed to either one of
-/// the two functions, therefore, both functions must accept the same type of
-/// arguments. Both functions must return RET.
+/// `arg` 將是傳遞給兩個函式之一的元組化參數，因此兩個函式必須接受相同型別的參數。
+/// 兩個函式都必須回傳 `RET`。
 ///
-/// # Stability concerns
+/// # 穩定性問題
 ///
-/// Rust has not yet decided that `const fn` are allowed to tell whether
-/// they run at compile-time or at runtime. Therefore, when using this
-/// intrinsic anywhere that can be reached from stable, it is crucial that
-/// the end-to-end behavior of the stable `const fn` is the same for both
-/// modes of execution. (Here, Undefined Behavior is considered "the same"
-/// as any other behavior, so if the function exhibits UB at runtime then
-/// it may do whatever it wants at compile-time.)
+/// Rust 尚未決定 `const fn` 是否被允許判斷它們是在編譯期還是執行時執行。
+/// 因此，當在任何可從穩定版本到達的地方使用此內建函式時，
+/// 至關重要的是穩定 `const fn` 的端到端行為在兩種執行模式下都相同。
+/// （這裡，未定義行為被視為與任何其他行為「相同」，
+/// 因此若函式在執行時表現出未定義行為，則它在編譯期可以做任何事情。）
 ///
-/// Here is an example of how this could cause a problem:
+/// 以下是一個可能導致問題的例子：
 /// ```no_run
 /// #![feature(const_eval_select)]
 /// #![feature(core_intrinsics)]
@@ -2376,8 +2203,7 @@ pub const fn black_box<T>(dummy: T) -> T;
 /// assert_eq!(x, X);
 /// ```
 ///
-/// Currently such an assertion would always succeed; until Rust decides
-/// otherwise, that principle should not be violated.
+/// 目前這樣的斷言始終會成功；在 Rust 做出其他決定之前，不應違反這一原則。
 #[rustc_const_unstable(feature = "const_eval_select", issue = "124625")]
 #[rustc_intrinsic]
 pub const fn const_eval_select<ARG: Tuple, F, G, RET>(
@@ -2389,7 +2215,7 @@ where
     G: FnOnce<ARG, Output = RET>,
     F: const FnOnce<ARG, Output = RET>;
 
-/// A macro to make it easier to invoke const_eval_select. Use as follows:
+/// 一個使 const_eval_select 更易於呼叫的巨集。用法如下：
 /// ```rust,ignore (just a macro example)
 /// const_eval_select!(
 ///     @capture { arg1: i32 = some_expr, arg2: T = other_expr } -> U:
@@ -2400,12 +2226,11 @@ where
 ///     }
 /// )
 /// ```
-/// The `@capture` block declares which surrounding variables / expressions can be
-/// used inside the `if const`.
-/// Note that the two arms of this `if` really each become their own function, which is why the
-/// macro supports setting attributes for those functions. Both functions are marked as `#[inline]`.
+/// `@capture` 區塊宣告哪些周圍的變數/運算式可以在 `if const` 內部使用。
+/// 請注意，此 `if` 的兩個分支實際上各自成為獨立的函式，這也是為什麼此巨集支援為這些函式設定屬性。
+/// 兩個函式都標記為 `#[inline]`。
 ///
-/// See [`const_eval_select()`] for the rules and requirements around that intrinsic.
+/// 有關該內建函式的規則和要求，請參見 [`const_eval_select()`]。
 pub(crate) macro const_eval_select {
     (
         @capture$([$($binders:tt)*])? { $($arg:ident : $ty:ty = $val:expr),* $(,)? } $( -> $ret:ty )? :
@@ -2450,18 +2275,15 @@ pub(crate) macro const_eval_select {
     },
 }
 
-/// Returns whether the argument's value is statically known at
-/// compile-time.
+/// 回傳參數的值是否在編譯期靜態已知。
 ///
-/// This is useful when there is a way of writing the code that will
-/// be *faster* when some variables have known values, but *slower*
-/// in the general case: an `if is_val_statically_known(var)` can be used
-/// to select between these two variants. The `if` will be optimized away
-/// and only the desired branch remains.
+/// 這在以下情況很有用：當某些變數有已知值時，可以用更*快*的方式編寫程式碼，
+/// 但在一般情況下*較慢*：可以使用 `if is_val_statically_known(var)` 在這兩種變體之間選擇。
+/// `if` 將被最佳化掉，只保留所需的分支。
 ///
-/// Formally speaking, this function non-deterministically returns `true`
-/// or `false`, and the caller has to ensure sound behavior for both cases.
-/// In other words, the following code has *Undefined Behavior*:
+/// 形式上，此函式非確定性地回傳 `true` 或 `false`，
+/// 呼叫者必須確保兩種情況下都具有健全的行為。
+/// 換句話說，以下程式碼具有*未定義行為*：
 ///
 /// ```no_run
 /// #![feature(core_intrinsics)]
@@ -2472,8 +2294,7 @@ pub(crate) macro const_eval_select {
 /// if !is_val_statically_known(0) { unsafe { unreachable_unchecked(); } }
 /// ```
 ///
-/// This also means that the following code's behavior is unspecified; it
-/// may panic, or it may not:
+/// 這也意味著以下程式碼的行為是未指定的；它可能 panic，也可能不會：
 ///
 /// ```no_run
 /// #![feature(core_intrinsics)]
@@ -2483,29 +2304,24 @@ pub(crate) macro const_eval_select {
 /// assert_eq!(is_val_statically_known(0), is_val_statically_known(0));
 /// ```
 ///
-/// Unsafe code may not rely on `is_val_statically_known` returning any
-/// particular value, ever. However, the compiler will generally make it
-/// return `true` only if the value of the argument is actually known.
+/// 不安全程式碼不得依賴 `is_val_statically_known` 回傳任何特定值。
+/// 然而，編譯器通常只在參數的值實際已知時才使其回傳 `true`。
 ///
-/// # Stability concerns
+/// # 穩定性問題
 ///
-/// While it is safe to call, this intrinsic may behave differently in
-/// a `const` context than otherwise. See the [`const_eval_select()`]
-/// documentation for an explanation of the issues this can cause. Unlike
-/// `const_eval_select`, this intrinsic isn't guaranteed to behave
-/// deterministically even in a `const` context.
+/// 雖然呼叫是安全的，但此內建函式在 `const` 上下文中的行為可能與其他情況不同。
+/// 有關可能引起的問題的說明，請參見 [`const_eval_select()`] 文件。
+/// 與 `const_eval_select` 不同，此內建函式即使在 `const` 上下文中也不保證行為確定。
 ///
-/// # Type Requirements
+/// # 型別要求
 ///
-/// `T` must be either a `bool`, a `char`, a primitive numeric type (e.g. `f32`,
-/// but not `NonZeroISize`), or any thin pointer (e.g. `*mut String`).
-/// Any other argument types *may* cause a compiler error.
+/// `T` 必須是 `bool`、`char`、基本數值型別（例如 `f32`，但不包括 `NonZeroISize`）
+/// 或任何薄指標（thin pointer，例如 `*mut String`）。
+/// 任何其他參數型別*可能*導致編譯器錯誤。
 ///
-/// ## Pointers
+/// ## 指標
 ///
-/// When the input is a pointer, only the pointer itself is
-/// ever considered. The pointee has no effect. Currently, these functions
-/// behave identically:
+/// 當輸入是指標時，只考慮指標本身。被指向的值沒有影響。目前，以下函式的行為完全相同：
 ///
 /// ```
 /// #![feature(core_intrinsics)]
@@ -2532,24 +2348,23 @@ pub const fn is_val_statically_known<T: Copy>(_arg: T) -> bool {
     false
 }
 
-/// Non-overlapping *typed* swap of a single value.
+/// 對單個值進行非重疊的*型別化*交換。
 ///
-/// The codegen backends will replace this with a better implementation when
-/// `T` is a simple type that can be loaded and stored as an immediate.
+/// 當 `T` 是可以作為立即數載入和存儲的簡單型別時，
+/// 程式碼產生後端將用更好的實作替換此函式。
 ///
-/// The stabilized form of this intrinsic is [`crate::mem::swap`].
+/// 此內建函式的穩定形式是 [`crate::mem::swap`]。
 ///
-/// # Safety
-/// Behavior is undefined if any of the following conditions are violated:
+/// # 安全性
+/// 若違反以下任何條件，則行為未定義：
 ///
-/// * Both `x` and `y` must be [valid] for both reads and writes.
+/// * `x` 和 `y` 都必須對讀取和寫入[合法][valid]。
 ///
-/// * Both `x` and `y` must be properly aligned.
+/// * `x` 和 `y` 都必須正確對齊。
 ///
-/// * The region of memory beginning at `x` must *not* overlap with the region of memory
-///   beginning at `y`.
+/// * 從 `x` 開始的記憶體區域必須*不*與從 `y` 開始的記憶體區域重疊。
 ///
-/// * The memory pointed by `x` and `y` must both contain values of type `T`.
+/// * `x` 和 `y` 所指的記憶體都必須包含型別 `T` 的值。
 ///
 /// [valid]: crate::ptr#safety
 #[rustc_nounwind]
@@ -2562,19 +2377,19 @@ pub const unsafe fn typed_swap_nonoverlapping<T>(x: *mut T, y: *mut T) {
     unsafe { ptr::swap_nonoverlapping(x, y, 1) };
 }
 
-/// Returns whether we should perform some UB-checking at runtime. This eventually evaluates to
-/// `cfg!(ub_checks)`, but behaves different from `cfg!` when mixing crates built with different
-/// flags: if the crate has UB checks enabled or carries the `#[rustc_preserve_ub_checks]`
-/// attribute, evaluation is delayed until monomorphization (or until the call gets inlined into
-/// a crate that does not delay evaluation further); otherwise it can happen any time.
+/// 回傳我們是否應該在執行時執行某些未定義行為檢查。最終求值為
+/// `cfg!(ub_checks)`，但在混合使用不同標誌編譯的 crate 時行為與 `cfg!` 不同：
+/// 若 crate 啟用了未定義行為檢查或帶有 `#[rustc_preserve_ub_checks]` 屬性，
+/// 則求值會延遲到單態化（monomorphization）時（或直到呼叫被內嵌（inline）到不再延遲求值的 crate 中）；
+/// 否則可以在任何時候發生。
 ///
-/// The common case here is a user program built with ub_checks linked against the distributed
-/// sysroot which is built without ub_checks but with `#[rustc_preserve_ub_checks]`.
-/// For code that gets monomorphized in the user crate (i.e., generic functions and functions with
-/// `#[inline]`), gating assertions on `ub_checks()` rather than `cfg!(ub_checks)` means that
-/// assertions are enabled whenever the *user crate* has UB checks enabled. However, if the
-/// user has UB checks disabled, the checks will still get optimized out. This intrinsic is
-/// primarily used by [`crate::ub_checks::assert_unsafe_precondition`].
+/// 常見情況是使用者程式使用 ub_checks 編譯，連結到分發的 sysroot，
+/// 後者不使用 ub_checks 但帶有 `#[rustc_preserve_ub_checks]` 編譯。
+/// 對於在使用者 crate 中被單態化的程式碼（即泛型函式和帶有 `#[inline]` 的函式），
+/// 使用 `ub_checks()` 而非 `cfg!(ub_checks)` 來控制斷言意味著，
+/// 只要*使用者 crate* 啟用了未定義行為檢查，斷言就會啟用。
+/// 然而，若使用者禁用了未定義行為檢查，這些檢查仍然會被最佳化掉。
+/// 此內建函式主要由 [`crate::ub_checks::assert_unsafe_precondition`] 使用。
 #[rustc_intrinsic_const_stable_indirect] // just for UB checks
 #[inline(always)]
 #[rustc_intrinsic]
@@ -2582,32 +2397,32 @@ pub const fn ub_checks() -> bool {
     cfg!(ub_checks)
 }
 
-/// Returns whether we should perform some overflow-checking at runtime. This eventually evaluates to
-/// `cfg!(overflow_checks)`, but behaves different from `cfg!` when mixing crates built with different
-/// flags: if the crate has overflow checks enabled or carries the `#[rustc_inherit_overflow_checks]`
-/// attribute, evaluation is delayed until monomorphization (or until the call gets inlined into
-/// a crate that does not delay evaluation further); otherwise it can happen any time.
+/// 回傳我們是否應該在執行時執行某些溢位檢查。最終求值為
+/// `cfg!(overflow_checks)`，但在混合使用不同標誌編譯的 crate 時行為與 `cfg!` 不同：
+/// 若 crate 啟用了溢位檢查或帶有 `#[rustc_inherit_overflow_checks]` 屬性，
+/// 則求值會延遲到單態化時（或直到呼叫被內嵌到不再延遲求值的 crate 中）；
+/// 否則可以在任何時候發生。
 ///
-/// The common case here is a user program built with overflow_checks linked against the distributed
-/// sysroot which is built without overflow_checks but with `#[rustc_inherit_overflow_checks]`.
-/// For code that gets monomorphized in the user crate (i.e., generic functions and functions with
-/// `#[inline]`), gating assertions on `overflow_checks()` rather than `cfg!(overflow_checks)` means that
-/// assertions are enabled whenever the *user crate* has overflow checks enabled. However if the
-/// user has overflow checks disabled, the checks will still get optimized out.
+/// 常見情況是使用者程式使用 overflow_checks 編譯，連結到分發的 sysroot，
+/// 後者不使用 overflow_checks 但帶有 `#[rustc_inherit_overflow_checks]` 編譯。
+/// 對於在使用者 crate 中被單態化的程式碼（即泛型函式和帶有 `#[inline]` 的函式），
+/// 使用 `overflow_checks()` 而非 `cfg!(overflow_checks)` 來控制斷言意味著，
+/// 只要*使用者 crate* 啟用了溢位檢查，斷言就會啟用。
+/// 然而，若使用者禁用了溢位檢查，這些檢查仍然會被最佳化掉。
 #[inline(always)]
 #[rustc_intrinsic]
 pub const fn overflow_checks() -> bool {
     cfg!(debug_assertions)
 }
 
-/// Allocates a block of memory at compile time.
-/// At runtime, just returns a null pointer.
+/// 在編譯期分配一塊記憶體。
+/// 在執行時，只回傳空指標。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// - The `align` argument must be a power of two.
-///    - At compile time, a compile error occurs if this constraint is violated.
-///    - At runtime, it is not checked.
+/// - `align` 參數必須是 2 的次方。
+///    - 在編譯期，若違反此限制則會發生編譯錯誤。
+///    - 在執行時，不會進行檢查。
 #[rustc_const_unstable(feature = "const_heap", issue = "79597")]
 #[rustc_nounwind]
 #[rustc_intrinsic]
@@ -2618,16 +2433,16 @@ pub const unsafe fn const_allocate(_size: usize, _align: usize) -> *mut u8 {
     crate::ptr::null_mut()
 }
 
-/// Deallocates a memory which allocated by `intrinsics::const_allocate` at compile time.
-/// At runtime, does nothing.
+/// 釋放在編譯期由 `intrinsics::const_allocate` 分配的記憶體。
+/// 在執行時，什麼都不做。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// - The `align` argument must be a power of two.
-///    - At compile time, a compile error occurs if this constraint is violated.
-///    - At runtime, it is not checked.
-/// - If the `ptr` is created in an another const, this intrinsic doesn't deallocate it.
-/// - If the `ptr` is pointing to a local variable, this intrinsic doesn't deallocate it.
+/// - `align` 參數必須是 2 的次方。
+///    - 在編譯期，若違反此限制則會發生編譯錯誤。
+///    - 在執行時，不會進行檢查。
+/// - 若 `ptr` 是在另一個常數中建立的，此內建函式不會釋放它。
+/// - 若 `ptr` 指向局部變數，此內建函式不會釋放它。
 #[rustc_const_unstable(feature = "const_heap", issue = "79597")]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_nounwind]
@@ -2646,12 +2461,12 @@ pub const unsafe fn const_make_global(ptr: *mut u8) -> *const u8 {
     ptr
 }
 
-/// Check if the pre-condition `cond` has been met.
+/// 檢查前置條件（pre-condition）`cond` 是否已滿足。
 ///
-/// By default, if `contract_checks` is enabled, this will panic with no unwind if the condition
-/// returns false.
+/// 預設情況下，若啟用了 `contract_checks`，當條件回傳 false 時，
+/// 此函式將在不展開的情況下 panic。
 ///
-/// Note that this function is a no-op during constant evaluation.
+/// 請注意，此函式在常數求值期間是空操作。
 #[unstable(feature = "contracts_internals", issue = "128044")]
 // Calls to this function get inserted by an AST expansion pass, which uses the equivalent of
 // `#[allow_internal_unstable]` to allow using `contracts_internals` functions. Const-checking
@@ -2674,14 +2489,14 @@ pub const fn contract_check_requires<C: Fn() -> bool + Copy>(cond: C) {
     )
 }
 
-/// Check if the post-condition `cond` has been met.
+/// 檢查後置條件（post-condition）`cond` 是否已滿足。
 ///
-/// By default, if `contract_checks` is enabled, this will panic with no unwind if the condition
-/// returns false.
+/// 預設情況下，若啟用了 `contract_checks`，當條件回傳 false 時，
+/// 此函式將在不展開的情況下 panic。
 ///
-/// If `cond` is `None`, then no postcondition checking is performed.
+/// 若 `cond` 為 `None`，則不執行後置條件檢查。
 ///
-/// Note that this function is a no-op during constant evaluation.
+/// 請注意，此函式在常數求值期間是空操作。
 #[unstable(feature = "contracts_internals", issue = "128044")]
 // Similar to `contract_check_requires`, we need to use the user-facing
 // `contracts` feature rather than the perma-unstable `contracts_internals`.
@@ -2713,91 +2528,84 @@ pub const fn contract_check_ensures<C: Fn(&Ret) -> bool + Copy, Ret>(
     )
 }
 
-/// The intrinsic will return the size stored in that vtable.
+/// 此內建函式將回傳儲存在該虛擬函式表（vtable）中的大小。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// `ptr` must point to a vtable.
+/// `ptr` 必須指向一個虛擬函式表。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 pub unsafe fn vtable_size(ptr: *const ()) -> usize;
 
-/// The intrinsic will return the alignment stored in that vtable.
+/// 此內建函式將回傳儲存在該虛擬函式表（vtable）中的對齊值。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// `ptr` must point to a vtable.
+/// `ptr` 必須指向一個虛擬函式表。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 pub unsafe fn vtable_align(ptr: *const ()) -> usize;
 
-/// The intrinsic returns the `U` vtable for `T` if `T` can be coerced to the trait object type `U`.
+/// 若 `T` 可以強制轉換為特徵物件型別 `U`，此內建函式回傳 `T` 的 `U` 虛擬函式表。
 ///
-/// # Compile-time failures
-/// Determining whether `T` can be coerced to the trait object type `U` requires trait resolution by the compiler.
-/// In some cases, that resolution can exceed the recursion limit,
-/// and compilation will fail instead of this function returning `None`.
+/// # 編譯期失敗
+/// 判斷 `T` 是否可以強制轉換為特徵物件型別 `U` 需要編譯器進行特徵解析（trait resolution）。
+/// 在某些情況下，該解析可能超過遞迴限制，
+/// 導致編譯失敗而非此函式回傳 `None`。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 pub const fn vtable_for<T, U: ptr::Pointee<Metadata = ptr::DynMetadata<U>> + ?Sized>()
 -> Option<ptr::DynMetadata<U>>;
 
-/// The size of a type in bytes.
+/// 型別的位元組大小。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// More specifically, this is the offset in bytes between successive
-/// items of the same type, including alignment padding.
+/// 更具體地說，這是相同型別的連續項目之間的位元組偏移量，包括對齊填充。
 ///
-/// Note that, unlike most intrinsics, this can only be called at compile-time
-/// as backends do not have an implementation for it. The only caller (its
-/// stable counterpart) wraps this intrinsic call in a `const` block so that
-/// backends only see an evaluated constant.
+/// 請注意，與大多數內建函式不同，此函式只能在編譯期呼叫，
+/// 因為後端沒有其實作。唯一的呼叫者（其穩定版本）將此內建函式的呼叫包裝在 `const` 區塊中，
+/// 使後端只看到求值後的常數。
 ///
-/// The stabilized version of this intrinsic is [`core::mem::size_of`].
+/// 此內建函式的穩定版本是 [`core::mem::size_of`]。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn size_of<T>() -> usize;
 
-/// The minimum alignment of a type.
+/// 型別的最小對齊要求。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// Note that, unlike most intrinsics, this can only be called at compile-time
-/// as backends do not have an implementation for it. The only caller (its
-/// stable counterpart) wraps this intrinsic call in a `const` block so that
-/// backends only see an evaluated constant.
+/// 請注意，與大多數內建函式不同，此函式只能在編譯期呼叫，
+/// 因為後端沒有其實作。唯一的呼叫者（其穩定版本）將此內建函式的呼叫包裝在 `const` 區塊中，
+/// 使後端只看到求值後的常數。
 ///
-/// The stabilized version of this intrinsic is [`core::mem::align_of`].
+/// 此內建函式的穩定版本是 [`core::mem::align_of`]。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn align_of<T>() -> usize;
 
-/// The offset of a field inside a type.
+/// 型別中欄位的偏移量。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// This intrinsic can only be evaluated at compile-time, and should only appear in
-/// constants or inline const blocks.
+/// 此內建函式只能在編譯期求值，且只應出現在常數或內嵌常數區塊中。
 ///
-/// The stabilized version of this intrinsic is [`core::mem::offset_of`].
-/// This intrinsic is also a lang item so `offset_of!` can desugar to calls to it.
+/// 此內建函式的穩定版本是 [`core::mem::offset_of`]。
+/// 此內建函式也是一個語言項目（lang item），因此 `offset_of!` 可以降糖為對它的呼叫。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_const_unstable(feature = "core_intrinsics", issue = "none")]
@@ -2806,88 +2614,81 @@ pub const fn align_of<T>() -> usize;
 #[lang = "offset_of"]
 pub const fn offset_of<T: PointeeSized>(variant: u32, field: u32) -> usize;
 
-/// Returns the number of variants of the type `T` cast to a `usize`;
-/// if `T` has no variants, returns `0`. Uninhabited variants will be counted.
+/// 回傳型別 `T` 的變體數量，強制轉換為 `usize`；
+/// 若 `T` 沒有變體，則回傳 `0`。無人居住的（uninhabited）變體也會被計入。
 ///
-/// Note that, unlike most intrinsics, this can only be called at compile-time
-/// as backends do not have an implementation for it. The only caller (its
-/// stable counterpart) wraps this intrinsic call in a `const` block so that
-/// backends only see an evaluated constant.
+/// 請注意，與大多數內建函式不同，此函式只能在編譯期呼叫，
+/// 因為後端沒有其實作。唯一的呼叫者（其穩定版本）將此內建函式的呼叫包裝在 `const` 區塊中，
+/// 使後端只看到求值後的常數。
 ///
-/// The to-be-stabilized version of this intrinsic is [`crate::mem::variant_count`].
+/// 此內建函式即將穩定的版本是 [`crate::mem::variant_count`]。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 pub const fn variant_count<T>() -> usize;
 
-/// The size of the referenced value in bytes.
+/// 被參考值的位元組大小。
 ///
-/// The stabilized version of this intrinsic is [`core::mem::size_of_val`].
+/// 此內建函式的穩定版本是 [`core::mem::size_of_val`]。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// See [`crate::mem::size_of_val_raw`] for safety conditions.
+/// 有關安全條件，請參見 [`crate::mem::size_of_val_raw`]。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 #[rustc_intrinsic_const_stable_indirect]
 pub const unsafe fn size_of_val<T: ?Sized>(ptr: *const T) -> usize;
 
-/// The required alignment of the referenced value.
+/// 被參考值所需的對齊要求。
 ///
-/// The stabilized version of this intrinsic is [`core::mem::align_of_val`].
+/// 此內建函式的穩定版本是 [`core::mem::align_of_val`]。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// See [`crate::mem::align_of_val_raw`] for safety conditions.
+/// 有關安全條件，請參見 [`crate::mem::align_of_val_raw`]。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 #[rustc_intrinsic_const_stable_indirect]
 pub const unsafe fn align_of_val<T: ?Sized>(ptr: *const T) -> usize;
 
-/// Compute the type information of a concrete type.
-/// It can only be called at compile time, the backends do
-/// not implement it.
+/// 計算具體型別的型別資訊。
+/// 此函式只能在編譯期呼叫，後端不實作它。
 #[rustc_intrinsic]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 pub const fn type_of(_id: crate::any::TypeId) -> crate::mem::type_info::Type {
     panic!("`TypeId::info` can only be called at compile-time")
 }
 
-/// Gets a static string slice containing the name of a type.
+/// 取得包含型別名稱的靜態字串切片。
 ///
-/// Note that, unlike most intrinsics, this can only be called at compile-time
-/// as backends do not have an implementation for it. The only caller (its
-/// stable counterpart) wraps this intrinsic call in a `const` block so that
-/// backends only see an evaluated constant.
+/// 請注意，與大多數內建函式不同，此函式只能在編譯期呼叫，
+/// 因為後端沒有其實作。唯一的呼叫者（其穩定版本）將此內建函式的呼叫包裝在 `const` 區塊中，
+/// 使後端只看到求值後的常數。
 ///
-/// The stabilized version of this intrinsic is [`core::any::type_name`].
+/// 此內建函式的穩定版本是 [`core::any::type_name`]。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 pub const fn type_name<T: ?Sized>() -> &'static str;
 
-/// Gets an identifier which is globally unique to the specified type. This
-/// function will return the same value for a type regardless of whichever
-/// crate it is invoked in.
+/// 取得對指定型別全域唯一的識別符。此函式對於一個型別無論在哪個 crate 中呼叫都會回傳相同的值。
 ///
-/// Note that, unlike most intrinsics, this can only be called at compile-time
-/// as backends do not have an implementation for it. The only caller (its
-/// stable counterpart) wraps this intrinsic call in a `const` block so that
-/// backends only see an evaluated constant.
+/// 請注意，與大多數內建函式不同，此函式只能在編譯期呼叫，
+/// 因為後端沒有其實作。唯一的呼叫者（其穩定版本）將此內建函式的呼叫包裝在 `const` 區塊中，
+/// 使後端只看到求值後的常數。
 ///
-/// The stabilized version of this intrinsic is [`core::any::TypeId::of`].
+/// 此內建函式的穩定版本是 [`core::any::TypeId::of`]。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
 pub const fn type_id<T: ?Sized + 'static>() -> crate::any::TypeId;
 
-/// Tests (at compile-time) if two [`crate::any::TypeId`] instances identify the
-/// same type. This is necessary because at const-eval time the actual discriminating
-/// data is opaque and cannot be inspected directly.
+/// （在編譯期）測試兩個 [`crate::any::TypeId`] 實例是否識別相同的型別。
+/// 這是必要的，因為在常數求值期間，實際的判別資料是不透明的，無法直接檢查。
 ///
-/// The stabilized version of this intrinsic is the [PartialEq] impl for [`core::any::TypeId`].
+/// 此內建函式的穩定版本是 [`core::any::TypeId`] 的 [PartialEq] 實作。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic]
@@ -2896,11 +2697,10 @@ pub const fn type_id_eq(a: crate::any::TypeId, b: crate::any::TypeId) -> bool {
     a.data == b.data
 }
 
-/// Lowers in MIR to `Rvalue::Aggregate` with `AggregateKind::RawPtr`.
+/// 在 MIR 中降級為帶有 `AggregateKind::RawPtr` 的 `Rvalue::Aggregate`。
 ///
-/// This is used to implement functions like `slice::from_raw_parts_mut` and
-/// `ptr::from_raw_parts` in a way compatible with the compiler being able to
-/// change the possible layouts of pointers.
+/// 這用於以與編譯器能夠更改指標可能佈局相容的方式實作 `slice::from_raw_parts_mut` 和
+/// `ptr::from_raw_parts` 等函式。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic_const_stable_indirect]
@@ -2909,16 +2709,16 @@ pub const fn aggregate_raw_ptr<P: bounds::BuiltinDeref, D, M>(data: D, meta: M) 
 where
     <P as bounds::BuiltinDeref>::Pointee: ptr::Pointee<Metadata = M>;
 
-/// Lowers in MIR to `Rvalue::UnaryOp` with `UnOp::PtrMetadata`.
+/// 在 MIR 中降級為帶有 `UnOp::PtrMetadata` 的 `Rvalue::UnaryOp`。
 ///
-/// This is used to implement functions like `ptr::metadata`.
+/// 這用於實作 `ptr::metadata` 等函式。
 #[rustc_nounwind]
 #[unstable(feature = "core_intrinsics", issue = "none")]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn ptr_metadata<P: ptr::Pointee<Metadata = M> + PointeeSized, M>(ptr: *const P) -> M;
 
-/// This is an accidentally-stable alias to [`ptr::copy_nonoverlapping`]; use that instead.
+/// 這是 [`ptr::copy_nonoverlapping`] 的意外穩定別名；請改用那個。
 // Note (intentionally not in the doc comment): `ptr::copy_nonoverlapping` adds some extra
 // debug assertions; if you are writing compiler tests or code inside the standard library
 // that wants to avoid those debug assertions, directly call this intrinsic instead.
@@ -2929,7 +2729,7 @@ pub const fn ptr_metadata<P: ptr::Pointee<Metadata = M> + PointeeSized, M>(ptr: 
 #[rustc_intrinsic]
 pub const unsafe fn copy_nonoverlapping<T>(src: *const T, dst: *mut T, count: usize);
 
-/// This is an accidentally-stable alias to [`ptr::copy`]; use that instead.
+/// 這是 [`ptr::copy`] 的意外穩定別名；請改用那個。
 // Note (intentionally not in the doc comment): `ptr::copy` adds some extra
 // debug assertions; if you are writing compiler tests or code inside the standard library
 // that wants to avoid those debug assertions, directly call this intrinsic instead.
@@ -2940,7 +2740,7 @@ pub const unsafe fn copy_nonoverlapping<T>(src: *const T, dst: *mut T, count: us
 #[rustc_intrinsic]
 pub const unsafe fn copy<T>(src: *const T, dst: *mut T, count: usize);
 
-/// This is an accidentally-stable alias to [`ptr::write_bytes`]; use that instead.
+/// 這是 [`ptr::write_bytes`] 的意外穩定別名；請改用那個。
 // Note (intentionally not in the doc comment): `ptr::write_bytes` adds some extra
 // debug assertions; if you are writing compiler tests or code inside the standard library
 // that wants to avoid those debug assertions, directly call this intrinsic instead.
@@ -2951,82 +2751,77 @@ pub const unsafe fn copy<T>(src: *const T, dst: *mut T, count: usize);
 #[rustc_intrinsic]
 pub const unsafe fn write_bytes<T>(dst: *mut T, val: u8, count: usize);
 
-/// Returns the minimum of two `f16` values, ignoring NaN.
+/// 回傳兩個 `f16` 值中的最小值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f16::min`].
+/// 此內建函式的穩定版本是 [`f16::min`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn minnumf16(x: f16, y: f16) -> f16;
 
-/// Returns the minimum of two `f32` values, ignoring NaN.
+/// 回傳兩個 `f32` 值中的最小值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f32::min`].
+/// 此內建函式的穩定版本是 [`f32::min`]。
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn minnumf32(x: f32, y: f32) -> f32;
 
-/// Returns the minimum of two `f64` values, ignoring NaN.
+/// 回傳兩個 `f64` 值中的最小值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f64::min`].
+/// 此內建函式的穩定版本是 [`f64::min`]。
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn minnumf64(x: f64, y: f64) -> f64;
 
-/// Returns the minimum of two `f128` values, ignoring NaN.
+/// 回傳兩個 `f128` 值中的最小值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f128::min`].
+/// 此內建函式的穩定版本是 [`f128::min`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn minnumf128(x: f128, y: f128) -> f128;
 
-/// Returns the minimum of two `f16` values, propagating NaN.
+/// 回傳兩個 `f16` 值中的最小值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 minimum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 minimum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn minimumf16(x: f16, y: f16) -> f16 {
@@ -3042,16 +2837,15 @@ pub const fn minimumf16(x: f16, y: f16) -> f16 {
     }
 }
 
-/// Returns the minimum of two `f32` values, propagating NaN.
+/// 回傳兩個 `f32` 值中的最小值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 minimum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 minimum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn minimumf32(x: f32, y: f32) -> f32 {
@@ -3067,16 +2861,15 @@ pub const fn minimumf32(x: f32, y: f32) -> f32 {
     }
 }
 
-/// Returns the minimum of two `f64` values, propagating NaN.
+/// 回傳兩個 `f64` 值中的最小值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 minimum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 minimum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn minimumf64(x: f64, y: f64) -> f64 {
@@ -3092,16 +2885,15 @@ pub const fn minimumf64(x: f64, y: f64) -> f64 {
     }
 }
 
-/// Returns the minimum of two `f128` values, propagating NaN.
+/// 回傳兩個 `f128` 值中的最小值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 minimum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 minimum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn minimumf128(x: f128, y: f128) -> f128 {
@@ -3117,82 +2909,77 @@ pub const fn minimumf128(x: f128, y: f128) -> f128 {
     }
 }
 
-/// Returns the maximum of two `f16` values, ignoring NaN.
+/// 回傳兩個 `f16` 值中的最大值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f16::max`].
+/// 此內建函式的穩定版本是 [`f16::max`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn maxnumf16(x: f16, y: f16) -> f16;
 
-/// Returns the maximum of two `f32` values, ignoring NaN.
+/// 回傳兩個 `f32` 值中的最大值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f32::max`].
+/// 此內建函式的穩定版本是 [`f32::max`]。
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn maxnumf32(x: f32, y: f32) -> f32;
 
-/// Returns the maximum of two `f64` values, ignoring NaN.
+/// 回傳兩個 `f64` 值中的最大值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f64::max`].
+/// 此內建函式的穩定版本是 [`f64::max`]。
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn maxnumf64(x: f64, y: f64) -> f64;
 
-/// Returns the maximum of two `f128` values, ignoring NaN.
+/// 回傳兩個 `f128` 值中的最大值，忽略 NaN。
 ///
-/// If one of the arguments is NaN (quiet or signaling), then the other argument is returned. If
-/// both arguments are NaN, returns NaN. If the inputs compare equal (such as for the case of `+0.0`
-/// and `-0.0`), either input may be returned non-deterministically.
+/// 若其中一個參數是 NaN（靜態或訊號型），則回傳另一個參數。
+/// 若兩個參數都是 NaN，則回傳 NaN。
+/// 若輸入比較相等（如 `+0.0` 和 `-0.0` 的情況），則非確定性地回傳任一輸入。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 ///
-/// The stabilized version of this intrinsic is [`f128::max`].
+/// 此內建函式的穩定版本是 [`f128::max`]。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn maxnumf128(x: f128, y: f128) -> f128;
 
-/// Returns the maximum of two `f16` values, propagating NaN.
+/// 回傳兩個 `f16` 值中的最大值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 maximum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 maximum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn maximumf16(x: f16, y: f16) -> f16 {
@@ -3207,16 +2994,15 @@ pub const fn maximumf16(x: f16, y: f16) -> f16 {
     }
 }
 
-/// Returns the maximum of two `f32` values, propagating NaN.
+/// 回傳兩個 `f32` 值中的最大值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 maximum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 maximum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn maximumf32(x: f32, y: f32) -> f32 {
@@ -3231,16 +3017,15 @@ pub const fn maximumf32(x: f32, y: f32) -> f32 {
     }
 }
 
-/// Returns the maximum of two `f64` values, propagating NaN.
+/// 回傳兩個 `f64` 值中的最大值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 maximum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 maximum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn maximumf64(x: f64, y: f64) -> f64 {
@@ -3255,16 +3040,15 @@ pub const fn maximumf64(x: f64, y: f64) -> f64 {
     }
 }
 
-/// Returns the maximum of two `f128` values, propagating NaN.
+/// 回傳兩個 `f128` 值中的最大值，傳播 NaN。
 ///
-/// This behaves like IEEE 754-2019 maximum. In particular:
-/// If one of the arguments is NaN, then a NaN is returned using the usual NaN propagation rules.
-/// For this operation, -0.0 is considered to be strictly less than +0.0.
+/// 此函式的行為遵循 IEEE 754-2019 的 maximum 規則。特別地：
+/// 若其中一個參數是 NaN，則使用通常的 NaN 傳播規則回傳一個 NaN。
+/// 對於此操作，-0.0 被認為嚴格小於 +0.0。
 ///
-/// Note that, unlike most intrinsics, this is safe to call;
-/// it does not require an `unsafe` block.
-/// Therefore, implementations must not require the user to uphold
-/// any safety invariants.
+/// 請注意，與大多數內建函式不同，此函式呼叫是安全的；
+/// 它不需要 `unsafe` 區塊。
+/// 因此，實作不得要求使用者維護任何安全不變量。
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn maximumf128(x: f128, y: f128) -> f128 {
@@ -3279,86 +3063,86 @@ pub const fn maximumf128(x: f128, y: f128) -> f128 {
     }
 }
 
-/// Returns the absolute value of an `f16`.
+/// 回傳 `f16` 的絕對值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::abs`](../../std/primitive.f16.html#method.abs)
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn fabsf16(x: f16) -> f16;
 
-/// Returns the absolute value of an `f32`.
+/// 回傳 `f32` 的絕對值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::abs`](../../std/primitive.f32.html#method.abs)
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn fabsf32(x: f32) -> f32;
 
-/// Returns the absolute value of an `f64`.
+/// 回傳 `f64` 的絕對值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::abs`](../../std/primitive.f64.html#method.abs)
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn fabsf64(x: f64) -> f64;
 
-/// Returns the absolute value of an `f128`.
+/// 回傳 `f128` 的絕對值。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::abs`](../../std/primitive.f128.html#method.abs)
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn fabsf128(x: f128) -> f128;
 
-/// Copies the sign from `y` to `x` for `f16` values.
+/// 將 `f16` 值的符號從 `y` 複製到 `x`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f16::copysign`](../../std/primitive.f16.html#method.copysign)
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn copysignf16(x: f16, y: f16) -> f16;
 
-/// Copies the sign from `y` to `x` for `f32` values.
+/// 將 `f32` 值的符號從 `y` 複製到 `x`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f32::copysign`](../../std/primitive.f32.html#method.copysign)
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn copysignf32(x: f32, y: f32) -> f32;
-/// Copies the sign from `y` to `x` for `f64` values.
+/// 將 `f64` 值的符號從 `y` 複製到 `x`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f64::copysign`](../../std/primitive.f64.html#method.copysign)
 #[rustc_nounwind]
 #[rustc_intrinsic_const_stable_indirect]
 #[rustc_intrinsic]
 pub const fn copysignf64(x: f64, y: f64) -> f64;
 
-/// Copies the sign from `y` to `x` for `f128` values.
+/// 將 `f128` 值的符號從 `y` 複製到 `x`。
 ///
-/// The stabilized version of this intrinsic is
+/// 此內建函式的穩定版本是
 /// [`f128::copysign`](../../std/primitive.f128.html#method.copysign)
 #[rustc_nounwind]
 #[rustc_intrinsic]
 pub const fn copysignf128(x: f128, y: f128) -> f128;
 
-/// Generates the LLVM body for the automatic differentiation of `f` using Enzyme,
-/// with `df` as the derivative function and `args` as its arguments.
+/// 使用 Enzyme 為函式 `f` 產生自動微分的 LLVM 本體，
+/// 以 `df` 作為導函式，`args` 作為其參數。
 ///
-/// Used internally as the body of `df` when expanding the `#[autodiff_forward]`
-/// and `#[autodiff_reverse]` attribute macros.
+/// 在展開 `#[autodiff_forward]` 和 `#[autodiff_reverse]` 屬性巨集時，
+/// 內部作為 `df` 的本體使用。
 ///
-/// Type Parameters:
-/// - `F`: The original function to differentiate. Must be a function item.
-/// - `G`: The derivative function. Must be a function item.
-/// - `T`: A tuple of arguments passed to `df`.
-/// - `R`: The return type of the derivative function.
+/// 型別參數：
+/// - `F`：要微分的原始函式。必須是函式項目。
+/// - `G`：導函式。必須是函式項目。
+/// - `T`：傳遞給 `df` 的參數元組。
+/// - `R`：導函式的回傳型別。
 ///
-/// This shows where the `autodiff` intrinsic is used during macro expansion:
+/// 以下展示 `autodiff` 內建函式在巨集展開期間的使用位置：
 ///
 /// ```rust,ignore (macro example)
 /// #[autodiff_forward(df1, Dual, Const, Dual)]
@@ -3367,7 +3151,7 @@ pub const fn copysignf128(x: f128, y: f128) -> f128;
 /// }
 /// ```
 ///
-/// expands to:
+/// 展開為：
 ///
 /// ```rust,ignore (macro example)
 /// #[rustc_autodiff]
@@ -3384,20 +3168,20 @@ pub const fn copysignf128(x: f128, y: f128) -> f128;
 #[rustc_intrinsic]
 pub const fn autodiff<F, G, T: crate::marker::Tuple, R>(f: F, df: G, args: T) -> R;
 
-/// Generates the LLVM body of a wrapper function to offload a kernel `f`.
+/// 產生包裝函式的 LLVM 本體，以將核心函式 `f` 卸載（offload）執行。
 ///
-/// Type Parameters:
-/// - `F`: The kernel to offload. Must be a function item.
-/// - `T`: A tuple of arguments passed to `f`.
-/// - `R`: The return type of the kernel.
+/// 型別參數：
+/// - `F`：要卸載的核心函式。必須是函式項目。
+/// - `T`：傳遞給 `f` 的參數元組。
+/// - `R`：核心函式的回傳型別。
 ///
-/// Arguments:
-/// - `f`: The kernel function to offload.
-/// - `workgroup_dim`: A 3D size specifying the number of workgroups to launch.
-/// - `thread_dim`: A 3D size specifying the number of threads per workgroup.
-/// - `args`: A tuple of arguments forwarded to `f`.
+/// 參數：
+/// - `f`：要卸載的核心函式。
+/// - `workgroup_dim`：指定要啟動的工作群組數量的 3D 大小。
+/// - `thread_dim`：指定每個工作群組的執行緒數量的 3D 大小。
+/// - `args`：轉發給 `f` 的參數元組。
 ///
-/// Example usage (pseudocode):
+/// 使用範例（虛擬碼）：
 ///
 /// ```rust,ignore (pseudocode)
 /// fn kernel(x: *mut [f64; 128]) {
@@ -3416,7 +3200,7 @@ pub const fn autodiff<F, G, T: crate::marker::Tuple, R>(f: F, df: G, args: T) ->
 /// }
 /// ```
 ///
-/// For reference, see the Clang documentation on offloading:
+/// 參考資料，請見 Clang 關於卸載的文件：
 /// <https://clang.llvm.org/docs/OffloadingDesign.html>.
 #[rustc_nounwind]
 #[rustc_intrinsic]
@@ -3427,14 +3211,14 @@ pub const fn offload<F, T: crate::marker::Tuple, R>(
     args: T,
 ) -> R;
 
-/// Inform Miri that a given pointer definitely has a certain alignment.
+/// 告知 Miri 給定的指標確實具有特定對齊方式。
 #[cfg(miri)]
 #[rustc_allow_const_fn_unstable(const_eval_select)]
 pub(crate) const fn miri_promise_symbolic_alignment(ptr: *const (), align: usize) {
     unsafe extern "Rust" {
-        /// Miri-provided extern function to promise that a given pointer is properly aligned for
-        /// "symbolic" alignment checks. Will fail if the pointer is not actually aligned or `align` is
-        /// not a power of two. Has no effect when alignment checks are concrete (which is the default).
+        /// Miri 提供的外部函式，用於保證給定指標對於「符號性」對齊檢查是正確對齊的。
+        /// 若指標實際上未對齊或 `align` 不是 2 的冪次，則會失敗。
+        /// 當對齊檢查為具體（concrete）時（這是預設值），此函式無任何效果。
         fn miri_promise_symbolic_alignment(ptr: *const (), align: usize);
     }
 
@@ -3451,42 +3235,40 @@ pub(crate) const fn miri_promise_symbolic_alignment(ptr: *const (), align: usize
     )
 }
 
-/// Copies the current location of arglist `src` to the arglist `dst`.
+/// 將引數列表 `src` 的當前位置複製到引數列表 `dst`。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// You must check the following invariants before you call this function:
+/// 呼叫此函式之前，你必須確認以下不變條件：
 ///
-/// - `dest` must be non-null and point to valid, writable memory.
-/// - `dest` must not alias `src`.
+/// - `dest` 必須為非空值，並指向有效的可寫入記憶體。
+/// - `dest` 不得與 `src` 有別名（alias）關係。
 ///
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn va_copy<'f>(dest: *mut VaList<'f>, src: &VaList<'f>);
 
-/// Loads an argument of type `T` from the `va_list` `ap` and increment the
-/// argument `ap` points to.
+/// 從 `va_list` `ap` 載入型別為 `T` 的引數，並遞增 `ap` 所指向的引數。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// This function is only sound to call when:
+/// 此函式只有在以下條件下呼叫才是健全的（sound）：
 ///
-/// - there is a next variable argument available.
-/// - the next argument's type must be ABI-compatible with the type `T`.
-/// - the next argument must have a properly initialized value of type `T`.
+/// - 存在下一個可用的可變引數。
+/// - 下一個引數的型別必須與型別 `T` 具有 ABI 相容性。
+/// - 下一個引數必須具有型別 `T` 的正確初始化值。
 ///
-/// Calling this function with an incompatible type, an invalid value, or when there
-/// are no more variable arguments, is unsound.
+/// 以不相容的型別、無效的值呼叫此函式，或在沒有更多可變引數時呼叫，均為不健全的（unsound）。
 ///
 #[rustc_intrinsic]
 #[rustc_nounwind]
 pub unsafe fn va_arg<T: VaArgSafe>(ap: &mut VaList<'_>) -> T;
 
-/// Destroy the arglist `ap` after initialization with `va_start` or `va_copy`.
+/// 在以 `va_start` 或 `va_copy` 初始化後，銷毀引數列表 `ap`。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// `ap` must not be used to access variable arguments after this call.
+/// 此呼叫之後，`ap` 不得再用於存取可變引數。
 ///
 #[rustc_intrinsic]
 #[rustc_nounwind]

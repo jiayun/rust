@@ -6,48 +6,40 @@ use crate::mem::{ManuallyDrop, transmute};
 use crate::panic::AssertUnwindSafe;
 use crate::{fmt, ptr};
 
-/// A `RawWaker` allows the implementor of a task executor to create a [`Waker`]
-/// or a [`LocalWaker`] which provides customized wakeup behavior.
+/// `RawWaker` 允許任務執行器的實作者建立 [`Waker`] 或 [`LocalWaker`]，
+/// 提供自定義的喚醒行為。
 ///
-/// It consists of a data pointer and a [virtual function pointer table (vtable)][vtable]
-/// that customizes the behavior of the `RawWaker`.
+/// 它由一個資料指標和一個[虛擬函式指標表（vtable）][vtable]組成，
+/// 用於自定義 `RawWaker` 的行為。
 ///
-/// `RawWaker`s are unsafe to use.
-/// Implementing the [`Wake`] trait is a safe alternative that requires memory allocation.
+/// 使用 `RawWaker` 是不安全的。
+/// 實作 [`Wake`] 特徵是需要記憶體分配的安全替代方案。
 ///
 /// [vtable]: https://en.wikipedia.org/wiki/Virtual_method_table
 /// [`Wake`]: ../../alloc/task/trait.Wake.html
 #[derive(PartialEq, Debug)]
 #[stable(feature = "futures_api", since = "1.36.0")]
 pub struct RawWaker {
-    /// A data pointer, which can be used to store arbitrary data as required
-    /// by the executor. This could be e.g. a type-erased pointer to an `Arc`
-    /// that is associated with the task.
-    /// The value of this field gets passed to all functions that are part of
-    /// the vtable as the first parameter.
+    /// 資料指標，可用於儲存執行器所需的任意資料。例如，這可以是與任務
+    /// 關聯的 `Arc` 的型別抹除指標。
+    /// 此欄位的值將作為第一個參數傳遞給 vtable 中的所有函式。
     data: *const (),
-    /// Virtual function pointer table that customizes the behavior of this waker.
+    /// 虛擬函式指標表，用於自定義此 waker 的行為。
     vtable: &'static RawWakerVTable,
 }
 
 impl RawWaker {
-    /// Creates a new `RawWaker` from the provided `data` pointer and `vtable`.
+    /// 從提供的 `data` 指標和 `vtable` 建立新的 `RawWaker`。
     ///
-    /// The `data` pointer can be used to store arbitrary data as required
-    /// by the executor. This could be e.g. a type-erased pointer to an `Arc`
-    /// that is associated with the task.
-    /// The value of this pointer will get passed to all functions that are part
-    /// of the `vtable` as the first parameter.
+    /// `data` 指標可用於儲存執行器所需的任意資料。例如，這可以是與任務關聯的
+    /// `Arc` 的型別抹除指標。此指標的值將作為第一個參數傳遞給 `vtable` 中的所有函式。
     ///
-    /// It is important to consider that the `data` pointer must point to a
-    /// thread safe type such as an `Arc<T: Send + Sync>`
-    /// when used to construct a [`Waker`]. This restriction is lifted when
-    /// constructing a [`LocalWaker`], which allows using types that do not implement
-    /// <code>[Send] + [Sync]</code> like `Rc<T>`.
+    /// 重要的是，`data` 指標在用於建構 [`Waker`] 時必須指向執行緒安全的型別，
+    /// 例如 `Arc<T: Send + Sync>`。建構 [`LocalWaker`] 時此限制解除，
+    /// 允許使用未實作 <code>[Send] + [Sync]</code> 的型別，如 `Rc<T>`。
     ///
-    /// The `vtable` customizes the behavior of a `Waker` which gets created
-    /// from a `RawWaker`. For each operation on the `Waker`, the associated
-    /// function in the `vtable` of the underlying `RawWaker` will be called.
+    /// `vtable` 自定義從 `RawWaker` 建立的 `Waker` 的行為。對於 `Waker` 上的每個
+    /// 操作，底層 `RawWaker` 的 `vtable` 中的相應函式將被呼叫。
     #[inline]
     #[rustc_promotable]
     #[stable(feature = "futures_api", since = "1.36.0")]
@@ -73,123 +65,97 @@ impl RawWaker {
     };
 }
 
-/// A virtual function pointer table (vtable) that specifies the behavior
-/// of a [`RawWaker`].
+/// 指定 [`RawWaker`] 行為的虛擬函式指標表（vtable）。
 ///
-/// The pointer passed to all functions inside the vtable is the `data` pointer
-/// from the enclosing [`RawWaker`] object.
+/// 傳遞給 vtable 內所有函式的指標是來自外圍 [`RawWaker`] 物件的 `data` 指標。
 ///
-/// The functions inside this struct are only intended to be called on the `data`
-/// pointer of a properly constructed [`RawWaker`] object from inside the
-/// [`RawWaker`] implementation. Calling one of the contained functions using
-/// any other `data` pointer will cause undefined behavior.
+/// 此結構體內的函式只打算從 [`RawWaker`] 實作內部，以正確建構的 [`RawWaker`]
+/// 物件的 `data` 指標呼叫。使用任何其他 `data` 指標呼叫其中任一函式將導致未定義行為。
 ///
-/// Note that while this type implements `PartialEq`, comparing function pointers, and hence
-/// comparing structs like this that contain function pointers, is unreliable: pointers to the same
-/// function can compare inequal (because functions are duplicated in multiple codegen units), and
-/// pointers to *different* functions can compare equal (since identical functions can be
-/// deduplicated within a codegen unit).
+/// 請注意，雖然此型別實作了 `PartialEq`，但比較函式指標（以及比較像這樣包含
+/// 函式指標的結構體）是不可靠的：指向同一函式的指標可能比較為不相等
+/// （因為函式可能在多個程式碼生成單元中重複），而指向*不同*函式的指標可能
+/// 比較為相等（因為相同的函式可能在程式碼生成單元內被去重複）。
 ///
-/// # Thread safety
-/// If the [`RawWaker`] will be used to construct a [`Waker`] then
-/// these functions must all be thread-safe (even though [`RawWaker`] is
-/// <code>\![Send] + \![Sync]</code>). This is because [`Waker`] is <code>[Send] + [Sync]</code>,
-/// and it may be moved to arbitrary threads or invoked by `&` reference. For example,
-/// this means that if the `clone` and `drop` functions manage a reference count,
-/// they must do so atomically.
+/// # 執行緒安全性
+/// 若 [`RawWaker`] 將用於建構 [`Waker`]，則這些函式必須全部是執行緒安全的
+/// （即使 [`RawWaker`] 是 <code>\![Send] + \![Sync]</code>）。這是因為 [`Waker`]
+/// 是 <code>[Send] + [Sync]</code>，可能會被移動到任意執行緒或透過 `&` 參考調用。
+/// 例如，這意味著如果 `clone` 和 `drop` 函式管理參考計數，它們必須以原子方式進行。
 ///
-/// However, if the [`RawWaker`] will be used to construct a [`LocalWaker`] instead, then
-/// these functions don't need to be thread safe. This means that <code>\![Send] + \![Sync]</code>
-///  data can be stored in the data pointer, and reference counting does not need any atomic
-/// synchronization. This is because [`LocalWaker`] is not thread safe itself, so it cannot
-/// be sent across threads.
+/// 然而，若 [`RawWaker`] 將用於建構 [`LocalWaker`]，則這些函式不需要是執行緒安全的。
+/// 這意味著 <code>\![Send] + \![Sync]</code> 的資料可以儲存在資料指標中，且參考計數
+/// 不需要任何原子同步。這是因為 [`LocalWaker`] 本身不是執行緒安全的，因此無法
+/// 跨執行緒傳送。
 #[stable(feature = "futures_api", since = "1.36.0")]
 #[allow(unpredictable_function_pointer_comparisons)]
 #[derive(PartialEq, Copy, Clone, Debug)]
 pub struct RawWakerVTable {
-    /// This function will be called when the [`RawWaker`] gets cloned, e.g. when
-    /// the [`Waker`] in which the [`RawWaker`] is stored gets cloned.
+    /// 當 [`RawWaker`] 被克隆時將呼叫此函式，例如當儲存 [`RawWaker`] 的
+    /// [`Waker`] 被克隆時。
     ///
-    /// The implementation of this function must retain all resources that are
-    /// required for this additional instance of a [`RawWaker`] and associated
-    /// task. Calling `wake` on the resulting [`RawWaker`] should result in a wakeup
-    /// of the same task that would have been awoken by the original [`RawWaker`].
+    /// 此函式的實作必須保留此 [`RawWaker`] 額外實例及相關任務所需的所有資源。
+    /// 在結果 [`RawWaker`] 上呼叫 `wake` 應喚醒與原始 [`RawWaker`] 所會喚醒的
+    /// 相同任務。
     clone: unsafe fn(*const ()) -> RawWaker,
 
-    /// This function will be called when `wake` is called on the [`Waker`].
-    /// It must wake up the task associated with this [`RawWaker`].
+    /// 當在 [`Waker`] 上呼叫 `wake` 時將呼叫此函式。
+    /// 它必須喚醒與此 [`RawWaker`] 關聯的任務。
     ///
-    /// The implementation of this function must make sure to release any
-    /// resources that are associated with this instance of a [`RawWaker`] and
-    /// associated task.
+    /// 此函式的實作必須確保釋放與此 [`RawWaker`] 實例及相關任務關聯的所有資源。
     wake: unsafe fn(*const ()),
 
-    /// This function will be called when `wake_by_ref` is called on the [`Waker`].
-    /// It must wake up the task associated with this [`RawWaker`].
+    /// 當在 [`Waker`] 上呼叫 `wake_by_ref` 時將呼叫此函式。
+    /// 它必須喚醒與此 [`RawWaker`] 關聯的任務。
     ///
-    /// This function is similar to `wake`, but must not consume the provided data
-    /// pointer.
+    /// 此函式類似於 `wake`，但不得消耗提供的資料指標。
     wake_by_ref: unsafe fn(*const ()),
 
-    /// This function will be called when a [`Waker`] gets dropped.
+    /// 當 [`Waker`] 被丟棄時將呼叫此函式。
     ///
-    /// The implementation of this function must make sure to release any
-    /// resources that are associated with this instance of a [`RawWaker`] and
-    /// associated task.
+    /// 此函式的實作必須確保釋放與此 [`RawWaker`] 實例及相關任務關聯的所有資源。
     drop: unsafe fn(*const ()),
 }
 
 impl RawWakerVTable {
-    /// Creates a new `RawWakerVTable` from the provided `clone`, `wake`,
-    /// `wake_by_ref`, and `drop` functions.
+    /// 從提供的 `clone`、`wake`、`wake_by_ref` 和 `drop` 函式建立新的 `RawWakerVTable`。
     ///
-    /// If the [`RawWaker`] will be used to construct a [`Waker`] then
-    /// these functions must all be thread-safe (even though [`RawWaker`] is
-    /// <code>\![Send] + \![Sync]</code>). This is because [`Waker`] is <code>[Send] + [Sync]</code>,
-    /// and it may be moved to arbitrary threads or invoked by `&` reference. For example,
-    /// this means that if the `clone` and `drop` functions manage a reference count,
-    /// they must do so atomically.
+    /// 若 [`RawWaker`] 將用於建構 [`Waker`]，則這些函式必須全部是執行緒安全的
+    /// （即使 [`RawWaker`] 是 <code>\![Send] + \![Sync]</code>）。這是因為 [`Waker`]
+    /// 是 <code>[Send] + [Sync]</code>，可能會被移動到任意執行緒或透過 `&` 參考調用。
+    /// 例如，這意味著如果 `clone` 和 `drop` 函式管理參考計數，它們必須以原子方式進行。
     ///
-    /// However, if the [`RawWaker`] will be used to construct a [`LocalWaker`] instead, then
-    /// these functions don't need to be thread safe. This means that <code>\![Send] + \![Sync]</code>
-    /// data can be stored in the data pointer, and reference counting does not need any atomic
-    /// synchronization. This is because [`LocalWaker`] is not thread safe itself, so it cannot
-    /// be sent across threads.
+    /// 然而，若 [`RawWaker`] 將用於建構 [`LocalWaker`]，則這些函式不需要是執行緒安全的。
+    /// 這意味著 <code>\![Send] + \![Sync]</code> 的資料可以儲存在資料指標中，且參考計數
+    /// 不需要任何原子同步。這是因為 [`LocalWaker`] 本身不是執行緒安全的，因此無法
+    /// 跨執行緒傳送。
     /// # `clone`
     ///
-    /// This function will be called when the [`RawWaker`] gets cloned, e.g. when
-    /// the [`Waker`]/[`LocalWaker`] in which the [`RawWaker`] is stored gets cloned.
+    /// 當 [`RawWaker`] 被克隆時將呼叫此函式，例如當儲存 [`RawWaker`] 的
+    /// [`Waker`]/[`LocalWaker`] 被克隆時。
     ///
-    /// The implementation of this function must retain all resources that are
-    /// required for this additional instance of a [`RawWaker`] and associated
-    /// task. Calling `wake` on the resulting [`RawWaker`] should result in a wakeup
-    /// of the same task that would have been awoken by the original [`RawWaker`].
+    /// 此函式的實作必須保留此 [`RawWaker`] 額外實例及相關任務所需的所有資源。
+    /// 在結果 [`RawWaker`] 上呼叫 `wake` 應喚醒與原始 [`RawWaker`] 所會喚醒的相同任務。
     ///
     /// # `wake`
     ///
-    /// This function will be called when `wake` is called on the [`Waker`].
-    /// It must wake up the task associated with this [`RawWaker`].
+    /// 當在 [`Waker`] 上呼叫 `wake` 時將呼叫此函式。
+    /// 它必須喚醒與此 [`RawWaker`] 關聯的任務。
     ///
-    /// The implementation of this function must make sure to release any
-    /// resources that are associated with this instance of a [`RawWaker`] and
-    /// associated task.
+    /// 此函式的實作必須確保釋放與此 [`RawWaker`] 實例及相關任務關聯的所有資源。
     ///
     /// # `wake_by_ref`
     ///
-    /// This function will be called when `wake_by_ref` is called on the [`Waker`].
-    /// It must wake up the task associated with this [`RawWaker`].
+    /// 當在 [`Waker`] 上呼叫 `wake_by_ref` 時將呼叫此函式。
+    /// 它必須喚醒與此 [`RawWaker`] 關聯的任務。
     ///
-    /// This function is similar to `wake`, but must not consume the provided data
-    /// pointer.
+    /// 此函式類似於 `wake`，但不得消耗提供的資料指標。
     ///
     /// # `drop`
     ///
-    /// This function will be called when a [`Waker`]/[`LocalWaker`] gets
-    /// dropped.
+    /// 當 [`Waker`]/[`LocalWaker`] 被丟棄時將呼叫此函式。
     ///
-    /// The implementation of this function must make sure to release any
-    /// resources that are associated with this instance of a [`RawWaker`] and
-    /// associated task.
+    /// 此函式的實作必須確保釋放與此 [`RawWaker`] 實例及相關任務關聯的所有資源。
     #[rustc_promotable]
     #[stable(feature = "futures_api", since = "1.36.0")]
     #[rustc_const_stable(feature = "futures_api", since = "1.36.0")]
@@ -209,10 +175,10 @@ enum ExtData<'a> {
     None(()),
 }
 
-/// The context of an asynchronous task.
+/// 非同步任務的上下文。
 ///
-/// Currently, `Context` only serves to provide access to a [`&Waker`](Waker)
-/// which can be used to wake the current task.
+/// 目前，`Context` 僅用於提供對 [`&Waker`](Waker) 的存取，
+/// 可用於喚醒當前任務。
 #[stable(feature = "futures_api", since = "1.36.0")]
 #[lang = "Context"]
 pub struct Context<'a> {
@@ -230,7 +196,7 @@ pub struct Context<'a> {
 }
 
 impl<'a> Context<'a> {
-    /// Creates a new `Context` from a [`&Waker`](Waker).
+    /// 從 [`&Waker`](Waker) 建立新的 `Context`。
     #[stable(feature = "futures_api", since = "1.36.0")]
     #[rustc_const_stable(feature = "const_waker", since = "1.82.0")]
     #[must_use]
@@ -239,7 +205,7 @@ impl<'a> Context<'a> {
         ContextBuilder::from_waker(waker).build()
     }
 
-    /// Returns a reference to the [`Waker`] for the current task.
+    /// 回傳當前任務的 [`Waker`] 的參考。
     #[inline]
     #[must_use]
     #[stable(feature = "futures_api", since = "1.36.0")]
@@ -248,14 +214,14 @@ impl<'a> Context<'a> {
         &self.waker
     }
 
-    /// Returns a reference to the [`LocalWaker`] for the current task.
+    /// 回傳當前任務的 [`LocalWaker`] 的參考。
     #[inline]
     #[unstable(feature = "local_waker", issue = "118959")]
     pub const fn local_waker(&self) -> &'a LocalWaker {
         &self.local_waker
     }
 
-    /// Returns a reference to the extension data for the current task.
+    /// 回傳當前任務的擴充資料的參考。
     #[inline]
     #[unstable(feature = "context_ext", issue = "123392")]
     pub const fn ext(&mut self) -> &mut dyn Any {
@@ -275,10 +241,9 @@ impl fmt::Debug for Context<'_> {
     }
 }
 
-/// A Builder used to construct a `Context` instance
-/// with support for `LocalWaker`.
+/// 用於建構支援 `LocalWaker` 的 `Context` 實例的建構器。
 ///
-/// # Examples
+/// # 範例
 /// ```
 /// #![feature(local_waker)]
 /// use std::task::{ContextBuilder, LocalWaker, Waker, Poll};
@@ -313,7 +278,7 @@ pub struct ContextBuilder<'a> {
 }
 
 impl<'a> ContextBuilder<'a> {
-    /// Creates a ContextBuilder from a Waker.
+    /// 從 Waker 建立 ContextBuilder。
     #[inline]
     #[unstable(feature = "local_waker", issue = "118959")]
     pub const fn from_waker(waker: &'a Waker) -> Self {
@@ -328,7 +293,7 @@ impl<'a> ContextBuilder<'a> {
         }
     }
 
-    /// Creates a ContextBuilder from an existing Context.
+    /// 從現有的 Context 建立 ContextBuilder。
     #[inline]
     #[unstable(feature = "context_ext", issue = "123392")]
     pub const fn from(cx: &'a mut Context<'_>) -> Self {
@@ -345,28 +310,28 @@ impl<'a> ContextBuilder<'a> {
         }
     }
 
-    /// Sets the value for the waker on `Context`.
+    /// 設定 `Context` 上的 waker 值。
     #[inline]
     #[unstable(feature = "context_ext", issue = "123392")]
     pub const fn waker(self, waker: &'a Waker) -> Self {
         Self { waker, ..self }
     }
 
-    /// Sets the value for the local waker on `Context`.
+    /// 設定 `Context` 上的本地 waker 值。
     #[inline]
     #[unstable(feature = "local_waker", issue = "118959")]
     pub const fn local_waker(self, local_waker: &'a LocalWaker) -> Self {
         Self { local_waker, ..self }
     }
 
-    /// Sets the value for the extension data on `Context`.
+    /// 設定 `Context` 上的擴充資料值。
     #[inline]
     #[unstable(feature = "context_ext", issue = "123392")]
     pub const fn ext(self, data: &'a mut dyn Any) -> Self {
         Self { ext: ExtData::Some(data), ..self }
     }
 
-    /// Builds the `Context`.
+    /// 建構 `Context`。
     #[inline]
     #[unstable(feature = "local_waker", issue = "118959")]
     pub const fn build(self) -> Context<'a> {
@@ -375,28 +340,23 @@ impl<'a> ContextBuilder<'a> {
     }
 }
 
-/// A `Waker` is a handle for waking up a task by notifying its executor that it
-/// is ready to be run.
+/// `Waker` 是一個控制代碼，透過通知執行器任務已準備好執行來喚醒任務。
 ///
-/// This handle encapsulates a [`RawWaker`] instance, which defines the
-/// executor-specific wakeup behavior.
+/// 此控制代碼封裝了一個 [`RawWaker`] 實例，定義了執行器特定的喚醒行為。
 ///
-/// The typical life of a `Waker` is that it is constructed by an executor, wrapped in a
-/// [`Context`], then passed to [`Future::poll()`]. Then, if the future chooses to return
-/// [`Poll::Pending`], it must also store the waker somehow and call [`Waker::wake()`] when
-/// the future should be polled again.
+/// `Waker` 的典型生命週期是：由執行器建構，包裝在 [`Context`] 中，然後傳遞給
+/// [`Future::poll()`]。然後，若 future 選擇回傳 [`Poll::Pending`]，它還必須以某種方式
+/// 儲存 waker，並在應再次 poll future 時呼叫 [`Waker::wake()`]。
 ///
-/// Implements [`Clone`], [`Send`], and [`Sync`]; therefore, a waker may be invoked
-/// from any thread, including ones not in any way managed by the executor. For example,
-/// this might be done to wake a future when a blocking function call completes on another
-/// thread.
+/// 實作了 [`Clone`]、[`Send`] 和 [`Sync`]；因此，waker 可以從任何執行緒調用，
+/// 包括不以任何方式由執行器管理的執行緒。例如，當阻塞函式呼叫在另一個執行緒上
+/// 完成時，可以這樣做來喚醒 future。
 ///
-/// Note that it is preferable to use `waker.clone_from(&new_waker)` instead
-/// of `*waker = new_waker.clone()`, as the former will avoid cloning the waker
-/// unnecessarily if the two wakers [wake the same task](Self::will_wake).
+/// 請注意，相較於 `*waker = new_waker.clone()`，更建議使用 `waker.clone_from(&new_waker)`，
+/// 因為若兩個 waker [喚醒相同任務](Self::will_wake)，前者將避免不必要地克隆 waker。
 ///
-/// Constructing a `Waker` from a [`RawWaker`] is unsafe.
-/// Implementing the [`Wake`] trait is a safe alternative that requires memory allocation.
+/// 從 [`RawWaker`] 建構 `Waker` 是不安全的。
+/// 實作 [`Wake`] 特徵是需要記憶體分配的安全替代方案。
 ///
 /// [`Future::poll()`]: core::future::Future::poll
 /// [`Poll::Pending`]: core::task::Poll::Pending
@@ -416,21 +376,16 @@ unsafe impl Send for Waker {}
 unsafe impl Sync for Waker {}
 
 impl Waker {
-    /// Wakes up the task associated with this `Waker`.
+    /// 喚醒與此 `Waker` 關聯的任務。
     ///
-    /// As long as the executor keeps running and the task is not finished, it is
-    /// guaranteed that each invocation of [`wake()`](Self::wake) (or
-    /// [`wake_by_ref()`](Self::wake_by_ref)) will be followed by at least one
-    /// [`poll()`] of the task to which this `Waker` belongs. This makes
-    /// it possible to temporarily yield to other tasks while running potentially
-    /// unbounded processing loops.
+    /// 只要執行器持續運行且任務尚未完成，可保證每次調用 [`wake()`](Self::wake)
+    /// （或 [`wake_by_ref()`](Self::wake_by_ref)）後，此 `Waker` 所屬任務至少會被
+    /// [`poll()`] 一次。這使得在運行可能無界的處理迴圈時，暫時讓出給其他任務成為可能。
     ///
-    /// Note that the above implies that multiple wake-ups may be coalesced into a
-    /// single [`poll()`] invocation by the runtime.
+    /// 請注意，以上意味著執行期可能將多次喚醒合併為單次 [`poll()`] 調用。
     ///
-    /// Also note that yielding to competing tasks is not guaranteed: it is the
-    /// executor’s choice which task to run and the executor may choose to run the
-    /// current task again.
+    /// 另請注意，讓出給競爭任務並不保證：由執行器選擇要執行哪個任務，
+    /// 執行器可能選擇再次執行當前任務。
     ///
     /// [`poll()`]: crate::future::Future::poll
     #[inline]
@@ -448,11 +403,10 @@ impl Waker {
         unsafe { (this.waker.vtable.wake)(this.waker.data) };
     }
 
-    /// Wakes up the task associated with this `Waker` without consuming the `Waker`.
+    /// 喚醒與此 `Waker` 關聯的任務，但不消耗 `Waker`。
     ///
-    /// This is similar to [`wake()`](Self::wake), but may be slightly less efficient in
-    /// the case where an owned `Waker` is available. This method should be preferred to
-    /// calling `waker.clone().wake()`.
+    /// 這類似於 [`wake()`](Self::wake)，但在有擁有權的 `Waker` 可用的情況下可能
+    /// 略微低效。此方法應優先於呼叫 `waker.clone().wake()`。
     #[inline]
     #[stable(feature = "futures_api", since = "1.36.0")]
     pub fn wake_by_ref(&self) {
@@ -463,15 +417,13 @@ impl Waker {
         unsafe { (self.waker.vtable.wake_by_ref)(self.waker.data) }
     }
 
-    /// Returns `true` if this `Waker` and another `Waker` would awake the same task.
+    /// 若此 `Waker` 和另一個 `Waker` 會喚醒相同任務，則回傳 `true`。
     ///
-    /// This function works on a best-effort basis, and may return false even
-    /// when the `Waker`s would awaken the same task. However, if this function
-    /// returns `true`, it is guaranteed that the `Waker`s will awaken the same task.
+    /// 此函式以盡力而為的方式運作，即使兩個 `Waker` 會喚醒相同任務，也可能
+    /// 回傳 false。但是，若此函式回傳 `true`，則保證這兩個 `Waker` 將喚醒相同任務。
     ///
-    /// This function is primarily used for optimization purposes — for example,
-    /// this type's [`clone_from`](Self::clone_from) implementation uses it to
-    /// avoid cloning the waker when they would wake the same task anyway.
+    /// 此函式主要用於最佳化目的 — 例如，此型別的 [`clone_from`](Self::clone_from)
+    /// 實作使用它來避免在兩個 waker 無論如何都會喚醒相同任務時克隆 waker。
     #[inline]
     #[must_use]
     #[stable(feature = "futures_api", since = "1.36.0")]
@@ -483,27 +435,21 @@ impl Waker {
         a_data == b_data && ptr::eq(a_vtable, b_vtable)
     }
 
-    /// Creates a new `Waker` from the provided `data` pointer and `vtable`.
+    /// 從提供的 `data` 指標和 `vtable` 建立新的 `Waker`。
     ///
-    /// The `data` pointer can be used to store arbitrary data as required
-    /// by the executor. This could be e.g. a type-erased pointer to an `Arc`
-    /// that is associated with the task.
-    /// The value of this pointer will get passed to all functions that are part
-    /// of the `vtable` as the first parameter.
+    /// `data` 指標可用於儲存執行器所需的任意資料。例如，這可以是與任務關聯的
+    /// `Arc` 的型別抹除指標。此指標的值將作為第一個參數傳遞給 `vtable` 中的所有函式。
     ///
-    /// It is important to consider that the `data` pointer must point to a
-    /// thread safe type such as an `Arc`.
+    /// 重要的是，`data` 指標必須指向執行緒安全的型別，例如 `Arc`。
     ///
-    /// The `vtable` customizes the behavior of a `Waker`. For each operation
-    /// on the `Waker`, the associated function in the `vtable` will be called.
+    /// `vtable` 自定義 `Waker` 的行為。對於 `Waker` 上的每個操作，
+    /// `vtable` 中的相應函式將被呼叫。
     ///
     /// # Safety
     ///
-    /// The behavior of the returned `Waker` is undefined if the contract defined
-    /// in [`RawWakerVTable`]'s documentation is not upheld.
+    /// 若未遵守 [`RawWakerVTable`] 文件中定義的契約，回傳的 `Waker` 的行為是未定義的。
     ///
-    /// (Authors wishing to avoid unsafe code may implement the [`Wake`] trait instead, at the
-    /// cost of a required heap allocation.)
+    /// （希望避免 unsafe 程式碼的作者可改為實作 [`Wake`] 特徵，代價是需要堆積分配。）
     ///
     /// [`Wake`]: ../../alloc/task/trait.Wake.html
     #[inline]
@@ -514,15 +460,14 @@ impl Waker {
         Waker { waker: RawWaker { data, vtable } }
     }
 
-    /// Creates a new `Waker` from [`RawWaker`].
+    /// 從 [`RawWaker`] 建立新的 `Waker`。
     ///
     /// # Safety
     ///
-    /// The behavior of the returned `Waker` is undefined if the contract defined
-    /// in [`RawWaker`]'s and [`RawWakerVTable`]'s documentation is not upheld.
+    /// 若未遵守 [`RawWaker`] 和 [`RawWakerVTable`] 文件中定義的契約，
+    /// 回傳的 `Waker` 的行為是未定義的。
     ///
-    /// (Authors wishing to avoid unsafe code may implement the [`Wake`] trait instead, at the
-    /// cost of a required heap allocation.)
+    /// （希望避免 unsafe 程式碼的作者可改為實作 [`Wake`] 特徵，代價是需要堆積分配。）
     ///
     /// [`Wake`]: ../../alloc/task/trait.Wake.html
     #[inline]
@@ -533,23 +478,21 @@ impl Waker {
         Waker { waker }
     }
 
-    /// Returns a reference to a `Waker` that does nothing when used.
+    /// 回傳一個使用時不執行任何操作的 `Waker` 的參考。
     ///
     // Note!  Much of the documentation for this method is duplicated
     // in the docs for `LocalWaker::noop`.
     // If you edit it, consider editing the other copy too.
     //
-    /// This is mostly useful for writing tests that need a [`Context`] to poll
-    /// some futures, but are not expecting those futures to wake the waker or
-    /// do not need to do anything specific if it happens.
+    /// 這主要用於撰寫需要 [`Context`] 來 poll 某些 future 的測試，但不期望這些
+    /// future 喚醒 waker，或不需要在此情況下執行任何特定動作。
     ///
-    /// More generally, using `Waker::noop()` to poll a future
-    /// means discarding the notification of when the future should be polled again.
-    /// So it should only be used when such a notification will not be needed to make progress.
+    /// 更一般地說，使用 `Waker::noop()` 來 poll future 意味著丟棄關於何時應再次
+    /// poll future 的通知。因此，只應在不需要此通知來取得進展時使用。
     ///
-    /// If an owned `Waker` is needed, `clone()` this one.
+    /// 若需要擁有的 `Waker`，請 `clone()` 此 waker。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::future::Future;
@@ -569,7 +512,7 @@ impl Waker {
         WAKER
     }
 
-    /// Gets the `data` pointer used to create this `Waker`.
+    /// 取得用於建立此 `Waker` 的 `data` 指標。
     #[inline]
     #[must_use]
     #[stable(feature = "waker_getters", since = "1.83.0")]
@@ -577,7 +520,7 @@ impl Waker {
         self.waker.data
     }
 
-    /// Gets the `vtable` pointer used to create this `Waker`.
+    /// 取得用於建立此 `Waker` 的 `vtable` 指標。
     #[inline]
     #[must_use]
     #[stable(feature = "waker_getters", since = "1.83.0")]
@@ -585,7 +528,7 @@ impl Waker {
         self.waker.vtable
     }
 
-    /// Constructs a `Waker` from a function pointer.
+    /// 從函式指標建構 `Waker`。
     #[inline]
     #[must_use]
     #[unstable(feature = "waker_from_fn_ptr", issue = "148457")]
@@ -620,12 +563,12 @@ impl Clone for Waker {
         }
     }
 
-    /// Assigns a clone of `source` to `self`, unless [`self.will_wake(source)`][Waker::will_wake] anyway.
+    /// 將 `source` 的克隆賦值給 `self`，除非 [`self.will_wake(source)`][Waker::will_wake] 無論如何都相同。
     ///
-    /// This method is preferred over simply assigning `source.clone()` to `self`,
-    /// as it avoids cloning the waker if `self` is already the same waker.
+    /// 此方法優先於簡單地將 `source.clone()` 賦值給 `self`，因為若 `self` 已是相同的
+    /// waker，它可避免克隆 waker。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::future::Future;
@@ -686,29 +629,28 @@ impl fmt::Debug for Waker {
     }
 }
 
-/// A `LocalWaker` is analogous to a [`Waker`], but it does not implement [`Send`] or [`Sync`].
+/// `LocalWaker` 類似於 [`Waker`]，但它不實作 [`Send`] 或 [`Sync`]。
 ///
-/// This handle encapsulates a [`RawWaker`] instance, which defines the
-/// executor-specific wakeup behavior.
+/// 此控制代碼封裝了一個 [`RawWaker`] 實例，定義了執行器特定的喚醒行為。
 ///
-/// Local wakers can be requested from a `Context` with the [`local_waker`] method.
+/// 可以使用 [`local_waker`] 方法從 `Context` 請求本地 waker。
 ///
-/// The typical life of a `LocalWaker` is that it is constructed by an executor, wrapped in a
-/// [`Context`] using [`ContextBuilder`], then passed to [`Future::poll()`]. Then, if the future chooses to return
-/// [`Poll::Pending`], it must also store the waker somehow and call [`LocalWaker::wake()`] when
-/// the future should be polled again.
+/// `LocalWaker` 的典型生命週期是：由執行器建構，使用 [`ContextBuilder`] 包裝在
+/// [`Context`] 中，然後傳遞給 [`Future::poll()`]。然後，若 future 選擇回傳
+/// [`Poll::Pending`]，它還必須以某種方式儲存 waker，並在應再次 poll future 時
+/// 呼叫 [`LocalWaker::wake()`]。
 ///
-/// Implements [`Clone`], but neither [`Send`] nor [`Sync`]; therefore, a local waker may
-/// not be moved to other threads. In general, when deciding to use wakers or local wakers,
-/// local wakers are preferable unless the waker needs to be sent across threads. This is because
-/// wakers can incur in additional cost related to memory synchronization.
+/// 實作了 [`Clone`]，但未實作 [`Send`] 或 [`Sync`]；因此，本地 waker 不能被移動到
+/// 其他執行緒。一般而言，在決定使用 waker 或本地 waker 時，本地 waker 更為優先，
+/// 除非 waker 需要跨執行緒傳送。這是因為 waker 可能會產生與記憶體同步相關的
+/// 額外開銷。
 ///
-/// Note that it is preferable to use `local_waker.clone_from(&new_waker)` instead
-/// of `*local_waker = new_waker.clone()`, as the former will avoid cloning the waker
-/// unnecessarily if the two wakers [wake the same task](Self::will_wake).
+/// 請注意，相較於 `*local_waker = new_waker.clone()`，更建議使用
+/// `local_waker.clone_from(&new_waker)`，因為若兩個 waker
+/// [喚醒相同任務](Self::will_wake)，前者將避免不必要地克隆 waker。
 ///
-/// # Examples
-/// Usage of a local waker to implement a future analogous to `std::thread::yield_now()`.
+/// # 範例
+/// 使用本地 waker 實作類似於 `std::thread::yield_now()` 的 future。
 /// ```
 /// #![feature(local_waker)]
 /// use std::future::{Future, poll_fn};
@@ -745,21 +687,16 @@ pub struct LocalWaker {
 impl Unpin for LocalWaker {}
 
 impl LocalWaker {
-    /// Wakes up the task associated with this `LocalWaker`.
+    /// 喚醒與此 `LocalWaker` 關聯的任務。
     ///
-    /// As long as the executor keeps running and the task is not finished, it is
-    /// guaranteed that each invocation of [`wake()`](Self::wake) (or
-    /// [`wake_by_ref()`](Self::wake_by_ref)) will be followed by at least one
-    /// [`poll()`] of the task to which this `LocalWaker` belongs. This makes
-    /// it possible to temporarily yield to other tasks while running potentially
-    /// unbounded processing loops.
+    /// 只要執行器持續運行且任務尚未完成，可保證每次調用 [`wake()`](Self::wake)
+    /// （或 [`wake_by_ref()`](Self::wake_by_ref)）後，此 `LocalWaker` 所屬任務至少會被
+    /// [`poll()`] 一次。這使得在運行可能無界的處理迴圈時，暫時讓出給其他任務成為可能。
     ///
-    /// Note that the above implies that multiple wake-ups may be coalesced into a
-    /// single [`poll()`] invocation by the runtime.
+    /// 請注意，以上意味著執行期可能將多次喚醒合併為單次 [`poll()`] 調用。
     ///
-    /// Also note that yielding to competing tasks is not guaranteed: it is the
-    /// executor’s choice which task to run and the executor may choose to run the
-    /// current task again.
+    /// 另請注意，讓出給競爭任務並不保證：由執行器選擇要執行哪個任務，
+    /// 執行器可能選擇再次執行當前任務。
     ///
     /// [`poll()`]: crate::future::Future::poll
     #[inline]
@@ -777,11 +714,10 @@ impl LocalWaker {
         unsafe { (this.waker.vtable.wake)(this.waker.data) };
     }
 
-    /// Wakes up the task associated with this `LocalWaker` without consuming the `LocalWaker`.
+    /// 喚醒與此 `LocalWaker` 關聯的任務，但不消耗 `LocalWaker`。
     ///
-    /// This is similar to [`wake()`](Self::wake), but may be slightly less efficient in
-    /// the case where an owned `Waker` is available. This method should be preferred to
-    /// calling `waker.clone().wake()`.
+    /// 這類似於 [`wake()`](Self::wake)，但在有擁有權的 `Waker` 可用的情況下可能
+    /// 略微低效。此方法應優先於呼叫 `waker.clone().wake()`。
     #[inline]
     #[unstable(feature = "local_waker", issue = "118959")]
     pub fn wake_by_ref(&self) {
@@ -792,15 +728,13 @@ impl LocalWaker {
         unsafe { (self.waker.vtable.wake_by_ref)(self.waker.data) }
     }
 
-    /// Returns `true` if this `LocalWaker` and another `LocalWaker` would awake the same task.
+    /// 若此 `LocalWaker` 和另一個 `LocalWaker` 會喚醒相同任務，則回傳 `true`。
     ///
-    /// This function works on a best-effort basis, and may return false even
-    /// when the `Waker`s would awaken the same task. However, if this function
-    /// returns `true`, it is guaranteed that the `Waker`s will awaken the same task.
+    /// 此函式以盡力而為的方式運作，即使兩個 `Waker` 會喚醒相同任務，也可能
+    /// 回傳 false。但是，若此函式回傳 `true`，則保證這兩個 `Waker` 將喚醒相同任務。
     ///
-    /// This function is primarily used for optimization purposes — for example,
-    /// this type's [`clone_from`](Self::clone_from) implementation uses it to
-    /// avoid cloning the waker when they would wake the same task anyway.
+    /// 此函式主要用於最佳化目的 — 例如，此型別的 [`clone_from`](Self::clone_from)
+    /// 實作使用它來避免在兩個 waker 無論如何都會喚醒相同任務時克隆 waker。
     #[inline]
     #[must_use]
     #[unstable(feature = "local_waker", issue = "118959")]
@@ -812,22 +746,17 @@ impl LocalWaker {
         a_data == b_data && ptr::eq(a_vtable, b_vtable)
     }
 
-    /// Creates a new `LocalWaker` from the provided `data` pointer and `vtable`.
+    /// 從提供的 `data` 指標和 `vtable` 建立新的 `LocalWaker`。
     ///
-    /// The `data` pointer can be used to store arbitrary data as required
-    /// by the executor. This could be e.g. a type-erased pointer to an `Arc`
-    /// that is associated with the task.
-    /// The value of this pointer will get passed to all functions that are part
-    /// of the `vtable` as the first parameter.
+    /// `data` 指標可用於儲存執行器所需的任意資料。例如，這可以是與任務關聯的
+    /// `Arc` 的型別抹除指標。此指標的值將作為第一個參數傳遞給 `vtable` 中的所有函式。
     ///
-    /// The `vtable` customizes the behavior of a `LocalWaker`. For each
-    /// operation on the `LocalWaker`, the associated function in the `vtable`
-    /// will be called.
+    /// `vtable` 自定義 `LocalWaker` 的行為。對於 `LocalWaker` 上的每個操作，
+    /// `vtable` 中的相應函式將被呼叫。
     ///
     /// # Safety
     ///
-    /// The behavior of the returned `Waker` is undefined if the contract defined
-    /// in [`RawWakerVTable`]'s documentation is not upheld.
+    /// 若未遵守 [`RawWakerVTable`] 文件中定義的契約，回傳的 `Waker` 的行為是未定義的。
     ///
     #[inline]
     #[must_use]
@@ -836,11 +765,10 @@ impl LocalWaker {
         LocalWaker { waker: RawWaker { data, vtable } }
     }
 
-    /// Creates a new `LocalWaker` from [`RawWaker`].
+    /// 從 [`RawWaker`] 建立新的 `LocalWaker`。
     ///
-    /// The behavior of the returned `LocalWaker` is undefined if the contract defined
-    /// in [`RawWaker`]'s and [`RawWakerVTable`]'s documentation is not upheld.
-    /// Therefore this method is unsafe.
+    /// 若未遵守 [`RawWaker`] 和 [`RawWakerVTable`] 文件中定義的契約，
+    /// 回傳的 `LocalWaker` 的行為是未定義的。因此此方法是不安全的。
     #[inline]
     #[must_use]
     #[unstable(feature = "local_waker", issue = "118959")]
@@ -848,23 +776,21 @@ impl LocalWaker {
         Self { waker }
     }
 
-    /// Returns a reference to a `LocalWaker` that does nothing when used.
+    /// 回傳一個使用時不執行任何操作的 `LocalWaker` 的參考。
     ///
     // Note!  Much of the documentation for this method is duplicated
     // in the docs for `Waker::noop`.
     // If you edit it, consider editing the other copy too.
     //
-    /// This is mostly useful for writing tests that need a [`Context`] to poll
-    /// some futures, but are not expecting those futures to wake the waker or
-    /// do not need to do anything specific if it happens.
+    /// 這主要用於撰寫需要 [`Context`] 來 poll 某些 future 的測試，但不期望這些
+    /// future 喚醒 waker，或不需要在此情況下執行任何特定動作。
     ///
-    /// More generally, using `LocalWaker::noop()` to poll a future
-    /// means discarding the notification of when the future should be polled again,
-    /// So it should only be used when such a notification will not be needed to make progress.
+    /// 更一般地說，使用 `LocalWaker::noop()` 來 poll future 意味著丟棄關於何時應
+    /// 再次 poll future 的通知，因此只應在不需要此通知來取得進展時使用。
     ///
-    /// If an owned `LocalWaker` is needed, `clone()` this one.
+    /// 若需要擁有的 `LocalWaker`，請 `clone()` 此 waker。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(local_waker)]
@@ -886,7 +812,7 @@ impl LocalWaker {
         WAKER
     }
 
-    /// Gets the `data` pointer used to create this `LocalWaker`.
+    /// 取得用於建立此 `LocalWaker` 的 `data` 指標。
     #[inline]
     #[must_use]
     #[unstable(feature = "local_waker", issue = "118959")]
@@ -894,7 +820,7 @@ impl LocalWaker {
         self.waker.data
     }
 
-    /// Gets the `vtable` pointer used to create this `LocalWaker`.
+    /// 取得用於建立此 `LocalWaker` 的 `vtable` 指標。
     #[inline]
     #[must_use]
     #[unstable(feature = "local_waker", issue = "118959")]
@@ -902,7 +828,7 @@ impl LocalWaker {
         self.waker.vtable
     }
 
-    /// Constructs a `LocalWaker` from a function pointer.
+    /// 從函式指標建構 `LocalWaker`。
     #[inline]
     #[must_use]
     #[unstable(feature = "waker_from_fn_ptr", issue = "148457")]

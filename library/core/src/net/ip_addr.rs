@@ -5,12 +5,11 @@ use crate::hash::{Hash, Hasher};
 use crate::mem::transmute;
 use crate::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, Not};
 
-/// An IP address, either IPv4 or IPv6.
+/// IP 位址，可以是 IPv4 或 IPv6。
 ///
-/// This enum can contain either an [`Ipv4Addr`] or an [`Ipv6Addr`], see their
-/// respective documentation for more details.
+/// 此列舉可以包含 [`Ipv4Addr`] 或 [`Ipv6Addr`]，詳情請參閱各自的文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -28,34 +27,34 @@ use crate::ops::{BitAnd, BitAndAssign, BitOr, BitOrAssign, Not};
 #[stable(feature = "ip_addr", since = "1.7.0")]
 #[derive(Copy, Clone, Eq, PartialEq, Hash, PartialOrd, Ord)]
 pub enum IpAddr {
-    /// An IPv4 address.
+    /// IPv4 位址。
     #[stable(feature = "ip_addr", since = "1.7.0")]
     V4(#[stable(feature = "ip_addr", since = "1.7.0")] Ipv4Addr),
-    /// An IPv6 address.
+    /// IPv6 位址。
     #[stable(feature = "ip_addr", since = "1.7.0")]
     V6(#[stable(feature = "ip_addr", since = "1.7.0")] Ipv6Addr),
 }
 
-/// An IPv4 address.
+/// IPv4 位址。
 ///
-/// IPv4 addresses are defined as 32-bit integers in [IETF RFC 791].
-/// They are usually represented as four octets.
+/// IPv4 位址在 [IETF RFC 791] 中被定義為 32 位元整數。
+/// 它們通常以四個八位元組表示。
 ///
-/// See [`IpAddr`] for a type encompassing both IPv4 and IPv6 addresses.
+/// 有關同時涵蓋 IPv4 和 IPv6 位址的型別，請參閱 [`IpAddr`]。
 ///
 /// [IETF RFC 791]: https://tools.ietf.org/html/rfc791
 ///
-/// # Textual representation
+/// # 文字表示
 ///
-/// `Ipv4Addr` provides a [`FromStr`] implementation. The four octets are in decimal
-/// notation, divided by `.` (this is called "dot-decimal notation").
-/// Notably, octal numbers (which are indicated with a leading `0`) and hexadecimal numbers (which
-/// are indicated with a leading `0x`) are not allowed per [IETF RFC 6943].
+/// `Ipv4Addr` 提供了 [`FromStr`] 實作。四個八位元組以十進制表示，
+/// 以 `.` 分隔（稱為「點分十進制表示法」）。
+/// 值得注意的是，八進制數字（以前導 `0` 標示）和十六進制數字（以前導 `0x` 標示）
+/// 根據 [IETF RFC 6943] 是不允許的。
 ///
 /// [IETF RFC 6943]: https://tools.ietf.org/html/rfc6943#section-3.1.1
 /// [`FromStr`]: crate::str::FromStr
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::net::Ipv4Addr;
@@ -84,29 +83,29 @@ impl Hash for Ipv4Addr {
     }
 }
 
-/// An IPv6 address.
+/// IPv6 位址。
 ///
-/// IPv6 addresses are defined as 128-bit integers in [IETF RFC 4291].
-/// They are usually represented as eight 16-bit segments.
+/// IPv6 位址在 [IETF RFC 4291] 中被定義為 128 位元整數。
+/// 它們通常以八個 16 位元的區段表示。
 ///
 /// [IETF RFC 4291]: https://tools.ietf.org/html/rfc4291
 ///
-/// # Embedding IPv4 Addresses
+/// # 嵌入 IPv4 位址
 ///
-/// See [`IpAddr`] for a type encompassing both IPv4 and IPv6 addresses.
+/// 有關同時涵蓋 IPv4 和 IPv6 位址的型別，請參閱 [`IpAddr`]。
 ///
-/// To assist in the transition from IPv4 to IPv6 two types of IPv6 addresses that embed an IPv4 address were defined:
-/// IPv4-compatible and IPv4-mapped addresses. Of these IPv4-compatible addresses have been officially deprecated.
+/// 為協助從 IPv4 過渡到 IPv6，定義了兩種嵌入 IPv4 位址的 IPv6 位址類型：
+/// IPv4 相容位址和 IPv4 映射位址。其中 IPv4 相容位址已被正式棄用。
 ///
-/// Both types of addresses are not assigned any special meaning by this implementation,
-/// other than what the relevant standards prescribe. This means that an address like `::ffff:127.0.0.1`,
-/// while representing an IPv4 loopback address, is not itself an IPv6 loopback address; only `::1` is.
-/// To handle these so called "IPv4-in-IPv6" addresses, they have to first be converted to their canonical IPv4 address.
+/// 這兩種類型的位址在此實作中不被賦予任何特殊含義，
+/// 除了相關標準所規定的之外。這意味著像 `::ffff:127.0.0.1` 這樣的位址，
+/// 雖然代表 IPv4 迴路位址，但本身並不是 IPv6 迴路位址；只有 `::1` 才是。
+/// 要處理這些所謂的「IPv4-in-IPv6」位址，必須首先將它們轉換為規範的 IPv4 位址。
 ///
-/// ### IPv4-Compatible IPv6 Addresses
+/// ### IPv4 相容 IPv6 位址
 ///
-/// IPv4-compatible IPv6 addresses are defined in [IETF RFC 4291 Section 2.5.5.1], and have been officially deprecated.
-/// The RFC describes the format of an "IPv4-Compatible IPv6 address" as follows:
+/// IPv4 相容 IPv6 位址在 [IETF RFC 4291 Section 2.5.5.1] 中定義，並已被正式棄用。
+/// RFC 描述「IPv4 相容 IPv6 位址」的格式如下：
 ///
 /// ```text
 /// |                80 bits               | 16 |      32 bits        |
@@ -114,17 +113,17 @@ impl Hash for Ipv4Addr {
 /// |0000..............................0000|0000|    IPv4 address     |
 /// +--------------------------------------+----+---------------------+
 /// ```
-/// So `::a.b.c.d` would be an IPv4-compatible IPv6 address representing the IPv4 address `a.b.c.d`.
+/// 所以 `::a.b.c.d` 將是代表 IPv4 位址 `a.b.c.d` 的 IPv4 相容 IPv6 位址。
 ///
-/// To convert from an IPv4 address to an IPv4-compatible IPv6 address, use [`Ipv4Addr::to_ipv6_compatible`].
-/// Use [`Ipv6Addr::to_ipv4`] to convert an IPv4-compatible IPv6 address to the canonical IPv4 address.
+/// 若要將 IPv4 位址轉換為 IPv4 相容 IPv6 位址，請使用 [`Ipv4Addr::to_ipv6_compatible`]。
+/// 使用 [`Ipv6Addr::to_ipv4`] 將 IPv4 相容 IPv6 位址轉換為規範的 IPv4 位址。
 ///
 /// [IETF RFC 4291 Section 2.5.5.1]: https://datatracker.ietf.org/doc/html/rfc4291#section-2.5.5.1
 ///
-/// ### IPv4-Mapped IPv6 Addresses
+/// ### IPv4 映射 IPv6 位址
 ///
-/// IPv4-mapped IPv6 addresses are defined in [IETF RFC 4291 Section 2.5.5.2].
-/// The RFC describes the format of an "IPv4-Mapped IPv6 address" as follows:
+/// IPv4 映射 IPv6 位址在 [IETF RFC 4291 Section 2.5.5.2] 中定義。
+/// RFC 描述「IPv4 映射 IPv6 位址」的格式如下：
 ///
 /// ```text
 /// |                80 bits               | 16 |      32 bits        |
@@ -132,26 +131,25 @@ impl Hash for Ipv4Addr {
 /// |0000..............................0000|FFFF|    IPv4 address     |
 /// +--------------------------------------+----+---------------------+
 /// ```
-/// So `::ffff:a.b.c.d` would be an IPv4-mapped IPv6 address representing the IPv4 address `a.b.c.d`.
+/// 所以 `::ffff:a.b.c.d` 將是代表 IPv4 位址 `a.b.c.d` 的 IPv4 映射 IPv6 位址。
 ///
-/// To convert from an IPv4 address to an IPv4-mapped IPv6 address, use [`Ipv4Addr::to_ipv6_mapped`].
-/// Use [`Ipv6Addr::to_ipv4`] to convert an IPv4-mapped IPv6 address to the canonical IPv4 address.
-/// Note that this will also convert the IPv6 loopback address `::1` to `0.0.0.1`. Use
-/// [`Ipv6Addr::to_ipv4_mapped`] to avoid this.
+/// 若要將 IPv4 位址轉換為 IPv4 映射 IPv6 位址，請使用 [`Ipv4Addr::to_ipv6_mapped`]。
+/// 使用 [`Ipv6Addr::to_ipv4`] 將 IPv4 映射 IPv6 位址轉換為規範的 IPv4 位址。
+/// 注意這也會將 IPv6 迴路位址 `::1` 轉換為 `0.0.0.1`。
+/// 若要避免這種情況，請使用 [`Ipv6Addr::to_ipv4_mapped`]。
 ///
 /// [IETF RFC 4291 Section 2.5.5.2]: https://datatracker.ietf.org/doc/html/rfc4291#section-2.5.5.2
 ///
-/// # Textual representation
+/// # 文字表示
 ///
-/// `Ipv6Addr` provides a [`FromStr`] implementation. There are many ways to represent
-/// an IPv6 address in text, but in general, each segments is written in hexadecimal
-/// notation, and segments are separated by `:`. For more information, see
-/// [IETF RFC 5952].
+/// `Ipv6Addr` 提供了 [`FromStr`] 實作。IPv6 位址的文字表示有許多方式，
+/// 但通常每個區段以十六進制表示，區段之間以 `:` 分隔。有關更多資訊，請參閱
+/// [IETF RFC 5952]。
 ///
 /// [`FromStr`]: crate::str::FromStr
 /// [IETF RFC 5952]: https://tools.ietf.org/html/rfc5952
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::net::Ipv6Addr;
@@ -177,15 +175,15 @@ impl Hash for Ipv6Addr {
     }
 }
 
-/// Scope of an [IPv6 multicast address] as defined in [IETF RFC 7346 section 2].
+/// 在 [IETF RFC 7346 section 2] 中定義的 [IPv6 多播位址][IPv6 multicast address] 的範圍。
 ///
-/// # Stability Guarantees
+/// # 穩定性保證
 ///
-/// Not all possible values for a multicast scope have been assigned.
-/// Future RFCs may introduce new scopes, which will be added as variants to this enum;
-/// because of this the enum is marked as `#[non_exhaustive]`.
+/// 並非所有可能的多播範圍值都已被分配。
+/// 未來的 RFC 可能會引入新的範圍，這些範圍將作為變體添加到此列舉中；
+/// 因此此列舉被標記為 `#[non_exhaustive]`。
 ///
-/// # Examples
+/// # 範例
 /// ```
 /// #![feature(ip)]
 ///
@@ -216,29 +214,29 @@ impl Hash for Ipv6Addr {
 #[unstable(feature = "ip", issue = "27709")]
 #[non_exhaustive]
 pub enum Ipv6MulticastScope {
-    /// Interface-Local scope.
+    /// 介面本地範圍。
     InterfaceLocal,
-    /// Link-Local scope.
+    /// 鏈路本地範圍。
     LinkLocal,
-    /// Realm-Local scope.
+    /// 域本地範圍。
     RealmLocal,
-    /// Admin-Local scope.
+    /// 管理本地範圍。
     AdminLocal,
-    /// Site-Local scope.
+    /// 站點本地範圍。
     SiteLocal,
-    /// Organization-Local scope.
+    /// 組織本地範圍。
     OrganizationLocal,
-    /// Global scope.
+    /// 全域範圍。
     Global,
 }
 
 impl IpAddr {
-    /// Returns [`true`] for the special 'unspecified' address.
+    /// 若為特殊的「未指定」位址則回傳 [`true`]。
     ///
-    /// See the documentation for [`Ipv4Addr::is_unspecified()`] and
-    /// [`Ipv6Addr::is_unspecified()`] for more details.
+    /// 詳情請參閱 [`Ipv4Addr::is_unspecified()`] 和
+    /// [`Ipv6Addr::is_unspecified()`] 的文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -257,12 +255,12 @@ impl IpAddr {
         }
     }
 
-    /// Returns [`true`] if this is a loopback address.
+    /// 若為迴路位址則回傳 [`true`]。
     ///
-    /// See the documentation for [`Ipv4Addr::is_loopback()`] and
-    /// [`Ipv6Addr::is_loopback()`] for more details.
+    /// 詳情請參閱 [`Ipv4Addr::is_loopback()`] 和
+    /// [`Ipv6Addr::is_loopback()`] 的文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -281,12 +279,12 @@ impl IpAddr {
         }
     }
 
-    /// Returns [`true`] if the address appears to be globally routable.
+    /// 若位址看起來是全域可路由的則回傳 [`true`]。
     ///
-    /// See the documentation for [`Ipv4Addr::is_global()`] and
-    /// [`Ipv6Addr::is_global()`] for more details.
+    /// 詳情請參閱 [`Ipv4Addr::is_global()`] 和
+    /// [`Ipv6Addr::is_global()`] 的文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -306,12 +304,12 @@ impl IpAddr {
         }
     }
 
-    /// Returns [`true`] if this is a multicast address.
+    /// 若為多播位址則回傳 [`true`]。
     ///
-    /// See the documentation for [`Ipv4Addr::is_multicast()`] and
-    /// [`Ipv6Addr::is_multicast()`] for more details.
+    /// 詳情請參閱 [`Ipv4Addr::is_multicast()`] 和
+    /// [`Ipv6Addr::is_multicast()`] 的文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -330,12 +328,12 @@ impl IpAddr {
         }
     }
 
-    /// Returns [`true`] if this address is in a range designated for documentation.
+    /// 若此位址在指定用於文件的範圍內則回傳 [`true`]。
     ///
-    /// See the documentation for [`Ipv4Addr::is_documentation()`] and
-    /// [`Ipv6Addr::is_documentation()`] for more details.
+    /// 詳情請參閱 [`Ipv4Addr::is_documentation()`] 和
+    /// [`Ipv6Addr::is_documentation()`] 的文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -358,12 +356,12 @@ impl IpAddr {
         }
     }
 
-    /// Returns [`true`] if this address is in a range designated for benchmarking.
+    /// 若此位址在指定用於基準測試的範圍內則回傳 [`true`]。
     ///
-    /// See the documentation for [`Ipv4Addr::is_benchmarking()`] and
-    /// [`Ipv6Addr::is_benchmarking()`] for more details.
+    /// 詳情請參閱 [`Ipv4Addr::is_benchmarking()`] 和
+    /// [`Ipv6Addr::is_benchmarking()`] 的文件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -383,12 +381,11 @@ impl IpAddr {
         }
     }
 
-    /// Returns [`true`] if this address is an [`IPv4` address], and [`false`]
-    /// otherwise.
+    /// 若此位址是 [`IPv4` 位址][`IPv4` address] 則回傳 [`true`]，否則回傳 [`false`]。
     ///
     /// [`IPv4` address]: IpAddr::V4
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -404,12 +401,11 @@ impl IpAddr {
         matches!(self, IpAddr::V4(_))
     }
 
-    /// Returns [`true`] if this address is an [`IPv6` address], and [`false`]
-    /// otherwise.
+    /// 若此位址是 [`IPv6` 位址][`IPv6` address] 則回傳 [`true`]，否則回傳 [`false`]。
     ///
     /// [`IPv6` address]: IpAddr::V6
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -425,10 +421,10 @@ impl IpAddr {
         matches!(self, IpAddr::V6(_))
     }
 
-    /// Converts this address to an `IpAddr::V4` if it is an IPv4-mapped IPv6
-    /// address, otherwise returns `self` as-is.
+    /// 若此位址是 IPv4 映射的 IPv6 位址，則將其轉換為 `IpAddr::V4`，
+    /// 否則原樣回傳 `self`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -453,9 +449,9 @@ impl IpAddr {
         }
     }
 
-    /// Returns the eight-bit integers this address consists of as a slice.
+    /// 以切片形式回傳此位址由八位元整數組成的內容。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip_as_octets)]
@@ -477,11 +473,11 @@ impl IpAddr {
 }
 
 impl Ipv4Addr {
-    /// Creates a new IPv4 address from four eight-bit octets.
+    /// 從四個八位元組建立新的 IPv4 位址。
     ///
-    /// The result will represent the IP address `a`.`b`.`c`.`d`.
+    /// 結果將代表 IP 位址 `a`.`b`.`c`.`d`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -496,9 +492,9 @@ impl Ipv4Addr {
         Ipv4Addr { octets: [a, b, c, d] }
     }
 
-    /// The size of an IPv4 address in bits.
+    /// IPv4 位址的位元大小。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -508,15 +504,14 @@ impl Ipv4Addr {
     #[stable(feature = "ip_bits", since = "1.80.0")]
     pub const BITS: u32 = 32;
 
-    /// Converts an IPv4 address into a `u32` representation using native byte order.
+    /// 將 IPv4 位址轉換為使用本機位元組順序的 `u32` 表示。
     ///
-    /// Although IPv4 addresses are big-endian, the `u32` value will use the target platform's
-    /// native byte order. That is, the `u32` value is an integer representation of the IPv4
-    /// address and not an integer interpretation of the IPv4 address's big-endian bitstring. This
-    /// means that the `u32` value masked with `0xffffff00` will set the last octet in the address
-    /// to 0, regardless of the target platform's endianness.
+    /// 儘管 IPv4 位址是大端序的，`u32` 值將使用目標平台的本機位元組順序。
+    /// 也就是說，`u32` 值是 IPv4 位址的整數表示，而非 IPv4 位址大端序位串的整數解釋。
+    /// 這意味著 `u32` 值與 `0xffffff00` 進行位元 AND 運算，
+    /// 將把位址的最後一個八位元組設為 0，無論目標平台的端序如何。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -541,11 +536,11 @@ impl Ipv4Addr {
         u32::from_be_bytes(self.octets)
     }
 
-    /// Converts a native byte order `u32` into an IPv4 address.
+    /// 將本機位元組順序的 `u32` 轉換為 IPv4 位址。
     ///
-    /// See [`Ipv4Addr::to_bits`] for an explanation on endianness.
+    /// 有關端序的說明，請參閱 [`Ipv4Addr::to_bits`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -561,9 +556,9 @@ impl Ipv4Addr {
         Ipv4Addr { octets: bits.to_be_bytes() }
     }
 
-    /// An IPv4 address with the address pointing to localhost: `127.0.0.1`
+    /// 指向本機的 IPv4 位址：`127.0.0.1`
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -574,11 +569,11 @@ impl Ipv4Addr {
     #[stable(feature = "ip_constructors", since = "1.30.0")]
     pub const LOCALHOST: Self = Ipv4Addr::new(127, 0, 0, 1);
 
-    /// An IPv4 address representing an unspecified address: `0.0.0.0`
+    /// 代表未指定位址的 IPv4 位址：`0.0.0.0`
     ///
-    /// This corresponds to the constant `INADDR_ANY` in other languages.
+    /// 這對應於其他語言中的常數 `INADDR_ANY`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -590,9 +585,9 @@ impl Ipv4Addr {
     #[stable(feature = "ip_constructors", since = "1.30.0")]
     pub const UNSPECIFIED: Self = Ipv4Addr::new(0, 0, 0, 0);
 
-    /// An IPv4 address representing the broadcast address: `255.255.255.255`.
+    /// 代表廣播位址的 IPv4 位址：`255.255.255.255`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -603,9 +598,9 @@ impl Ipv4Addr {
     #[stable(feature = "ip_constructors", since = "1.30.0")]
     pub const BROADCAST: Self = Ipv4Addr::new(255, 255, 255, 255);
 
-    /// Returns the four eight-bit integers that make up this address.
+    /// 回傳組成此位址的四個八位元整數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -621,9 +616,9 @@ impl Ipv4Addr {
         self.octets
     }
 
-    /// Creates an `Ipv4Addr` from a four element byte array.
+    /// 從四元素位元組陣列建立 `Ipv4Addr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -639,10 +634,9 @@ impl Ipv4Addr {
         Ipv4Addr { octets }
     }
 
-    /// Returns the four eight-bit integers that make up this address
-    /// as a slice.
+    /// 以切片形式回傳組成此位址的四個八位元整數。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip_as_octets)]
@@ -658,14 +652,14 @@ impl Ipv4Addr {
         &self.octets
     }
 
-    /// Returns [`true`] for the special 'unspecified' address (`0.0.0.0`).
+    /// 若為特殊的「未指定」位址 (`0.0.0.0`) 則回傳 [`true`]。
     ///
-    /// This property is defined in _UNIX Network Programming, Second Edition_,
-    /// W. Richard Stevens, p. 891; see also [ip7].
+    /// 此屬性定義於 _UNIX Network Programming, Second Edition_，
+    /// W. Richard Stevens 著，第 891 頁；另請參閱 [ip7]。
     ///
     /// [ip7]: https://man7.org/linux/man-pages/man7/ip.7.html
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -681,13 +675,13 @@ impl Ipv4Addr {
         u32::from_be_bytes(self.octets) == 0
     }
 
-    /// Returns [`true`] if this is a loopback address (`127.0.0.0/8`).
+    /// 若為迴路位址 (`127.0.0.0/8`) 則回傳 [`true`]。
     ///
-    /// This property is defined by [IETF RFC 1122].
+    /// 此屬性由 [IETF RFC 1122] 定義。
     ///
     /// [IETF RFC 1122]: https://tools.ietf.org/html/rfc1122
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -703,9 +697,9 @@ impl Ipv4Addr {
         self.octets()[0] == 127
     }
 
-    /// Returns [`true`] if this is a private address.
+    /// 若為私有位址則回傳 [`true`]。
     ///
-    /// The private address ranges are defined in [IETF RFC 1918] and include:
+    /// 私有位址範圍在 [IETF RFC 1918] 中定義，包括：
     ///
     ///  - `10.0.0.0/8`
     ///  - `172.16.0.0/12`
@@ -713,7 +707,7 @@ impl Ipv4Addr {
     ///
     /// [IETF RFC 1918]: https://tools.ietf.org/html/rfc1918
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -739,13 +733,13 @@ impl Ipv4Addr {
         }
     }
 
-    /// Returns [`true`] if the address is link-local (`169.254.0.0/16`).
+    /// 若位址為鏈路本地位址 (`169.254.0.0/16`) 則回傳 [`true`]。
     ///
-    /// This property is defined by [IETF RFC 3927].
+    /// 此屬性由 [IETF RFC 3927] 定義。
     ///
     /// [IETF RFC 3927]: https://tools.ietf.org/html/rfc3927
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -762,32 +756,31 @@ impl Ipv4Addr {
         matches!(self.octets(), [169, 254, ..])
     }
 
-    /// Returns [`true`] if the address appears to be globally reachable
-    /// as specified by the [IANA IPv4 Special-Purpose Address Registry].
+    /// 若位址按 [IANA IPv4 Special-Purpose Address Registry] 的規定看起來是全域可達的
+    /// 則回傳 [`true`]。
     ///
-    /// Whether or not an address is practically reachable will depend on your
-    /// network configuration. Most IPv4 addresses are globally reachable, unless
-    /// they are specifically defined as *not* globally reachable.
+    /// 位址是否在實際上可達取決於您的網路配置。大多數 IPv4 位址是全域可達的，
+    /// 除非它們被明確定義為*不*可全域到達。
     ///
-    /// Non-exhaustive list of notable addresses that are not globally reachable:
+    /// 不可全域到達的值得注意位址的非完整清單：
     ///
-    /// - The [unspecified address] ([`is_unspecified`](Ipv4Addr::is_unspecified))
-    /// - Addresses reserved for private use ([`is_private`](Ipv4Addr::is_private))
-    /// - Addresses in the shared address space ([`is_shared`](Ipv4Addr::is_shared))
-    /// - Loopback addresses ([`is_loopback`](Ipv4Addr::is_loopback))
-    /// - Link-local addresses ([`is_link_local`](Ipv4Addr::is_link_local))
-    /// - Addresses reserved for documentation ([`is_documentation`](Ipv4Addr::is_documentation))
-    /// - Addresses reserved for benchmarking ([`is_benchmarking`](Ipv4Addr::is_benchmarking))
-    /// - Reserved addresses ([`is_reserved`](Ipv4Addr::is_reserved))
-    /// - The [broadcast address] ([`is_broadcast`](Ipv4Addr::is_broadcast))
+    /// - [未指定位址][unspecified address]（[`is_unspecified`](Ipv4Addr::is_unspecified)）
+    /// - 保留給私有使用的位址（[`is_private`](Ipv4Addr::is_private)）
+    /// - 共享位址空間中的位址（[`is_shared`](Ipv4Addr::is_shared)）
+    /// - 迴路位址（[`is_loopback`](Ipv4Addr::is_loopback)）
+    /// - 鏈路本地位址（[`is_link_local`](Ipv4Addr::is_link_local)）
+    /// - 保留給文件的位址（[`is_documentation`](Ipv4Addr::is_documentation)）
+    /// - 保留給基準測試的位址（[`is_benchmarking`](Ipv4Addr::is_benchmarking)）
+    /// - 保留位址（[`is_reserved`](Ipv4Addr::is_reserved)）
+    /// - [廣播位址][broadcast address]（[`is_broadcast`](Ipv4Addr::is_broadcast)）
     ///
-    /// For the complete overview of which addresses are globally reachable, see the table at the [IANA IPv4 Special-Purpose Address Registry].
+    /// 有關哪些位址是全域可達的完整概述，請參閱 [IANA IPv4 Special-Purpose Address Registry] 中的表格。
     ///
     /// [IANA IPv4 Special-Purpose Address Registry]: https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml
     /// [unspecified address]: Ipv4Addr::UNSPECIFIED
     /// [broadcast address]: Ipv4Addr::BROADCAST
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -854,12 +847,12 @@ impl Ipv4Addr {
             || self.is_broadcast())
     }
 
-    /// Returns [`true`] if this address is part of the Shared Address Space defined in
-    /// [IETF RFC 6598] (`100.64.0.0/10`).
+    /// 若此位址是 [IETF RFC 6598] 中定義的共享位址空間 (`100.64.0.0/10`) 的一部分
+    /// 則回傳 [`true`]。
     ///
     /// [IETF RFC 6598]: https://tools.ietf.org/html/rfc6598
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -876,16 +869,15 @@ impl Ipv4Addr {
         self.octets()[0] == 100 && (self.octets()[1] & 0b1100_0000 == 0b0100_0000)
     }
 
-    /// Returns [`true`] if this address part of the `198.18.0.0/15` range, which is reserved for
-    /// network devices benchmarking.
+    /// 若此位址屬於 `198.18.0.0/15` 範圍（保留給網路設備基準測試）則回傳 [`true`]。
     ///
-    /// This range is defined in [IETF RFC 2544] as `192.18.0.0` through
-    /// `198.19.255.255` but [errata 423] corrects it to `198.18.0.0/15`.
+    /// 此範圍在 [IETF RFC 2544] 中定義為 `192.18.0.0` 至 `198.19.255.255`，
+    /// 但 [errata 423] 將其更正為 `198.18.0.0/15`。
     ///
     /// [IETF RFC 2544]: https://tools.ietf.org/html/rfc2544
     /// [errata 423]: https://www.rfc-editor.org/errata/eid423
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -903,23 +895,20 @@ impl Ipv4Addr {
         self.octets()[0] == 198 && (self.octets()[1] & 0xfe) == 18
     }
 
-    /// Returns [`true`] if this address is reserved by IANA for future use.
+    /// 若此位址由 IANA 保留以供未來使用則回傳 [`true`]。
     ///
-    /// [IETF RFC 1112] defines the block of reserved addresses as `240.0.0.0/4`.
-    /// This range normally includes the broadcast address `255.255.255.255`, but
-    /// this implementation explicitly excludes it, since it is obviously not
-    /// reserved for future use.
+    /// [IETF RFC 1112] 將保留位址的區塊定義為 `240.0.0.0/4`。
+    /// 此範圍通常包括廣播位址 `255.255.255.255`，但此實作明確排除它，
+    /// 因為它顯然不是為了未來使用而保留的。
     ///
     /// [IETF RFC 1112]: https://tools.ietf.org/html/rfc1112
     ///
-    /// # Warning
+    /// # 警告
     ///
-    /// As IANA assigns new addresses, this method will be
-    /// updated. This may result in non-reserved addresses being
-    /// treated as reserved in code that relies on an outdated version
-    /// of this method.
+    /// 隨著 IANA 指派新位址，此方法將被更新。這可能導致非保留位址在依賴此方法
+    /// 過時版本的程式碼中被視為保留位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -939,14 +928,14 @@ impl Ipv4Addr {
         self.octets()[0] & 240 == 240 && !self.is_broadcast()
     }
 
-    /// Returns [`true`] if this is a multicast address (`224.0.0.0/4`).
+    /// 若為多播位址 (`224.0.0.0/4`) 則回傳 [`true`]。
     ///
-    /// Multicast addresses have a most significant octet between `224` and `239`,
-    /// and is defined by [IETF RFC 5771].
+    /// 多播位址的最高有效八位元組在 `224` 和 `239` 之間，
+    /// 由 [IETF RFC 5771] 定義。
     ///
     /// [IETF RFC 5771]: https://tools.ietf.org/html/rfc5771
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -963,13 +952,13 @@ impl Ipv4Addr {
         self.octets()[0] >= 224 && self.octets()[0] <= 239
     }
 
-    /// Returns [`true`] if this is a broadcast address (`255.255.255.255`).
+    /// 若為廣播位址 (`255.255.255.255`) 則回傳 [`true`]。
     ///
-    /// A broadcast address has all octets set to `255` as defined in [IETF RFC 919].
+    /// 廣播位址的所有八位元組都設為 `255`，如 [IETF RFC 919] 所定義。
     ///
     /// [IETF RFC 919]: https://tools.ietf.org/html/rfc919
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -985,9 +974,9 @@ impl Ipv4Addr {
         u32::from_be_bytes(self.octets()) == u32::from_be_bytes(Self::BROADCAST.octets())
     }
 
-    /// Returns [`true`] if this address is in a range designated for documentation.
+    /// 若此位址在指定用於文件的範圍內則回傳 [`true`]。
     ///
-    /// This is defined in [IETF RFC 5737]:
+    /// 此範圍在 [IETF RFC 5737] 中定義：
     ///
     /// - `192.0.2.0/24` (TEST-NET-1)
     /// - `198.51.100.0/24` (TEST-NET-2)
@@ -995,7 +984,7 @@ impl Ipv4Addr {
     ///
     /// [IETF RFC 5737]: https://tools.ietf.org/html/rfc5737
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -1013,17 +1002,17 @@ impl Ipv4Addr {
         matches!(self.octets(), [192, 0, 2, _] | [198, 51, 100, _] | [203, 0, 113, _])
     }
 
-    /// Converts this address to an [IPv4-compatible] [`IPv6` address].
+    /// 將此位址轉換為 [IPv4 相容][IPv4-compatible] 的 [`IPv6` 位址][`IPv6` address]。
     ///
-    /// `a.b.c.d` becomes `::a.b.c.d`
+    /// `a.b.c.d` 變為 `::a.b.c.d`
     ///
-    /// Note that IPv4-compatible addresses have been officially deprecated.
-    /// If you don't explicitly need an IPv4-compatible address for legacy reasons, consider using `to_ipv6_mapped` instead.
+    /// 注意 IPv4 相容位址已被正式棄用。
+    /// 若非出於遺留原因明確需要 IPv4 相容位址，請考慮改用 `to_ipv6_mapped`。
     ///
     /// [IPv4-compatible]: Ipv6Addr#ipv4-compatible-ipv6-addresses
     /// [`IPv6` address]: Ipv6Addr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{Ipv4Addr, Ipv6Addr};
@@ -1043,14 +1032,14 @@ impl Ipv4Addr {
         Ipv6Addr { octets: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, a, b, c, d] }
     }
 
-    /// Converts this address to an [IPv4-mapped] [`IPv6` address].
+    /// 將此位址轉換為 [IPv4 映射][IPv4-mapped] 的 [`IPv6` 位址][`IPv6` address]。
     ///
-    /// `a.b.c.d` becomes `::ffff:a.b.c.d`
+    /// `a.b.c.d` 變為 `::ffff:a.b.c.d`
     ///
     /// [IPv4-mapped]: Ipv6Addr#ipv4-mapped-ipv6-addresses
     /// [`IPv6` address]: Ipv6Addr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{Ipv4Addr, Ipv6Addr};
@@ -1089,9 +1078,9 @@ impl fmt::Debug for IpAddr {
 #[stable(feature = "ip_from_ip", since = "1.16.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<Ipv4Addr> for IpAddr {
-    /// Copies this address to a new `IpAddr::V4`.
+    /// 將此位址複製到新的 `IpAddr::V4`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr};
@@ -1112,9 +1101,9 @@ impl const From<Ipv4Addr> for IpAddr {
 #[stable(feature = "ip_from_ip", since = "1.16.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<Ipv6Addr> for IpAddr {
-    /// Copies this address to a new `IpAddr::V6`.
+    /// 將此位址複製到新的 `IpAddr::V6`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv6Addr};
@@ -1223,7 +1212,7 @@ impl Ord for Ipv4Addr {
 #[stable(feature = "ip_u32", since = "1.1.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<Ipv4Addr> for u32 {
-    /// Uses [`Ipv4Addr::to_bits`] to convert an IPv4 address to a host byte order `u32`.
+    /// 使用 [`Ipv4Addr::to_bits`] 將 IPv4 位址轉換為主機位元組順序的 `u32`。
     #[inline]
     fn from(ip: Ipv4Addr) -> u32 {
         ip.to_bits()
@@ -1233,7 +1222,7 @@ impl const From<Ipv4Addr> for u32 {
 #[stable(feature = "ip_u32", since = "1.1.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<u32> for Ipv4Addr {
-    /// Uses [`Ipv4Addr::from_bits`] to convert a host byte order `u32` into an IPv4 address.
+    /// 使用 [`Ipv4Addr::from_bits`] 將主機位元組順序的 `u32` 轉換為 IPv4 位址。
     #[inline]
     fn from(ip: u32) -> Ipv4Addr {
         Ipv4Addr::from_bits(ip)
@@ -1243,9 +1232,9 @@ impl const From<u32> for Ipv4Addr {
 #[stable(feature = "from_slice_v4", since = "1.9.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<[u8; 4]> for Ipv4Addr {
-    /// Creates an `Ipv4Addr` from a four element byte array.
+    /// 從四元素位元組陣列建立 `Ipv4Addr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv4Addr;
@@ -1262,9 +1251,9 @@ impl const From<[u8; 4]> for Ipv4Addr {
 #[stable(feature = "ip_from_slice", since = "1.17.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<[u8; 4]> for IpAddr {
-    /// Creates an `IpAddr::V4` from a four element byte array.
+    /// 從四元素位元組陣列建立 `IpAddr::V4`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv4Addr};
@@ -1279,11 +1268,11 @@ impl const From<[u8; 4]> for IpAddr {
 }
 
 impl Ipv6Addr {
-    /// Creates a new IPv6 address from eight 16-bit segments.
+    /// 從八個 16 位元區段建立新的 IPv6 位址。
     ///
-    /// The result will represent the IP address `a:b:c:d:e:f:g:h`.
+    /// 結果將代表 IP 位址 `a:b:c:d:e:f:g:h`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1312,9 +1301,9 @@ impl Ipv6Addr {
         }
     }
 
-    /// The size of an IPv6 address in bits.
+    /// IPv6 位址的位元大小。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1324,15 +1313,14 @@ impl Ipv6Addr {
     #[stable(feature = "ip_bits", since = "1.80.0")]
     pub const BITS: u32 = 128;
 
-    /// Converts an IPv6 address into a `u128` representation using native byte order.
+    /// 將 IPv6 位址轉換為使用本機位元組順序的 `u128` 表示。
     ///
-    /// Although IPv6 addresses are big-endian, the `u128` value will use the target platform's
-    /// native byte order. That is, the `u128` value is an integer representation of the IPv6
-    /// address and not an integer interpretation of the IPv6 address's big-endian bitstring. This
-    /// means that the `u128` value masked with `0xffffffffffffffffffffffffffff0000_u128` will set
-    /// the last segment in the address to 0, regardless of the target platform's endianness.
+    /// 儘管 IPv6 位址是大端序的，`u128` 值將使用目標平台的本機位元組順序。
+    /// 也就是說，`u128` 值是 IPv6 位址的整數表示，而非 IPv6 位址大端序位串的整數解釋。
+    /// 這意味著 `u128` 值與 `0xffffffffffffffffffffffffffff0000_u128` 進行位元 AND 運算，
+    /// 將把位址的最後一個區段設為 0，無論目標平台的端序如何。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1368,11 +1356,11 @@ impl Ipv6Addr {
         u128::from_be_bytes(self.octets)
     }
 
-    /// Converts a native byte order `u128` into an IPv6 address.
+    /// 將本機位元組順序的 `u128` 轉換為 IPv6 位址。
     ///
-    /// See [`Ipv6Addr::to_bits`] for an explanation on endianness.
+    /// 有關端序的說明，請參閱 [`Ipv6Addr::to_bits`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1393,12 +1381,11 @@ impl Ipv6Addr {
         Ipv6Addr { octets: bits.to_be_bytes() }
     }
 
-    /// An IPv6 address representing localhost: `::1`.
+    /// 代表本機的 IPv6 位址：`::1`。
     ///
-    /// This corresponds to constant `IN6ADDR_LOOPBACK_INIT` or `in6addr_loopback` in other
-    /// languages.
+    /// 這對應於其他語言中的常數 `IN6ADDR_LOOPBACK_INIT` 或 `in6addr_loopback`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1411,11 +1398,11 @@ impl Ipv6Addr {
     #[stable(feature = "ip_constructors", since = "1.30.0")]
     pub const LOCALHOST: Self = Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 1);
 
-    /// An IPv6 address representing the unspecified address: `::`.
+    /// 代表未指定位址的 IPv6 位址：`::`。
     ///
-    /// This corresponds to constant `IN6ADDR_ANY_INIT` or `in6addr_any` in other languages.
+    /// 這對應於其他語言中的常數 `IN6ADDR_ANY_INIT` 或 `in6addr_any`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1428,9 +1415,9 @@ impl Ipv6Addr {
     #[stable(feature = "ip_constructors", since = "1.30.0")]
     pub const UNSPECIFIED: Self = Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 0);
 
-    /// Returns the eight 16-bit segments that make up this address.
+    /// 回傳組成此位址的八個 16 位元區段。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1459,9 +1446,9 @@ impl Ipv6Addr {
         ]
     }
 
-    /// Creates an `Ipv6Addr` from an eight element 16-bit array.
+    /// 從八元素 16 位元陣列建立 `Ipv6Addr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1487,13 +1474,13 @@ impl Ipv6Addr {
         Ipv6Addr::new(a, b, c, d, e, f, g, h)
     }
 
-    /// Returns [`true`] for the special 'unspecified' address (`::`).
+    /// 若為特殊的「未指定」位址 (`::`) 則回傳 [`true`]。
     ///
-    /// This property is defined in [IETF RFC 4291].
+    /// 此屬性在 [IETF RFC 4291] 中定義。
     ///
     /// [IETF RFC 4291]: https://tools.ietf.org/html/rfc4291
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1509,15 +1496,15 @@ impl Ipv6Addr {
         u128::from_be_bytes(self.octets()) == u128::from_be_bytes(Ipv6Addr::UNSPECIFIED.octets())
     }
 
-    /// Returns [`true`] if this is the [loopback address] (`::1`),
-    /// as defined in [IETF RFC 4291 section 2.5.3].
+    /// 若為[迴路位址][loopback address] (`::1`)（如 [IETF RFC 4291 section 2.5.3] 所定義）
+    /// 則回傳 [`true`]。
     ///
-    /// Contrary to IPv4, in IPv6 there is only one loopback address.
+    /// 與 IPv4 不同，IPv6 中只有一個迴路位址。
     ///
     /// [loopback address]: Ipv6Addr::LOCALHOST
     /// [IETF RFC 4291 section 2.5.3]: https://tools.ietf.org/html/rfc4291#section-2.5.3
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1533,35 +1520,32 @@ impl Ipv6Addr {
         u128::from_be_bytes(self.octets()) == u128::from_be_bytes(Ipv6Addr::LOCALHOST.octets())
     }
 
-    /// Returns [`true`] if the address appears to be globally reachable
-    /// as specified by the [IANA IPv6 Special-Purpose Address Registry].
+    /// 若位址按 [IANA IPv6 Special-Purpose Address Registry] 的規定看起來是全域可達的
+    /// 則回傳 [`true`]。
     ///
-    /// Whether or not an address is practically reachable will depend on your
-    /// network configuration. Most IPv6 addresses are globally reachable, unless
-    /// they are specifically defined as *not* globally reachable.
+    /// 位址是否在實際上可達取決於您的網路配置。大多數 IPv6 位址是全域可達的，
+    /// 除非它們被明確定義為*不*可全域到達。
     ///
-    /// Non-exhaustive list of notable addresses that are not globally reachable:
-    /// - The [unspecified address] ([`is_unspecified`](Ipv6Addr::is_unspecified))
-    /// - The [loopback address] ([`is_loopback`](Ipv6Addr::is_loopback))
-    /// - IPv4-mapped addresses
-    /// - Addresses reserved for benchmarking ([`is_benchmarking`](Ipv6Addr::is_benchmarking))
-    /// - Addresses reserved for documentation ([`is_documentation`](Ipv6Addr::is_documentation))
-    /// - Unique local addresses ([`is_unique_local`](Ipv6Addr::is_unique_local))
-    /// - Unicast addresses with link-local scope ([`is_unicast_link_local`](Ipv6Addr::is_unicast_link_local))
+    /// 不可全域到達的值得注意位址的非完整清單：
+    /// - [未指定位址][unspecified address]（[`is_unspecified`](Ipv6Addr::is_unspecified)）
+    /// - [迴路位址][loopback address]（[`is_loopback`](Ipv6Addr::is_loopback)）
+    /// - IPv4 映射位址
+    /// - 保留給基準測試的位址（[`is_benchmarking`](Ipv6Addr::is_benchmarking)）
+    /// - 保留給文件的位址（[`is_documentation`](Ipv6Addr::is_documentation)）
+    /// - 唯一本地位址（[`is_unique_local`](Ipv6Addr::is_unique_local)）
+    /// - 具有鏈路本地範圍的單播位址（[`is_unicast_link_local`](Ipv6Addr::is_unicast_link_local)）
     ///
-    /// For the complete overview of which addresses are globally reachable, see the table at the [IANA IPv6 Special-Purpose Address Registry].
+    /// 有關哪些位址是全域可達的完整概述，請參閱 [IANA IPv6 Special-Purpose Address Registry] 中的表格。
     ///
-    /// Note that an address having global scope is not the same as being globally reachable,
-    /// and there is no direct relation between the two concepts: There exist addresses with global scope
-    /// that are not globally reachable (for example unique local addresses),
-    /// and addresses that are globally reachable without having global scope
-    /// (multicast addresses with non-global scope).
+    /// 注意，具有全域範圍的位址與全域可達不同，兩者之間沒有直接關係：
+    /// 存在具有全域範圍但不可全域到達的位址（例如唯一本地位址），
+    /// 以及沒有全域範圍但可全域到達的位址（具有非全域範圍的多播位址）。
     ///
     /// [IANA IPv6 Special-Purpose Address Registry]: https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml
     /// [unspecified address]: Ipv6Addr::UNSPECIFIED
     /// [loopback address]: Ipv6Addr::LOCALHOST
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -1635,13 +1619,13 @@ impl Ipv6Addr {
             || self.is_unicast_link_local())
     }
 
-    /// Returns [`true`] if this is a unique local address (`fc00::/7`).
+    /// 若為唯一本地位址 (`fc00::/7`) 則回傳 [`true`]。
     ///
-    /// This property is defined in [IETF RFC 4193].
+    /// 此屬性在 [IETF RFC 4193] 中定義。
     ///
     /// [IETF RFC 4193]: https://tools.ietf.org/html/rfc4193
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1657,13 +1641,13 @@ impl Ipv6Addr {
         (self.segments()[0] & 0xfe00) == 0xfc00
     }
 
-    /// Returns [`true`] if this is a unicast address, as defined by [IETF RFC 4291].
-    /// Any address that is not a [multicast address] (`ff00::/8`) is unicast.
+    /// 若為單播位址（如 [IETF RFC 4291] 所定義）則回傳 [`true`]。
+    /// 任何不是[多播位址][multicast address] (`ff00::/8`) 的位址都是單播位址。
     ///
     /// [IETF RFC 4291]: https://tools.ietf.org/html/rfc4291
     /// [multicast address]: Ipv6Addr::is_multicast
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -1685,12 +1669,11 @@ impl Ipv6Addr {
         !self.is_multicast()
     }
 
-    /// Returns `true` if the address is a unicast address with link-local scope,
-    /// as defined in [RFC 4291].
+    /// 若位址是具有鏈路本地範圍的單播位址（如 [RFC 4291] 所定義）則回傳 `true`。
     ///
-    /// A unicast address has link-local scope if it has the prefix `fe80::/10`, as per [RFC 4291 section 2.4].
-    /// Note that this encompasses more addresses than those defined in [RFC 4291 section 2.5.6],
-    /// which describes "Link-Local IPv6 Unicast Addresses" as having the following stricter format:
+    /// 根據 [RFC 4291 section 2.4]，若單播位址具有前綴 `fe80::/10` 則具有鏈路本地範圍。
+    /// 注意這涵蓋了比 [RFC 4291 section 2.5.6] 中定義的更多位址，
+    /// 後者將「鏈路本地 IPv6 單播位址」描述為具有以下更嚴格的格式：
     ///
     /// ```text
     /// | 10 bits  |         54 bits         |          64 bits           |
@@ -1698,12 +1681,13 @@ impl Ipv6Addr {
     /// |1111111010|           0             |       interface ID         |
     /// +----------+-------------------------+----------------------------+
     /// ```
-    /// So while currently the only addresses with link-local scope an application will encounter are all in `fe80::/64`,
-    /// this might change in the future with the publication of new standards. More addresses in `fe80::/10` could be allocated,
-    /// and those addresses will have link-local scope.
+    /// 因此，雖然目前應用程式遇到的具有鏈路本地範圍的位址都在 `fe80::/64` 中，
+    /// 但隨著新標準的發布，這可能在未來發生變化。可能會在 `fe80::/10` 中分配更多位址，
+    /// 這些位址將具有鏈路本地範圍。
     ///
-    /// Also note that while [RFC 4291 section 2.5.3] mentions about the [loopback address] (`::1`) that "it is treated as having Link-Local scope",
-    /// this does not mean that the loopback address actually has link-local scope and this method will return `false` on it.
+    /// 另請注意，雖然 [RFC 4291 section 2.5.3] 提到關於[迴路位址][loopback address] (`::1`)
+    /// 「它被視為具有鏈路本地範圍」，但這並不意味著迴路位址實際上具有鏈路本地範圍，
+    /// 此方法將對其回傳 `false`。
     ///
     /// [RFC 4291]: https://tools.ietf.org/html/rfc4291
     /// [RFC 4291 section 2.4]: https://tools.ietf.org/html/rfc4291#section-2.4
@@ -1711,7 +1695,7 @@ impl Ipv6Addr {
     /// [RFC 4291 section 2.5.6]: https://tools.ietf.org/html/rfc4291#section-2.5.6
     /// [loopback address]: Ipv6Addr::LOCALHOST
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1735,15 +1719,14 @@ impl Ipv6Addr {
         (self.segments()[0] & 0xffc0) == 0xfe80
     }
 
-    /// Returns [`true`] if this is an address reserved for documentation
-    /// (`2001:db8::/32` and `3fff::/20`).
+    /// 若此位址是保留用於文件說明的位址（`2001:db8::/32` 和 `3fff::/20`）則回傳 [`true`]。
     ///
-    /// This property is defined by [IETF RFC 3849] and [IETF RFC 9637].
+    /// 此屬性由 [IETF RFC 3849] 和 [IETF RFC 9637] 定義。
     ///
     /// [IETF RFC 3849]: https://tools.ietf.org/html/rfc3849
     /// [IETF RFC 9637]: https://tools.ietf.org/html/rfc9637
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -1761,10 +1744,10 @@ impl Ipv6Addr {
         matches!(self.segments(), [0x2001, 0xdb8, ..] | [0x3fff, 0..=0x0fff, ..])
     }
 
-    /// Returns [`true`] if this is an address reserved for benchmarking (`2001:2::/48`).
+    /// 若此位址是保留用於基準測試的位址（`2001:2::/48`）則回傳 [`true`]。
     ///
-    /// This property is defined in [IETF RFC 5180], where it is mistakenly specified as covering the range `2001:0200::/48`.
-    /// This is corrected in [IETF RFC Errata 1752] to `2001:0002::/48`.
+    /// 此屬性在 [IETF RFC 5180] 中定義，但該 RFC 誤將範圍指定為 `2001:0200::/48`。
+    /// 此錯誤已在 [IETF RFC Errata 1752] 中更正為 `2001:0002::/48`。
     ///
     /// [IETF RFC 5180]: https://tools.ietf.org/html/rfc5180
     /// [IETF RFC Errata 1752]: https://www.rfc-editor.org/errata_search.php?eid=1752
@@ -1784,17 +1767,17 @@ impl Ipv6Addr {
         (self.segments()[0] == 0x2001) && (self.segments()[1] == 0x2) && (self.segments()[2] == 0)
     }
 
-    /// Returns [`true`] if the address is a globally routable unicast address.
+    /// 若位址是全域可路由的單播位址則回傳 [`true`]。
     ///
-    /// The following return false:
+    /// 以下情況回傳 false：
     ///
-    /// - the loopback address
-    /// - the link-local addresses
-    /// - unique local addresses
-    /// - the unspecified address
-    /// - the address range reserved for documentation
+    /// - 迴路位址
+    /// - 鏈路本地位址
+    /// - 唯一本地位址
+    /// - 未指定位址
+    /// - 保留用於文件說明的位址範圍
     ///
-    /// This method returns [`true`] for site-local addresses as per [RFC 4291 section 2.5.7]
+    /// 此方法依據 [RFC 4291 第 2.5.7 節][RFC 4291 section 2.5.7] 對網站本地位址回傳 [`true`]
     ///
     /// ```no_rust
     /// The special behavior of [the site-local unicast] prefix defined in [RFC3513] must no longer
@@ -1804,7 +1787,7 @@ impl Ipv6Addr {
     ///
     /// [RFC 4291 section 2.5.7]: https://tools.ietf.org/html/rfc4291#section-2.5.7
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -1827,9 +1810,9 @@ impl Ipv6Addr {
             && !self.is_benchmarking()
     }
 
-    /// Returns the address's multicast scope if the address is multicast.
+    /// 若位址是多播位址則回傳該位址的多播範圍。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip)]
@@ -1862,13 +1845,13 @@ impl Ipv6Addr {
         }
     }
 
-    /// Returns [`true`] if this is a multicast address (`ff00::/8`).
+    /// 若此位址是多播位址（`ff00::/8`）則回傳 [`true`]。
     ///
-    /// This property is defined by [IETF RFC 4291].
+    /// 此屬性由 [IETF RFC 4291] 定義。
     ///
     /// [IETF RFC 4291]: https://tools.ietf.org/html/rfc4291
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -1884,12 +1867,11 @@ impl Ipv6Addr {
         (self.segments()[0] & 0xff00) == 0xff00
     }
 
-    /// Returns [`true`] if the address is an IPv4-mapped address (`::ffff:0:0/96`).
+    /// 若位址是 IPv4 映射位址（`::ffff:0:0/96`）則回傳 [`true`]。
     ///
-    /// IPv4-mapped addresses can be converted to their canonical IPv4 address with
-    /// [`to_ipv4_mapped`](Ipv6Addr::to_ipv4_mapped).
+    /// IPv4 映射位址可使用 [`to_ipv4_mapped`](Ipv6Addr::to_ipv4_mapped) 轉換為其標準 IPv4 位址。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// #![feature(ip)]
     ///
@@ -1908,17 +1890,17 @@ impl Ipv6Addr {
         matches!(self.segments(), [0, 0, 0, 0, 0, 0xffff, _, _])
     }
 
-    /// Converts this address to an [`IPv4` address] if it's an [IPv4-mapped] address,
-    /// as defined in [IETF RFC 4291 section 2.5.5.2], otherwise returns [`None`].
+    /// 若此位址是 [IPv4 映射][IPv4-mapped] 位址（如 [IETF RFC 4291 第 2.5.5.2 節][IETF RFC 4291 section 2.5.5.2] 所定義），
+    /// 則將其轉換為 [`IPv4` 位址][`IPv4` address]，否則回傳 [`None`]。
     ///
-    /// `::ffff:a.b.c.d` becomes `a.b.c.d`.
-    /// All addresses *not* starting with `::ffff` will return `None`.
+    /// `::ffff:a.b.c.d` 轉換為 `a.b.c.d`。
+    /// 所有*不*以 `::ffff` 開頭的位址將回傳 `None`。
     ///
     /// [`IPv4` address]: Ipv4Addr
     /// [IPv4-mapped]: Ipv6Addr
     /// [IETF RFC 4291 section 2.5.5.2]: https://tools.ietf.org/html/rfc4291#section-2.5.5.2
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{Ipv4Addr, Ipv6Addr};
@@ -1942,16 +1924,15 @@ impl Ipv6Addr {
         }
     }
 
-    /// Converts this address to an [`IPv4` address] if it is either
-    /// an [IPv4-compatible] address as defined in [IETF RFC 4291 section 2.5.5.1],
-    /// or an [IPv4-mapped] address as defined in [IETF RFC 4291 section 2.5.5.2],
-    /// otherwise returns [`None`].
+    /// 若此位址是 [IPv4 相容][IPv4-compatible] 位址（如 [IETF RFC 4291 第 2.5.5.1 節][IETF RFC 4291 section 2.5.5.1] 所定義）
+    /// 或 [IPv4 映射][IPv4-mapped] 位址（如 [IETF RFC 4291 第 2.5.5.2 節][IETF RFC 4291 section 2.5.5.2] 所定義），
+    /// 則將其轉換為 [`IPv4` 位址][`IPv4` address]，否則回傳 [`None`]。
     ///
-    /// Note that this will return an [`IPv4` address] for the IPv6 loopback address `::1`. Use
-    /// [`Ipv6Addr::to_ipv4_mapped`] to avoid this.
+    /// 注意此方法對 IPv6 迴路位址 `::1` 也會回傳 [`IPv4` 位址][`IPv4` address]。使用
+    /// [`Ipv6Addr::to_ipv4_mapped`] 可避免此情況。
     ///
-    /// `::a.b.c.d` and `::ffff:a.b.c.d` become `a.b.c.d`. `::1` becomes `0.0.0.1`.
-    /// All addresses *not* starting with either all zeroes or `::ffff` will return `None`.
+    /// `::a.b.c.d` 和 `::ffff:a.b.c.d` 轉換為 `a.b.c.d`。`::1` 轉換為 `0.0.0.1`。
+    /// 所有*不*以全零或 `::ffff` 開頭的位址將回傳 `None`。
     ///
     /// [`IPv4` address]: Ipv4Addr
     /// [IPv4-compatible]: Ipv6Addr#ipv4-compatible-ipv6-addresses
@@ -1959,7 +1940,7 @@ impl Ipv6Addr {
     /// [IETF RFC 4291 section 2.5.5.1]: https://tools.ietf.org/html/rfc4291#section-2.5.5.1
     /// [IETF RFC 4291 section 2.5.5.2]: https://tools.ietf.org/html/rfc4291#section-2.5.5.2
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{Ipv4Addr, Ipv6Addr};
@@ -1985,10 +1966,10 @@ impl Ipv6Addr {
         }
     }
 
-    /// Converts this address to an `IpAddr::V4` if it is an IPv4-mapped address,
-    /// otherwise returns self wrapped in an `IpAddr::V6`.
+    /// 若此位址是 IPv4 映射位址，則將其轉換為 `IpAddr::V4`，
+    /// 否則將 self 包裝在 `IpAddr::V6` 中回傳。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -2008,7 +1989,7 @@ impl Ipv6Addr {
         IpAddr::V6(*self)
     }
 
-    /// Returns the sixteen eight-bit integers the IPv6 address consists of.
+    /// 回傳 IPv6 位址由十六個八位元整數組成的陣列。
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -2024,9 +2005,9 @@ impl Ipv6Addr {
         self.octets
     }
 
-    /// Creates an `Ipv6Addr` from a sixteen element byte array.
+    /// 從十六個位元組的陣列建立 `Ipv6Addr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -2051,10 +2032,9 @@ impl Ipv6Addr {
         Ipv6Addr { octets }
     }
 
-    /// Returns the sixteen eight-bit integers the IPv6 address consists of
-    /// as a slice.
+    /// 以切片形式回傳 IPv6 位址由十六個八位元整數組成的陣列。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(ip_as_octets)]
@@ -2071,8 +2051,7 @@ impl Ipv6Addr {
     }
 }
 
-/// Writes an Ipv6Addr, conforming to the canonical style described by
-/// [RFC 5952](https://tools.ietf.org/html/rfc5952).
+/// 依照 [RFC 5952](https://tools.ietf.org/html/rfc5952) 描述的標準格式輸出 Ipv6Addr。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl fmt::Display for Ipv6Addr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -2114,7 +2093,7 @@ impl fmt::Display for Ipv6Addr {
                     longest
                 };
 
-                /// Writes a colon-separated part of the address.
+                /// 輸出以冒號分隔的位址片段。
                 #[inline]
                 fn fmt_subslice(f: &mut fmt::Formatter<'_>, chunk: &[u16]) -> fmt::Result {
                     if let Some((first, tail)) = chunk.split_first() {
@@ -2217,7 +2196,7 @@ impl Ord for Ipv6Addr {
 #[stable(feature = "i128", since = "1.26.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<Ipv6Addr> for u128 {
-    /// Uses [`Ipv6Addr::to_bits`] to convert an IPv6 address to a host byte order `u128`.
+    /// 使用 [`Ipv6Addr::to_bits`] 將 IPv6 位址轉換為主機位元組序的 `u128`。
     #[inline]
     fn from(ip: Ipv6Addr) -> u128 {
         ip.to_bits()
@@ -2226,7 +2205,7 @@ impl const From<Ipv6Addr> for u128 {
 #[stable(feature = "i128", since = "1.26.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<u128> for Ipv6Addr {
-    /// Uses [`Ipv6Addr::from_bits`] to convert a host byte order `u128` to an IPv6 address.
+    /// 使用 [`Ipv6Addr::from_bits`] 將主機位元組序的 `u128` 轉換為 IPv6 位址。
     #[inline]
     fn from(ip: u128) -> Ipv6Addr {
         Ipv6Addr::from_bits(ip)
@@ -2236,9 +2215,9 @@ impl const From<u128> for Ipv6Addr {
 #[stable(feature = "ipv6_from_octets", since = "1.9.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<[u8; 16]> for Ipv6Addr {
-    /// Creates an `Ipv6Addr` from a sixteen element byte array.
+    /// 從十六個位元組的陣列建立 `Ipv6Addr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -2264,9 +2243,9 @@ impl const From<[u8; 16]> for Ipv6Addr {
 #[stable(feature = "ipv6_from_segments", since = "1.16.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<[u16; 8]> for Ipv6Addr {
-    /// Creates an `Ipv6Addr` from an eight element 16-bit array.
+    /// 從八個元素的 16 位元陣列建立 `Ipv6Addr`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::Ipv6Addr;
@@ -2293,9 +2272,9 @@ impl const From<[u16; 8]> for Ipv6Addr {
 #[stable(feature = "ip_from_slice", since = "1.17.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<[u8; 16]> for IpAddr {
-    /// Creates an `IpAddr::V6` from a sixteen element byte array.
+    /// 從十六個位元組的陣列建立 `IpAddr::V6`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv6Addr};
@@ -2321,9 +2300,9 @@ impl const From<[u8; 16]> for IpAddr {
 #[stable(feature = "ip_from_slice", since = "1.17.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<[u16; 8]> for IpAddr {
-    /// Creates an `IpAddr::V6` from an eight element 16-bit array.
+    /// 從八個元素的 16 位元陣列建立 `IpAddr::V6`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::net::{IpAddr, Ipv6Addr};

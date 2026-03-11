@@ -4,26 +4,20 @@ use crate::ops;
 use crate::pin::Pin;
 use crate::task::{Context, Poll};
 
-/// A future represents an asynchronous computation, commonly obtained by use of
-/// [`async`].
+/// Future 代表一個非同步計算，通常透過 [`async`][async關鍵字] 取得。
 ///
-/// A future is a value that might not have finished computing yet. This kind of
-/// "asynchronous value" makes it possible for a thread to continue doing useful
-/// work while it waits for the value to become available.
+/// Future 是一個可能尚未完成計算的值。這種「非同步值」讓執行緒在等待值變為
+/// 可用時，能夠繼續執行有用的工作。
 ///
-/// # The `poll` method
+/// # `poll` 方法
 ///
-/// The core method of future, `poll`, *attempts* to resolve the future into a
-/// final value. This method does not block if the value is not ready. Instead,
-/// the current task is scheduled to be woken up when it's possible to make
-/// further progress by `poll`ing again. The `context` passed to the `poll`
-/// method can provide a [`Waker`], which is a handle for waking up the current
-/// task.
+/// Future 的核心方法 `poll`，*嘗試*將 future 解析為最終值。若值尚未就緒，此方法不會
+/// 阻塞。取而代之，當可以再次 `poll` 以取得進一步進展時，當前任務會被排程喚醒。
+/// 傳遞給 `poll` 方法的 `context` 可提供一個 [`Waker`]，用於喚醒當前任務的控制代碼。
 ///
-/// When using a future, you generally won't call `poll` directly, but instead
-/// `.await` the value.
+/// 使用 future 時，通常不會直接呼叫 `poll`，而是對值使用 `.await`。
 ///
-/// [`async`]: ../../std/keyword.async.html
+/// [async關鍵字]: ../../std/keyword.async.html
 /// [`Waker`]: crate::task::Waker
 #[doc(notable_trait)]
 #[doc(search_unbox)]
@@ -35,75 +29,57 @@ use crate::task::{Context, Poll};
     message = "`{Self}` is not a future"
 )]
 pub trait Future {
-    /// The type of value produced on completion.
+    /// 完成時產生的值的型別。
     #[stable(feature = "futures_api", since = "1.36.0")]
     #[lang = "future_output"]
     type Output;
 
-    /// Attempts to resolve the future to a final value, registering
-    /// the current task for wakeup if the value is not yet available.
+    /// 嘗試將 future 解析為最終值，若值尚未可用則為當前任務登記喚醒。
     ///
-    /// # Return value
+    /// # 回傳值
     ///
-    /// This function returns:
+    /// 此函式回傳：
     ///
-    /// - [`Poll::Pending`] if the future is not ready yet
-    /// - [`Poll::Ready(val)`] with the result `val` of this future if it
-    ///   finished successfully.
+    /// - [`Poll::Pending`] 若 future 尚未就緒
+    /// - [`Poll::Ready(val)`][Poll::Ready] 包含此 future 的結果 `val`，若其成功完成。
     ///
-    /// Once a future has finished, clients should not `poll` it again.
+    /// 一旦 future 完成，呼叫端不應再次 `poll` 它。
     ///
-    /// When a future is not ready yet, `poll` returns `Poll::Pending` and
-    /// stores a clone of the [`Waker`] copied from the current [`Context`].
-    /// This [`Waker`] is then woken once the future can make progress.
-    /// For example, a future waiting for a socket to become
-    /// readable would call `.clone()` on the [`Waker`] and store it.
-    /// When a signal arrives elsewhere indicating that the socket is readable,
-    /// [`Waker::wake`] is called and the socket future's task is awoken.
-    /// Once a task has been woken up, it should attempt to `poll` the future
-    /// again, which may or may not produce a final value.
+    /// 當 future 尚未就緒時，`poll` 回傳 `Poll::Pending` 並儲存從當前 [`Context`] 複製
+    /// 的 [`Waker`] 克隆。當 future 可以繼續進展時，此 [`Waker`] 隨即被喚醒。
+    /// 例如，等待 socket 變為可讀的 future 會對 [`Waker`] 呼叫 `.clone()` 並儲存它。
+    /// 當其他地方收到表示 socket 可讀的訊號時，[`Waker::wake`] 被呼叫，socket future
+    /// 的任務被喚醒。一旦任務被喚醒，它應嘗試再次 `poll` 這個 future，這可能會
+    /// 也可能不會產生最終值。
     ///
-    /// Note that on multiple calls to `poll`, only the [`Waker`] from the
-    /// [`Context`] passed to the most recent call should be scheduled to
-    /// receive a wakeup.
+    /// 請注意，在多次呼叫 `poll` 時，只有從最近一次呼叫傳入的 [`Context`] 中的
+    /// [`Waker`] 應被排程以接收喚醒。
     ///
-    /// # Runtime characteristics
+    /// # 執行期特性
     ///
-    /// Futures alone are *inert*; they must be *actively* `poll`ed for the
-    /// underlying computation to make progress, meaning that each time the
-    /// current task is woken up, it should actively re-`poll` pending futures
-    /// that it still has an interest in.
+    /// Future 本身是*惰性的*；它們必須被*主動地* `poll` 才能使底層計算取得進展，
+    /// 這意味著每次當前任務被喚醒時，它應主動重新 `poll` 其仍關注的待處理 future。
     ///
-    /// Having said that, some Futures may represent a value that is being
-    /// computed in a different task. In this case, the future's underlying
-    /// computation is simply acting as a conduit for a value being computed
-    /// by that other task, which will proceed independently of the Future.
-    /// Futures of this kind are typically obtained when spawning a new task into an
-    /// async runtime.
+    /// 話雖如此，某些 Future 可能代表正在另一個任務中計算的值。在這種情況下，
+    /// future 的底層計算只是作為該其他任務所計算值的導管，該任務將獨立於 Future
+    /// 繼續進行。這類 Future 通常在向非同步執行期派生新任務時取得。
     ///
-    /// The `poll` function should not be called repeatedly in a tight loop --
-    /// instead, it should only be called when the future indicates that it is
-    /// ready to make progress (by calling `wake()`). If you're familiar with the
-    /// `poll(2)` or `select(2)` syscalls on Unix it's worth noting that futures
-    /// typically do *not* suffer the same problems of "all wakeups must poll
-    /// all events"; they are more like `epoll(4)`.
+    /// `poll` 函式不應在緊密迴圈中反覆呼叫 —— 相反地，只應在 future 表示已準備好
+    /// 取得進展時呼叫（透過呼叫 `wake()`）。若你熟悉 Unix 上的 `poll(2)` 或
+    /// `select(2)` 系統呼叫，值得注意的是 future 通常*不會*遭遇「所有喚醒必須
+    /// poll 所有事件」的同樣問題；它們更像是 `epoll(4)`。
     ///
-    /// An implementation of `poll` should strive to return quickly, and should
-    /// not block. Returning quickly prevents unnecessarily clogging up
-    /// threads or event loops. If it is known ahead of time that a call to
-    /// `poll` may end up taking a while, the work should be offloaded to a
-    /// thread pool (or something similar) to ensure that `poll` can return
-    /// quickly.
+    /// `poll` 的實作應力求快速回傳，且不應阻塞。快速回傳可防止不必要地阻塞
+    /// 執行緒或事件迴圈。若事先已知對 `poll` 的呼叫可能需要一段時間，工作應
+    /// 轉移到執行緒池（或類似機制），以確保 `poll` 能快速回傳。
     ///
     /// # Panics
     ///
-    /// Once a future has completed (returned `Ready` from `poll`), calling its
-    /// `poll` method again may panic, block forever, or cause other kinds of
-    /// problems; the `Future` trait places no requirements on the effects of
-    /// such a call. However, as the `poll` method is not marked `unsafe`,
-    /// Rust's usual rules apply: calls must never cause undefined behavior
-    /// (memory corruption, incorrect use of `unsafe` functions, or the like),
-    /// regardless of the future's state.
+    /// 一旦 future 完成（從 `poll` 回傳 `Ready`），再次呼叫其 `poll` 方法可能會
+    /// panic、永久阻塞或導致其他問題；`Future` 特徵對此類呼叫的效果沒有任何要求。
+    /// 但是，由於 `poll` 方法未標記為 `unsafe`，Rust 的常規規則適用：呼叫絕不能
+    /// 導致未定義行為（記憶體損壞、不正確使用 `unsafe` 函式等），無論 future
+    /// 的狀態如何。
     ///
     /// [`Poll::Ready(val)`]: Poll::Ready
     /// [`Waker`]: crate::task::Waker

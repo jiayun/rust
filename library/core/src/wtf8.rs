@@ -1,15 +1,13 @@
-//! Implementation of [the WTF-8 encoding](https://simonsapin.github.io/wtf-8/).
+//! [WTF-8 編碼](https://simonsapin.github.io/wtf-8/)的實作。
 //!
-//! This library uses Rust’s type system to maintain
-//! [well-formedness](https://simonsapin.github.io/wtf-8/#well-formed),
-//! like the `String` and `&str` types do for UTF-8.
+//! 此函式庫使用 Rust 的型別系統來維護
+//! [良構性](https://simonsapin.github.io/wtf-8/#well-formed)，
+//! 就像 `String` 和 `&str` 型別對 UTF-8 所做的那樣。
 //!
-//! Since [WTF-8 must not be used
-//! for interchange](https://simonsapin.github.io/wtf-8/#intended-audience),
-//! this library deliberately does not provide access to the underlying bytes
-//! of WTF-8 strings,
-//! nor can it decode WTF-8 from arbitrary bytes.
-//! WTF-8 strings can be obtained from UTF-8, UTF-16, or code points.
+//! 由於 [WTF-8 不得用於資料交換](https://simonsapin.github.io/wtf-8/#intended-audience)，
+//! 此函式庫故意不提供對 WTF-8 字串底層位元組的存取，
+//! 也無法從任意位元組解碼 WTF-8。
+//! WTF-8 字串可以從 UTF-8、UTF-16 或碼位獲得。
 #![unstable(
     feature = "wtf8_internals",
     issue = "none",
@@ -28,17 +26,16 @@ use crate::num::niche_types::CodePointInner;
 use crate::str::next_code_point;
 use crate::{ops, slice, str};
 
-/// A Unicode code point: from U+0000 to U+10FFFF.
+/// Unicode 碼位：從 U+0000 到 U+10FFFF。
 ///
-/// Compares with the `char` type,
-/// which represents a Unicode scalar value:
-/// a code point that is not a surrogate (U+D800 to U+DFFF).
+/// 與 `char` 型別比較，`char` 代表 Unicode 純量值：
+/// 即不是代理碼位（U+D800 到 U+DFFF）的碼位。
 #[derive(Eq, PartialEq, Ord, PartialOrd, Clone, Copy)]
 #[doc(hidden)]
 pub struct CodePoint(CodePointInner);
 
-/// Format the code point as `U+` followed by four to six hexadecimal digits.
-/// Example: `U+1F4A9`
+/// 將碼位格式化為 `U+` 後跟四到六個十六進位數字。
+/// 範例：`U+1F4A9`
 impl fmt::Debug for CodePoint {
     #[inline]
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -47,39 +44,39 @@ impl fmt::Debug for CodePoint {
 }
 
 impl CodePoint {
-    /// Unsafely creates a new `CodePoint` without checking the value.
+    /// 不安全地建立一個新的 `CodePoint`，不檢查值。
     ///
-    /// Only use when `value` is known to be less than or equal to 0x10FFFF.
+    /// 只有在 `value` 已知小於或等於 0x10FFFF 時才使用。
     #[inline]
     pub unsafe fn from_u32_unchecked(value: u32) -> CodePoint {
         // SAFETY: Guaranteed by caller.
         CodePoint(unsafe { CodePointInner::new_unchecked(value) })
     }
 
-    /// Creates a new `CodePoint` if the value is a valid code point.
+    /// 若值為有效碼位則建立新的 `CodePoint`。
     ///
-    /// Returns `None` if `value` is above 0x10FFFF.
+    /// 若 `value` 大於 0x10FFFF 則回傳 `None`。
     #[inline]
     pub fn from_u32(value: u32) -> Option<CodePoint> {
         Some(CodePoint(CodePointInner::new(value)?))
     }
 
-    /// Creates a new `CodePoint` from a `char`.
+    /// 從 `char` 建立新的 `CodePoint`。
     ///
-    /// Since all Unicode scalar values are code points, this always succeeds.
+    /// 由於所有 Unicode 純量值都是碼位，此操作總是成功。
     #[inline]
     pub fn from_char(value: char) -> CodePoint {
         // SAFETY: All char are valid for this type.
         unsafe { CodePoint::from_u32_unchecked(value as u32) }
     }
 
-    /// Returns the numeric value of the code point.
+    /// 回傳碼位的數值。
     #[inline]
     pub fn to_u32(&self) -> u32 {
         self.0.as_inner()
     }
 
-    /// Returns the numeric value of the code point if it is a leading surrogate.
+    /// 若碼位是前導代理碼位，則回傳其數值。
     #[inline]
     pub fn to_lead_surrogate(&self) -> Option<u16> {
         match self.to_u32() {
@@ -88,7 +85,7 @@ impl CodePoint {
         }
     }
 
-    /// Returns the numeric value of the code point if it is a trailing surrogate.
+    /// 若碼位是尾隨代理碼位，則回傳其數值。
     #[inline]
     pub fn to_trail_surrogate(&self) -> Option<u16> {
         match self.to_u32() {
@@ -97,9 +94,9 @@ impl CodePoint {
         }
     }
 
-    /// Optionally returns a Unicode scalar value for the code point.
+    /// 選擇性地回傳碼位對應的 Unicode 純量值。
     ///
-    /// Returns `None` if the code point is a surrogate (from U+D800 to U+DFFF).
+    /// 若碼位是代理碼位（從 U+D800 到 U+DFFF）則回傳 `None`。
     #[inline]
     pub fn to_char(&self) -> Option<char> {
         match self.to_u32() {
@@ -109,20 +106,19 @@ impl CodePoint {
         }
     }
 
-    /// Returns a Unicode scalar value for the code point.
+    /// 回傳碼位對應的 Unicode 純量值。
     ///
-    /// Returns `'\u{FFFD}'` (the replacement character “�”)
-    /// if the code point is a surrogate (from U+D800 to U+DFFF).
+    /// 若碼位是代理碼位（從 U+D800 到 U+DFFF），則回傳 `'\u{FFFD}'`（替換字元「\u{FFFD}」）。
     #[inline]
     pub fn to_char_lossy(&self) -> char {
         self.to_char().unwrap_or(char::REPLACEMENT_CHARACTER)
     }
 }
 
-/// A borrowed slice of well-formed WTF-8 data.
+/// 良構 WTF-8 資料的借用切片。
 ///
-/// Similar to `&str`, but can additionally contain surrogate code points
-/// if they’re not in a surrogate pair.
+/// 類似於 `&str`，但可以額外包含代理碼位，
+/// 前提是它們不在代理對中。
 #[derive(Eq, Ord, PartialEq, PartialOrd)]
 #[repr(transparent)]
 #[rustc_has_incoherent_inherent_impls]
@@ -138,9 +134,8 @@ impl AsRef<[u8]> for Wtf8 {
     }
 }
 
-/// Formats the string in double quotes, with characters escaped according to
-/// [`char::escape_debug`] and unpaired surrogates represented as `\u{xxxx}`,
-/// where each `x` is a hexadecimal digit.
+/// 以雙引號格式化字串，字元依照 [`char::escape_debug`] 進行轉義，
+/// 未配對的代理碼位以 `\u{xxxx}` 表示，其中每個 `x` 是十六進位數字。
 impl fmt::Debug for Wtf8 {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         fn write_str_escaped(f: &mut fmt::Formatter<'_>, s: &str) -> fmt::Result {
@@ -174,8 +169,7 @@ impl fmt::Debug for Wtf8 {
     }
 }
 
-/// Formats the string with unpaired surrogates substituted with the replacement
-/// character, U+FFFD.
+/// 格式化字串，將未配對的代理碼位替換為替換字元 U+FFFD。
 impl fmt::Display for Wtf8 {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         let wtf8_bytes = &self.bytes;
@@ -201,34 +195,32 @@ impl fmt::Display for Wtf8 {
 }
 
 impl Wtf8 {
-    /// Creates a WTF-8 slice from a UTF-8 `&str` slice.
+    /// 從 UTF-8 `&str` 切片建立 WTF-8 切片。
     #[inline]
     pub fn from_str(value: &str) -> &Wtf8 {
         // SAFETY: Since WTF-8 is a superset of UTF-8, this always is valid.
         unsafe { Wtf8::from_bytes_unchecked(value.as_bytes()) }
     }
 
-    /// Creates a WTF-8 slice from a WTF-8 byte slice.
+    /// 從 WTF-8 位元組切片建立 WTF-8 切片。
     ///
-    /// Since the byte slice is not checked for valid WTF-8, this functions is
-    /// marked unsafe.
+    /// 由於位元組切片未檢查是否為合法的 WTF-8，此函式標記為 unsafe。
     #[inline]
     pub unsafe fn from_bytes_unchecked(value: &[u8]) -> &Wtf8 {
         // SAFETY: start with &[u8], end with fancy &[u8]
         unsafe { &*(value as *const [u8] as *const Wtf8) }
     }
 
-    /// Creates a mutable WTF-8 slice from a mutable WTF-8 byte slice.
+    /// 從可變的 WTF-8 位元組切片建立可變的 WTF-8 切片。
     ///
-    /// Since the byte slice is not checked for valid WTF-8, this functions is
-    /// marked unsafe.
+    /// 由於位元組切片未檢查是否為合法的 WTF-8，此函式標記為 unsafe。
     #[inline]
     pub unsafe fn from_mut_bytes_unchecked(value: &mut [u8]) -> &mut Wtf8 {
         // SAFETY: start with &mut [u8], end with fancy &mut [u8]
         unsafe { &mut *(value as *mut [u8] as *mut Wtf8) }
     }
 
-    /// Returns the length, in WTF-8 bytes.
+    /// 回傳 WTF-8 位元組的長度。
     #[inline]
     pub fn len(&self) -> usize {
         self.bytes.len()
@@ -239,12 +231,12 @@ impl Wtf8 {
         self.bytes.is_empty()
     }
 
-    /// Returns the code point at `position` if it is in the ASCII range,
-    /// or `b'\xFF'` otherwise.
+    /// 若 `position` 處的碼位在 ASCII 範圍內則回傳該碼位，
+    /// 否則回傳 `b'\xFF'`。
     ///
     /// # Panics
     ///
-    /// Panics if `position` is beyond the end of the string.
+    /// 若 `position` 超出字串末尾則 panic。
     #[inline]
     pub fn ascii_byte_at(&self, position: usize) -> u8 {
         match self.bytes[position] {
@@ -253,34 +245,34 @@ impl Wtf8 {
         }
     }
 
-    /// Returns an iterator for the string’s code points.
+    /// 回傳字串碼位的迭代器。
     #[inline]
     pub fn code_points(&self) -> Wtf8CodePoints<'_> {
         Wtf8CodePoints { bytes: self.bytes.iter() }
     }
 
-    /// Access raw bytes of WTF-8 data
+    /// 存取 WTF-8 資料的原始位元組
     #[inline]
     pub fn as_bytes(&self) -> &[u8] {
         &self.bytes
     }
 
-    /// Tries to convert the string to UTF-8 and return a `&str` slice.
+    /// 嘗試將字串轉換為 UTF-8 並回傳 `&str` 切片。
     ///
-    /// Returns `None` if the string contains surrogates.
+    /// 若字串包含代理碼位則回傳 `None`。
     ///
-    /// This does not copy the data.
+    /// 此操作不複製資料。
     #[inline]
     pub fn as_str(&self) -> Result<&str, str::Utf8Error> {
         str::from_utf8(&self.bytes)
     }
 
-    /// Converts the WTF-8 string to potentially ill-formed UTF-16
-    /// and return an iterator of 16-bit code units.
+    /// 將 WTF-8 字串轉換為可能不良構的 UTF-16，
+    /// 並回傳 16 位元碼元的迭代器。
     ///
-    /// This is lossless:
-    /// calling `Wtf8Buf::from_ill_formed_utf16` on the resulting code units
-    /// would always return the original WTF-8 string.
+    /// 此操作是無損的：
+    /// 對結果碼元呼叫 `Wtf8Buf::from_ill_formed_utf16` 將
+    /// 總是回傳原始的 WTF-8 字串。
     #[inline]
     pub fn encode_wide(&self) -> EncodeWide<'_> {
         EncodeWide { code_points: self.code_points(), extra: 0 }
@@ -353,12 +345,12 @@ impl Wtf8 {
     }
 }
 
-/// Returns a slice of the given string for the byte range \[`begin`..`end`).
+/// 回傳給定字串在位元組範圍 \[`begin`..`end`) 內的切片。
 ///
 /// # Panics
 ///
-/// Panics when `begin` and `end` do not point to code point boundaries,
-/// or point beyond the end of the string.
+/// 當 `begin` 和 `end` 未指向碼位邊界，
+/// 或指向字串末尾之後時 panic。
 impl ops::Index<ops::Range<usize>> for Wtf8 {
     type Output = Wtf8;
 
@@ -376,12 +368,12 @@ impl ops::Index<ops::Range<usize>> for Wtf8 {
     }
 }
 
-/// Returns a slice of the given string from byte `begin` to its end.
+/// 回傳給定字串從位元組 `begin` 到末尾的切片。
 ///
 /// # Panics
 ///
-/// Panics when `begin` is not at a code point boundary,
-/// or is beyond the end of the string.
+/// 當 `begin` 不在碼位邊界，
+/// 或超出字串末尾時 panic。
 impl ops::Index<ops::RangeFrom<usize>> for Wtf8 {
     type Output = Wtf8;
 
@@ -396,12 +388,12 @@ impl ops::Index<ops::RangeFrom<usize>> for Wtf8 {
     }
 }
 
-/// Returns a slice of the given string from its beginning to byte `end`.
+/// 回傳給定字串從開頭到位元組 `end` 的切片。
 ///
 /// # Panics
 ///
-/// Panics when `end` is not at a code point boundary,
-/// or is beyond the end of the string.
+/// 當 `end` 不在碼位邊界，
+/// 或超出字串末尾時 panic。
 impl ops::Index<ops::RangeTo<usize>> for Wtf8 {
     type Output = Wtf8;
 
@@ -432,7 +424,7 @@ fn decode_surrogate(second_byte: u8, third_byte: u8) -> u16 {
 }
 
 impl Wtf8 {
-    /// Copied from str::is_char_boundary
+    /// 複製自 str::is_char_boundary
     #[inline]
     pub fn is_code_point_boundary(&self, index: usize) -> bool {
         if index == 0 {
@@ -444,13 +436,12 @@ impl Wtf8 {
         }
     }
 
-    /// Verify that `index` is at the edge of either a valid UTF-8 codepoint
-    /// (i.e. a codepoint that's not a surrogate) or of the whole string.
+    /// 驗證 `index` 是否位於合法 UTF-8 碼位（即非代理碼位）的邊界
+    /// 或整個字串的邊界。
     ///
-    /// These are the cases currently permitted by `OsStr::self_encoded_bytes`.
-    /// Splitting between surrogates is valid as far as WTF-8 is concerned, but
-    /// we do not permit it in the public API because WTF-8 is considered an
-    /// implementation detail.
+    /// 這些是 `OsStr::self_encoded_bytes` 目前允許的情況。
+    /// 就 WTF-8 而言，在代理碼位之間分割是合法的，但
+    /// 我們在公開 API 中不允許這樣做，因為 WTF-8 被視為實作細節。
     #[track_caller]
     #[inline]
     pub fn check_utf8_boundary(&self, index: usize) {
@@ -473,7 +464,7 @@ impl Wtf8 {
     }
 }
 
-/// Copied from core::str::raw::slice_unchecked
+/// 複製自 core::str::raw::slice_unchecked
 #[inline]
 unsafe fn slice_unchecked(s: &Wtf8, begin: usize, end: usize) -> &Wtf8 {
     // SAFETY: memory layout of a &[u8] and &Wtf8 are the same
@@ -484,16 +475,16 @@ unsafe fn slice_unchecked(s: &Wtf8, begin: usize, end: usize) -> &Wtf8 {
     }
 }
 
-/// Copied from core::str::raw::slice_error_fail
+/// 複製自 core::str::raw::slice_error_fail
 #[inline(never)]
 fn slice_error_fail(s: &Wtf8, begin: usize, end: usize) -> ! {
     assert!(begin <= end);
     panic!("index {begin} and/or {end} in `{s:?}` do not lie on character boundary");
 }
 
-/// Iterator for the code points of a WTF-8 string.
+/// WTF-8 字串碼位的迭代器。
 ///
-/// Created with the method `.code_points()`.
+/// 由 `.code_points()` 方法建立。
 #[derive(Clone)]
 #[doc(hidden)]
 pub struct Wtf8CodePoints<'a> {
@@ -525,7 +516,7 @@ impl fmt::Debug for Wtf8CodePoints<'_> {
     }
 }
 
-/// Generates a wide character sequence for potentially ill-formed UTF-16.
+/// 為可能不良構的 UTF-16 生成寬字元序列。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Clone)]
 #[doc(hidden)]

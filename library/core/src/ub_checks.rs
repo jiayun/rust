@@ -1,53 +1,48 @@
-//! Provides the [`assert_unsafe_precondition`] macro as well as some utility functions that cover
-//! common preconditions.
+//! 提供 [`assert_unsafe_precondition`] 巨集以及一些涵蓋常見前置條件的工具函式。
 
 use crate::intrinsics::{self, const_eval_select};
 
-/// Checks that the preconditions of an unsafe function are followed.
+/// 檢查 unsafe 函式的前置條件是否被遵守。
 ///
-/// The check is enabled at runtime if debug assertions are enabled when the
-/// caller is monomorphized. In const-eval/Miri checks implemented with this
-/// macro for language UB are always ignored.
+/// 若在呼叫者被單態化時啟用了偵錯斷言，則在執行期啟用此檢查。
+/// 在 const-eval/Miri 中，以此巨集實作的語言 UB 檢查總是被忽略。
 ///
-/// This macro should be called as
+/// 此巨集應以如下方式呼叫：
 /// `assert_unsafe_precondition!(check_{library,language}_ub, "message", (ident: type = expr, ident: type = expr) => check_expr)`
-/// where each `expr` will be evaluated and passed in as function argument `ident: type`. Then all
-/// those arguments are passed to a function with the body `check_expr`.
-/// Pick `check_language_ub` when this is guarding a violation of language UB, i.e., immediate UB
-/// according to the Rust Abstract Machine. Pick `check_library_ub` when this is guarding a violation
-/// of a documented library precondition that does not *immediately* lead to language UB.
+/// 其中每個 `expr` 將被求值並作為函式參數 `ident: type` 傳入。然後所有這些
+/// 參數被傳遞給主體為 `check_expr` 的函式。
+/// 當此處守護的是違反語言 UB 時（即 Rust 抽象機的立即 UB），使用 `check_language_ub`。
+/// 當此處守護的是違反已記錄的函式庫前置條件（不*立即*導致語言 UB）時，
+/// 使用 `check_library_ub`。
 ///
-/// If `check_library_ub` is used but the check is actually guarding language UB, the check will
-/// slow down const-eval/Miri and we'll get the panic message instead of the interpreter's nice
-/// diagnostic, but our ability to detect UB is unchanged.
-/// But if `check_language_ub` is used when the check is actually for library UB, the check is
-/// omitted in const-eval/Miri and thus UB might occur undetected. Even if we eventually execute
-/// language UB which relies on the library UB, the backtrace Miri reports may be far removed from
-/// original cause.
+/// 若使用了 `check_library_ub` 但檢查實際上是守護語言 UB，則檢查會使
+/// const-eval/Miri 變慢，我們得到的是 panic 訊息而非直譯器的良好診斷，
+/// 但我們偵測 UB 的能力不變。
+/// 但若在實際為函式庫 UB 的檢查中使用了 `check_language_ub`，則該檢查在
+/// const-eval/Miri 中被省略，因此 UB 可能未被偵測到。即使我們最終執行了
+/// 依賴於函式庫 UB 的語言 UB，Miri 報告的回溯可能與原始原因相距甚遠。
 ///
-/// These checks are behind a condition which is evaluated at codegen time, not expansion time like
-/// [`debug_assert`]. This means that a standard library built with optimizations and debug
-/// assertions disabled will have these checks optimized out of its monomorphizations, but if a
-/// caller of the standard library has debug assertions enabled and monomorphizes an expansion of
-/// this macro, that monomorphization will contain the check.
+/// 這些檢查位於一個在程式碼生成時（而非像 [`debug_assert`] 那樣在展開時）
+/// 求值的條件之後。這意味著以最佳化和停用偵錯斷言建置的標準函式庫將在
+/// 其單態化中最佳化掉這些檢查，但若標準函式庫的呼叫者啟用了偵錯斷言並
+/// 單態化此巨集的展開，則該單態化將包含此檢查。
 ///
-/// Since these checks cannot be optimized out in MIR, some care must be taken in both call and
-/// implementation to mitigate their compile-time overhead. Calls to this macro always expand to
-/// this structure:
+/// 由於這些檢查無法在 MIR 中被最佳化掉，在呼叫和實作中都必須小心以
+/// 降低其編譯時開銷。對此巨集的呼叫總是展開為以下結構：
 /// ```ignore (pseudocode)
 /// if ::core::intrinsics::check_language_ub() {
 ///     precondition_check(args)
 /// }
 /// ```
-/// where `precondition_check` is monomorphic with the attributes `#[rustc_nounwind]`, `#[inline]` and
-/// `#[rustc_no_mir_inline]`. This combination of attributes ensures that the actual check logic is
-/// compiled only once and generates a minimal amount of IR because the check cannot be inlined in
-/// MIR, but *can* be inlined and fully optimized by a codegen backend.
+/// 其中 `precondition_check` 是帶有 `#[rustc_nounwind]`、`#[inline]` 和
+/// `#[rustc_no_mir_inline]` 屬性的單態函式。這些屬性組合確保實際的檢查邏輯
+/// 只被編譯一次並生成最少量的 IR，因為檢查無法在 MIR 中被內嵌，但*可以*
+/// 被程式碼生成後端內嵌並完全最佳化。
 ///
-/// Callers should avoid introducing any other `let` bindings or any code outside this macro in
-/// order to call it. Since the precompiled standard library is built with full debuginfo and these
-/// variables cannot be optimized out in MIR, an innocent-looking `let` can produce enough
-/// debuginfo to have a measurable compile-time impact on debug builds.
+/// 呼叫者應避免引入任何其他 `let` 綁定或在此巨集之外的任何程式碼以呼叫它。
+/// 由於預編譯的標準函式庫是以完整偵錯資訊建置的，且這些變數無法在 MIR 中
+/// 被最佳化掉，一個看似無害的 `let` 可能產生足夠的偵錯資訊，對偵錯建置的
+/// 編譯時間產生可測量的影響。
 #[macro_export]
 #[unstable(feature = "ub_checks", issue = "none")]
 macro_rules! assert_unsafe_precondition {
@@ -82,15 +77,15 @@ macro_rules! assert_unsafe_precondition {
 }
 #[unstable(feature = "ub_checks", issue = "none")]
 pub use assert_unsafe_precondition;
-/// Checking library UB is always enabled when UB-checking is done
-/// (and we use a reexport so that there is no unnecessary wrapper function).
+/// 進行 UB 檢查時，函式庫 UB 檢查總是啟用的
+/// （我們使用重新匯出，以避免產生不必要的包裝函式）。
 #[unstable(feature = "ub_checks", issue = "none")]
 pub use intrinsics::ub_checks as check_library_ub;
 
-/// Determines whether we should check for language UB.
+/// 決定是否應檢查語言 UB。
 ///
-/// The intention is to not do that when running in the interpreter, as that one has its own
-/// language UB checks which generally produce better errors.
+/// 目的是在直譯器中執行時不進行此類檢查，因為直譯器有自己的
+/// 語言 UB 檢查，通常能產生更好的錯誤訊息。
 #[inline]
 #[rustc_allow_const_fn_unstable(const_eval_select)]
 pub(crate) const fn check_language_ub() -> bool {
@@ -107,12 +102,12 @@ pub(crate) const fn check_language_ub() -> bool {
     ) && intrinsics::ub_checks()
 }
 
-/// Checks whether `ptr` is properly aligned with respect to the given alignment, and
-/// if `is_zst == false`, that `ptr` is not null.
+/// 檢查 `ptr` 對給定的對齊要求是否已正確對齊，以及
+/// 若 `is_zst == false`，則 `ptr` 不為空指標。
 ///
-/// In `const` this is approximate and can fail spuriously. It is primarily intended
-/// for `assert_unsafe_precondition!` with `check_language_ub`, in which case the
-/// check is anyway not executed in `const`.
+/// 在 `const` 中此檢查是近似的，可能會偽陰性地失敗。它主要用於
+/// 搭配 `check_language_ub` 的 `assert_unsafe_precondition!`，在此情況下
+/// 該檢查在 `const` 中無論如何都不會被執行。
 #[inline]
 #[rustc_allow_const_fn_unstable(const_eval_select)]
 pub(crate) const fn maybe_is_aligned_and_not_null(
@@ -124,11 +119,11 @@ pub(crate) const fn maybe_is_aligned_and_not_null(
     maybe_is_aligned(ptr, align) && (is_zst || !ptr.is_null())
 }
 
-/// Checks whether `ptr` is properly aligned with respect to the given alignment.
+/// 檢查 `ptr` 對給定的對齊要求是否已正確對齊。
 ///
-/// In `const` this is approximate and can fail spuriously. It is primarily intended
-/// for `assert_unsafe_precondition!` with `check_language_ub`, in which case the
-/// check is anyway not executed in `const`.
+/// 在 `const` 中此檢查是近似的，可能會偽陰性地失敗。它主要用於
+/// 搭配 `check_language_ub` 的 `assert_unsafe_precondition!`，在此情況下
+/// 該檢查在 `const` 中無論如何都不會被執行。
 #[inline]
 #[rustc_allow_const_fn_unstable(const_eval_select)]
 pub(crate) const fn maybe_is_aligned(ptr: *const (), align: usize) -> bool {
@@ -149,11 +144,10 @@ pub(crate) const fn is_valid_allocation_size(size: usize, len: usize) -> bool {
     len <= max_len
 }
 
-/// Checks whether the regions of memory starting at `src` and `dst` of size
-/// `count * size` do *not* overlap.
+/// 檢查從 `src` 和 `dst` 開始、大小為 `count * size` 的記憶體區域是否*不*重疊。
 ///
-/// Note that in const-eval this function just returns `true` and therefore must
-/// only be used with `assert_unsafe_precondition!`, similar to `is_aligned_and_not_null`.
+/// 注意在 const-eval 中此函式僅回傳 `true`，因此必須
+/// 只與 `assert_unsafe_precondition!` 搭配使用，類似於 `is_aligned_and_not_null`。
 #[inline]
 #[rustc_allow_const_fn_unstable(const_eval_select)]
 pub(crate) const fn maybe_is_nonoverlapping(

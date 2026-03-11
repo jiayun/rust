@@ -1,9 +1,8 @@
-/// The unary logical negation operator `!`.
+/// 一元邏輯否定運算子 `!`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `Not` for `Answer`, which enables the use of `!` to
-/// invert its value.
+/// 以下為 `Not` 在 `Answer` 上的實作，允許使用 `!` 反轉其值。
 ///
 /// ```
 /// use std::ops::Not;
@@ -33,13 +32,13 @@
 #[rustc_const_unstable(feature = "const_ops", issue = "143802")]
 #[doc(alias = "!")]
 pub const trait Not {
-    /// The resulting type after applying the `!` operator.
+    /// 套用 `!` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the unary `!` operation.
+    /// 執行一元 `!` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(!true, false);
@@ -82,13 +81,13 @@ impl const Not for ! {
     }
 }
 
-/// The bitwise AND operator `&`.
+/// 位元 AND 運算子 `&`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `BitAnd` for a wrapper around `bool`.
+/// 以下為 `BitAnd` 在 `bool` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::BitAnd;
@@ -111,7 +110,7 @@ impl const Not for ! {
 /// assert_eq!(Scalar(false) & Scalar(false), Scalar(false));
 /// ```
 ///
-/// An implementation of `BitAnd` for a wrapper around `Vec<bool>`.
+/// 以下為 `BitAnd` 在 `Vec<bool>` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::BitAnd;
@@ -148,13 +147,13 @@ impl const Not for ! {
     label = "no implementation for `{Self} & {Rhs}`"
 )]
 pub const trait BitAnd<Rhs = Self> {
-    /// The resulting type after applying the `&` operator.
+    /// 套用 `&` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `&` operation.
+    /// 執行 `&` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(true & false, false);
@@ -186,13 +185,13 @@ macro_rules! bitand_impl {
 
 bitand_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 
-/// The bitwise OR operator `|`.
+/// 位元 OR 運算子 `|`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `BitOr` for a wrapper around `bool`.
+/// 以下為 `BitOr` 在 `bool` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::BitOr;
@@ -215,7 +214,7 @@ bitand_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 /// assert_eq!(Scalar(false) | Scalar(false), Scalar(false));
 /// ```
 ///
-/// An implementation of `BitOr` for a wrapper around `Vec<bool>`.
+/// 以下為 `BitOr` 在 `Vec<bool>` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::BitOr;
@@ -252,13 +251,13 @@ bitand_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
     label = "no implementation for `{Self} | {Rhs}`"
 )]
 pub const trait BitOr<Rhs = Self> {
-    /// The resulting type after applying the `|` operator.
+    /// 套用 `|` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `|` operation.
+    /// 執行 `|` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(true | false, true);
@@ -290,13 +289,13 @@ macro_rules! bitor_impl {
 
 bitor_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 
-/// The bitwise XOR operator `^`.
+/// 位元 XOR 運算子 `^`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `BitXor` that lifts `^` to a wrapper around `bool`.
+/// 以下為 `BitXor` 在 `bool` 包裝型別上的實作，將 `^` 提升至該型別。
 ///
 /// ```
 /// use std::ops::BitXor;
@@ -319,7 +318,7 @@ bitor_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 /// assert_eq!(Scalar(false) ^ Scalar(false), Scalar(false));
 /// ```
 ///
-/// An implementation of `BitXor` trait for a wrapper around `Vec<bool>`.
+/// 以下為 `BitXor` 特徵在 `Vec<bool>` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::BitXor;
@@ -356,13 +355,13 @@ bitor_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
     label = "no implementation for `{Self} ^ {Rhs}`"
 )]
 pub const trait BitXor<Rhs = Self> {
-    /// The resulting type after applying the `^` operator.
+    /// 套用 `^` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `^` operation.
+    /// 執行 `^` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(true ^ false, true);
@@ -394,17 +393,14 @@ macro_rules! bitxor_impl {
 
 bitxor_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 
-/// The left shift operator `<<`. Note that because this trait is implemented
-/// for all integer types with multiple right-hand-side types, Rust's type
-/// checker has special handling for `_ << _`, setting the result type for
-/// integer operations to the type of the left-hand-side operand. This means
-/// that though `a << b` and `a.shl(b)` are one and the same from an evaluation
-/// standpoint, they are different when it comes to type inference.
+/// 左移運算子 `<<`。注意，由於此特徵對所有整數型別實作了多種右運算元型別，
+/// Rust 的型別檢查器對 `_ << _` 有特殊處理，會將整數運算的結果型別
+/// 設定為左運算元的型別。這意味著雖然從求值角度來看 `a << b` 和
+/// `a.shl(b)` 是相同的，但在型別推導時兩者是不同的。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `Shl` that lifts the `<<` operation on integers to a
-/// wrapper around `usize`.
+/// 以下為 `Shl` 在 `usize` 包裝型別上的實作，將整數的 `<<` 運算提升至該型別。
 ///
 /// ```
 /// use std::ops::Shl;
@@ -424,7 +420,7 @@ bitxor_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 /// assert_eq!(Scalar(4) << Scalar(2), Scalar(16));
 /// ```
 ///
-/// An implementation of `Shl` that spins a vector leftward by a given amount.
+/// 以下為 `Shl` 的實作，將向量向左旋轉指定位數。
 ///
 /// ```
 /// use std::ops::Shl;
@@ -459,13 +455,13 @@ bitxor_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
     label = "no implementation for `{Self} << {Rhs}`"
 )]
 pub const trait Shl<Rhs = Self> {
-    /// The resulting type after applying the `<<` operator.
+    /// 套用 `<<` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `<<` operation.
+    /// 執行 `<<` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(5u8 << 1, 10);
@@ -516,17 +512,14 @@ macro_rules! shl_impl_all {
 
 shl_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
 
-/// The right shift operator `>>`. Note that because this trait is implemented
-/// for all integer types with multiple right-hand-side types, Rust's type
-/// checker has special handling for `_ >> _`, setting the result type for
-/// integer operations to the type of the left-hand-side operand. This means
-/// that though `a >> b` and `a.shr(b)` are one and the same from an evaluation
-/// standpoint, they are different when it comes to type inference.
+/// 右移運算子 `>>`。注意，由於此特徵對所有整數型別實作了多種右運算元型別，
+/// Rust 的型別檢查器對 `_ >> _` 有特殊處理，會將整數運算的結果型別
+/// 設定為左運算元的型別。這意味著雖然從求值角度來看 `a >> b` 和
+/// `a.shr(b)` 是相同的，但在型別推導時兩者是不同的。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `Shr` that lifts the `>>` operation on integers to a
-/// wrapper around `usize`.
+/// 以下為 `Shr` 在 `usize` 包裝型別上的實作，將整數的 `>>` 運算提升至該型別。
 ///
 /// ```
 /// use std::ops::Shr;
@@ -546,7 +539,7 @@ shl_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
 /// assert_eq!(Scalar(16) >> Scalar(2), Scalar(4));
 /// ```
 ///
-/// An implementation of `Shr` that spins a vector rightward by a given amount.
+/// 以下為 `Shr` 的實作，將向量向右旋轉指定位數。
 ///
 /// ```
 /// use std::ops::Shr;
@@ -581,13 +574,13 @@ shl_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
     label = "no implementation for `{Self} >> {Rhs}`"
 )]
 pub const trait Shr<Rhs = Self> {
-    /// The resulting type after applying the `>>` operator.
+    /// 套用 `>>` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `>>` operation.
+    /// 執行 `>>` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(5u8 >> 1, 2);
@@ -638,12 +631,11 @@ macro_rules! shr_impl_all {
 
 shr_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
 
-/// The bitwise AND assignment operator `&=`.
+/// 位元 AND 賦值運算子 `&=`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `BitAndAssign` that lifts the `&=` operator to a
-/// wrapper around `bool`.
+/// 以下為 `BitAndAssign` 在 `bool` 包裝型別上的實作，將 `&=` 運算子提升至該型別。
 ///
 /// ```
 /// use std::ops::BitAndAssign;
@@ -675,8 +667,7 @@ shr_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
 /// assert_eq!(scalar, Scalar(false));
 /// ```
 ///
-/// Here, the `BitAndAssign` trait is implemented for a wrapper around
-/// `Vec<bool>`.
+/// 以下為 `BitAndAssign` 特徵在 `Vec<bool>` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::BitAndAssign;
@@ -712,9 +703,9 @@ shr_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
     label = "no implementation for `{Self} &= {Rhs}`"
 )]
 pub const trait BitAndAssign<Rhs = Self> {
-    /// Performs the `&=` operation.
+    /// 執行 `&=` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut x = true;
@@ -754,9 +745,9 @@ macro_rules! bitand_assign_impl {
 
 bitand_assign_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 
-/// The bitwise OR assignment operator `|=`.
+/// 位元 OR 賦值運算子 `|=`。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ops::BitOrAssign;
@@ -787,9 +778,9 @@ bitand_assign_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
     label = "no implementation for `{Self} |= {Rhs}`"
 )]
 pub const trait BitOrAssign<Rhs = Self> {
-    /// Performs the `|=` operation.
+    /// 執行 `|=` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut x = true;
@@ -829,9 +820,9 @@ macro_rules! bitor_assign_impl {
 
 bitor_assign_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 
-/// The bitwise XOR assignment operator `^=`.
+/// 位元 XOR 賦值運算子 `^=`。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ops::BitXorAssign;
@@ -862,9 +853,9 @@ bitor_assign_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
     label = "no implementation for `{Self} ^= {Rhs}`"
 )]
 pub const trait BitXorAssign<Rhs = Self> {
-    /// Performs the `^=` operation.
+    /// 執行 `^=` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut x = true;
@@ -904,11 +895,11 @@ macro_rules! bitxor_assign_impl {
 
 bitxor_assign_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
 
-/// The left shift assignment operator `<<=`.
+/// 左移賦值運算子 `<<=`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `ShlAssign` for a wrapper around `usize`.
+/// 以下為 `ShlAssign` 在 `usize` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::ShlAssign;
@@ -935,9 +926,9 @@ bitxor_assign_impl! { bool usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 }
     label = "no implementation for `{Self} <<= {Rhs}`"
 )]
 pub const trait ShlAssign<Rhs = Self> {
-    /// Performs the `<<=` operation.
+    /// 執行 `<<=` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut x: u8 = 5;
@@ -990,11 +981,11 @@ macro_rules! shl_assign_impl_all {
 
 shl_assign_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
 
-/// The right shift assignment operator `>>=`.
+/// 右移賦值運算子 `>>=`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `ShrAssign` for a wrapper around `usize`.
+/// 以下為 `ShrAssign` 在 `usize` 包裝型別上的實作。
 ///
 /// ```
 /// use std::ops::ShrAssign;
@@ -1021,9 +1012,9 @@ shl_assign_impl_all! { u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize }
     label = "no implementation for `{Self} >>= {Rhs}`"
 )]
 pub const trait ShrAssign<Rhs = Self> {
-    /// Performs the `>>=` operation.
+    /// 執行 `>>=` 運算。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut x: u8 = 5;

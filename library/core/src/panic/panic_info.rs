@@ -1,11 +1,11 @@
 use crate::fmt::{self, Display};
 use crate::panic::Location;
 
-/// A struct providing information about a panic.
+/// 提供 panic 資訊的結構體。
 ///
-/// A `PanicInfo` structure is passed to the panic handler defined by `#[panic_handler]`.
+/// `PanicInfo` 結構體被傳遞給由 `#[panic_handler]` 定義的 panic 處理程序。
 ///
-/// For the type used by the panic hook mechanism in `std`, see [`std::panic::PanicHookInfo`].
+/// 關於 `std` 中 panic hook 機制所使用的型別，請參閱 [`std::panic::PanicHookInfo`]。
 ///
 /// [`std::panic::PanicHookInfo`]: ../../std/panic/struct.PanicHookInfo.html
 #[lang = "panic_info"]
@@ -18,12 +18,11 @@ pub struct PanicInfo<'a> {
     force_no_backtrace: bool,
 }
 
-/// A message that was given to the `panic!()` macro.
+/// 傳遞給 `panic!()` 巨集的訊息。
 ///
-/// The [`Display`] implementation of this type will format the message with the arguments
-/// that were given to the `panic!()` macro.
+/// 此型別的 [`Display`] 實作將使用傳遞給 `panic!()` 巨集的參數格式化訊息。
 ///
-/// See [`PanicInfo::message`].
+/// 請參閱 [`PanicInfo::message`]。
 #[stable(feature = "panic_info_message", since = "1.81.0")]
 pub struct PanicMessage<'a> {
     message: &'a fmt::Arguments<'a>,
@@ -40,12 +39,11 @@ impl<'a> PanicInfo<'a> {
         PanicInfo { location, message, can_unwind, force_no_backtrace }
     }
 
-    /// The message that was given to the `panic!` macro.
+    /// 傳遞給 `panic!` 巨集的訊息。
     ///
-    /// # Example
+    /// # 範例
     ///
-    /// The type returned by this method implements `Display`, so it can
-    /// be passed directly to [`write!()`] and similar macros.
+    /// 此方法回傳的型別實作了 `Display`，因此可以直接傳遞給 [`write!()`] 和類似的巨集。
     ///
     /// [`write!()`]: core::write
     ///
@@ -62,13 +60,11 @@ impl<'a> PanicInfo<'a> {
         PanicMessage { message: self.message }
     }
 
-    /// Returns information about the location from which the panic originated,
-    /// if available.
+    /// 回傳關於 panic 起源位置的資訊（若可用）。
     ///
-    /// This method will currently always return [`Some`], but this may change
-    /// in future versions.
+    /// 此方法目前總是回傳 [`Some`]，但這在未來版本中可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```should_panic
     /// use std::panic;
@@ -94,13 +90,12 @@ impl<'a> PanicInfo<'a> {
         Some(&self.location)
     }
 
-    /// Returns the payload associated with the panic.
+    /// 回傳與 panic 關聯的有效載荷。
     ///
-    /// On this type, `core::panic::PanicInfo`, this method never returns anything useful.
-    /// It only exists because of compatibility with [`std::panic::PanicHookInfo`],
-    /// which used to be the same type.
+    /// 在此型別 `core::panic::PanicInfo` 上，此方法永遠不會回傳任何有用的內容。
+    /// 它的存在只是為了與 [`std::panic::PanicHookInfo`] 相容，後者曾與此型別相同。
     ///
-    /// See [`std::panic::PanicHookInfo::payload`].
+    /// 請參閱 [`std::panic::PanicHookInfo::payload`]。
     ///
     /// [`std::panic::PanicHookInfo`]: ../../std/panic/struct.PanicHookInfo.html
     /// [`std::panic::PanicHookInfo::payload`]: ../../std/panic/struct.PanicHookInfo.html#method.payload
@@ -112,16 +107,13 @@ impl<'a> PanicInfo<'a> {
         &NoPayload
     }
 
-    /// Returns whether the panic handler is allowed to unwind the stack from
-    /// the point where the panic occurred.
+    /// 回傳 panic 處理程序是否被允許從 panic 發生點展開堆疊。
     ///
-    /// This is true for most kinds of panics with the exception of panics
-    /// caused by trying to unwind out of a `Drop` implementation or a function
-    /// whose ABI does not support unwinding.
+    /// 對於大多數種類的 panic 這是 true，但嘗試從 `Drop` 實作展開或
+    /// ABI 不支援展開的函式所造成的 panic 除外。
     ///
-    /// It is safe for a panic handler to unwind even when this function returns
-    /// false, however this will simply cause the panic handler to be called
-    /// again.
+    /// 即使此函式回傳 false，panic 處理程序展開堆疊也是安全的，
+    /// 但這只會導致 panic 處理程序再次被呼叫。
     #[must_use]
     #[unstable(feature = "panic_can_unwind", issue = "92988")]
     pub fn can_unwind(&self) -> bool {
@@ -152,18 +144,17 @@ impl Display for PanicInfo<'_> {
 }
 
 impl<'a> PanicMessage<'a> {
-    /// Gets the formatted message, if it has no arguments to be formatted at runtime.
+    /// 取得格式化後的訊息，若在執行期沒有需要格式化的參數。
     ///
-    /// This can be used to avoid allocations in some cases.
+    /// 這可用於在某些情況下避免分配。
     ///
-    /// # Guarantees
+    /// # 保證
     ///
-    /// For `panic!("just a literal")`, this function is guaranteed to
-    /// return `Some("just a literal")`.
+    /// 對於 `panic!("just a literal")`，此函式保證回傳 `Some("just a literal")`。
     ///
-    /// For most cases with placeholders, this function will return `None`.
+    /// 對於大多數包含佔位符的情況，此函式將回傳 `None`。
     ///
-    /// See [`fmt::Arguments::as_str`] for details.
+    /// 詳情請參閱 [`fmt::Arguments::as_str`]。
     #[stable(feature = "panic_info_message", since = "1.81.0")]
     #[rustc_const_stable(feature = "const_arguments_as_str", since = "1.84.0")]
     #[must_use]

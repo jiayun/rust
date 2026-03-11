@@ -1,4 +1,4 @@
-//! This module contains a variety of sort implementations that are optimized for small lengths.
+//! 此模組包含多種針對小長度最佳化的排序實作。
 
 use crate::mem::{self, ManuallyDrop, MaybeUninit};
 use crate::slice::sort::shared::FreezeMarker;
@@ -13,13 +13,12 @@ use crate::{hint, intrinsics, ptr, slice};
 // optimize sorting small sub-slices with more sophisticated solutions than
 // insertion sort.
 
-/// Using a trait allows us to specialize on `Freeze` which in turn allows us to make safe
-/// abstractions.
+/// 使用特徵允許我們特化 `Freeze`，從而允許我們建立安全的抽象。
 pub(crate) trait StableSmallSortTypeImpl: Sized {
-    /// For which input length <= return value of this function, is it valid to call `small_sort`.
+    /// 對於輸入長度 <= 此函式回傳值，呼叫 `small_sort` 是有效的。
     fn small_sort_threshold() -> usize;
 
-    /// Sorts `v` using strategies optimized for small sizes.
+    /// 使用針對小尺寸最佳化的策略排序 `v`。
     fn small_sort<F: FnMut(&Self, &Self) -> bool>(
         v: &mut [Self],
         scratch: &mut [MaybeUninit<Self>],
@@ -62,13 +61,12 @@ impl<T: FreezeMarker> StableSmallSortTypeImpl for T {
     }
 }
 
-/// Using a trait allows us to specialize on `Freeze` which in turn allows us to make safe
-/// abstractions.
+/// 使用特徵允許我們特化 `Freeze`，從而允許我們建立安全的抽象。
 pub(crate) trait UnstableSmallSortTypeImpl: Sized {
-    /// For which input length <= return value of this function, is it valid to call `small_sort`.
+    /// 對於輸入長度 <= 此函式回傳值，呼叫 `small_sort` 是有效的。
     fn small_sort_threshold() -> usize;
 
-    /// Sorts `v` using strategies optimized for small sizes.
+    /// 使用針對小尺寸最佳化的策略排序 `v`。
     fn small_sort<F: FnMut(&Self, &Self) -> bool>(v: &mut [Self], is_less: &mut F);
 }
 
@@ -102,8 +100,8 @@ impl<T: FreezeMarker> UnstableSmallSortTypeImpl for T {
     }
 }
 
-/// FIXME(const_trait_impl) use original ipnsort approach with choose_unstable_small_sort,
-/// as found here <https://github.com/Voultapher/sort-research-rs/blob/438fad5d0495f65d4b72aa87f0b62fc96611dff3/ipnsort/src/smallsort.rs#L83C10-L83C36>.
+/// FIXME(const_trait_impl) 使用原始的 ipnsort 方法 choose_unstable_small_sort，
+/// 詳見 <https://github.com/Voultapher/sort-research-rs/blob/438fad5d0495f65d4b72aa87f0b62fc96611dff3/ipnsort/src/smallsort.rs#L83C10-L83C36>。
 pub(crate) trait UnstableSmallSortFreezeTypeImpl: Sized + FreezeMarker {
     fn small_sort_threshold() -> usize;
 
@@ -133,7 +131,7 @@ impl<T: FreezeMarker> UnstableSmallSortFreezeTypeImpl for T {
     }
 }
 
-/// SAFETY: Only used for run-time optimization heuristic.
+/// 安全性：僅用於執行期最佳化啟發式。
 #[rustc_unsafe_specialization_marker]
 trait CopyMarker {}
 
@@ -170,30 +168,28 @@ impl<T: FreezeMarker + CopyMarker> UnstableSmallSortFreezeTypeImpl for T {
     }
 }
 
-/// Optimal number of comparisons, and good perf.
+/// 最佳比較次數，且效能良好。
 const SMALL_SORT_FALLBACK_THRESHOLD: usize = 16;
 
-/// From a comparison perspective 20 was ~2% more efficient for fully random input, but for
-/// wall-clock performance choosing 32 yielded better performance overall.
+/// 從比較角度來看，20 對完全隨機輸入效率高約 2%，但從實際時鐘效能角度，
+/// 選擇 32 總體上效能更好。
 ///
-/// SAFETY: If you change this value, you have to adjust [`small_sort_general`] !
+/// 安全性：若您更改此值，必須調整 [`small_sort_general`]！
 const SMALL_SORT_GENERAL_THRESHOLD: usize = 32;
 
-/// [`small_sort_general`] uses [`sort8_stable`] as primitive and does a kind of ping-pong merge,
-/// where the output of the first two [`sort8_stable`] calls is stored at the end of the scratch
-/// buffer. This simplifies panic handling and avoids additional copies. This affects the required
-/// scratch buffer size.
+/// [`small_sort_general`] 使用 [`sort8_stable`] 作為原語，進行一種乒乓合併，
+/// 其中前兩次 [`sort8_stable`] 呼叫的輸出儲存在暫存緩衝區末尾。
+/// 這簡化了 panic 處理並避免了額外的複製。這影響了所需的暫存緩衝區大小。
 ///
-/// SAFETY: If you change this value, you have to adjust [`small_sort_general`] !
+/// 安全性：若您更改此值，必須調整 [`small_sort_general`]！
 pub(crate) const SMALL_SORT_GENERAL_SCRATCH_LEN: usize = SMALL_SORT_GENERAL_THRESHOLD + 16;
 
-/// SAFETY: If you change this value, you have to adjust [`small_sort_network`] !
+/// 安全性：若您更改此值，必須調整 [`small_sort_network`]！
 const SMALL_SORT_NETWORK_THRESHOLD: usize = 32;
 const SMALL_SORT_NETWORK_SCRATCH_LEN: usize = SMALL_SORT_NETWORK_THRESHOLD;
 
-/// Using a stack array, could cause a stack overflow if the type `T` is very large. To be
-/// conservative we limit the usage of small-sorts that require a stack array to types that fit
-/// within this limit.
+/// 使用堆疊陣列，若型別 `T` 非常大，可能導致堆疊溢位。為保守起見，
+/// 我們將需要堆疊陣列的小排序的使用限制在適合此限制的型別。
 const MAX_STACK_ARRAY_SIZE: usize = 4096;
 
 fn small_sort_fallback<T, F: FnMut(&T, &T) -> bool>(v: &mut [T], is_less: &mut F) {
@@ -376,13 +372,12 @@ where
     }
 }
 
-/// Swap two values in the slice pointed to by `v_base` at the position `a_pos` and `b_pos` if the
-/// value at position `b_pos` is less than the one at position `a_pos`.
+/// 若 `b_pos` 位置的值小於 `a_pos` 位置的值，則交換 `v_base` 指向的切片中
+/// `a_pos` 和 `b_pos` 位置的兩個值。
 ///
-/// Purposefully not marked `#[inline]`, despite us wanting it to be inlined for integers like
-/// types. `is_less` could be a huge function and we want to give the compiler an option to
-/// not inline this function. For the same reasons that this function is very perf critical
-/// it should be in the same module as the functions that use it.
+/// 儘管我們希望它對整數類型進行內嵌，但故意不標記 `#[inline]`。
+/// `is_less` 可能是一個很大的函式，我們希望給編譯器一個不內嵌此函式的選項。
+/// 出於同樣的原因，此函式非常注重效能，應與使用它的函式位於同一模組中。
 unsafe fn swap_if_less<T, F>(v_base: *mut T, a_pos: usize, b_pos: usize, is_less: &mut F)
 where
     F: FnMut(&T, &T) -> bool,
@@ -417,12 +412,11 @@ where
     }
 }
 
-/// Sorts the first 9 elements of `v` with a fast fixed function.
+/// 使用快速固定函式排序 `v` 的前 9 個元素。
 ///
-/// Should `is_less` generate substantial amounts of code the compiler can choose to not inline
-/// `swap_if_less`. If the code of a sort impl changes so as to call this function in multiple
-/// places, `#[inline(never)]` is recommended to keep binary-size in check. The current design of
-/// `small_sort_network` makes sure to only call this once.
+/// 若 `is_less` 生成大量程式碼，編譯器可以選擇不內嵌 `swap_if_less`。
+/// 若排序實作的程式碼更改為在多個地方呼叫此函式，建議使用 `#[inline(never)]`
+/// 以控制二進位大小。`small_sort_network` 的當前設計確保只呼叫此函式一次。
 fn sort9_optimal<T, F>(v: &mut [T], is_less: &mut F)
 where
     F: FnMut(&T, &T) -> bool,
@@ -466,12 +460,11 @@ where
     }
 }
 
-/// Sorts the first 13 elements of `v` with a fast fixed function.
+/// 使用快速固定函式排序 `v` 的前 13 個元素。
 ///
-/// Should `is_less` generate substantial amounts of code the compiler can choose to not inline
-/// `swap_if_less`. If the code of a sort impl changes so as to call this function in multiple
-/// places, `#[inline(never)]` is recommended to keep binary-size in check. The current design of
-/// `small_sort_network` makes sure to only call this once.
+/// 若 `is_less` 生成大量程式碼，編譯器可以選擇不內嵌 `swap_if_less`。
+/// 若排序實作的程式碼更改為在多個地方呼叫此函式，建議使用 `#[inline(never)]`
+/// 以控制二進位大小。`small_sort_network` 的當前設計確保只呼叫此函式一次。
 fn sort13_optimal<T, F>(v: &mut [T], is_less: &mut F)
 where
     F: FnMut(&T, &T) -> bool,
@@ -535,10 +528,10 @@ where
     }
 }
 
-/// Sorts range [begin, tail] assuming [begin, tail) is already sorted.
+/// 排序範圍 [begin, tail]，假設 [begin, tail) 已排序。
 ///
-/// # Safety
-/// begin < tail and p must be valid and initialized for all begin <= p <= tail.
+/// # 安全性
+/// begin < tail，且對所有 begin <= p <= tail，p 必須有效且已初始化。
 unsafe fn insert_tail<T, F: FnMut(&T, &T) -> bool>(begin: *mut T, tail: *mut T, is_less: &mut F) {
     // SAFETY: see individual comments.
     unsafe {
@@ -576,7 +569,7 @@ unsafe fn insert_tail<T, F: FnMut(&T, &T) -> bool>(begin: *mut T, tail: *mut T, 
     }
 }
 
-/// Sort `v` assuming `v[..offset]` is already sorted.
+/// 排序 `v`，假設 `v[..offset]` 已排序。
 pub fn insertion_sort_shift_left<T, F: FnMut(&T, &T) -> bool>(
     v: &mut [T],
     offset: usize,
@@ -607,8 +600,10 @@ pub fn insertion_sort_shift_left<T, F: FnMut(&T, &T) -> bool>(
     }
 }
 
-/// SAFETY: The caller MUST guarantee that `v_base` is valid for 4 reads and
-/// `dst` is valid for 4 writes. The result will be stored in `dst[0..4]`.
+/// # 安全性
+///
+/// 呼叫者必須保證 `v_base` 對於 4 次讀取是有效的，
+/// `dst` 對於 4 次寫入是有效的。結果將儲存在 `dst[0..4]` 中。
 pub unsafe fn sort4_stable<T, F: FnMut(&T, &T) -> bool>(
     v_base: *const T,
     dst: *mut T,
@@ -657,9 +652,10 @@ pub unsafe fn sort4_stable<T, F: FnMut(&T, &T) -> bool>(
     }
 }
 
-/// SAFETY: The caller MUST guarantee that `v_base` is valid for 8 reads and
-/// writes, `scratch_base` and `dst` MUST be valid for 8 writes. The result will
-/// be stored in `dst[0..8]`.
+/// # 安全性
+///
+/// 呼叫者必須保證 `v_base` 對於 8 次讀取和寫入是有效的，
+/// `scratch_base` 和 `dst` 必須對於 8 次寫入是有效的。結果將儲存在 `dst[0..8]` 中。
 unsafe fn sort8_stable<T: FreezeMarker, F: FnMut(&T, &T) -> bool>(
     v_base: *mut T,
     dst: *mut T,
@@ -745,18 +741,18 @@ unsafe fn merge_down<T, F: FnMut(&T, &T) -> bool>(
     (left_src, right_src, dst)
 }
 
-/// Merge v assuming v[..len / 2] and v[len / 2..] are sorted.
+/// 合併 v，假設 v[..len / 2] 和 v[len / 2..] 已排序。
 ///
-/// Original idea for bi-directional merging by Igor van den Hoven (quadsort),
-/// adapted to only use merge up and down. In contrast to the original
-/// parity_merge function, it performs 2 writes instead of 4 per iteration.
+/// 雙向合併的原始想法來自 Igor van den Hoven（quadsort），
+/// 改編為僅使用向上和向下合併。與原始的 parity_merge 函式相比，
+/// 每次迭代執行 2 次寫入而非 4 次。
 ///
-/// # Safety
-/// The caller must guarantee that `dst` is valid for v.len() writes.
-/// Also `v.as_ptr()` and `dst` must not alias and v.len() must be >= 2.
+/// # 安全性
+/// 呼叫者必須保證 `dst` 對 v.len() 次寫入是有效的。
+/// 此外 `v.as_ptr()` 和 `dst` 不得別名，且 v.len() 必須 >= 2。
 ///
-/// Note that T must be Freeze, the comparison function is evaluated on outdated
-/// temporary 'copies' that may not end up in the final array.
+/// 注意 T 必須是 Freeze，比較函式在可能不會進入最終陣列的
+/// 過期臨時「副本」上求值。
 unsafe fn bidirectional_merge<T: FreezeMarker, F: FnMut(&T, &T) -> bool>(
     v: &[T],
     dst: *mut T,

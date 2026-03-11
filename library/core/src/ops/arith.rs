@@ -1,14 +1,14 @@
-/// The addition operator `+`.
+/// 加法運算子 `+`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory. For
-/// example, [`std::time::SystemTime`] implements `Add<Duration>`, which permits
-/// operations of the form `SystemTime = SystemTime + Duration`.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。例如，
+/// [`std::time::SystemTime`] 實作了 `Add<Duration>`，允許
+/// `SystemTime = SystemTime + Duration` 形式的運算。
 ///
 /// [`std::time::SystemTime`]: ../../std/time/struct.SystemTime.html
 ///
-/// # Examples
+/// # 範例
 ///
-/// ## `Add`able points
+/// ## 可相加的點
 ///
 /// ```
 /// use std::ops::Add;
@@ -34,10 +34,9 @@
 ///            Point { x: 3, y: 3 });
 /// ```
 ///
-/// ## Implementing `Add` with generics
+/// ## 使用泛型實作 `Add`
 ///
-/// Here is an example of the same `Point` struct implementing the `Add` trait
-/// using generics.
+/// 以下範例展示同一個 `Point` 結構體使用泛型實作 `Add` 特徵。
 ///
 /// ```
 /// use std::ops::Add;
@@ -75,13 +74,13 @@
 )]
 #[doc(alias = "+")]
 pub const trait Add<Rhs = Self> {
-    /// The resulting type after applying the `+` operator.
+    /// 套用 `+` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `+` operation.
+    /// 執行 `+` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(12 + 1, 13);
@@ -113,17 +112,17 @@ macro_rules! add_impl {
 
 add_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The subtraction operator `-`.
+/// 減法運算子 `-`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory. For
-/// example, [`std::time::SystemTime`] implements `Sub<Duration>`, which permits
-/// operations of the form `SystemTime = SystemTime - Duration`.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。例如，
+/// [`std::time::SystemTime`] 實作了 `Sub<Duration>`，允許
+/// `SystemTime = SystemTime - Duration` 形式的運算。
 ///
 /// [`std::time::SystemTime`]: ../../std/time/struct.SystemTime.html
 ///
-/// # Examples
+/// # 範例
 ///
-/// ## `Sub`tractable points
+/// ## 可相減的點
 ///
 /// ```
 /// use std::ops::Sub;
@@ -149,10 +148,9 @@ add_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128
 ///            Point { x: 1, y: 0 });
 /// ```
 ///
-/// ## Implementing `Sub` with generics
+/// ## 使用泛型實作 `Sub`
 ///
-/// Here is an example of the same `Point` struct implementing the `Sub` trait
-/// using generics.
+/// 以下範例展示同一個 `Point` 結構體使用泛型實作 `Sub` 特徵。
 ///
 /// ```
 /// use std::ops::Sub;
@@ -188,13 +186,13 @@ add_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128
 )]
 #[doc(alias = "-")]
 pub const trait Sub<Rhs = Self> {
-    /// The resulting type after applying the `-` operator.
+    /// 套用 `-` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `-` operation.
+    /// 執行 `-` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(12 - 1, 11);
@@ -226,13 +224,13 @@ macro_rules! sub_impl {
 
 sub_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The multiplication operator `*`.
+/// 乘法運算子 `*`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。
 ///
-/// # Examples
+/// # 範例
 ///
-/// ## `Mul`tipliable rational numbers
+/// ## 可相乘的有理數
 ///
 /// ```
 /// use std::ops::Mul;
@@ -291,7 +289,7 @@ sub_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128
 ///            Rational::new(1, 2));
 /// ```
 ///
-/// ## Multiplying vectors by scalars as in linear algebra
+/// ## 線性代數中以純量乘以向量
 ///
 /// ```
 /// use std::ops::Mul;
@@ -322,13 +320,13 @@ sub_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128
 )]
 #[doc(alias = "*")]
 pub const trait Mul<Rhs = Self> {
-    /// The resulting type after applying the `*` operator.
+    /// 套用 `*` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `*` operation.
+    /// 執行 `*` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(12 * 2, 24);
@@ -360,13 +358,13 @@ macro_rules! mul_impl {
 
 mul_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The division operator `/`.
+/// 除法運算子 `/`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。
 ///
-/// # Examples
+/// # 範例
 ///
-/// ## `Div`idable rational numbers
+/// ## 可相除的有理數
 ///
 /// ```
 /// use std::ops::Div;
@@ -429,7 +427,7 @@ mul_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128
 ///            Rational::new(2, 3));
 /// ```
 ///
-/// ## Dividing vectors by scalars as in linear algebra
+/// ## 線性代數中以純量除向量
 ///
 /// ```
 /// use std::ops::Div;
@@ -460,13 +458,13 @@ mul_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128
 )]
 #[doc(alias = "/")]
 pub const trait Div<Rhs = Self> {
-    /// The resulting type after applying the `/` operator.
+    /// 套用 `/` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `/` operation.
+    /// 執行 `/` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(12 / 2, 6);
@@ -479,8 +477,7 @@ pub const trait Div<Rhs = Self> {
 
 macro_rules! div_impl_integer {
     ($(($($t:ty)*) => $panic:expr),*) => ($($(
-        /// This operation rounds towards zero, truncating any
-        /// fractional part of the exact result.
+        /// 此運算會向零捨入，截斷精確結果的小數部分。
         ///
         /// # Panics
         ///
@@ -525,16 +522,15 @@ macro_rules! div_impl_float {
 
 div_impl_float! { f16 f32 f64 f128 }
 
-/// The remainder operator `%`.
+/// 餘數運算子 `%`。
 ///
-/// Note that `Rhs` is `Self` by default, but this is not mandatory.
+/// 注意，`Rhs` 預設為 `Self`，但這並非強制要求。
 ///
-/// # Examples
+/// # 範例
 ///
-/// This example implements `Rem` on a `SplitSlice` object. After `Rem` is
-/// implemented, one can use the `%` operator to find out what the remaining
-/// elements of the slice would be after splitting it into equal slices of a
-/// given length.
+/// 此範例在 `SplitSlice` 物件上實作 `Rem`。實作 `Rem` 後，
+/// 可以使用 `%` 運算子找出將切片分割成給定長度的等長片段後
+/// 剩餘的元素。
 ///
 /// ```
 /// use std::ops::Rem;
@@ -569,13 +565,13 @@ div_impl_float! { f16 f32 f64 f128 }
 )]
 #[doc(alias = "%")]
 pub const trait Rem<Rhs = Self> {
-    /// The resulting type after applying the `%` operator.
+    /// 套用 `%` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the `%` operation.
+    /// 執行 `%` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(12 % 10, 2);
@@ -588,8 +584,8 @@ pub const trait Rem<Rhs = Self> {
 
 macro_rules! rem_impl_integer {
     ($(($($t:ty)*) => $panic:expr),*) => ($($(
-        /// This operation satisfies `n % d == n - (n / d) * d`. The
-        /// result has the same sign as the left operand.
+        /// 此運算滿足 `n % d == n - (n / d) * d`。
+        /// 結果與左運算元同號。
         ///
         /// # Panics
         ///
@@ -618,12 +614,12 @@ rem_impl_integer! {
 macro_rules! rem_impl_float {
     ($($t:ty)*) => ($(
 
-        /// The remainder from the division of two floats.
+        /// 兩個浮點數相除的餘數。
         ///
-        /// The remainder has the same sign as the dividend and is computed as:
-        /// `x - (x / y).trunc() * y`.
+        /// 餘數與被除數同號，計算方式為：
+        /// `x - (x / y).trunc() * y`。
         ///
-        /// # Examples
+        /// # 範例
         /// ```
         /// let x: f32 = 50.50;
         /// let y: f32 = 8.125;
@@ -649,12 +645,11 @@ macro_rules! rem_impl_float {
 
 rem_impl_float! { f16 f32 f64 f128 }
 
-/// The unary negation operator `-`.
+/// 一元取負運算子 `-`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// An implementation of `Neg` for `Sign`, which allows the use of `-` to
-/// negate its value.
+/// 以下為 `Neg` 在 `Sign` 上的實作，允許使用 `-` 對其值取負。
 ///
 /// ```
 /// use std::ops::Neg;
@@ -690,13 +685,13 @@ rem_impl_float! { f16 f32 f64 f128 }
 #[rustc_const_unstable(feature = "const_ops", issue = "143802")]
 #[doc(alias = "-")]
 pub const trait Neg {
-    /// The resulting type after applying the `-` operator.
+    /// 套用 `-` 運算子後的回傳型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Output;
 
-    /// Performs the unary `-` operation.
+    /// 執行一元 `-` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let x: i32 = 12;
@@ -728,12 +723,12 @@ macro_rules! neg_impl {
 
 neg_impl! { isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The addition assignment operator `+=`.
+/// 加法賦值運算子 `+=`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// This example creates a `Point` struct that implements the `AddAssign`
-/// trait, and then demonstrates add-assigning to a mutable `Point`.
+/// 此範例建立一個實作了 `AddAssign` 特徵的 `Point` 結構體，
+/// 並示範對可變的 `Point` 進行加法賦值。
 ///
 /// ```
 /// use std::ops::AddAssign;
@@ -767,9 +762,9 @@ neg_impl! { isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 #[doc(alias = "+")]
 #[doc(alias = "+=")]
 pub const trait AddAssign<Rhs = Self> {
-    /// Performs the `+=` operation.
+    /// 執行 `+=` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let mut x: u32 = 12;
@@ -799,12 +794,12 @@ macro_rules! add_assign_impl {
 
 add_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The subtraction assignment operator `-=`.
+/// 減法賦值運算子 `-=`。
 ///
-/// # Examples
+/// # 範例
 ///
-/// This example creates a `Point` struct that implements the `SubAssign`
-/// trait, and then demonstrates sub-assigning to a mutable `Point`.
+/// 此範例建立一個實作了 `SubAssign` 特徵的 `Point` 結構體，
+/// 並示範對可變的 `Point` 進行減法賦值。
 ///
 /// ```
 /// use std::ops::SubAssign;
@@ -838,9 +833,9 @@ add_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f
 #[doc(alias = "-")]
 #[doc(alias = "-=")]
 pub const trait SubAssign<Rhs = Self> {
-    /// Performs the `-=` operation.
+    /// 執行 `-=` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let mut x: u32 = 12;
@@ -870,9 +865,9 @@ macro_rules! sub_assign_impl {
 
 sub_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The multiplication assignment operator `*=`.
+/// 乘法賦值運算子 `*=`。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ops::MulAssign;
@@ -900,9 +895,9 @@ sub_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f
 #[doc(alias = "*")]
 #[doc(alias = "*=")]
 pub const trait MulAssign<Rhs = Self> {
-    /// Performs the `*=` operation.
+    /// 執行 `*=` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let mut x: u32 = 12;
@@ -932,9 +927,9 @@ macro_rules! mul_assign_impl {
 
 mul_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The division assignment operator `/=`.
+/// 除法賦值運算子 `/=`。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ops::DivAssign;
@@ -962,9 +957,9 @@ mul_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f
 #[doc(alias = "/")]
 #[doc(alias = "/=")]
 pub const trait DivAssign<Rhs = Self> {
-    /// Performs the `/=` operation.
+    /// 執行 `/=` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let mut x: u32 = 12;
@@ -993,9 +988,9 @@ macro_rules! div_assign_impl {
 
 div_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f64 f128 }
 
-/// The remainder assignment operator `%=`.
+/// 餘數賦值運算子 `%=`。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ops::RemAssign;
@@ -1027,9 +1022,9 @@ div_assign_impl! { usize u8 u16 u32 u64 u128 isize i8 i16 i32 i64 i128 f16 f32 f
 #[doc(alias = "%")]
 #[doc(alias = "%=")]
 pub const trait RemAssign<Rhs = Self> {
-    /// Performs the `%=` operation.
+    /// 執行 `%=` 運算。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let mut x: u32 = 12;
