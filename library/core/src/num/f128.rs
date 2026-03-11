@@ -1,13 +1,13 @@
-//! Constants for the `f128` quadruple-precision floating point type.
+//! `f128` 四倍精度浮點型別的常數。
 //!
-//! *[See also the `f128` primitive type][f128].*
+//! *[另請參閱 `f128` 基本型別][f128]。*
 //!
-//! Mathematically significant numbers are provided in the `consts` sub-module.
+//! 數學上重要的數值提供於 `consts` 子模組中。
 //!
-//! For the constants defined directly in this module
-//! (as distinct from those defined in the `consts` sub-module),
-//! new code should instead use the associated constants
-//! defined directly on the `f128` type.
+//! 對於直接在此模組中定義的常數
+//!（與 `consts` 子模組中定義的常數相區別），
+//! 新程式碼應改用直接定義在 `f128` 型別上的
+//! 關聯常數。
 
 #![unstable(feature = "f128", issue = "116909")]
 
@@ -16,28 +16,28 @@ use crate::num::FpCategory;
 use crate::panic::const_assert;
 use crate::{intrinsics, mem};
 
-/// Basic mathematical constants.
+/// 基本數學常數。
 #[unstable(feature = "f128", issue = "116909")]
 #[rustc_diagnostic_item = "f128_consts_mod"]
 pub mod consts {
     // FIXME: replace with mathematical constants from cmath.
 
-    /// Archimedes' constant (π)
+    /// 阿基米德常數（π）
     #[unstable(feature = "f128", issue = "116909")]
     pub const PI: f128 = 3.14159265358979323846264338327950288419716939937510582097494_f128;
 
-    /// The full circle constant (τ)
+    /// 全圓常數（τ）
     ///
-    /// Equal to 2π.
+    /// 等於 2π。
     #[unstable(feature = "f128", issue = "116909")]
     pub const TAU: f128 = 6.28318530717958647692528676655900576839433879875021164194989_f128;
 
-    /// The golden ratio (φ)
+    /// 黃金比例（φ）
     #[unstable(feature = "f128", issue = "116909")]
     pub const GOLDEN_RATIO: f128 =
         1.61803398874989484820458683436563811772030917980576286213545_f128;
 
-    /// The Euler-Mascheroni constant (γ)
+    /// 歐拉-馬斯刻若尼常數（γ）
     #[unstable(feature = "f128", issue = "116909")]
     pub const EULER_GAMMA: f128 =
         0.577215664901532860606512090082402431042159335939923598805767_f128;
@@ -108,7 +108,7 @@ pub mod consts {
     pub const FRAC_1_SQRT_3: f128 =
         0.577350269189625764509148780501957455647601751270126876018602_f128;
 
-    /// Euler's number (e)
+    /// 歐拉數（e）
     #[unstable(feature = "f128", issue = "116909")]
     pub const E: f128 = 2.71828182845904523536028747135266249775724709369995957496697_f128;
 
@@ -141,33 +141,33 @@ impl f128 {
     // FIXME(f16_f128): almost all methods in this `impl` are missing examples and a const
     // implementation. Add these once we can run code on all platforms and have f16/f128 in CTFE.
 
-    /// The radix or base of the internal representation of `f128`.
+    /// `f128` 內部表示的基數（radix）或底數（base）。
     #[unstable(feature = "f128", issue = "116909")]
     pub const RADIX: u32 = 2;
 
-    /// Number of significant digits in base 2.
+    /// 以 2 為底的有效位數。
     ///
-    /// Note that the size of the mantissa in the bitwise representation is one
-    /// smaller than this since the leading 1 is not stored explicitly.
+    /// 請注意，位元表示中的尾數大小比此值小一，
+    /// 因為最高位的 1 不會被明確儲存。
     #[unstable(feature = "f128", issue = "116909")]
     pub const MANTISSA_DIGITS: u32 = 113;
 
-    /// Approximate number of significant digits in base 10.
+    /// 以 10 為底的近似有效位數。
     ///
-    /// This is the maximum <i>x</i> such that any decimal number with <i>x</i>
-    /// significant digits can be converted to `f128` and back without loss.
+    /// 這是最大的 <i>x</i>，使得任何具有 <i>x</i>
+    /// 個有效位數的十進位數都可以轉換為 `f128` 再轉回而不失真。
     ///
-    /// Equal to floor(log<sub>10</sub>&nbsp;2<sup>[`MANTISSA_DIGITS`]&nbsp;&minus;&nbsp;1</sup>).
+    /// 等於 floor(log<sub>10</sub>&nbsp;2<sup>[`MANTISSA_DIGITS`]&nbsp;&minus;&nbsp;1</sup>)。
     ///
     /// [`MANTISSA_DIGITS`]: f128::MANTISSA_DIGITS
     #[unstable(feature = "f128", issue = "116909")]
     pub const DIGITS: u32 = 33;
 
-    /// [Machine epsilon] value for `f128`.
+    /// `f128` 的[機器精度（Machine epsilon）][Machine epsilon]值。
     ///
-    /// This is the difference between `1.0` and the next larger representable number.
+    /// 這是 `1.0` 與下一個可表示的較大數之間的差值。
     ///
-    /// Equal to 2<sup>1&nbsp;&minus;&nbsp;[`MANTISSA_DIGITS`]</sup>.
+    /// 等於 2<sup>1&nbsp;&minus;&nbsp;[`MANTISSA_DIGITS`]</sup>。
     ///
     /// [Machine epsilon]: https://en.wikipedia.org/wiki/Machine_epsilon
     /// [`MANTISSA_DIGITS`]: f128::MANTISSA_DIGITS
@@ -175,105 +175,104 @@ impl f128 {
     #[rustc_diagnostic_item = "f128_epsilon"]
     pub const EPSILON: f128 = 1.92592994438723585305597794258492732e-34_f128;
 
-    /// Smallest finite `f128` value.
+    /// 最小的有限 `f128` 值。
     ///
-    /// Equal to &minus;[`MAX`].
+    /// 等於 &minus;[`MAX`]。
     ///
     /// [`MAX`]: f128::MAX
     #[unstable(feature = "f128", issue = "116909")]
     pub const MIN: f128 = -1.18973149535723176508575932662800702e+4932_f128;
-    /// Smallest positive normal `f128` value.
+    /// 最小的正規（normal）正 `f128` 值。
     ///
-    /// Equal to 2<sup>[`MIN_EXP`]&nbsp;&minus;&nbsp;1</sup>.
+    /// 等於 2<sup>[`MIN_EXP`]&nbsp;&minus;&nbsp;1</sup>。
     ///
     /// [`MIN_EXP`]: f128::MIN_EXP
     #[unstable(feature = "f128", issue = "116909")]
     pub const MIN_POSITIVE: f128 = 3.36210314311209350626267781732175260e-4932_f128;
-    /// Largest finite `f128` value.
+    /// 最大的有限 `f128` 值。
     ///
-    /// Equal to
-    /// (1&nbsp;&minus;&nbsp;2<sup>&minus;[`MANTISSA_DIGITS`]</sup>)&nbsp;2<sup>[`MAX_EXP`]</sup>.
+    /// 等於
+    /// (1&nbsp;&minus;&nbsp;2<sup>&minus;[`MANTISSA_DIGITS`]</sup>)&nbsp;2<sup>[`MAX_EXP`]</sup>。
     ///
     /// [`MANTISSA_DIGITS`]: f128::MANTISSA_DIGITS
     /// [`MAX_EXP`]: f128::MAX_EXP
     #[unstable(feature = "f128", issue = "116909")]
     pub const MAX: f128 = 1.18973149535723176508575932662800702e+4932_f128;
 
-    /// One greater than the minimum possible *normal* power of 2 exponent
-    /// for a significand bounded by 1 ≤ x < 2 (i.e. the IEEE definition).
+    /// 對於以 1 ≤ x < 2 為界之有效數（即 IEEE 定義），
+    /// 最小可能的*正規*二次方指數加一。
     ///
-    /// This corresponds to the exact minimum possible *normal* power of 2 exponent
-    /// for a significand bounded by 0.5 ≤ x < 1 (i.e. the C definition).
-    /// In other words, all normal numbers representable by this type are
-    /// greater than or equal to 0.5&nbsp;×&nbsp;2<sup><i>MIN_EXP</i></sup>.
+    /// 這對應於以 0.5 ≤ x < 1 為界之有效數（即 C 定義）
+    /// 的精確最小可能*正規*二次方指數。
+    /// 換句話說，此型別可表示的所有正規數都
+    /// 大於或等於 0.5&nbsp;×&nbsp;2<sup><i>MIN_EXP</i></sup>。
     #[unstable(feature = "f128", issue = "116909")]
     pub const MIN_EXP: i32 = -16_381;
-    /// One greater than the maximum possible power of 2 exponent
-    /// for a significand bounded by 1 ≤ x < 2 (i.e. the IEEE definition).
+    /// 對於以 1 ≤ x < 2 為界之有效數（即 IEEE 定義），
+    /// 最大可能的二次方指數加一。
     ///
-    /// This corresponds to the exact maximum possible power of 2 exponent
-    /// for a significand bounded by 0.5 ≤ x < 1 (i.e. the C definition).
-    /// In other words, all numbers representable by this type are
-    /// strictly less than 2<sup><i>MAX_EXP</i></sup>.
+    /// 這對應於以 0.5 ≤ x < 1 為界之有效數（即 C 定義）
+    /// 的精確最大可能二次方指數。
+    /// 換句話說，此型別可表示的所有數都
+    /// 嚴格小於 2<sup><i>MAX_EXP</i></sup>。
     #[unstable(feature = "f128", issue = "116909")]
     pub const MAX_EXP: i32 = 16_384;
 
-    /// Minimum <i>x</i> for which 10<sup><i>x</i></sup> is normal.
+    /// 使 10<sup><i>x</i></sup> 為正規數的最小 <i>x</i>。
     ///
-    /// Equal to ceil(log<sub>10</sub>&nbsp;[`MIN_POSITIVE`]).
+    /// 等於 ceil(log<sub>10</sub>&nbsp;[`MIN_POSITIVE`])。
     ///
     /// [`MIN_POSITIVE`]: f128::MIN_POSITIVE
     #[unstable(feature = "f128", issue = "116909")]
     pub const MIN_10_EXP: i32 = -4_931;
-    /// Maximum <i>x</i> for which 10<sup><i>x</i></sup> is normal.
+    /// 使 10<sup><i>x</i></sup> 為正規數的最大 <i>x</i>。
     ///
-    /// Equal to floor(log<sub>10</sub>&nbsp;[`MAX`]).
+    /// 等於 floor(log<sub>10</sub>&nbsp;[`MAX`])。
     ///
     /// [`MAX`]: f128::MAX
     #[unstable(feature = "f128", issue = "116909")]
     pub const MAX_10_EXP: i32 = 4_932;
 
-    /// Not a Number (NaN).
+    /// 非數值（NaN）。
     ///
-    /// Note that IEEE 754 doesn't define just a single NaN value; a plethora of bit patterns are
-    /// considered to be NaN. Furthermore, the standard makes a difference between a "signaling" and
-    /// a "quiet" NaN, and allows inspecting its "payload" (the unspecified bits in the bit pattern)
-    /// and its sign. See the [specification of NaN bit patterns](f32#nan-bit-patterns) for more
-    /// info.
+    /// 請注意，IEEE 754 不只定義了一個 NaN 值；大量的位元模式都被
+    /// 視為 NaN。此外，標準區分了「發訊號」和「靜默」NaN，
+    /// 並允許檢查其「酬載」（位元模式中未指定的位元）
+    /// 及其正負號。更多資訊請參閱 [NaN 位元模式的規範](f32#nan-bit-patterns)。
     ///
-    /// This constant is guaranteed to be a quiet NaN (on targets that follow the Rust assumptions
-    /// that the quiet/signaling bit being set to 1 indicates a quiet NaN). Beyond that, nothing is
-    /// guaranteed about the specific bit pattern chosen here: both payload and sign are arbitrary.
-    /// The concrete bit pattern may change across Rust versions and target platforms.
+    /// 此常數保證為靜默 NaN（在遵循 Rust 假設的目標上，
+    /// 即靜默/發訊號位元設為 1 表示靜默 NaN）。除此之外，
+    /// 對此處選擇的特定位元模式不做任何保證：酬載和正負號都是任意的。
+    /// 具體的位元模式可能因 Rust 版本和目標平台而異。
     #[allow(clippy::eq_op)]
     #[rustc_diagnostic_item = "f128_nan"]
     #[unstable(feature = "f128", issue = "116909")]
     pub const NAN: f128 = 0.0_f128 / 0.0_f128;
 
-    /// Infinity (∞).
+    /// 無限大（∞）。
     #[unstable(feature = "f128", issue = "116909")]
     pub const INFINITY: f128 = 1.0_f128 / 0.0_f128;
 
-    /// Negative infinity (−∞).
+    /// 負無限大（−∞）。
     #[unstable(feature = "f128", issue = "116909")]
     pub const NEG_INFINITY: f128 = -1.0_f128 / 0.0_f128;
 
-    /// Sign bit
+    /// 正負號位元
     pub(crate) const SIGN_MASK: u128 = 0x8000_0000_0000_0000_0000_0000_0000_0000;
 
-    /// Exponent mask
+    /// 指數遮罩
     pub(crate) const EXP_MASK: u128 = 0x7fff_0000_0000_0000_0000_0000_0000_0000;
 
-    /// Mantissa mask
+    /// 尾數遮罩
     pub(crate) const MAN_MASK: u128 = 0x0000_ffff_ffff_ffff_ffff_ffff_ffff_ffff;
 
-    /// Minimum representable positive value (min subnormal)
+    /// 最小可表示的正值（最小次正規數）
     const TINY_BITS: u128 = 0x1;
 
-    /// Minimum representable negative value (min negative subnormal)
+    /// 最小可表示的負值（最小負次正規數）
     const NEG_TINY_BITS: u128 = Self::TINY_BITS | Self::SIGN_MASK;
 
-    /// Returns `true` if this value is NaN.
+    /// 若此值為 NaN 則回傳 `true`。
     ///
     /// ```
     /// #![feature(f128)]
@@ -295,8 +294,8 @@ impl f128 {
         self != self
     }
 
-    /// Returns `true` if this value is positive infinity or negative infinity, and
-    /// `false` otherwise.
+    /// 若此值為正無限大或負無限大則回傳 `true`，
+    /// 否則回傳 `false`。
     ///
     /// ```
     /// #![feature(f128)]
@@ -322,7 +321,7 @@ impl f128 {
         (self == f128::INFINITY) | (self == f128::NEG_INFINITY)
     }
 
-    /// Returns `true` if this number is neither infinite nor NaN.
+    /// 若此數既非無限大也非 NaN 則回傳 `true`。
     ///
     /// ```
     /// #![feature(f128)]
@@ -351,7 +350,7 @@ impl f128 {
         self.abs() < Self::INFINITY
     }
 
-    /// Returns `true` if the number is [subnormal].
+    /// 若此數為[次正規數（subnormal）][subnormal]則回傳 `true`。
     ///
     /// ```
     /// #![feature(f128)]
@@ -382,7 +381,7 @@ impl f128 {
         matches!(self.classify(), FpCategory::Subnormal)
     }
 
-    /// Returns `true` if the number is neither zero, infinite, [subnormal], or NaN.
+    /// 若此數既非零、無限大、[次正規數（subnormal）][subnormal]也非 NaN 則回傳 `true`。
     ///
     /// ```
     /// #![feature(f128)]
@@ -413,9 +412,8 @@ impl f128 {
         matches!(self.classify(), FpCategory::Normal)
     }
 
-    /// Returns the floating point category of the number. If only one property
-    /// is going to be tested, it is generally faster to use the specific
-    /// predicate instead.
+    /// 回傳此數的浮點分類。若只需測試一個屬性，
+    /// 通常使用特定的判斷函式會更快。
     ///
     /// ```
     /// #![feature(f128)]
@@ -444,15 +442,15 @@ impl f128 {
         }
     }
 
-    /// Returns `true` if `self` has a positive sign, including `+0.0`, NaNs with
-    /// positive sign bit and positive infinity.
+    /// 若 `self` 具有正號則回傳 `true`，包括 `+0.0`、具有正號位元的 NaN
+    /// 以及正無限大。
     ///
-    /// Note that IEEE 754 doesn't assign any meaning to the sign bit in case of
-    /// a NaN, and as Rust doesn't guarantee that the bit pattern of NaNs are
-    /// conserved over arithmetic operations, the result of `is_sign_positive` on
-    /// a NaN might produce an unexpected or non-portable result. See the [specification
-    /// of NaN bit patterns](f32#nan-bit-patterns) for more info. Use `self.signum() == 1.0`
-    /// if you need fully portable behavior (will return `false` for all NaNs).
+    /// 請注意，IEEE 754 不為 NaN 的正負號位元賦予任何意義，
+    /// 而且 Rust 不保證 NaN 的位元模式在算術運算中保持不變，
+    /// 因此對 NaN 呼叫 `is_sign_positive` 可能會產生意外或不可移植的結果。
+    /// 更多資訊請參閱 [NaN 位元模式的規範](f32#nan-bit-patterns)。
+    /// 若需要完全可移植的行為，請使用 `self.signum() == 1.0`
+    /// （對所有 NaN 都會回傳 `false`）。
     ///
     /// ```
     /// #![feature(f128)]
@@ -470,15 +468,15 @@ impl f128 {
         !self.is_sign_negative()
     }
 
-    /// Returns `true` if `self` has a negative sign, including `-0.0`, NaNs with
-    /// negative sign bit and negative infinity.
+    /// 若 `self` 具有負號則回傳 `true`，包括 `-0.0`、具有負號位元的 NaN
+    /// 以及負無限大。
     ///
-    /// Note that IEEE 754 doesn't assign any meaning to the sign bit in case of
-    /// a NaN, and as Rust doesn't guarantee that the bit pattern of NaNs are
-    /// conserved over arithmetic operations, the result of `is_sign_negative` on
-    /// a NaN might produce an unexpected or non-portable result. See the [specification
-    /// of NaN bit patterns](f32#nan-bit-patterns) for more info. Use `self.signum() == -1.0`
-    /// if you need fully portable behavior (will return `false` for all NaNs).
+    /// 請注意，IEEE 754 不為 NaN 的正負號位元賦予任何意義，
+    /// 而且 Rust 不保證 NaN 的位元模式在算術運算中保持不變，
+    /// 因此對 NaN 呼叫 `is_sign_negative` 可能會產生意外或不可移植的結果。
+    /// 更多資訊請參閱 [NaN 位元模式的規範](f32#nan-bit-patterns)。
+    /// 若需要完全可移植的行為，請使用 `self.signum() == -1.0`
+    /// （對所有 NaN 都會回傳 `false`）。
     ///
     /// ```
     /// #![feature(f128)]
@@ -499,18 +497,18 @@ impl f128 {
         (self.to_bits() & (1 << 127)) != 0
     }
 
-    /// Returns the least number greater than `self`.
+    /// 回傳大於 `self` 的最小數。
     ///
-    /// Let `TINY` be the smallest representable positive `f128`. Then,
-    ///  - if `self.is_nan()`, this returns `self`;
-    ///  - if `self` is [`NEG_INFINITY`], this returns [`MIN`];
-    ///  - if `self` is `-TINY`, this returns -0.0;
-    ///  - if `self` is -0.0 or +0.0, this returns `TINY`;
-    ///  - if `self` is [`MAX`] or [`INFINITY`], this returns [`INFINITY`];
-    ///  - otherwise the unique least value greater than `self` is returned.
+    /// 設 `TINY` 為最小的可表示正 `f128`。那麼：
+    ///  - 若 `self.is_nan()`，回傳 `self`；
+    ///  - 若 `self` 為 [`NEG_INFINITY`]，回傳 [`MIN`]；
+    ///  - 若 `self` 為 `-TINY`，回傳 -0.0；
+    ///  - 若 `self` 為 -0.0 或 +0.0，回傳 `TINY`；
+    ///  - 若 `self` 為 [`MAX`] 或 [`INFINITY`]，回傳 [`INFINITY`]；
+    ///  - 否則回傳唯一大於 `self` 的最小值。
     ///
-    /// The identity `x.next_up() == -(-x).next_down()` holds for all non-NaN `x`. When `x`
-    /// is finite `x == x.next_up().next_down()` also holds.
+    /// 對所有非 NaN 的 `x`，恆等式 `x.next_up() == -(-x).next_down()` 成立。
+    /// 當 `x` 為有限數時，`x == x.next_up().next_down()` 也成立。
     ///
     /// ```rust
     /// #![feature(f128)]
@@ -525,7 +523,7 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// This operation corresponds to IEEE-754 `nextUp`.
+    /// 此運算對應 IEEE-754 的 `nextUp`。
     ///
     /// [`NEG_INFINITY`]: Self::NEG_INFINITY
     /// [`INFINITY`]: Self::INFINITY
@@ -554,18 +552,18 @@ impl f128 {
         Self::from_bits(next_bits)
     }
 
-    /// Returns the greatest number less than `self`.
+    /// 回傳小於 `self` 的最大數。
     ///
-    /// Let `TINY` be the smallest representable positive `f128`. Then,
-    ///  - if `self.is_nan()`, this returns `self`;
-    ///  - if `self` is [`INFINITY`], this returns [`MAX`];
-    ///  - if `self` is `TINY`, this returns 0.0;
-    ///  - if `self` is -0.0 or +0.0, this returns `-TINY`;
-    ///  - if `self` is [`MIN`] or [`NEG_INFINITY`], this returns [`NEG_INFINITY`];
-    ///  - otherwise the unique greatest value less than `self` is returned.
+    /// 設 `TINY` 為最小的可表示正 `f128`。那麼：
+    ///  - 若 `self.is_nan()`，回傳 `self`；
+    ///  - 若 `self` 為 [`INFINITY`]，回傳 [`MAX`]；
+    ///  - 若 `self` 為 `TINY`，回傳 0.0；
+    ///  - 若 `self` 為 -0.0 或 +0.0，回傳 `-TINY`；
+    ///  - 若 `self` 為 [`MIN`] 或 [`NEG_INFINITY`]，回傳 [`NEG_INFINITY`]；
+    ///  - 否則回傳唯一小於 `self` 的最大值。
     ///
-    /// The identity `x.next_down() == -(-x).next_up()` holds for all non-NaN `x`. When `x`
-    /// is finite `x == x.next_down().next_up()` also holds.
+    /// 對所有非 NaN 的 `x`，恆等式 `x.next_down() == -(-x).next_up()` 成立。
+    /// 當 `x` 為有限數時，`x == x.next_down().next_up()` 也成立。
     ///
     /// ```rust
     /// #![feature(f128)]
@@ -580,7 +578,7 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// This operation corresponds to IEEE-754 `nextDown`.
+    /// 此運算對應 IEEE-754 的 `nextDown`。
     ///
     /// [`NEG_INFINITY`]: Self::NEG_INFINITY
     /// [`INFINITY`]: Self::INFINITY
@@ -609,7 +607,7 @@ impl f128 {
         Self::from_bits(next_bits)
     }
 
-    /// Takes the reciprocal (inverse) of a number, `1/x`.
+    /// 取一個數的倒數（反數），`1/x`。
     ///
     /// ```
     /// #![feature(f128)]
@@ -629,14 +627,14 @@ impl f128 {
         1.0 / self
     }
 
-    /// Converts radians to degrees.
+    /// 將弧度轉換為角度。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一次執行中每次呼叫都可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -660,14 +658,14 @@ impl f128 {
         self * PIS_IN_180
     }
 
-    /// Converts degrees to radians.
+    /// 將角度轉換為弧度。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一次執行中每次呼叫都可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -692,17 +690,15 @@ impl f128 {
         self * RADS_PER_DEG
     }
 
-    /// Returns the maximum of the two numbers, ignoring NaN.
+    /// 回傳兩個數中的最大值，忽略 NaN。
     ///
-    /// If exactly one of the arguments is NaN (quiet or signaling), then the other argument is
-    /// returned. If both arguments are NaN, the return value is NaN, with the bit pattern picked
-    /// using the usual [rules for arithmetic operations](f32#nan-bit-patterns). If the inputs
-    /// compare equal (such as for the case of `+0.0` and `-0.0`), either input may be returned
-    /// non-deterministically.
+    /// 若恰好有一個參數為 NaN（靜默或發訊號），則回傳另一個參數。
+    /// 若兩個參數都是 NaN，則回傳值為 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns) 選取。若輸入比較相等
+    /// （例如 `+0.0` 和 `-0.0` 的情況），可以非確定性地回傳任一輸入。
     ///
-    /// The handling of NaNs follows the IEEE 754-2019 semantics for `maximumNumber`, treating all
-    /// NaNs the same way to ensure the operation is associative. The handling of signed zeros
-    /// follows the IEEE 754-2008 semantics for `maxNum`.
+    /// NaN 的處理遵循 IEEE 754-2019 的 `maximumNumber` 語意，以相同方式處理所有 NaN
+    /// 以確保運算具有結合性。有號零的處理遵循 IEEE 754-2008 的 `maxNum` 語意。
     ///
     /// ```
     /// #![feature(f128)]
@@ -724,17 +720,15 @@ impl f128 {
         intrinsics::maxnumf128(self, other)
     }
 
-    /// Returns the minimum of the two numbers, ignoring NaN.
+    /// 回傳兩個數中的最小值，忽略 NaN。
     ///
-    /// If exactly one of the arguments is NaN (quiet or signaling), then the other argument is
-    /// returned. If both arguments are NaN, the return value is NaN, with the bit pattern picked
-    /// using the usual [rules for arithmetic operations](f32#nan-bit-patterns). If the inputs
-    /// compare equal (such as for the case of `+0.0` and `-0.0`), either input may be returned
-    /// non-deterministically.
+    /// 若恰好有一個參數為 NaN（靜默或發訊號），則回傳另一個參數。
+    /// 若兩個參數都是 NaN，則回傳值為 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns) 選取。若輸入比較相等
+    /// （例如 `+0.0` 和 `-0.0` 的情況），可以非確定性地回傳任一輸入。
     ///
-    /// The handling of NaNs follows the IEEE 754-2019 semantics for `minimumNumber`, treating all
-    /// NaNs the same way to ensure the operation is associative. The handling of signed zeros
-    /// follows the IEEE 754-2008 semantics for `minNum`.
+    /// NaN 的處理遵循 IEEE 754-2019 的 `minimumNumber` 語意，以相同方式處理所有 NaN
+    /// 以確保運算具有結合性。有號零的處理遵循 IEEE 754-2008 的 `minNum` 語意。
     ///
     /// ```
     /// #![feature(f128)]
@@ -756,17 +750,16 @@ impl f128 {
         intrinsics::minnumf128(self, other)
     }
 
-    /// Returns the maximum of the two numbers, propagating NaN.
+    /// 回傳兩個數中的最大值，傳播 NaN。
     ///
-    /// If at least one of the arguments is NaN, the return value is NaN, with the bit pattern
-    /// picked using the usual [rules for arithmetic operations](f32#nan-bit-patterns). Furthermore,
-    /// `-0.0` is considered to be less than `+0.0`, making this function fully deterministic for
-    /// non-NaN inputs.
+    /// 若至少有一個參數為 NaN，則回傳值為 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns) 選取。此外，
+    /// `-0.0` 被視為小於 `+0.0`，使此函式對非 NaN 輸入完全確定。
     ///
-    /// This is in contrast to [`f128::max`] which only returns NaN when *both* arguments are NaN,
-    /// and which does not reliably order `-0.0` and `+0.0`.
+    /// 這與 [`f128::max`] 不同，後者只有在*兩個*參數都是 NaN 時才回傳 NaN，
+    /// 且不可靠地對 `-0.0` 和 `+0.0` 排序。
     ///
-    /// This follows the IEEE 754-2019 semantics for `maximum`.
+    /// 這遵循 IEEE 754-2019 的 `maximum` 語意。
     ///
     /// ```
     /// #![feature(f128)]
@@ -789,17 +782,16 @@ impl f128 {
         intrinsics::maximumf128(self, other)
     }
 
-    /// Returns the minimum of the two numbers, propagating NaN.
+    /// 回傳兩個數中的最小值，傳播 NaN。
     ///
-    /// If at least one of the arguments is NaN, the return value is NaN, with the bit pattern
-    /// picked using the usual [rules for arithmetic operations](f32#nan-bit-patterns). Furthermore,
-    /// `-0.0` is considered to be less than `+0.0`, making this function fully deterministic for
-    /// non-NaN inputs.
+    /// 若至少有一個參數為 NaN，則回傳值為 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns) 選取。此外，
+    /// `-0.0` 被視為小於 `+0.0`，使此函式對非 NaN 輸入完全確定。
     ///
-    /// This is in contrast to [`f128::min`] which only returns NaN when *both* arguments are NaN,
-    /// and which does not reliably order `-0.0` and `+0.0`.
+    /// 這與 [`f128::min`] 不同，後者只有在*兩個*參數都是 NaN 時才回傳 NaN，
+    /// 且不可靠地對 `-0.0` 和 `+0.0` 排序。
     ///
-    /// This follows the IEEE 754-2019 semantics for `minimum`.
+    /// 這遵循 IEEE 754-2019 的 `minimum` 語意。
     ///
     /// ```
     /// #![feature(f128)]
@@ -822,12 +814,12 @@ impl f128 {
         intrinsics::minimumf128(self, other)
     }
 
-    /// Calculates the midpoint (average) between `self` and `rhs`.
+    /// 計算 `self` 和 `rhs` 之間的中間點（平均值）。
     ///
-    /// This returns NaN when *either* argument is NaN or if a combination of
-    /// +inf and -inf is provided as arguments.
+    /// 當*任一*參數為 NaN，或提供 +inf 和 -inf 的組合作為參數時，
+    /// 此函式回傳 NaN。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -857,8 +849,8 @@ impl f128 {
         }
     }
 
-    /// Rounds toward zero and converts to any primitive integer type,
-    /// assuming that the value is finite and fits in that type.
+    /// 向零捨入並轉換為任何原始整數型別，
+    /// 假設該值是有限的且能放入該型別中。
     ///
     /// ```
     /// #![feature(f128)]
@@ -875,13 +867,13 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The value must:
+    /// 該值必須：
     ///
-    /// * Not be `NaN`
-    /// * Not be infinite
-    /// * Be representable in the return type `Int`, after truncating off its fractional part
+    /// * 不為 `NaN`
+    /// * 不為無限大
+    /// * 截去小數部分後可以用回傳型別 `Int` 表示
     #[inline]
     #[unstable(feature = "f128", issue = "116909")]
     #[must_use = "this returns the result of the operation, without modifying the original"]
@@ -894,15 +886,15 @@ impl f128 {
         unsafe { FloatToInt::<Int>::to_int_unchecked(self) }
     }
 
-    /// Raw transmutation to `u128`.
+    /// 原始轉型（transmutation）為 `u128`。
     ///
-    /// This is currently identical to `transmute::<f128, u128>(self)` on all platforms.
+    /// 目前在所有平台上與 `transmute::<f128, u128>(self)` 相同。
     ///
-    /// See [`from_bits`](#method.from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此操作可移植性的討論，請參閱 [`from_bits`](#method.from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// Note that this function is distinct from `as` casting, which attempts to
-    /// preserve the *numeric* value, and not the bitwise value.
+    /// 請注意，此函式與 `as` 轉型不同，後者試圖保留*數值*，
+    /// 而非位元值。
     ///
     /// ```
     /// #![feature(f128)]
@@ -920,35 +912,33 @@ impl f128 {
         unsafe { mem::transmute(self) }
     }
 
-    /// Raw transmutation from `u128`.
+    /// 從 `u128` 原始轉型（transmutation）。
     ///
-    /// This is currently identical to `transmute::<u128, f128>(v)` on all platforms.
-    /// It turns out this is incredibly portable, for two reasons:
+    /// 目前在所有平台上與 `transmute::<u128, f128>(v)` 相同。
+    /// 事實證明這具有極高的可移植性，原因有二：
     ///
-    /// * Floats and Ints have the same endianness on all supported platforms.
-    /// * IEEE 754 very precisely specifies the bit layout of floats.
+    /// * 浮點數和整數在所有支援的平台上具有相同的位元組序（endianness）。
+    /// * IEEE 754 非常精確地規定了浮點數的位元配置。
     ///
-    /// However there is one caveat: prior to the 2008 version of IEEE 754, how
-    /// to interpret the NaN signaling bit wasn't actually specified. Most platforms
-    /// (notably x86 and ARM) picked the interpretation that was ultimately
-    /// standardized in 2008, but some didn't (notably MIPS). As a result, all
-    /// signaling NaNs on MIPS are quiet NaNs on x86, and vice-versa.
+    /// 但有一個注意事項：在 IEEE 754 的 2008 版之前，
+    /// 如何解釋 NaN 發訊號位元並未被實際規定。大多數平台
+    /// （特別是 x86 和 ARM）採用了最終在 2008 年標準化的解釋，
+    /// 但有些沒有（特別是 MIPS）。因此，MIPS 上的所有發訊號 NaN
+    /// 在 x86 上都是靜默 NaN，反之亦然。
     ///
-    /// Rather than trying to preserve signaling-ness cross-platform, this
-    /// implementation favors preserving the exact bits. This means that
-    /// any payloads encoded in NaNs will be preserved even if the result of
-    /// this method is sent over the network from an x86 machine to a MIPS one.
+    /// 此實作不嘗試跨平台保留訊號性，而是傾向保留精確的位元。
+    /// 這意味著編碼在 NaN 中的任何酬載都會被保留，
+    /// 即使此方法的結果從 x86 機器通過網路傳送到 MIPS 機器。
     ///
-    /// If the results of this method are only manipulated by the same
-    /// architecture that produced them, then there is no portability concern.
+    /// 若此方法的結果只由產生它們的相同架構操作，
+    /// 則不存在可移植性問題。
     ///
-    /// If the input isn't NaN, then there is no portability concern.
+    /// 若輸入不是 NaN，則不存在可移植性問題。
     ///
-    /// If you don't care about signalingness (very likely), then there is no
-    /// portability concern.
+    /// 若不關心訊號性（很可能如此），則不存在可移植性問題。
     ///
-    /// Note that this function is distinct from `as` casting, which attempts to
-    /// preserve the *numeric* value, and not the bitwise value.
+    /// 請注意，此函式與 `as` 轉型不同，後者試圖保留*數值*，
+    /// 而非位元值。
     ///
     /// ```
     /// #![feature(f128)]
@@ -969,13 +959,12 @@ impl f128 {
         unsafe { mem::transmute(v) }
     }
 
-    /// Returns the memory representation of this floating point number as a byte array in
-    /// big-endian (network) byte order.
+    /// 以大端序（網路位元組序）的位元組陣列回傳此浮點數的記憶體表示。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此操作可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -994,13 +983,12 @@ impl f128 {
         self.to_bits().to_be_bytes()
     }
 
-    /// Returns the memory representation of this floating point number as a byte array in
-    /// little-endian byte order.
+    /// 以小端序的位元組陣列回傳此浮點數的記憶體表示。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此操作可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1019,19 +1007,18 @@ impl f128 {
         self.to_bits().to_le_bytes()
     }
 
-    /// Returns the memory representation of this floating point number as a byte array in
-    /// native byte order.
+    /// 以本機位元組序的位元組陣列回傳此浮點數的記憶體表示。
     ///
-    /// As the target platform's native endianness is used, portable code
-    /// should use [`to_be_bytes`] or [`to_le_bytes`], as appropriate, instead.
+    /// 由於使用目標平台的本機位元組序，可移植的程式碼
+    /// 應改用 [`to_be_bytes`] 或 [`to_le_bytes`]（視情況而定）。
     ///
     /// [`to_be_bytes`]: f128::to_be_bytes
     /// [`to_le_bytes`]: f128::to_le_bytes
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此操作可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1055,12 +1042,12 @@ impl f128 {
         self.to_bits().to_ne_bytes()
     }
 
-    /// Creates a floating point value from its representation as a byte array in big endian.
+    /// 從大端序的位元組陣列表示建立浮點數值。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此操作可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1081,12 +1068,12 @@ impl f128 {
         Self::from_bits(u128::from_be_bytes(bytes))
     }
 
-    /// Creates a floating point value from its representation as a byte array in little endian.
+    /// 從小端序的位元組陣列表示建立浮點數值。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此操作可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1107,19 +1094,18 @@ impl f128 {
         Self::from_bits(u128::from_le_bytes(bytes))
     }
 
-    /// Creates a floating point value from its representation as a byte array in native endian.
+    /// 從本機位元組序的位元組陣列表示建立浮點數值。
     ///
-    /// As the target platform's native endianness is used, portable code
-    /// likely wants to use [`from_be_bytes`] or [`from_le_bytes`], as
-    /// appropriate instead.
+    /// 由於使用目標平台的本機位元組序，可移植的程式碼
+    /// 可能應改用 [`from_be_bytes`] 或 [`from_le_bytes`]（視情況而定）。
     ///
     /// [`from_be_bytes`]: f128::from_be_bytes
     /// [`from_le_bytes`]: f128::from_le_bytes
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此操作可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1143,36 +1129,32 @@ impl f128 {
         Self::from_bits(u128::from_ne_bytes(bytes))
     }
 
-    /// Returns the ordering between `self` and `other`.
+    /// 回傳 `self` 和 `other` 之間的排序。
     ///
-    /// Unlike the standard partial comparison between floating point numbers,
-    /// this comparison always produces an ordering in accordance to
-    /// the `totalOrder` predicate as defined in the IEEE 754 (2008 revision)
-    /// floating point standard. The values are ordered in the following sequence:
+    /// 與浮點數之間的標準偏序比較不同，
+    /// 此比較始終根據 IEEE 754（2008 修訂版）
+    /// 浮點標準中定義的 `totalOrder` 述詞產生排序。值的排列順序如下：
     ///
-    /// - negative quiet NaN
-    /// - negative signaling NaN
-    /// - negative infinity
-    /// - negative numbers
-    /// - negative subnormal numbers
-    /// - negative zero
-    /// - positive zero
-    /// - positive subnormal numbers
-    /// - positive numbers
-    /// - positive infinity
-    /// - positive signaling NaN
-    /// - positive quiet NaN.
+    /// - 負靜默 NaN
+    /// - 負發訊號 NaN
+    /// - 負無限大
+    /// - 負數
+    /// - 負次正規數
+    /// - 負零
+    /// - 正零
+    /// - 正次正規數
+    /// - 正數
+    /// - 正無限大
+    /// - 正發訊號 NaN
+    /// - 正靜默 NaN
     ///
-    /// The ordering established by this function does not always agree with the
-    /// [`PartialOrd`] and [`PartialEq`] implementations of `f128`. For example,
-    /// they consider negative and positive zero equal, while `total_cmp`
-    /// doesn't.
+    /// 此函式建立的排序不一定與 `f128` 的 [`PartialOrd`] 和 [`PartialEq`] 實作一致。
+    /// 例如，它們認為負零和正零相等，而 `total_cmp` 不這樣認為。
     ///
-    /// The interpretation of the signaling NaN bit follows the definition in
-    /// the IEEE 754 standard, which may not match the interpretation by some of
-    /// the older, non-conformant (e.g. MIPS) hardware implementations.
+    /// 發訊號 NaN 位元的解釋遵循 IEEE 754 標準中的定義，
+    /// 這可能與某些舊的、不符合標準的（例如 MIPS）硬體實作的解釋不符。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1240,20 +1222,20 @@ impl f128 {
         left.cmp(&right)
     }
 
-    /// Restrict a value to a certain interval unless it is NaN.
+    /// 將值限制在某個區間內，除非它是 NaN。
     ///
-    /// Returns `max` if `self` is greater than `max`, and `min` if `self` is
-    /// less than `min`. Otherwise this returns `self`.
+    /// 若 `self` 大於 `max` 則回傳 `max`，若 `self` 小於 `min` 則回傳 `min`。
+    /// 否則回傳 `self`。
     ///
-    /// Note that this function returns NaN if the initial value was NaN as
-    /// well. If the result is zero and among the three inputs `self`, `min`, and `max` there are
-    /// zeros with different sign, either `0.0` or `-0.0` is returned non-deterministically.
+    /// 請注意，若初始值為 NaN，此函式也會回傳 NaN。
+    /// 若結果為零，且在三個輸入 `self`、`min` 和 `max` 中有符號不同的零，
+    /// 則非確定性地回傳 `0.0` 或 `-0.0`。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `min > max`, `min` is NaN, or `max` is NaN.
+    /// 若 `min > max`、`min` 為 NaN 或 `max` 為 NaN 則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1293,18 +1275,17 @@ impl f128 {
         self
     }
 
-    /// Clamps this number to a symmetric range centered around zero.
+    /// 將此數限制在以零為中心的對稱範圍內。
     ///
-    /// The method clamps the number's magnitude (absolute value) to be at most `limit`.
+    /// 此方法將數的量值（絕對值）限制為最多 `limit`。
     ///
-    /// This is functionally equivalent to `self.clamp(-limit, limit)`, but is more
-    /// explicit about the intent.
+    /// 這在功能上等同於 `self.clamp(-limit, limit)`，但更明確地表達了意圖。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `limit` is negative or NaN, as this indicates a logic error.
+    /// 若 `limit` 為負數或 NaN 則發生恐慌，因為這表示邏輯錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1325,11 +1306,11 @@ impl f128 {
         self.clamp(-limit, limit)
     }
 
-    /// Computes the absolute value of `self`.
+    /// 計算 `self` 的絕對值。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1354,13 +1335,13 @@ impl f128 {
         Self::from_bits(self.to_bits() & !(1 << 127))
     }
 
-    /// Returns a number that represents the sign of `self`.
+    /// 回傳代表 `self` 正負號的數。
     ///
-    /// - `1.0` if the number is positive, `+0.0` or `INFINITY`
-    /// - `-1.0` if the number is negative, `-0.0` or `NEG_INFINITY`
-    /// - NaN if the number is NaN
+    /// - 若數為正數、`+0.0` 或 `INFINITY` 則為 `1.0`
+    /// - 若數為負數、`-0.0` 或 `NEG_INFINITY` 則為 `-1.0`
+    /// - 若數為 NaN 則為 NaN
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1382,21 +1363,18 @@ impl f128 {
         if self.is_nan() { Self::NAN } else { 1.0_f128.copysign(self) }
     }
 
-    /// Returns a number composed of the magnitude of `self` and the sign of
-    /// `sign`.
+    /// 回傳由 `self` 的量值和 `sign` 的正負號組成的數。
     ///
-    /// Equal to `self` if the sign of `self` and `sign` are the same, otherwise equal to `-self`.
-    /// If `self` is a NaN, then a NaN with the same payload as `self` and the sign bit of `sign` is
-    /// returned.
+    /// 若 `self` 和 `sign` 的正負號相同則等於 `self`，否則等於 `-self`。
+    /// 若 `self` 為 NaN，則回傳具有與 `self` 相同酬載且具有 `sign` 的正負號位元的 NaN。
     ///
-    /// If `sign` is a NaN, then this operation will still carry over its sign into the result. Note
-    /// that IEEE 754 doesn't assign any meaning to the sign bit in case of a NaN, and as Rust
-    /// doesn't guarantee that the bit pattern of NaNs are conserved over arithmetic operations, the
-    /// result of `copysign` with `sign` being a NaN might produce an unexpected or non-portable
-    /// result. See the [specification of NaN bit patterns](primitive@f32#nan-bit-patterns) for more
-    /// info.
+    /// 若 `sign` 為 NaN，此操作仍會將其正負號攜帶到結果中。請注意，
+    /// IEEE 754 不為 NaN 的正負號位元賦予任何意義，而且 Rust 不保證
+    /// NaN 的位元模式在算術運算中保持不變，因此當 `sign` 為 NaN 時
+    /// `copysign` 的結果可能會產生意外或不可移植的結果。
+    /// 更多資訊請參閱 [NaN 位元模式的規範](primitive@f32#nan-bit-patterns)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1420,9 +1398,9 @@ impl f128 {
         intrinsics::copysignf128(self, sign)
     }
 
-    /// Float addition that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則最佳化的浮點加法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 更多資訊請參閱[代數運算子](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1431,9 +1409,9 @@ impl f128 {
         intrinsics::fadd_algebraic(self, rhs)
     }
 
-    /// Float subtraction that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則最佳化的浮點減法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 更多資訊請參閱[代數運算子](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1442,9 +1420,9 @@ impl f128 {
         intrinsics::fsub_algebraic(self, rhs)
     }
 
-    /// Float multiplication that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則最佳化的浮點乘法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 更多資訊請參閱[代數運算子](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1453,9 +1431,9 @@ impl f128 {
         intrinsics::fmul_algebraic(self, rhs)
     }
 
-    /// Float division that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則最佳化的浮點除法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 更多資訊請參閱[代數運算子](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1464,9 +1442,9 @@ impl f128 {
         intrinsics::fdiv_algebraic(self, rhs)
     }
 
-    /// Float remainder that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則最佳化的浮點餘數。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 更多資訊請參閱[代數運算子](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1483,11 +1461,11 @@ impl f128 {
 #[cfg(not(test))]
 #[doc(test(attr(feature(cfg_target_has_reliable_f16_f128), expect(internal_features))))]
 impl f128 {
-    /// Returns the largest integer less than or equal to `self`.
+    /// 回傳小於或等於 `self` 的最大整數。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1512,11 +1490,11 @@ impl f128 {
         intrinsics::floorf128(self)
     }
 
-    /// Returns the smallest integer greater than or equal to `self`.
+    /// 回傳大於或等於 `self` 的最小整數。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1540,12 +1518,12 @@ impl f128 {
         intrinsics::ceilf128(self)
     }
 
-    /// Returns the nearest integer to `self`. If a value is half-way between two
-    /// integers, round away from `0.0`.
+    /// 回傳最接近 `self` 的整數。若值恰好在兩個整數中間，
+    /// 則向遠離 `0.0` 的方向捨入。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1574,12 +1552,12 @@ impl f128 {
         intrinsics::roundf128(self)
     }
 
-    /// Returns the nearest integer to a number. Rounds half-way cases to the number
-    /// with an even least significant digit.
+    /// 回傳最接近某數的整數。將恰好在中間的情況捨入到
+    /// 最低有效位元為偶數的數。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1606,12 +1584,12 @@ impl f128 {
         intrinsics::round_ties_even_f128(self)
     }
 
-    /// Returns the integer part of `self`.
-    /// This means that non-integer numbers are always truncated towards zero.
+    /// 回傳 `self` 的整數部分。
+    /// 這意味著非整數數字始終向零截斷。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1637,11 +1615,11 @@ impl f128 {
         intrinsics::truncf128(self)
     }
 
-    /// Returns the fractional part of `self`.
+    /// 回傳 `self` 的小數部分。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1666,21 +1644,19 @@ impl f128 {
         self - self.trunc()
     }
 
-    /// Fused multiply-add. Computes `(self * a) + b` with only one rounding
-    /// error, yielding a more accurate result than an unfused multiply-add.
+    /// 融合乘加（fused multiply-add）。計算 `(self * a) + b`，只有一次捨入誤差，
+    /// 比非融合乘加產生更精確的結果。
     ///
-    /// Using `mul_add` *may* be more performant than an unfused multiply-add if
-    /// the target architecture has a dedicated `fma` CPU instruction. However,
-    /// this is not always true, and will be heavily dependant on designing
-    /// algorithms with specific target hardware in mind.
+    /// 若目標架構有專用的 `fma` CPU 指令，使用 `mul_add` *可能*比
+    /// 非融合乘加更有效率。然而，這並非總是如此，
+    /// 且高度依賴於針對特定目標硬體設計演算法。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result. It is specified by IEEE 754 as
-    /// `fusedMultiplyAdd` and guaranteed not to change.
+    /// 此操作的結果保證是四捨五入的無限精度結果。
+    /// 它由 IEEE 754 規定為 `fusedMultiplyAdd`，且保證不會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1713,19 +1689,18 @@ impl f128 {
         intrinsics::fmaf128(self, a, b)
     }
 
-    /// Calculates Euclidean division, the matching method for `rem_euclid`.
+    /// 計算歐幾里得除法，即 `rem_euclid` 的對應方法。
     ///
-    /// This computes the integer `n` such that
-    /// `self = n * rhs + self.rem_euclid(rhs)`.
-    /// In other words, the result is `self / rhs` rounded to the integer `n`
-    /// such that `self >= n * rhs`.
+    /// 這計算整數 `n` 使得
+    /// `self = n * rhs + self.rem_euclid(rhs)`。
+    /// 換句話說，結果是 `self / rhs` 捨入到整數 `n`，
+    /// 使得 `self >= n * rhs`。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result.
+    /// 此操作的結果保證是四捨五入的無限精度結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1752,24 +1727,20 @@ impl f128 {
         q
     }
 
-    /// Calculates the least nonnegative remainder of `self` when
-    /// divided by `rhs`.
+    /// 計算 `self` 除以 `rhs` 時的最小非負餘數。
     ///
-    /// In particular, the return value `r` satisfies `0.0 <= r < rhs.abs()` in
-    /// most cases. However, due to a floating point round-off error it can
-    /// result in `r == rhs.abs()`, violating the mathematical definition, if
-    /// `self` is much smaller than `rhs.abs()` in magnitude and `self < 0.0`.
-    /// This result is not an element of the function's codomain, but it is the
-    /// closest floating point number in the real numbers and thus fulfills the
-    /// property `self == self.div_euclid(rhs) * rhs + self.rem_euclid(rhs)`
-    /// approximately.
+    /// 在大多數情況下，回傳值 `r` 滿足 `0.0 <= r < rhs.abs()`。
+    /// 但是，由於浮點捨入誤差，若 `self` 的量值遠小於 `rhs.abs()`
+    /// 且 `self < 0.0`，可能導致 `r == rhs.abs()`，違反數學定義。
+    /// 此結果不是函式值域的元素，但它是實數中最接近的浮點數，
+    /// 因此近似地滿足性質
+    /// `self == self.div_euclid(rhs) * rhs + self.rem_euclid(rhs)`。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result.
+    /// 此操作的結果保證是四捨五入的無限精度結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1796,23 +1767,22 @@ impl f128 {
         if r < 0.0 { r + rhs.abs() } else { r }
     }
 
-    /// Raises a number to an integer power.
+    /// 將數提升到整數次方。
     ///
-    /// Using this function is generally faster than using `powf`.
-    /// It might have a different sequence of rounding operations than `powf`,
-    /// so the results are not guaranteed to agree.
+    /// 使用此函式通常比使用 `powf` 更快。
+    /// 它可能與 `powf` 有不同的捨入操作順序，
+    /// 因此結果不保證一致。
     ///
-    /// Note that this function is special in that it can return non-NaN results for NaN inputs. For
-    /// example, `f128::powi(f128::NAN, 0)` returns `1.0`. However, if an input is a *signaling*
-    /// NaN, then the result is non-deterministically either a NaN or the result that the
-    /// corresponding quiet NaN would produce.
+    /// 請注意，此函式的特殊之處在於它可以為 NaN 輸入回傳非 NaN 結果。
+    /// 例如，`f128::powi(f128::NAN, 0)` 回傳 `1.0`。但是，若輸入是*發訊號*
+    /// NaN，則結果非確定性地為 NaN 或對應靜默 NaN 會產生的結果。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一次執行中每次呼叫都可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1835,17 +1805,16 @@ impl f128 {
         intrinsics::powif128(self, n)
     }
 
-    /// Returns the square root of a number.
+    /// 回傳一個數的平方根。
     ///
-    /// Returns NaN if `self` is a negative number other than `-0.0`.
+    /// 若 `self` 是除 `-0.0` 以外的負數，則回傳 NaN。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result. It is specified by IEEE 754 as `squareRoot`
-    /// and guaranteed not to change.
+    /// 此操作的結果保證是四捨五入的無限精度結果。
+    /// 它由 IEEE 754 規定為 `squareRoot`，且保證不會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]

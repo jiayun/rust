@@ -24,10 +24,10 @@ macro_rules! int_impl {
         from_xe_bytes_doc = $from_xe_bytes_doc:expr,
         bound_condition = $bound_condition:literal,
     ) => {
-        /// The smallest value that can be represented by this integer type
+        /// 此整數型別可以表示的最小值
         #[doc = concat!("(&minus;2<sup>", $BITS_MINUS_ONE, "</sup>", $bound_condition, ").")]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(", stringify!($SelfT), "::MIN, ", stringify!($Min), ");")]
@@ -35,10 +35,10 @@ macro_rules! int_impl {
         #[stable(feature = "assoc_int_consts", since = "1.43.0")]
         pub const MIN: Self = !Self::MAX;
 
-        /// The largest value that can be represented by this integer type
+        /// 此整數型別可以表示的最大值
         #[doc = concat!("(2<sup>", $BITS_MINUS_ONE, "</sup> &minus; 1", $bound_condition, ").")]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(", stringify!($SelfT), "::MAX, ", stringify!($Max), ");")]
@@ -46,9 +46,9 @@ macro_rules! int_impl {
         #[stable(feature = "assoc_int_consts", since = "1.43.0")]
         pub const MAX: Self = (<$UnsignedT>::MAX >> 1) as Self;
 
-        /// The size of this integer type in bits.
+        /// 此整數型別以位元為單位的大小。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(", stringify!($SelfT), "::BITS, ", stringify!($BITS), ");")]
@@ -56,9 +56,9 @@ macro_rules! int_impl {
         #[stable(feature = "int_bits_const", since = "1.53.0")]
         pub const BITS: u32 = <$UnsignedT>::BITS;
 
-        /// Returns the number of ones in the binary representation of `self`.
+        /// 回傳 `self` 的二進位表示中 1 的個數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = 0b100_0000", stringify!($SelfT), ";")]
@@ -75,9 +75,9 @@ macro_rules! int_impl {
         #[inline(always)]
         pub const fn count_ones(self) -> u32 { (self as $UnsignedT).count_ones() }
 
-        /// Returns the number of zeros in the binary representation of `self`.
+        /// 回傳 `self` 的二進位表示中 0 的個數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(", stringify!($SelfT), "::MAX.count_zeros(), 1);")]
@@ -91,12 +91,12 @@ macro_rules! int_impl {
             (!self).count_ones()
         }
 
-        /// Returns the number of leading zeros in the binary representation of `self`.
+        /// 回傳 `self` 的二進位表示中前導 0 的個數。
         ///
-        /// Depending on what you're doing with the value, you might also be interested in the
-        /// [`ilog2`] function which returns a consistent number, even if the type widens.
+        /// 根據您對值的用途，您可能也對
+        /// [`ilog2`] 函式感興趣，該函式回傳一致的數值，即使型別被擴展也是如此。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = -1", stringify!($SelfT), ";")]
@@ -113,9 +113,9 @@ macro_rules! int_impl {
             (self as $UnsignedT).leading_zeros()
         }
 
-        /// Returns the number of trailing zeros in the binary representation of `self`.
+        /// 回傳 `self` 的二進位表示中尾隨 0 的個數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = -4", stringify!($SelfT), ";")]
@@ -131,9 +131,9 @@ macro_rules! int_impl {
             (self as $UnsignedT).trailing_zeros()
         }
 
-        /// Returns the number of leading ones in the binary representation of `self`.
+        /// 回傳 `self` 的二進位表示中前導 1 的個數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = -1", stringify!($SelfT), ";")]
@@ -149,9 +149,9 @@ macro_rules! int_impl {
             (self as $UnsignedT).leading_ones()
         }
 
-        /// Returns the number of trailing ones in the binary representation of `self`.
+        /// 回傳 `self` 的二進位表示中尾隨 1 的個數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = 3", stringify!($SelfT), ";")]
@@ -167,10 +167,9 @@ macro_rules! int_impl {
             (self as $UnsignedT).trailing_ones()
         }
 
-        /// Returns `self` with only the most significant bit set, or `0` if
-        /// the input is `0`.
+        /// 回傳 `self` 僅設定最高有效位元的值，若輸入為 `0` 則回傳 `0`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(isolate_most_least_significant_one)]
@@ -188,10 +187,9 @@ macro_rules! int_impl {
             self & (((1 as $SelfT) << (<$SelfT>::BITS - 1)).wrapping_shr(self.leading_zeros()))
         }
 
-        /// Returns `self` with only the least significant bit set, or `0` if
-        /// the input is `0`.
+        /// 回傳 `self` 僅設定最低有效位元的值，若輸入為 `0` 則回傳 `0`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(isolate_most_least_significant_one)]
@@ -209,10 +207,9 @@ macro_rules! int_impl {
             self & self.wrapping_neg()
         }
 
-        /// Returns the index of the highest bit set to one in `self`, or `None`
-        /// if `self` is `0`.
+        /// 回傳 `self` 中設為 1 的最高位元的索引，若 `self` 為 `0` 則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(int_lowest_highest_one)]
@@ -230,10 +227,9 @@ macro_rules! int_impl {
             (self as $UnsignedT).highest_one()
         }
 
-        /// Returns the index of the lowest bit set to one in `self`, or `None`
-        /// if `self` is `0`.
+        /// 回傳 `self` 中設為 1 的最低位元的索引，若 `self` 為 `0` 則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(int_lowest_highest_one)]
@@ -251,12 +247,11 @@ macro_rules! int_impl {
             (self as $UnsignedT).lowest_one()
         }
 
-        /// Returns the bit pattern of `self` reinterpreted as an unsigned integer of the same size.
+        /// 回傳 `self` 的位元模式，重新解釋為相同大小的無號整數。
         ///
-        /// This produces the same result as an `as` cast, but ensures that the bit-width remains
-        /// the same.
+        /// 這會產生與 `as` 轉型相同的結果，但確保位元寬度保持不變。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = -1", stringify!($SelfT), ";")]
@@ -272,16 +267,15 @@ macro_rules! int_impl {
             self as $UnsignedT
         }
 
-        /// Shifts the bits to the left by a specified amount, `n`,
-        /// wrapping the truncated bits to the end of the resulting integer.
+        /// 將位元向左移動指定的 `n` 位，
+        /// 將截斷的位元移至結果整數的末端。
         ///
-        /// `rotate_left(n)` is equivalent to applying `rotate_left(1)` a total of `n` times. In
-        /// particular, a rotation by the number of bits in `self` returns the input value
-        /// unchanged.
+        /// `rotate_left(n)` 等同於對 `rotate_left(1)` 呼叫 `n` 次。特別地，
+        /// 旋轉 `self` 中位元數的位移會回傳不變的輸入值。
         ///
-        /// Please note this isn't the same operation as the `<<` shifting operator!
+        /// 請注意，這與 `<<` 移位運算子不同！
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = ", $rot_op, stringify!($SelfT), ";")]
@@ -299,17 +293,15 @@ macro_rules! int_impl {
             (self as $UnsignedT).rotate_left(n) as Self
         }
 
-        /// Shifts the bits to the right by a specified amount, `n`,
-        /// wrapping the truncated bits to the beginning of the resulting
-        /// integer.
+        /// 將位元向右移動指定的 `n` 位，
+        /// 將截斷的位元移至結果整數的開頭。
         ///
-        /// `rotate_right(n)` is equivalent to applying `rotate_right(1)` a total of `n` times. In
-        /// particular, a rotation by the number of bits in `self` returns the input value
-        /// unchanged.
+        /// `rotate_right(n)` 等同於對 `rotate_right(1)` 呼叫 `n` 次。特別地，
+        /// 旋轉 `self` 中位元數的位移會回傳不變的輸入值。
         ///
-        /// Please note this isn't the same operation as the `>>` shifting operator!
+        /// 請注意，這與 `>>` 移位運算子不同！
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = ", $rot_result, stringify!($SelfT), ";")]
@@ -327,9 +319,9 @@ macro_rules! int_impl {
             (self as $UnsignedT).rotate_right(n) as Self
         }
 
-        /// Reverses the byte order of the integer.
+        /// 反轉整數的位元組順序。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = ", $swap_op, stringify!($SelfT), ";")]
@@ -347,10 +339,10 @@ macro_rules! int_impl {
             (self as $UnsignedT).swap_bytes() as Self
         }
 
-        /// Reverses the order of bits in the integer. The least significant bit becomes the most significant bit,
-        ///                 second least-significant bit becomes second most-significant bit, etc.
+        /// 反轉整數的位元順序。最低有效位元變為最高有效位元，
+        /// 第二低有效位元變為第二高有效位元，依此類推。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = ", $swap_op, stringify!($SelfT), ";")]
@@ -368,13 +360,13 @@ macro_rules! int_impl {
             (self as $UnsignedT).reverse_bits() as Self
         }
 
-        /// Converts an integer from big endian to the target's endianness.
+        /// 將整數從大端序轉換為目標平台的端序。
         ///
-        /// On big endian this is a no-op. On little endian the bytes are swapped.
+        /// 在大端序平台上這是無操作。在小端序平台上位元組會被交換。
         ///
-        /// See also [from_be_bytes()](Self::from_be_bytes).
+        /// 另請參閱 [from_be_bytes()](Self::from_be_bytes)。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = 0x1A", stringify!($SelfT), ";")]
@@ -400,13 +392,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Converts an integer from little endian to the target's endianness.
+        /// 將整數從小端序轉換為目標平台的端序。
         ///
-        /// On little endian this is a no-op. On big endian the bytes are swapped.
+        /// 在小端序平台上這是無操作。在大端序平台上位元組會被交換。
         ///
-        /// See also [from_le_bytes()](Self::from_le_bytes).
+        /// 另請參閱 [from_le_bytes()](Self::from_le_bytes)。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = 0x1A", stringify!($SelfT), ";")]
@@ -432,17 +424,17 @@ macro_rules! int_impl {
             }
         }
 
-        /// Swaps bytes of `self` on little endian targets.
+        /// 在小端序目標上交換 `self` 的位元組。
         ///
-        /// On big endian this is a no-op.
+        /// 在大端序平台上這是無操作。
         ///
-        /// The returned value has the same type as `self`, and will be interpreted
-        /// as (a potentially different) value of a native-endian
+        /// 回傳值的型別與 `self` 相同，將被解釋為原生端序的
         #[doc = concat!("`", stringify!($SelfT), "`.")]
+        ///（可能是不同的）值。
         ///
-        /// See [`to_be_bytes()`](Self::to_be_bytes) for a type-safe alternative.
+        /// 請參閱 [`to_be_bytes()`](Self::to_be_bytes) 以了解型別安全的替代方案。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = 0x1A", stringify!($SelfT), ";")]
@@ -469,17 +461,17 @@ macro_rules! int_impl {
             }
         }
 
-        /// Swaps bytes of `self` on big endian targets.
+        /// 在大端序目標上交換 `self` 的位元組。
         ///
-        /// On little endian this is a no-op.
+        /// 在小端序平台上這是無操作。
         ///
-        /// The returned value has the same type as `self`, and will be interpreted
-        /// as (a potentially different) value of a native-endian
+        /// 回傳值的型別與 `self` 相同，將被解釋為原生端序的
         #[doc = concat!("`", stringify!($SelfT), "`.")]
+        ///（可能是不同的）值。
         ///
-        /// See [`to_le_bytes()`](Self::to_le_bytes) for a type-safe alternative.
+        /// 請參閱 [`to_le_bytes()`](Self::to_le_bytes) 以了解型別安全的替代方案。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let n = 0x1A", stringify!($SelfT), ";")]
@@ -506,10 +498,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Checked integer addition. Computes `self + rhs`, returning `None`
-        /// if overflow occurred.
+        /// 帶檢查的整數加法。計算 `self + rhs`，若發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MAX - 2).checked_add(1), Some(", stringify!($SelfT), "::MAX - 1));")]
@@ -525,22 +516,21 @@ macro_rules! int_impl {
             if intrinsics::unlikely(b) { None } else { Some(a) }
         }
 
-        /// Strict integer addition. Computes `self + rhs`, panicking
-        /// if overflow occurred.
+        /// 嚴格整數加法。計算 `self + rhs`，若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MAX - 2).strict_add(1), ", stringify!($SelfT), "::MAX - 1);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下程式碼因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = (", stringify!($SelfT), "::MAX - 2).strict_add(3);")]
@@ -556,20 +546,19 @@ macro_rules! int_impl {
             if b { overflow_panic::add() } else { a }
         }
 
-        /// Unchecked integer addition. Computes `self + rhs`, assuming overflow
-        /// cannot occur.
+        /// 不帶檢查的整數加法。計算 `self + rhs`，假設不會發生溢位。
         ///
-        /// Calling `x.unchecked_add(y)` is semantically equivalent to calling
-        /// `x.`[`checked_add`]`(y).`[`unwrap_unchecked`]`()`.
+        /// 呼叫 `x.unchecked_add(y)` 在語義上等同於呼叫
+        /// `x.`[`checked_add`]`(y).`[`unwrap_unchecked`]`()`。
         ///
-        /// If you're just trying to avoid the panic in debug mode, then **do not**
-        /// use this.  Instead, you're looking for [`wrapping_add`].
+        /// 若您只是想在 debug 模式下避免 panic，請**不要**
+        /// 使用這個方法。您應該使用 [`wrapping_add`]。
         ///
-        /// # Safety
+        /// # 安全性
         ///
-        /// This results in undefined behavior when
+        /// 當以下情況時會導致未定義行為：
         #[doc = concat!("`self + rhs > ", stringify!($SelfT), "::MAX` or `self + rhs < ", stringify!($SelfT), "::MIN`,")]
-        /// i.e. when [`checked_add`] would return `None`.
+        /// 亦即當 [`checked_add`] 會回傳 `None` 時。
         ///
         /// [`unwrap_unchecked`]: option/enum.Option.html#method.unwrap_unchecked
         #[doc = concat!("[`checked_add`]: ", stringify!($SelfT), "::checked_add")]
@@ -596,10 +585,10 @@ macro_rules! int_impl {
             }
         }
 
-        /// Checked addition with an unsigned integer. Computes `self + rhs`,
-        /// returning `None` if overflow occurred.
+        /// 與無號整數的帶檢查加法。計算 `self + rhs`，
+        /// 若發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".checked_add_unsigned(2), Some(3));")]
@@ -615,22 +604,22 @@ macro_rules! int_impl {
             if intrinsics::unlikely(b) { None } else { Some(a) }
         }
 
-        /// Strict addition with an unsigned integer. Computes `self + rhs`,
-        /// panicking if overflow occurred.
+        /// 與無號整數的嚴格加法。計算 `self + rhs`，
+        /// 若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".strict_add_unsigned(2), 3);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = (", stringify!($SelfT), "::MAX - 2).strict_add_unsigned(3);")]
@@ -646,10 +635,9 @@ macro_rules! int_impl {
             if b { overflow_panic::add() } else { a }
         }
 
-        /// Checked integer subtraction. Computes `self - rhs`, returning `None` if
-        /// overflow occurred.
+        /// 帶檢查的整數減法。計算 `self - rhs`，若發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MIN + 2).checked_sub(1), Some(", stringify!($SelfT), "::MIN + 1));")]
@@ -665,22 +653,21 @@ macro_rules! int_impl {
             if intrinsics::unlikely(b) { None } else { Some(a) }
         }
 
-        /// Strict integer subtraction. Computes `self - rhs`, panicking if
-        /// overflow occurred.
+        /// 嚴格整數減法。計算 `self - rhs`，若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MIN + 2).strict_sub(1), ", stringify!($SelfT), "::MIN + 1);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = (", stringify!($SelfT), "::MIN + 2).strict_sub(3);")]
@@ -696,20 +683,19 @@ macro_rules! int_impl {
             if b { overflow_panic::sub() } else { a }
         }
 
-        /// Unchecked integer subtraction. Computes `self - rhs`, assuming overflow
-        /// cannot occur.
+        /// 不帶檢查的整數減法。計算 `self - rhs`，假設不會發生溢位。
         ///
-        /// Calling `x.unchecked_sub(y)` is semantically equivalent to calling
-        /// `x.`[`checked_sub`]`(y).`[`unwrap_unchecked`]`()`.
+        /// 呼叫 `x.unchecked_sub(y)` 在語意上等同於呼叫
+        /// `x.`[`checked_sub`]`(y).`[`unwrap_unchecked`]`()`。
         ///
-        /// If you're just trying to avoid the panic in debug mode, then **do not**
-        /// use this.  Instead, you're looking for [`wrapping_sub`].
+        /// 若只是想在 debug 模式中避免 panic，**請勿**使用此函式，
+        /// 而應改用 [`wrapping_sub`]。
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior when
-        #[doc = concat!("`self - rhs > ", stringify!($SelfT), "::MAX` or `self - rhs < ", stringify!($SelfT), "::MIN`,")]
-        /// i.e. when [`checked_sub`] would return `None`.
+        /// 當
+        #[doc = concat!("`self - rhs > ", stringify!($SelfT), "::MAX` 或 `self - rhs < ", stringify!($SelfT), "::MIN` 時，")]
+        /// 即 [`checked_sub`] 會回傳 `None` 的情況，此函式會產生未定義行為。
         ///
         /// [`unwrap_unchecked`]: option/enum.Option.html#method.unwrap_unchecked
         #[doc = concat!("[`checked_sub`]: ", stringify!($SelfT), "::checked_sub")]
@@ -736,10 +722,10 @@ macro_rules! int_impl {
             }
         }
 
-        /// Checked subtraction with an unsigned integer. Computes `self - rhs`,
-        /// returning `None` if overflow occurred.
+        /// 與無號整數的帶檢查減法。計算 `self - rhs`，
+        /// 若發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".checked_sub_unsigned(2), Some(-1));")]
@@ -755,22 +741,22 @@ macro_rules! int_impl {
             if intrinsics::unlikely(b) { None } else { Some(a) }
         }
 
-        /// Strict subtraction with an unsigned integer. Computes `self - rhs`,
-        /// panicking if overflow occurred.
+        /// 與無號整數的嚴格減法。計算 `self - rhs`，
+        /// 若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".strict_sub_unsigned(2), -1);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = (", stringify!($SelfT), "::MIN + 2).strict_sub_unsigned(3);")]
@@ -786,10 +772,9 @@ macro_rules! int_impl {
             if b { overflow_panic::sub() } else { a }
         }
 
-        /// Checked integer multiplication. Computes `self * rhs`, returning `None` if
-        /// overflow occurred.
+        /// 帶檢查的整數乘法。計算 `self * rhs`，若發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(", stringify!($SelfT), "::MAX.checked_mul(1), Some(", stringify!($SelfT), "::MAX));")]
@@ -805,22 +790,21 @@ macro_rules! int_impl {
             if intrinsics::unlikely(b) { None } else { Some(a) }
         }
 
-        /// Strict integer multiplication. Computes `self * rhs`, panicking if
-        /// overflow occurred.
+        /// 嚴格整數乘法。計算 `self * rhs`，若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(", stringify!($SelfT), "::MAX.strict_mul(1), ", stringify!($SelfT), "::MAX);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ``` should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MAX.strict_mul(2);")]
@@ -836,20 +820,19 @@ macro_rules! int_impl {
             if b { overflow_panic::mul() } else { a }
         }
 
-        /// Unchecked integer multiplication. Computes `self * rhs`, assuming overflow
-        /// cannot occur.
+        /// 不帶檢查的整數乘法。計算 `self * rhs`，假設不會發生溢位。
         ///
-        /// Calling `x.unchecked_mul(y)` is semantically equivalent to calling
-        /// `x.`[`checked_mul`]`(y).`[`unwrap_unchecked`]`()`.
+        /// 呼叫 `x.unchecked_mul(y)` 在語意上等同於呼叫
+        /// `x.`[`checked_mul`]`(y).`[`unwrap_unchecked`]`()`。
         ///
-        /// If you're just trying to avoid the panic in debug mode, then **do not**
-        /// use this.  Instead, you're looking for [`wrapping_mul`].
+        /// 若只是想在 debug 模式中避免 panic，**請勿**使用此函式，
+        /// 而應改用 [`wrapping_mul`]。
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior when
-        #[doc = concat!("`self * rhs > ", stringify!($SelfT), "::MAX` or `self * rhs < ", stringify!($SelfT), "::MIN`,")]
-        /// i.e. when [`checked_mul`] would return `None`.
+        /// 當
+        #[doc = concat!("`self * rhs > ", stringify!($SelfT), "::MAX` 或 `self * rhs < ", stringify!($SelfT), "::MIN` 時，")]
+        /// 即 [`checked_mul`] 會回傳 `None` 的情況，此函式會產生未定義行為。
         ///
         /// [`unwrap_unchecked`]: option/enum.Option.html#method.unwrap_unchecked
         #[doc = concat!("[`checked_mul`]: ", stringify!($SelfT), "::checked_mul")]
@@ -876,10 +859,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Checked integer division. Computes `self / rhs`, returning `None` if `rhs == 0`
-        /// or the division results in overflow.
+        /// 帶檢查的整數除法。計算 `self / rhs`，若 `rhs == 0` 或除法發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MIN + 1).checked_div(-1), Some(", stringify!($Max), "));")]
@@ -900,34 +882,33 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict integer division. Computes `self / rhs`, panicking
-        /// if overflow occurred.
+        /// 嚴格整數除法。計算 `self / rhs`，若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// The only case where such an overflow can occur is when one divides `MIN / -1` on a signed type (where
-        /// `MIN` is the negative minimal value for the type); this is equivalent to `-MIN`, a positive value
-        /// that is too large to represent in the type.
+        /// 唯一可能發生溢位的情況是對有號型別計算 `MIN / -1`（其中
+        /// `MIN` 是該型別的最小負值）；這等同於 `-MIN`，一個正值，
+        /// 但超出了該型別的表示範圍。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MIN + 1).strict_div(-1), ", stringify!($Max), ");")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MIN.strict_div(-1);")]
         /// ```
         ///
-        /// The following panics because of division by zero:
+        /// 以下範例因除以零而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = (1", stringify!($SelfT), ").strict_div(0);")]
@@ -943,10 +924,10 @@ macro_rules! int_impl {
             if b { overflow_panic::div() } else { a }
         }
 
-        /// Checked Euclidean division. Computes `self.div_euclid(rhs)`,
-        /// returning `None` if `rhs == 0` or the division results in overflow.
+        /// 帶檢查的歐幾里得除法。計算 `self.div_euclid(rhs)`，
+        /// 若 `rhs == 0` 或除法發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MIN + 1).checked_div_euclid(-1), Some(", stringify!($Max), "));")]
@@ -967,34 +948,33 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict Euclidean division. Computes `self.div_euclid(rhs)`, panicking
-        /// if overflow occurred.
+        /// 嚴格歐幾里得除法。計算 `self.div_euclid(rhs)`，若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// The only case where such an overflow can occur is when one divides `MIN / -1` on a signed type (where
-        /// `MIN` is the negative minimal value for the type); this is equivalent to `-MIN`, a positive value
-        /// that is too large to represent in the type.
+        /// 唯一可能發生溢位的情況是對有號型別計算 `MIN / -1`（其中
+        /// `MIN` 是該型別的最小負值）；這等同於 `-MIN`，一個正值，
+        /// 但超出了該型別的表示範圍。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((", stringify!($SelfT), "::MIN + 1).strict_div_euclid(-1), ", stringify!($Max), ");")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MIN.strict_div_euclid(-1);")]
         /// ```
         ///
-        /// The following panics because of division by zero:
+        /// 以下範例因除以零而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = (1", stringify!($SelfT), ").strict_div_euclid(0);")]
@@ -1010,11 +990,10 @@ macro_rules! int_impl {
             if b { overflow_panic::div() } else { a }
         }
 
-        /// Checked integer division without remainder. Computes `self / rhs`,
-        /// returning `None` if `rhs == 0`, the division results in overflow,
-        /// or `self % rhs != 0`.
+        /// 不帶餘數的帶檢查整數除法。計算 `self / rhs`，
+        /// 若 `rhs == 0`、除法發生溢位或 `self % rhs != 0` 則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(exact_div)]
@@ -1045,18 +1024,18 @@ macro_rules! int_impl {
             }
         }
 
-        /// Integer division without remainder. Computes `self / rhs`, returning `None` if `self % rhs != 0`.
+        /// 不帶餘數的整數除法。計算 `self / rhs`，若 `self % rhs != 0` 則回傳 `None`。
         ///
         /// # Panics
         ///
-        /// This function will panic  if `rhs == 0`.
+        /// 若 `rhs == 0`，此函式將引發 panic。
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// On overflow, this function will panic if overflow checks are enabled (default in debug
-        /// mode) and wrap if overflow checks are disabled (default in release mode).
+        /// 發生溢位時，若啟用溢位檢查（debug 模式預設）則引發 panic，
+        /// 若停用溢位檢查（release 模式預設）則回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(exact_div)]
@@ -1089,13 +1068,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Unchecked integer division without remainder. Computes `self / rhs`.
+        /// 不帶餘數且不帶檢查的整數除法。計算 `self / rhs`。
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior when `rhs == 0`, `self % rhs != 0`, or
-        #[doc = concat!("`self == ", stringify!($SelfT), "::MIN && rhs == -1`,")]
-        /// i.e. when [`checked_div_exact`](Self::checked_div_exact) would return `None`.
+        /// 當 `rhs == 0`、`self % rhs != 0`，或
+        #[doc = concat!("`self == ", stringify!($SelfT), "::MIN && rhs == -1` 時，")]
+        /// 即 [`checked_div_exact`](Self::checked_div_exact) 會回傳 `None` 的情況，此函式會產生未定義行為。
         #[unstable(
             feature = "exact_div",
             issue = "139911",
@@ -1116,10 +1095,9 @@ macro_rules! int_impl {
             unsafe { intrinsics::exact_div(self, rhs) }
         }
 
-        /// Checked integer remainder. Computes `self % rhs`, returning `None` if
-        /// `rhs == 0` or the division results in overflow.
+        /// 帶檢查的整數取餘。計算 `self % rhs`，若 `rhs == 0` 或除法發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".checked_rem(2), Some(1));")]
@@ -1140,33 +1118,32 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict integer remainder. Computes `self % rhs`, panicking if
-        /// the division results in overflow.
+        /// 嚴格整數取餘。計算 `self % rhs`，若除法發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// The only case where such an overflow can occur is `x % y` for `MIN / -1` on a
-        /// signed type (where `MIN` is the negative minimal value), which is invalid due to implementation artifacts.
+        /// 唯一可能發生溢位的情況是有號型別的 `x % y`，其中 `MIN / -1`
+        ///（`MIN` 是最小負值），由於實作限制而無效。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".strict_rem(2), 1);")]
         /// ```
         ///
-        /// The following panics because of division by zero:
+        /// 以下範例因除以零而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = 5", stringify!($SelfT), ".strict_rem(0);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MIN.strict_rem(-1);")]
@@ -1182,10 +1159,10 @@ macro_rules! int_impl {
             if b { overflow_panic::rem() } else { a }
         }
 
-        /// Checked Euclidean remainder. Computes `self.rem_euclid(rhs)`, returning `None`
-        /// if `rhs == 0` or the division results in overflow.
+        /// 帶檢查的歐幾里得取餘。計算 `self.rem_euclid(rhs)`，
+        /// 若 `rhs == 0` 或除法發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".checked_rem_euclid(2), Some(1));")]
@@ -1206,33 +1183,32 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict Euclidean remainder. Computes `self.rem_euclid(rhs)`, panicking if
-        /// the division results in overflow.
+        /// 嚴格歐幾里得取餘。計算 `self.rem_euclid(rhs)`，若除法發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// The only case where such an overflow can occur is `x % y` for `MIN / -1` on a
-        /// signed type (where `MIN` is the negative minimal value), which is invalid due to implementation artifacts.
+        /// 唯一可能發生溢位的情況是有號型別的 `x % y`，其中 `MIN / -1`
+        ///（`MIN` 是最小負值），由於實作限制而無效。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".strict_rem_euclid(2), 1);")]
         /// ```
         ///
-        /// The following panics because of division by zero:
+        /// 以下範例因除以零而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = 5", stringify!($SelfT), ".strict_rem_euclid(0);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MIN.strict_rem_euclid(-1);")]
@@ -1248,9 +1224,9 @@ macro_rules! int_impl {
             if b { overflow_panic::rem() } else { a }
         }
 
-        /// Checked negation. Computes `-self`, returning `None` if `self == MIN`.
+        /// 帶檢查的取負。計算 `-self`，若 `self == MIN` 則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".checked_neg(), Some(-5));")]
@@ -1266,13 +1242,13 @@ macro_rules! int_impl {
             if intrinsics::unlikely(b) { None } else { Some(a) }
         }
 
-        /// Unchecked negation. Computes `-self`, assuming overflow cannot occur.
+        /// 不帶檢查的取負。計算 `-self`，假設不會發生溢位。
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior when
-        #[doc = concat!("`self == ", stringify!($SelfT), "::MIN`,")]
-        /// i.e. when [`checked_neg`] would return `None`.
+        /// 當
+        #[doc = concat!("`self == ", stringify!($SelfT), "::MIN` 時，")]
+        /// 即 [`checked_neg`] 會回傳 `None` 的情況，此函式會產生未定義行為。
         ///
         #[doc = concat!("[`checked_neg`]: ", stringify!($SelfT), "::checked_neg")]
         #[stable(feature = "unchecked_neg", since = "1.93.0")]
@@ -1296,21 +1272,21 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict negation. Computes `-self`, panicking if `self == MIN`.
+        /// 嚴格取負。計算 `-self`，若 `self == MIN` 則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".strict_neg(), -5);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MIN.strict_neg();")]
@@ -1326,10 +1302,9 @@ macro_rules! int_impl {
             if b { overflow_panic::neg() } else { a }
         }
 
-        /// Checked shift left. Computes `self << rhs`, returning `None` if `rhs` is larger
-        /// than or equal to the number of bits in `self`.
+        /// 帶檢查的左移。計算 `self << rhs`，若 `rhs` 大於或等於 `self` 的位元數則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x1", stringify!($SelfT), ".checked_shl(4), Some(0x10));")]
@@ -1351,22 +1326,21 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict shift left. Computes `self << rhs`, panicking if `rhs` is larger
-        /// than or equal to the number of bits in `self`.
+        /// 嚴格左移。計算 `self << rhs`，若 `rhs` 大於或等於 `self` 的位元數則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x1", stringify!($SelfT), ".strict_shl(4), 0x10);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = 0x1", stringify!($SelfT), ".strict_shl(129);")]
@@ -1382,14 +1356,12 @@ macro_rules! int_impl {
             if b { overflow_panic::shl() } else { a }
         }
 
-        /// Unchecked shift left. Computes `self << rhs`, assuming that
-        /// `rhs` is less than the number of bits in `self`.
+        /// 不帶檢查的左移。計算 `self << rhs`，假設 `rhs` 小於 `self` 的位元數。
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior if `rhs` is larger than
-        /// or equal to the number of bits in `self`,
-        /// i.e. when [`checked_shl`] would return `None`.
+        /// 若 `rhs` 大於或等於 `self` 的位元數，
+        /// 即 [`checked_shl`] 會回傳 `None` 的情況，此函式會產生未定義行為。
         ///
         #[doc = concat!("[`checked_shl`]: ", stringify!($SelfT), "::checked_shl")]
         #[stable(feature = "unchecked_shifts", since = "1.93.0")]
@@ -1413,12 +1385,11 @@ macro_rules! int_impl {
             }
         }
 
-        /// Unbounded shift left. Computes `self << rhs`, without bounding the value of `rhs`.
+        /// 無界左移。計算 `self << rhs`，不限制 `rhs` 的值。
         ///
-        /// If `rhs` is larger or equal to the number of bits in `self`,
-        /// the entire value is shifted out, and `0` is returned.
+        /// 若 `rhs` 大於或等於 `self` 的位元數，整個值都會被移出，回傳 `0`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x1_", stringify!($SelfT), ".unbounded_shl(4), 0x10);")]
@@ -1446,14 +1417,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Exact shift left. Computes `self << rhs` as long as it can be reversed losslessly.
+        /// 精確左移。計算 `self << rhs`，前提是此操作可無損反轉。
         ///
-        /// Returns `None` if any bits that would be shifted out differ from the resulting sign bit
-        /// or if `rhs` >=
-        #[doc = concat!("`", stringify!($SelfT), "::BITS`.")]
-        /// Otherwise, returns `Some(self << rhs)`.
+        /// 若任何會被移出的位元與結果的符號位元不同，或 `rhs` >=
+        #[doc = concat!("`", stringify!($SelfT), "::BITS`，")]
+        /// 則回傳 `None`；否則回傳 `Some(self << rhs)`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(exact_bitshifts)]
@@ -1477,16 +1447,15 @@ macro_rules! int_impl {
             }
         }
 
-        /// Unchecked exact shift left. Computes `self << rhs`, assuming the operation can be
-        /// losslessly reversed and `rhs` cannot be larger than
-        #[doc = concat!("`", stringify!($SelfT), "::BITS`.")]
+        /// 不帶檢查的精確左移。計算 `self << rhs`，假設此操作可無損反轉，且 `rhs` 不大於
+        #[doc = concat!("`", stringify!($SelfT), "::BITS`。")]
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior when `rhs >= self.leading_zeros() && rhs >=
-        /// self.leading_ones()` i.e. when
+        /// 當 `rhs >= self.leading_zeros() && rhs >=
+        /// self.leading_ones()` 時，即
         #[doc = concat!("[`", stringify!($SelfT), "::shl_exact`]")]
-        /// would return `None`.
+        /// 會回傳 `None` 的情況，此函式會產生未定義行為。
         #[unstable(feature = "exact_bitshifts", issue = "144336")]
         #[must_use = "this returns the result of the operation, \
                       without modifying the original"]
@@ -1506,10 +1475,9 @@ macro_rules! int_impl {
             unsafe { self.unchecked_shl(rhs) }
         }
 
-        /// Checked shift right. Computes `self >> rhs`, returning `None` if `rhs` is
-        /// larger than or equal to the number of bits in `self`.
+        /// 帶檢查的右移。計算 `self >> rhs`，若 `rhs` 大於或等於 `self` 的位元數則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x10", stringify!($SelfT), ".checked_shr(4), Some(0x1));")]
@@ -1530,22 +1498,21 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict shift right. Computes `self >> rhs`, panicking if `rhs` is
-        /// larger than or equal to the number of bits in `self`.
+        /// 嚴格右移。計算 `self >> rhs`，若 `rhs` 大於或等於 `self` 的位元數則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x10", stringify!($SelfT), ".strict_shr(4), 0x1);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = 0x10", stringify!($SelfT), ".strict_shr(128);")]
@@ -1561,14 +1528,12 @@ macro_rules! int_impl {
             if b { overflow_panic::shr() } else { a }
         }
 
-        /// Unchecked shift right. Computes `self >> rhs`, assuming that
-        /// `rhs` is less than the number of bits in `self`.
+        /// 不帶檢查的右移。計算 `self >> rhs`，假設 `rhs` 小於 `self` 的位元數。
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior if `rhs` is larger than
-        /// or equal to the number of bits in `self`,
-        /// i.e. when [`checked_shr`] would return `None`.
+        /// 若 `rhs` 大於或等於 `self` 的位元數，
+        /// 即 [`checked_shr`] 會回傳 `None` 的情況，此函式會產生未定義行為。
         ///
         #[doc = concat!("[`checked_shr`]: ", stringify!($SelfT), "::checked_shr")]
         #[stable(feature = "unchecked_shifts", since = "1.93.0")]
@@ -1592,13 +1557,12 @@ macro_rules! int_impl {
             }
         }
 
-        /// Unbounded shift right. Computes `self >> rhs`, without bounding the value of `rhs`.
+        /// 無界右移。計算 `self >> rhs`，不限制 `rhs` 的值。
         ///
-        /// If `rhs` is larger or equal to the number of bits in `self`,
-        /// the entire value is shifted out, which yields `0` for a positive number,
-        /// and `-1` for a negative number.
+        /// 若 `rhs` 大於或等於 `self` 的位元數，整個值都會被移出，
+        /// 正數得 `0`，負數得 `-1`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x10_", stringify!($SelfT), ".unbounded_shr(4), 0x1);")]
@@ -1631,13 +1595,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Exact shift right. Computes `self >> rhs` as long as it can be reversed losslessly.
+        /// 精確右移。計算 `self >> rhs`，前提是此操作可無損反轉。
         ///
-        /// Returns `None` if any non-zero bits would be shifted out or if `rhs` >=
-        #[doc = concat!("`", stringify!($SelfT), "::BITS`.")]
-        /// Otherwise, returns `Some(self >> rhs)`.
+        /// 若任何非零位元會被移出，或 `rhs` >=
+        #[doc = concat!("`", stringify!($SelfT), "::BITS`，")]
+        /// 則回傳 `None`；否則回傳 `Some(self >> rhs)`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(exact_bitshifts)]
@@ -1658,17 +1622,15 @@ macro_rules! int_impl {
             }
         }
 
-        /// Unchecked exact shift right. Computes `self >> rhs`, assuming the operation can be
-        /// losslessly reversed and `rhs` cannot be larger than
-        #[doc = concat!("`", stringify!($SelfT), "::BITS`.")]
+        /// 不帶檢查的精確右移。計算 `self >> rhs`，假設此操作可無損反轉，且 `rhs` 不大於
+        #[doc = concat!("`", stringify!($SelfT), "::BITS`。")]
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior when `rhs > self.trailing_zeros() || rhs >=
-        #[doc = concat!(stringify!($SelfT), "::BITS`")]
-        /// i.e. when
+        /// 當 `rhs > self.trailing_zeros() || rhs >=
+        #[doc = concat!(stringify!($SelfT), "::BITS` 時，即")]
         #[doc = concat!("[`", stringify!($SelfT), "::shr_exact`]")]
-        /// would return `None`.
+        /// 會回傳 `None` 的情況，此函式會產生未定義行為。
         #[unstable(feature = "exact_bitshifts", issue = "144336")]
         #[must_use = "this returns the result of the operation, \
                       without modifying the original"]
@@ -1688,10 +1650,9 @@ macro_rules! int_impl {
             unsafe { self.unchecked_shr(rhs) }
         }
 
-        /// Checked absolute value. Computes `self.abs()`, returning `None` if
-        /// `self == MIN`.
+        /// 帶檢查的絕對值。計算 `self.abs()`，若 `self == MIN` 則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((-5", stringify!($SelfT), ").checked_abs(), Some(5));")]
@@ -1710,22 +1671,21 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict absolute value. Computes `self.abs()`, panicking if
-        /// `self == MIN`.
+        /// 嚴格絕對值。計算 `self.abs()`，若 `self == MIN` 則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((-5", stringify!($SelfT), ").strict_abs(), 5);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MIN.strict_abs();")]
@@ -1744,10 +1704,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Checked exponentiation. Computes `self.pow(exp)`, returning `None` if
-        /// overflow occurred.
+        /// 帶檢查的指數運算。計算 `self.pow(exp)`，若發生溢位則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(8", stringify!($SelfT), ".checked_pow(2), Some(64));")]
@@ -1780,23 +1739,22 @@ macro_rules! int_impl {
             }
         }
 
-        /// Strict exponentiation. Computes `self.pow(exp)`, panicking if
-        /// overflow occurred.
+        /// 嚴格指數運算。計算 `self.pow(exp)`，若發生溢位則引發 panic。
         ///
         /// # Panics
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// This function will always panic on overflow, regardless of whether overflow checks are enabled.
+        /// 無論是否啟用溢位檢查，此函式在溢位時都會引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(8", stringify!($SelfT), ".strict_pow(2), 64);")]
         #[doc = concat!("assert_eq!(0_", stringify!($SelfT), ".strict_pow(0), 1);")]
         /// ```
         ///
-        /// The following panics because of overflow:
+        /// 以下範例因溢位而引發 panic：
         ///
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MAX.strict_pow(2);")]
@@ -1827,11 +1785,11 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the square root of the number, rounded down.
+        /// 回傳數字的平方根，向下取整。
         ///
-        /// Returns `None` if `self` is negative.
+        /// 若 `self` 為負數則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".checked_isqrt(), Some(3));")]
@@ -1875,10 +1833,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Saturating integer addition. Computes `self + rhs`, saturating at the numeric
-        /// bounds instead of overflowing.
+        /// 飽和整數加法。計算 `self + rhs`，溢位時飽和在數值邊界而非回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".saturating_add(1), 101);")]
@@ -1895,10 +1852,9 @@ macro_rules! int_impl {
             intrinsics::saturating_add(self, rhs)
         }
 
-        /// Saturating addition with an unsigned integer. Computes `self + rhs`,
-        /// saturating at the numeric bounds instead of overflowing.
+        /// 與無號整數的飽和加法。計算 `self + rhs`，溢位時飽和在數值邊界而非回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".saturating_add_unsigned(2), 3);")]
@@ -1918,10 +1874,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Saturating integer subtraction. Computes `self - rhs`, saturating at the
-        /// numeric bounds instead of overflowing.
+        /// 飽和整數減法。計算 `self - rhs`，溢位時飽和在數值邊界而非回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".saturating_sub(127), -27);")]
@@ -1937,10 +1892,9 @@ macro_rules! int_impl {
             intrinsics::saturating_sub(self, rhs)
         }
 
-        /// Saturating subtraction with an unsigned integer. Computes `self - rhs`,
-        /// saturating at the numeric bounds instead of overflowing.
+        /// 與無號整數的飽和減法。計算 `self - rhs`，溢位時飽和在數值邊界而非回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".saturating_sub_unsigned(127), -27);")]
@@ -1960,10 +1914,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Saturating integer negation. Computes `-self`, returning `MAX` if `self == MIN`
-        /// instead of overflowing.
+        /// 飽和整數取負。計算 `-self`，若 `self == MIN` 則回傳 `MAX` 而非溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".saturating_neg(), -100);")]
@@ -1981,10 +1934,9 @@ macro_rules! int_impl {
             intrinsics::saturating_sub(0, self)
         }
 
-        /// Saturating absolute value. Computes `self.abs()`, returning `MAX` if `self ==
-        /// MIN` instead of overflowing.
+        /// 飽和絕對值。計算 `self.abs()`，若 `self == MIN` 則回傳 `MAX` 而非溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".saturating_abs(), 100);")]
@@ -2006,10 +1958,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Saturating integer multiplication. Computes `self * rhs`, saturating at the
-        /// numeric bounds instead of overflowing.
+        /// 飽和整數乘法。計算 `self * rhs`，溢位時飽和在數值邊界而非回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".saturating_mul(12), 120);")]
@@ -2032,12 +1983,11 @@ macro_rules! int_impl {
             }
         }
 
-        /// Saturating integer division. Computes `self / rhs`, saturating at the
-        /// numeric bounds instead of overflowing.
+        /// 飽和整數除法。計算 `self / rhs`，溢位時飽和在數值邊界而非回繞。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
         /// # Examples
         ///
@@ -2059,10 +2009,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Saturating integer exponentiation. Computes `self.pow(exp)`,
-        /// saturating at the numeric bounds instead of overflowing.
+        /// 飽和整數指數運算。計算 `self.pow(exp)`，溢位時飽和在數值邊界而非回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((-4", stringify!($SelfT), ").saturating_pow(3), -64);")]
@@ -2083,10 +2032,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Wrapping (modular) addition. Computes `self + rhs`, wrapping around at the
-        /// boundary of the type.
+        /// 回繞（模運算）加法。計算 `self + rhs`，在型別邊界處回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_add(27), 127);")]
@@ -2101,10 +2049,9 @@ macro_rules! int_impl {
             intrinsics::wrapping_add(self, rhs)
         }
 
-        /// Wrapping (modular) addition with an unsigned integer. Computes
-        /// `self + rhs`, wrapping around at the boundary of the type.
+        /// 與無號整數的回繞（模運算）加法。計算 `self + rhs`，在型別邊界處回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_add_unsigned(27), 127);")]
@@ -2119,10 +2066,9 @@ macro_rules! int_impl {
             self.wrapping_add(rhs as Self)
         }
 
-        /// Wrapping (modular) subtraction. Computes `self - rhs`, wrapping around at the
-        /// boundary of the type.
+        /// 回繞（模運算）減法。計算 `self - rhs`，在型別邊界處回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0", stringify!($SelfT), ".wrapping_sub(127), -127);")]
@@ -2137,10 +2083,9 @@ macro_rules! int_impl {
             intrinsics::wrapping_sub(self, rhs)
         }
 
-        /// Wrapping (modular) subtraction with an unsigned integer. Computes
-        /// `self - rhs`, wrapping around at the boundary of the type.
+        /// 與無號整數的回繞（模運算）減法。計算 `self - rhs`，在型別邊界處回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0", stringify!($SelfT), ".wrapping_sub_unsigned(127), -127);")]
@@ -2155,10 +2100,9 @@ macro_rules! int_impl {
             self.wrapping_sub(rhs as Self)
         }
 
-        /// Wrapping (modular) multiplication. Computes `self * rhs`, wrapping around at
-        /// the boundary of the type.
+        /// 回繞（模運算）乘法。計算 `self * rhs`，在型別邊界處回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".wrapping_mul(12), 120);")]
@@ -2173,18 +2117,17 @@ macro_rules! int_impl {
             intrinsics::wrapping_mul(self, rhs)
         }
 
-        /// Wrapping (modular) division. Computes `self / rhs`, wrapping around at the
-        /// boundary of the type.
+        /// 回繞（模運算）除法。計算 `self / rhs`，在型別邊界處回繞。
         ///
-        /// The only case where such wrapping can occur is when one divides `MIN / -1` on a signed type (where
-        /// `MIN` is the negative minimal value for the type); this is equivalent to `-MIN`, a positive value
-        /// that is too large to represent in the type. In such a case, this function returns `MIN` itself.
+        /// 唯一可能發生回繞的情況是對有號型別計算 `MIN / -1`（其中
+        /// `MIN` 是該型別的最小負值）；這等同於 `-MIN`，一個正值，
+        /// 但超出了該型別的表示範圍。在這種情況下，此函式回傳 `MIN` 本身。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_div(10), 10);")]
@@ -2199,18 +2142,16 @@ macro_rules! int_impl {
             self.overflowing_div(rhs).0
         }
 
-        /// Wrapping Euclidean division. Computes `self.div_euclid(rhs)`,
-        /// wrapping around at the boundary of the type.
+        /// 回繞歐幾里得除法。計算 `self.div_euclid(rhs)`，在型別邊界處回繞。
         ///
-        /// Wrapping will only occur in `MIN / -1` on a signed type (where `MIN` is the negative minimal value
-        /// for the type). This is equivalent to `-MIN`, a positive value that is too large to represent in the
-        /// type. In this case, this method returns `MIN` itself.
+        /// 回繞只會在有號型別的 `MIN / -1` 時發生（其中 `MIN` 是該型別的最小負值）。
+        /// 這等同於 `-MIN`，一個正值，但超出了該型別的表示範圍。在這種情況下，此方法回傳 `MIN` 本身。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_div_euclid(10), 10);")]
@@ -2225,18 +2166,16 @@ macro_rules! int_impl {
             self.overflowing_div_euclid(rhs).0
         }
 
-        /// Wrapping (modular) remainder. Computes `self % rhs`, wrapping around at the
-        /// boundary of the type.
+        /// 回繞（模運算）取餘。計算 `self % rhs`，在型別邊界處回繞。
         ///
-        /// Such wrap-around never actually occurs mathematically; implementation artifacts make `x % y`
-        /// invalid for `MIN / -1` on a signed type (where `MIN` is the negative minimal value). In such a case,
-        /// this function returns `0`.
+        /// 此回繞在數學上實際上不會發生；但對有號型別的 `MIN / -1`（其中 `MIN` 是最小負值），
+        /// 實作限制使 `x % y` 無效。在這種情況下，此函式回傳 `0`。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_rem(10), 0);")]
@@ -2251,17 +2190,15 @@ macro_rules! int_impl {
             self.overflowing_rem(rhs).0
         }
 
-        /// Wrapping Euclidean remainder. Computes `self.rem_euclid(rhs)`, wrapping around
-        /// at the boundary of the type.
+        /// 回繞歐幾里得取餘。計算 `self.rem_euclid(rhs)`，在型別邊界處回繞。
         ///
-        /// Wrapping will only occur in `MIN % -1` on a signed type (where `MIN` is the negative minimal value
-        /// for the type). In this case, this method returns 0.
+        /// 回繞只會在有號型別的 `MIN % -1` 時發生（其中 `MIN` 是該型別的最小負值）。在這種情況下，此方法回傳 0。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_rem_euclid(10), 0);")]
@@ -2276,14 +2213,12 @@ macro_rules! int_impl {
             self.overflowing_rem_euclid(rhs).0
         }
 
-        /// Wrapping (modular) negation. Computes `-self`, wrapping around at the boundary
-        /// of the type.
+        /// 回繞（模運算）取負。計算 `-self`，在型別邊界處回繞。
         ///
-        /// The only case where such wrapping can occur is when one negates `MIN` on a signed type (where `MIN`
-        /// is the negative minimal value for the type); this is a positive value that is too large to represent
-        /// in the type. In such a case, this function returns `MIN` itself.
+        /// 唯一可能發生回繞的情況是對有號型別取 `MIN` 的負數（其中 `MIN` 是該型別的最小負值）；
+        /// 這是一個正值，但超出了該型別的表示範圍。在這種情況下，此函式回傳 `MIN` 本身。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_neg(), -100);")]
@@ -2299,22 +2234,20 @@ macro_rules! int_impl {
             (0 as $SelfT).wrapping_sub(self)
         }
 
-        /// Panic-free bitwise shift-left; yields `self << mask(rhs)`, where `mask` removes
-        /// any high-order bits of `rhs` that would cause the shift to exceed the bitwidth of the type.
+        /// 不引發 panic 的位元左移；產生 `self << mask(rhs)`，其中 `mask` 會移除 `rhs` 的任何
+        /// 高階位元，以防止移位超過型別的位元寬度。
         ///
-        /// Beware that, unlike most other `wrapping_*` methods on integers, this
-        /// does *not* give the same result as doing the shift in infinite precision
-        /// then truncating as needed.  The behaviour matches what shift instructions
-        /// do on many processors, and is what the `<<` operator does when overflow
-        /// checks are disabled, but numerically it's weird.  Consider, instead,
-        /// using [`Self::unbounded_shl`] which has nicer behaviour.
+        /// 注意，與整數上其他大多數 `wrapping_*` 方法不同，此方法的結果
+        /// *並不*等同於在無限精度下進行移位後截斷。此行為符合許多處理器上移位指令的行為，
+        /// 也是停用溢位檢查時 `<<` 運算子的行為，但在數值上有些奇怪。
+        /// 可考慮改用 [`Self::unbounded_shl`]，其行為更為直觀。
         ///
-        /// Note that this is *not* the same as a rotate-left; the RHS of a wrapping shift-left is restricted to
-        /// the range of the type, rather than the bits shifted out of the LHS being returned to the other end.
-        /// The primitive integer types all implement a [`rotate_left`](Self::rotate_left) function,
-        /// which may be what you want instead.
+        /// 注意，此函式*並不*等同於循環左移；回繞左移的右運算元被限制在型別範圍內，
+        /// 而非將移出 LHS 的位元傳回另一端。
+        /// 所有原始整數型別都實作了 [`rotate_left`](Self::rotate_left) 函式，
+        /// 那可能是您想要的功能。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((-1_", stringify!($SelfT), ").wrapping_shl(7), -128);")]
@@ -2336,22 +2269,20 @@ macro_rules! int_impl {
             }
         }
 
-        /// Panic-free bitwise shift-right; yields `self >> mask(rhs)`, where `mask`
-        /// removes any high-order bits of `rhs` that would cause the shift to exceed the bitwidth of the type.
+        /// 不引發 panic 的位元右移；產生 `self >> mask(rhs)`，其中 `mask` 會移除 `rhs` 的任何
+        /// 高階位元，以防止移位超過型別的位元寬度。
         ///
-        /// Beware that, unlike most other `wrapping_*` methods on integers, this
-        /// does *not* give the same result as doing the shift in infinite precision
-        /// then truncating as needed.  The behaviour matches what shift instructions
-        /// do on many processors, and is what the `>>` operator does when overflow
-        /// checks are disabled, but numerically it's weird.  Consider, instead,
-        /// using [`Self::unbounded_shr`] which has nicer behaviour.
+        /// 注意，與整數上其他大多數 `wrapping_*` 方法不同，此方法的結果
+        /// *並不*等同於在無限精度下進行移位後截斷。此行為符合許多處理器上移位指令的行為，
+        /// 也是停用溢位檢查時 `>>` 運算子的行為，但在數值上有些奇怪。
+        /// 可考慮改用 [`Self::unbounded_shr`]，其行為更為直觀。
         ///
-        /// Note that this is *not* the same as a rotate-right; the RHS of a wrapping shift-right is restricted
-        /// to the range of the type, rather than the bits shifted out of the LHS being returned to the other
-        /// end. The primitive integer types all implement a [`rotate_right`](Self::rotate_right) function,
-        /// which may be what you want instead.
+        /// 注意，此函式*並不*等同於循環右移；回繞右移的右運算元被限制在型別範圍內，
+        /// 而非將移出 LHS 的位元傳回另一端。
+        /// 所有原始整數型別都實作了 [`rotate_right`](Self::rotate_right) 函式，
+        /// 那可能是您想要的功能。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!((-128_", stringify!($SelfT), ").wrapping_shr(7), -1);")]
@@ -2373,14 +2304,12 @@ macro_rules! int_impl {
             }
         }
 
-        /// Wrapping (modular) absolute value. Computes `self.abs()`, wrapping around at
-        /// the boundary of the type.
+        /// 回繞（模運算）絕對值。計算 `self.abs()`，在型別邊界處回繞。
         ///
-        /// The only case where such wrapping can occur is when one takes the absolute value of the negative
-        /// minimal value for the type; this is a positive value that is too large to represent in the type. In
-        /// such a case, this function returns `MIN` itself.
+        /// 唯一可能發生回繞的情況是取該型別最小負值的絕對值；
+        /// 這是一個正值，但超出了該型別的表示範圍。在這種情況下，此函式回傳 `MIN` 本身。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".wrapping_abs(), 100);")]
@@ -2402,11 +2331,9 @@ macro_rules! int_impl {
              }
         }
 
-        /// Computes the absolute value of `self` without any wrapping
-        /// or panicking.
+        /// 計算 `self` 的絕對值，不回繞也不引發 panic。
         ///
-        ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".unsigned_abs(), 100", stringify!($UnsignedT), ");")]
@@ -2422,10 +2349,9 @@ macro_rules! int_impl {
              self.wrapping_abs() as $UnsignedT
         }
 
-        /// Wrapping (modular) exponentiation. Computes `self.pow(exp)`,
-        /// wrapping around at the boundary of the type.
+        /// 回繞（模運算）指數運算。計算 `self.pow(exp)`，在型別邊界處回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(3", stringify!($SelfT), ".wrapping_pow(4), 81);")]
@@ -2479,11 +2405,10 @@ macro_rules! int_impl {
 
         /// Calculates `self` + `rhs`.
         ///
-        /// Returns a tuple of the addition along with a boolean indicating
-        /// whether an arithmetic overflow would occur. If an overflow would have
-        /// occurred then the wrapped value is returned.
+        /// 回傳加法結果的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳回繞後的值。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".overflowing_add(2), (7, false));")]
@@ -2499,27 +2424,24 @@ macro_rules! int_impl {
             (a as Self, b)
         }
 
-        /// Calculates `self` + `rhs` + `carry` and checks for overflow.
+        /// 計算 `self` + `rhs` + `carry` 並檢查溢位。
         ///
-        /// Performs "ternary addition" of two integer operands and a carry-in
-        /// bit, and returns a tuple of the sum along with a boolean indicating
-        /// whether an arithmetic overflow would occur. On overflow, the wrapped
-        /// value is returned.
+        /// 對兩個整數運算元和一個進位輸入位元執行「三元加法」，
+        /// 並回傳一個元組，包含和以及一個布林值，表示是否會發生算術溢位。
+        /// 發生溢位時，回傳回繞後的值。
         ///
-        /// This allows chaining together multiple additions to create a wider
-        /// addition, and can be useful for bignum addition. This method should
-        /// only be used for the most significant word; for the less significant
-        /// words the unsigned method
+        /// 此方法可串連多個加法以建立更寬的加法，對大數加法很有用。
+        /// 此方法只應用於最高有效字；對於較低有效字，應使用無號方法
         #[doc = concat!("[`", stringify!($UnsignedT), "::carrying_add`]")]
-        /// should be used.
+        /// 。
         ///
-        /// The output boolean returned by this method is *not* a carry flag,
-        /// and should *not* be added to a more significant word.
+        /// 此方法回傳的輸出布林值*不是*進位旗標，
+        /// *不應*加到更高有效字中。
         ///
-        /// If the input carry is false, this method is equivalent to
-        /// [`overflowing_add`](Self::overflowing_add).
+        /// 若輸入進位為 false，此方法等同於
+        /// [`overflowing_add`](Self::overflowing_add)。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(bigint_helper_methods)]
@@ -2556,13 +2478,12 @@ macro_rules! int_impl {
             (c, b != d)
         }
 
-        /// Calculates `self` + `rhs` with an unsigned `rhs`.
+        /// 計算 `self` + `rhs`，其中 `rhs` 為無號數。
         ///
-        /// Returns a tuple of the addition along with a boolean indicating
-        /// whether an arithmetic overflow would occur. If an overflow would
-        /// have occurred then the wrapped value is returned.
+        /// 回傳加法結果的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳回繞後的值。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".overflowing_add_unsigned(2), (3, false));")]
@@ -2580,12 +2501,12 @@ macro_rules! int_impl {
             (res, overflowed ^ (rhs < 0))
         }
 
-        /// Calculates `self` - `rhs`.
+        /// 計算 `self` - `rhs`。
         ///
-        /// Returns a tuple of the subtraction along with a boolean indicating whether an arithmetic overflow
-        /// would occur. If an overflow would have occurred then the wrapped value is returned.
+        /// 回傳減法結果的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳回繞後的值。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".overflowing_sub(2), (3, false));")]
@@ -2601,28 +2522,24 @@ macro_rules! int_impl {
             (a as Self, b)
         }
 
-        /// Calculates `self` &minus; `rhs` &minus; `borrow` and checks for
-        /// overflow.
+        /// 計算 `self` &minus; `rhs` &minus; `borrow` 並檢查溢位。
         ///
-        /// Performs "ternary subtraction" by subtracting both an integer
-        /// operand and a borrow-in bit from `self`, and returns a tuple of the
-        /// difference along with a boolean indicating whether an arithmetic
-        /// overflow would occur. On overflow, the wrapped value is returned.
+        /// 透過從 `self` 中減去整數運算元和借位輸入位元來執行「三元減法」，
+        /// 並回傳一個元組，包含差以及一個布林值，表示是否會發生算術溢位。
+        /// 發生溢位時，回傳回繞後的值。
         ///
-        /// This allows chaining together multiple subtractions to create a
-        /// wider subtraction, and can be useful for bignum subtraction. This
-        /// method should only be used for the most significant word; for the
-        /// less significant words the unsigned method
+        /// 此方法可串連多個減法以建立更寬的減法，對大數減法很有用。
+        /// 此方法只應用於最高有效字；對於較低有效字，應使用無號方法
         #[doc = concat!("[`", stringify!($UnsignedT), "::borrowing_sub`]")]
-        /// should be used.
+        /// 。
         ///
-        /// The output boolean returned by this method is *not* a borrow flag,
-        /// and should *not* be subtracted from a more significant word.
+        /// 此方法回傳的輸出布林值*不是*借位旗標，
+        /// *不應*從更高有效字中減去。
         ///
-        /// If the input borrow is false, this method is equivalent to
-        /// [`overflowing_sub`](Self::overflowing_sub).
+        /// 若輸入借位為 false，此方法等同於
+        /// [`overflowing_sub`](Self::overflowing_sub)。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(bigint_helper_methods)]
@@ -2659,13 +2576,12 @@ macro_rules! int_impl {
             (c, b != d)
         }
 
-        /// Calculates `self` - `rhs` with an unsigned `rhs`.
+        /// 計算 `self` - `rhs`，其中 `rhs` 為無號數。
         ///
-        /// Returns a tuple of the subtraction along with a boolean indicating
-        /// whether an arithmetic overflow would occur. If an overflow would
-        /// have occurred then the wrapped value is returned.
+        /// 回傳減法結果的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳回繞後的值。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(1", stringify!($SelfT), ".overflowing_sub_unsigned(2), (-1, false));")]
@@ -2683,12 +2599,12 @@ macro_rules! int_impl {
             (res, overflowed ^ (rhs < 0))
         }
 
-        /// Calculates the multiplication of `self` and `rhs`.
+        /// 計算 `self` 和 `rhs` 的乘法。
         ///
-        /// Returns a tuple of the multiplication along with a boolean indicating whether an arithmetic overflow
-        /// would occur. If an overflow would have occurred then the wrapped value is returned.
+        /// 回傳乘法結果的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳回繞後的值。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".overflowing_mul(2), (10, false));")]
@@ -2704,17 +2620,15 @@ macro_rules! int_impl {
             (a as Self, b)
         }
 
-        /// Calculates the complete product `self * rhs` without the possibility to overflow.
+        /// 計算 `self * rhs` 的完整乘積，不會溢位。
         ///
-        /// This returns the low-order (wrapping) bits and the high-order (overflow) bits
-        /// of the result as two separate values, in that order.
+        /// 將結果的低階（回繞）位元和高階（溢位）位元作為兩個獨立值回傳，依此順序排列。
         ///
-        /// If you also need to add a carry to the wide result, then you want
-        /// [`Self::carrying_mul`] instead.
+        /// 若還需要在寬結果中加上進位，應改用 [`Self::carrying_mul`]。
         ///
-        /// # Examples
+        /// # 範例
         ///
-        /// Please note that this example is shared among integer types, which is why `i32` is used.
+        /// 請注意，此範例在各整數型別之間共用，因此使用 `i32`。
         ///
         /// ```
         /// #![feature(bigint_helper_methods)]
@@ -2730,21 +2644,18 @@ macro_rules! int_impl {
             Self::carrying_mul_add(self, rhs, 0, 0)
         }
 
-        /// Calculates the "full multiplication" `self * rhs + carry`
-        /// without the possibility to overflow.
+        /// 計算「完整乘法」`self * rhs + carry`，不會溢位。
         ///
-        /// This returns the low-order (wrapping) bits and the high-order (overflow) bits
-        /// of the result as two separate values, in that order.
+        /// 將結果的低階（回繞）位元和高階（溢位）位元作為兩個獨立值回傳，依此順序排列。
         ///
-        /// Performs "long multiplication" which takes in an extra amount to add, and may return an
-        /// additional amount of overflow. This allows for chaining together multiple
-        /// multiplications to create "big integers" which represent larger values.
+        /// 執行「長乘法」，接受額外的加數，並可能回傳額外的溢位量。
+        /// 這允許串連多個乘法以建立表示更大值的「大整數」。
         ///
-        /// If you don't need the `carry`, then you can use [`Self::widening_mul`] instead.
+        /// 若不需要 `carry`，可改用 [`Self::widening_mul`]。
         ///
-        /// # Examples
+        /// # 範例
         ///
-        /// Please note that this example is shared among integer types, which is why `i32` is used.
+        /// 請注意，此範例在各整數型別之間共用，因此使用 `i32`。
         ///
         /// ```
         /// #![feature(bigint_helper_methods)]
@@ -2766,22 +2677,19 @@ macro_rules! int_impl {
             Self::carrying_mul_add(self, rhs, carry, 0)
         }
 
-        /// Calculates the "full multiplication" `self * rhs + carry + add`
-        /// without the possibility to overflow.
+        /// 計算「完整乘法」`self * rhs + carry + add`，不會溢位。
         ///
-        /// This returns the low-order (wrapping) bits and the high-order (overflow) bits
-        /// of the result as two separate values, in that order.
+        /// 將結果的低階（回繞）位元和高階（溢位）位元作為兩個獨立值回傳，依此順序排列。
         ///
-        /// Performs "long multiplication" which takes in an extra amount to add, and may return an
-        /// additional amount of overflow. This allows for chaining together multiple
-        /// multiplications to create "big integers" which represent larger values.
+        /// 執行「長乘法」，接受額外的加數，並可能回傳額外的溢位量。
+        /// 這允許串連多個乘法以建立表示更大值的「大整數」。
         ///
-        /// If you don't need either `carry`, then you can use [`Self::widening_mul`] instead,
-        /// and if you only need one `carry`, then you can use [`Self::carrying_mul`] instead.
+        /// 若不需要任何 `carry`，可改用 [`Self::widening_mul`]；
+        /// 若只需要一個 `carry`，可改用 [`Self::carrying_mul`]。
         ///
-        /// # Examples
+        /// # 範例
         ///
-        /// Please note that this example is shared among integer types, which is why `i32` is used.
+        /// 請注意，此範例在各整數型別之間共用，因此使用 `i32`。
         ///
         /// ```
         /// #![feature(bigint_helper_methods)]
@@ -2803,16 +2711,16 @@ macro_rules! int_impl {
             intrinsics::carrying_mul_add(self, rhs, carry, add)
         }
 
-        /// Calculates the divisor when `self` is divided by `rhs`.
+        /// 計算 `self` 除以 `rhs` 時的商。
         ///
-        /// Returns a tuple of the divisor along with a boolean indicating whether an arithmetic overflow would
-        /// occur. If an overflow would occur then self is returned.
+        /// 回傳商的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳 self 本身。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".overflowing_div(2), (2, false));")]
@@ -2832,16 +2740,16 @@ macro_rules! int_impl {
             }
         }
 
-        /// Calculates the quotient of Euclidean division `self.div_euclid(rhs)`.
+        /// 計算歐幾里得除法 `self.div_euclid(rhs)` 的商。
         ///
-        /// Returns a tuple of the divisor along with a boolean indicating whether an arithmetic overflow would
-        /// occur. If an overflow would occur then `self` is returned.
+        /// 回傳商的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳 `self` 本身。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".overflowing_div_euclid(2), (2, false));")]
@@ -2861,16 +2769,16 @@ macro_rules! int_impl {
             }
         }
 
-        /// Calculates the remainder when `self` is divided by `rhs`.
+        /// 計算 `self` 除以 `rhs` 時的餘數。
         ///
-        /// Returns a tuple of the remainder after dividing along with a boolean indicating whether an
-        /// arithmetic overflow would occur. If an overflow would occur then 0 is returned.
+        /// 回傳除法餘數的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳 0。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".overflowing_rem(2), (1, false));")]
@@ -2890,14 +2798,14 @@ macro_rules! int_impl {
         }
 
 
-        /// Overflowing Euclidean remainder. Calculates `self.rem_euclid(rhs)`.
+        /// 溢位歐幾里得取餘。計算 `self.rem_euclid(rhs)`。
         ///
-        /// Returns a tuple of the remainder after dividing along with a boolean indicating whether an
-        /// arithmetic overflow would occur. If an overflow would occur then 0 is returned.
+        /// 回傳除法餘數的元組，以及一個布林值，表示是否會發生算術溢位。
+        /// 若會發生溢位，則回傳 0。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
         /// # Examples
         ///
@@ -2920,13 +2828,13 @@ macro_rules! int_impl {
         }
 
 
-        /// Negates self, overflowing if this is equal to the minimum value.
+        /// 取 self 的負數，若等於最小值則溢位。
         ///
-        /// Returns a tuple of the negated version of self along with a boolean indicating whether an overflow
-        /// happened. If `self` is the minimum value (e.g., `i32::MIN` for values of type `i32`), then the
-        /// minimum value will be returned again and `true` will be returned for an overflow happening.
+        /// 回傳 self 取負後的元組，以及一個布林值，表示是否發生溢位。
+        /// 若 `self` 是最小值（例如 `i32` 型別的 `i32::MIN`），
+        /// 則再次回傳最小值，並回傳 `true` 表示發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(2", stringify!($SelfT), ".overflowing_neg(), (-2, false));")]
@@ -2946,13 +2854,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Shifts self left by `rhs` bits.
+        /// 將 self 左移 `rhs` 個位元。
         ///
-        /// Returns a tuple of the shifted version of self along with a boolean indicating whether the shift
-        /// value was larger than or equal to the number of bits. If the shift value is too large, then value is
-        /// masked (N-1) where N is the number of bits, and this value is then used to perform the shift.
+        /// 回傳移位後 self 的元組，以及一個布林值，表示移位值是否大於或等於位元數。
+        /// 若移位值過大，則對值進行遮罩 (N-1)（其中 N 是位元數），
+        /// 再使用此值執行移位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x1", stringify!($SelfT),".overflowing_shl(4), (0x10, false));")]
@@ -2968,13 +2876,13 @@ macro_rules! int_impl {
             (self.wrapping_shl(rhs), rhs >= Self::BITS)
         }
 
-        /// Shifts self right by `rhs` bits.
+        /// 將 self 右移 `rhs` 個位元。
         ///
-        /// Returns a tuple of the shifted version of self along with a boolean indicating whether the shift
-        /// value was larger than or equal to the number of bits. If the shift value is too large, then value is
-        /// masked (N-1) where N is the number of bits, and this value is then used to perform the shift.
+        /// 回傳移位後 self 的元組，以及一個布林值，表示移位值是否大於或等於位元數。
+        /// 若移位值過大，則對值進行遮罩 (N-1)（其中 N 是位元數），
+        /// 再使用此值執行移位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0x10", stringify!($SelfT), ".overflowing_shr(4), (0x1, false));")]
@@ -2989,15 +2897,14 @@ macro_rules! int_impl {
             (self.wrapping_shr(rhs), rhs >= Self::BITS)
         }
 
-        /// Computes the absolute value of `self`.
+        /// 計算 `self` 的絕對值。
         ///
-        /// Returns a tuple of the absolute version of self along with a boolean indicating whether an overflow
-        /// happened. If self is the minimum value
-        #[doc = concat!("(e.g., ", stringify!($SelfT), "::MIN for values of type ", stringify!($SelfT), "),")]
-        /// then the minimum value will be returned again and true will be returned
-        /// for an overflow happening.
+        /// 回傳 self 絕對值的元組，以及一個布林值，表示是否發生溢位。
+        /// 若 self 是最小值
+        #[doc = concat!("（例如 ", stringify!($SelfT), " 型別的 ", stringify!($SelfT), "::MIN），")]
+        /// 則再次回傳最小值，並回傳 true 表示發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".overflowing_abs(), (10, false));")]
@@ -3013,12 +2920,11 @@ macro_rules! int_impl {
             (self.wrapping_abs(), self == Self::MIN)
         }
 
-        /// Raises self to the power of `exp`, using exponentiation by squaring.
+        /// 使用平方指數法將 self 提升到 `exp` 次方。
         ///
-        /// Returns a tuple of the exponentiation along with a bool indicating
-        /// whether an overflow happened.
+        /// 回傳指數運算結果的元組，以及一個布林值，表示是否發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(3", stringify!($SelfT), ".overflowing_pow(4), (81, false));")]
@@ -3058,9 +2964,9 @@ macro_rules! int_impl {
             }
         }
 
-        /// Raises self to the power of `exp`, using exponentiation by squaring.
+        /// 使用平方指數法將 self 提升到 `exp` 次方。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let x: ", stringify!($SelfT), " = 2; // or any other integer type")]
@@ -3114,13 +3020,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the square root of the number, rounded down.
+        /// 回傳數字的平方根，向下取整。
         ///
         /// # Panics
         ///
-        /// This function will panic if `self` is negative.
+        /// 若 `self` 為負數，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".isqrt(), 3);")]
@@ -3138,24 +3044,24 @@ macro_rules! int_impl {
             }
         }
 
-        /// Calculates the quotient of Euclidean division of `self` by `rhs`.
+        /// 計算 `self` 除以 `rhs` 的歐幾里得除法商。
         ///
-        /// This computes the integer `q` such that `self = q * rhs + r`, with
-        /// `r = self.rem_euclid(rhs)` and `0 <= r < abs(rhs)`.
+        /// 此計算整數 `q`，使得 `self = q * rhs + r`，
+        /// 其中 `r = self.rem_euclid(rhs)` 且 `0 <= r < abs(rhs)`。
         ///
-        /// In other words, the result is `self / rhs` rounded to the integer `q`
-        /// such that `self >= q * rhs`.
-        /// If `self > 0`, this is equal to rounding towards zero (the default in Rust);
-        /// if `self < 0`, this is equal to rounding away from zero (towards +/- infinity).
-        /// If `rhs > 0`, this is equal to rounding towards -infinity;
-        /// if `rhs < 0`, this is equal to rounding towards +infinity.
+        /// 換句話說，結果是 `self / rhs` 四捨五入到整數 `q`，
+        /// 使得 `self >= q * rhs`。
+        /// 若 `self > 0`，這等同於向零取整（Rust 的預設值）；
+        /// 若 `self < 0`，這等同於遠離零取整（朝向 +/- 無窮大）。
+        /// 若 `rhs > 0`，這等同於向負無窮大取整；
+        /// 若 `rhs < 0`，這等同於向正無窮大取整。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero or if `self` is `Self::MIN`
-        /// and `rhs` is -1. This behavior is not affected by the `overflow-checks` flag.
+        /// 若 `rhs` 為零或 `self` 為 `Self::MIN` 且 `rhs` 為 -1，此函式將引發 panic。
+        /// 此行為不受 `overflow-checks` 旗標影響。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let a: ", stringify!($SelfT), " = 7; // or any other integer type")]
@@ -3181,19 +3087,18 @@ macro_rules! int_impl {
         }
 
 
-        /// Calculates the least nonnegative remainder of `self` when
-        /// divided by `rhs`.
+        /// 計算 `self` 除以 `rhs` 時的最小非負餘數。
         ///
-        /// This is done as if by the Euclidean division algorithm -- given
-        /// `r = self.rem_euclid(rhs)`, the result satisfies
-        /// `self = rhs * self.div_euclid(rhs) + r` and `0 <= r < abs(rhs)`.
+        /// 此計算如同歐幾里得除法演算法 —— 給定
+        /// `r = self.rem_euclid(rhs)`，結果滿足
+        /// `self = rhs * self.div_euclid(rhs) + r` 且 `0 <= r < abs(rhs)`。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero or if `self` is `Self::MIN` and
-        /// `rhs` is -1. This behavior is not affected by the `overflow-checks` flag.
+        /// 若 `rhs` 為零或 `self` 為 `Self::MIN` 且 `rhs` 為 -1，此函式將引發 panic。
+        /// 此行為不受 `overflow-checks` 旗標影響。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let a: ", stringify!($SelfT), " = 7; // or any other integer type")]
@@ -3205,7 +3110,7 @@ macro_rules! int_impl {
         /// assert_eq!((-a).rem_euclid(-b), 1);
         /// ```
         ///
-        /// This will panic:
+        /// 以下範例將引發 panic：
         /// ```should_panic
         #[doc = concat!("let _ = ", stringify!($SelfT), "::MIN.rem_euclid(-1);")]
         /// ```
@@ -3233,14 +3138,14 @@ macro_rules! int_impl {
             }
         }
 
-        /// Calculates the quotient of `self` and `rhs`, rounding the result towards negative infinity.
+        /// 計算 `self` 除以 `rhs` 的商，結果向負無窮大取整。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero or if `self` is `Self::MIN`
-        /// and `rhs` is -1. This behavior is not affected by the `overflow-checks` flag.
+        /// 若 `rhs` 為零或 `self` 為 `Self::MIN` 且 `rhs` 為 -1，此函式將引發 panic。
+        /// 此行為不受 `overflow-checks` 旗標影響。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(int_roundings)]
@@ -3275,14 +3180,14 @@ macro_rules! int_impl {
             }
         }
 
-        /// Calculates the quotient of `self` and `rhs`, rounding the result towards positive infinity.
+        /// 計算 `self` 除以 `rhs` 的商，結果向正無窮大取整。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero or if `self` is `Self::MIN`
-        /// and `rhs` is -1. This behavior is not affected by the `overflow-checks` flag.
+        /// 若 `rhs` 為零或 `self` 為 `Self::MIN` 且 `rhs` 為 -1，此函式將引發 panic。
+        /// 此行為不受 `overflow-checks` 旗標影響。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(int_roundings)]
@@ -3313,21 +3218,19 @@ macro_rules! int_impl {
             }
         }
 
-        /// If `rhs` is positive, calculates the smallest value greater than or
-        /// equal to `self` that is a multiple of `rhs`. If `rhs` is negative,
-        /// calculates the largest value less than or equal to `self` that is a
-        /// multiple of `rhs`.
+        /// 若 `rhs` 為正，計算大於或等於 `self` 且為 `rhs` 倍數的最小值。
+        /// 若 `rhs` 為負，計算小於或等於 `self` 且為 `rhs` 倍數的最大值。
         ///
         /// # Panics
         ///
-        /// This function will panic if `rhs` is zero.
+        /// 若 `rhs` 為零，此函式將引發 panic。
         ///
-        /// ## Overflow behavior
+        /// ## 溢位行為
         ///
-        /// On overflow, this function will panic if overflow checks are enabled (default in debug
-        /// mode) and wrap if overflow checks are disabled (default in release mode).
+        /// 發生溢位時，若啟用溢位檢查（debug 模式預設）則引發 panic，
+        /// 若停用溢位檢查（release 模式預設）則回繞。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(int_roundings)]
@@ -3365,13 +3268,11 @@ macro_rules! int_impl {
             }
         }
 
-        /// If `rhs` is positive, calculates the smallest value greater than or
-        /// equal to `self` that is a multiple of `rhs`. If `rhs` is negative,
-        /// calculates the largest value less than or equal to `self` that is a
-        /// multiple of `rhs`. Returns `None` if `rhs` is zero or the operation
-        /// would result in overflow.
+        /// 若 `rhs` 為正，計算大於或等於 `self` 且為 `rhs` 倍數的最小值。
+        /// 若 `rhs` 為負，計算小於或等於 `self` 且為 `rhs` 倍數的最大值。
+        /// 若 `rhs` 為零或操作會導致溢位，則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(int_roundings)]
@@ -3412,19 +3313,17 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the logarithm of the number with respect to an arbitrary base,
-        /// rounded down.
+        /// 回傳以任意底數計算的數字對數，向下取整。
         ///
-        /// This method might not be optimized owing to implementation details;
-        /// `ilog2` can produce results more efficiently for base 2, and `ilog10`
-        /// can produce results more efficiently for base 10.
+        /// 由於實作細節，此方法可能未經優化；
+        /// 對於底數 2，`ilog2` 能更高效地計算結果，
+        /// 對於底數 10，`ilog10` 能更高效地計算結果。
         ///
         /// # Panics
         ///
-        /// This function will panic if `self` is less than or equal to zero,
-        /// or if `base` is less than 2.
+        /// 若 `self` 小於或等於零，或 `base` 小於 2，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".ilog(5), 1);")]
@@ -3444,13 +3343,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the base 2 logarithm of the number, rounded down.
+        /// 回傳數字的以 2 為底的對數，向下取整。
         ///
         /// # Panics
         ///
-        /// This function will panic if `self` is less than or equal to zero.
+        /// 若 `self` 小於或等於零，此函式將引發 panic。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(2", stringify!($SelfT), ".ilog2(), 1);")]
@@ -3469,13 +3368,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the base 10 logarithm of the number, rounded down.
+        /// 回傳數字的以 10 為底的對數，向下取整。
         ///
         /// # Panics
         ///
-        /// This function will panic if `self` is less than or equal to zero.
+        /// 若 `self` 小於或等於零，此函式將引發 panic。
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".ilog10(), 1);")]
@@ -3494,16 +3393,15 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the logarithm of the number with respect to an arbitrary base,
-        /// rounded down.
+        /// 回傳以任意底數計算的數字對數，向下取整。
         ///
-        /// Returns `None` if the number is negative or zero, or if the base is not at least 2.
+        /// 若數字為負數或零，或底數小於 2，則回傳 `None`。
         ///
-        /// This method might not be optimized owing to implementation details;
-        /// `checked_ilog2` can produce results more efficiently for base 2, and
-        /// `checked_ilog10` can produce results more efficiently for base 10.
+        /// 由於實作細節，此方法可能未經優化；
+        /// 對於底數 2，`checked_ilog2` 能更高效地計算結果，
+        /// 對於底數 10，`checked_ilog10` 能更高效地計算結果。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(5", stringify!($SelfT), ".checked_ilog(5), Some(1));")]
@@ -3523,11 +3421,11 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the base 2 logarithm of the number, rounded down.
+        /// 回傳數字的以 2 為底的對數，向下取整。
         ///
-        /// Returns `None` if the number is negative or zero.
+        /// 若數字為負數或零，則回傳 `None`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(2", stringify!($SelfT), ".checked_ilog2(), Some(1));")]
@@ -3547,11 +3445,11 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns the base 10 logarithm of the number, rounded down.
+        /// 回傳數字的以 10 為底的對數，向下取整。
         ///
-        /// Returns `None` if the number is negative or zero.
+        /// 若數字為負數或零，則回傳 `None`。
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".checked_ilog10(), Some(1));")]
@@ -3565,22 +3463,20 @@ macro_rules! int_impl {
             int_log10::$ActualT(self as $ActualT)
         }
 
-        /// Computes the absolute value of `self`.
+        /// 計算 `self` 的絕對值。
         ///
-        /// # Overflow behavior
+        /// # 溢位行為
         ///
-        /// The absolute value of
+        ///
         #[doc = concat!("`", stringify!($SelfT), "::MIN`")]
-        /// cannot be represented as an
-        #[doc = concat!("`", stringify!($SelfT), "`,")]
-        /// and attempting to calculate it will cause an overflow. This means
-        /// that code in debug mode will trigger a panic on this case and
-        /// optimized code will return
+        /// 的絕對值無法以
+        #[doc = concat!("`", stringify!($SelfT), "`")]
+        /// 表示，嘗試計算將導致溢位。這意味著 debug 模式下的程式碼將在此情況下引發 panic，
+        /// 而優化後的程式碼將回傳
         #[doc = concat!("`", stringify!($SelfT), "::MIN`")]
-        /// without a panic. If you do not want this behavior, consider
-        /// using [`unsigned_abs`](Self::unsigned_abs) instead.
+        /// 而不引發 panic。若不想要此行為，可考慮改用 [`unsigned_abs`](Self::unsigned_abs)。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".abs(), 10);")]
@@ -3604,12 +3500,11 @@ macro_rules! int_impl {
             }
         }
 
-        /// Computes the absolute difference between `self` and `other`.
+        /// 計算 `self` 與 `other` 之間的絕對差值。
         ///
-        /// This function always returns the correct answer without overflow or
-        /// panics by returning an unsigned integer.
+        /// 此函式透過回傳無號整數，始終在不溢位或引發 panic 的情況下回傳正確答案。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(100", stringify!($SelfT), ".abs_diff(80), 20", stringify!($UnsignedT), ");")]
@@ -3644,13 +3539,13 @@ macro_rules! int_impl {
             }
         }
 
-        /// Returns a number representing sign of `self`.
+        /// 回傳表示 `self` 正負號的數字。
         ///
-        ///  - `0` if the number is zero
-        ///  - `1` if the number is positive
-        ///  - `-1` if the number is negative
+        ///  - 若數字為零，回傳 `0`
+        ///  - 若數字為正，回傳 `1`
+        ///  - 若數字為負，回傳 `-1`
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(10", stringify!($SelfT), ".signum(), 1);")]
@@ -3671,10 +3566,9 @@ macro_rules! int_impl {
             crate::intrinsics::three_way_compare(self, 0) as Self
         }
 
-        /// Returns `true` if `self` is positive and `false` if the number is zero or
-        /// negative.
+        /// 若 `self` 為正數則回傳 `true`，若數字為零或負數則回傳 `false`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert!(10", stringify!($SelfT), ".is_positive());")]
@@ -3686,10 +3580,9 @@ macro_rules! int_impl {
         #[inline(always)]
         pub const fn is_positive(self) -> bool { self > 0 }
 
-        /// Returns `true` if `self` is negative and `false` if the number is zero or
-        /// positive.
+        /// 若 `self` 為負數則回傳 `true`，若數字為零或正數則回傳 `false`。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert!((-10", stringify!($SelfT), ").is_negative());")]
@@ -3701,12 +3594,11 @@ macro_rules! int_impl {
         #[inline(always)]
         pub const fn is_negative(self) -> bool { self < 0 }
 
-        /// Returns the memory representation of this integer as a byte array in
-        /// big-endian (network) byte order.
+        /// 以大端序（網路位元組序）的位元組陣列回傳此整數的記憶體表示。
         ///
         #[doc = $to_xe_bytes_doc]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let bytes = ", $swap_op, stringify!($SelfT), ".to_be_bytes();")]
@@ -3721,12 +3613,11 @@ macro_rules! int_impl {
             self.to_be().to_ne_bytes()
         }
 
-        /// Returns the memory representation of this integer as a byte array in
-        /// little-endian byte order.
+        /// 以小端序的位元組陣列回傳此整數的記憶體表示。
         ///
         #[doc = $to_xe_bytes_doc]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let bytes = ", $swap_op, stringify!($SelfT), ".to_le_bytes();")]
@@ -3741,19 +3632,17 @@ macro_rules! int_impl {
             self.to_le().to_ne_bytes()
         }
 
-        /// Returns the memory representation of this integer as a byte array in
-        /// native byte order.
+        /// 以原生位元組序的位元組陣列回傳此整數的記憶體表示。
         ///
-        /// As the target platform's native endianness is used, portable code
-        /// should use [`to_be_bytes`] or [`to_le_bytes`], as appropriate,
-        /// instead.
+        /// 由於使用目標平台的原生位元組序，可移植的程式碼應適當地改用
+        /// [`to_be_bytes`] 或 [`to_le_bytes`]。
         ///
         #[doc = $to_xe_bytes_doc]
         ///
         /// [`to_be_bytes`]: Self::to_be_bytes
         /// [`to_le_bytes`]: Self::to_le_bytes
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let bytes = ", $swap_op, stringify!($SelfT), ".to_ne_bytes();")]
@@ -3780,19 +3669,18 @@ macro_rules! int_impl {
             unsafe { mem::transmute(self) }
         }
 
-        /// Creates an integer value from its representation as a byte array in
-        /// big endian.
+        /// 從大端序的位元組陣列表示建立整數值。
         ///
         #[doc = $from_xe_bytes_doc]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let value = ", stringify!($SelfT), "::from_be_bytes(", $be_bytes, ");")]
         #[doc = concat!("assert_eq!(value, ", $swap_op, ");")]
         /// ```
         ///
-        /// When starting from a slice rather than an array, fallible conversion APIs can be used:
+        /// 從切片而非陣列開始時，可使用可失敗的轉換 API：
         ///
         /// ```
         #[doc = concat!("fn read_be_", stringify!($SelfT), "(input: &mut &[u8]) -> ", stringify!($SelfT), " {")]
@@ -3809,19 +3697,18 @@ macro_rules! int_impl {
             Self::from_be(Self::from_ne_bytes(bytes))
         }
 
-        /// Creates an integer value from its representation as a byte array in
-        /// little endian.
+        /// 從小端序的位元組陣列表示建立整數值。
         ///
         #[doc = $from_xe_bytes_doc]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let value = ", stringify!($SelfT), "::from_le_bytes(", $le_bytes, ");")]
         #[doc = concat!("assert_eq!(value, ", $swap_op, ");")]
         /// ```
         ///
-        /// When starting from a slice rather than an array, fallible conversion APIs can be used:
+        /// 從切片而非陣列開始時，可使用可失敗的轉換 API：
         ///
         /// ```
         #[doc = concat!("fn read_le_", stringify!($SelfT), "(input: &mut &[u8]) -> ", stringify!($SelfT), " {")]
@@ -3838,19 +3725,17 @@ macro_rules! int_impl {
             Self::from_le(Self::from_ne_bytes(bytes))
         }
 
-        /// Creates an integer value from its memory representation as a byte
-        /// array in native endianness.
+        /// 從原生位元組序的位元組陣列記憶體表示建立整數值。
         ///
-        /// As the target platform's native endianness is used, portable code
-        /// likely wants to use [`from_be_bytes`] or [`from_le_bytes`], as
-        /// appropriate instead.
+        /// 由於使用目標平台的原生位元組序，可移植的程式碼可能應適當地改用
+        /// [`from_be_bytes`] 或 [`from_le_bytes`]。
         ///
         /// [`from_be_bytes`]: Self::from_be_bytes
         /// [`from_le_bytes`]: Self::from_le_bytes
         ///
         #[doc = $from_xe_bytes_doc]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("let value = ", stringify!($SelfT), "::from_ne_bytes(if cfg!(target_endian = \"big\") {")]
@@ -3861,7 +3746,7 @@ macro_rules! int_impl {
         #[doc = concat!("assert_eq!(value, ", $swap_op, ");")]
         /// ```
         ///
-        /// When starting from a slice rather than an array, fallible conversion APIs can be used:
+        /// 從切片而非陣列開始時，可使用可失敗的轉換 API：
         ///
         /// ```
         #[doc = concat!("fn read_ne_", stringify!($SelfT), "(input: &mut &[u8]) -> ", stringify!($SelfT), " {")]
@@ -3882,10 +3767,10 @@ macro_rules! int_impl {
             unsafe { mem::transmute(bytes) }
         }
 
-        /// New code should prefer to use
-        #[doc = concat!("[`", stringify!($SelfT), "::MIN", "`] instead.")]
+        /// 新程式碼應優先使用
+        #[doc = concat!("[`", stringify!($SelfT), "::MIN", "`] 代替。")]
         ///
-        /// Returns the smallest value that can be represented by this integer type.
+        /// 回傳此整數型別可以表示的最小值。
         #[stable(feature = "rust1", since = "1.0.0")]
         #[inline(always)]
         #[rustc_promotable]
@@ -3896,10 +3781,10 @@ macro_rules! int_impl {
             Self::MIN
         }
 
-        /// New code should prefer to use
-        #[doc = concat!("[`", stringify!($SelfT), "::MAX", "`] instead.")]
+        /// 新程式碼應優先使用
+        #[doc = concat!("[`", stringify!($SelfT), "::MAX", "`] 代替。")]
         ///
-        /// Returns the largest value that can be represented by this integer type.
+        /// 回傳此整數型別可以表示的最大值。
         #[stable(feature = "rust1", since = "1.0.0")]
         #[inline(always)]
         #[rustc_promotable]
@@ -3910,14 +3795,13 @@ macro_rules! int_impl {
             Self::MAX
         }
 
-        /// Clamps this number to a symmetric range centred around zero.
+        /// 將此數字限制在以零為中心的對稱範圍內。
         ///
-        /// The method clamps the number's magnitude (absolute value) to be at most `limit`.
+        /// 此方法將數字的大小（絕對值）限制為最多 `limit`。
         ///
-        /// This is functionally equivalent to `self.clamp(-limit, limit)`, but is more
-        /// explicit about the intent.
+        /// 這在功能上等同於 `self.clamp(-limit, limit)`，但更明確地表達了意圖。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(clamp_magnitude)]

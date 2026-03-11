@@ -1,10 +1,10 @@
-//! Error types for conversion to integral types.
+//! 整數型別轉換的錯誤型別。
 
 use crate::convert::Infallible;
 use crate::error::Error;
 use crate::fmt;
 
-/// The error type returned when a checked integral type conversion fails.
+/// 當帶檢查的整數型別轉換失敗時所回傳的錯誤型別。
 #[stable(feature = "try_from", since = "1.34.0")]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct TryFromIntError(pub(crate) ());
@@ -39,21 +39,19 @@ impl const From<!> for TryFromIntError {
     }
 }
 
-/// An error which can be returned when parsing an integer.
+/// 解析整數時可能回傳的錯誤型別。
 ///
-/// For example, this error is returned by the `from_str_radix()` functions
-/// on the primitive integer types (such as [`i8::from_str_radix`])
-/// and is used as the error type in their [`FromStr`] implementations.
+/// 舉例來說，此錯誤由原始整數型別（例如 [`i8::from_str_radix`]）上的
+/// `from_str_radix()` 函式回傳，並在其 [`FromStr`] 實作中用作錯誤型別。
 ///
 /// [`FromStr`]: crate::str::FromStr
 ///
-/// # Potential causes
+/// # 可能的原因
 ///
-/// Among other causes, `ParseIntError` can be thrown because of leading or trailing whitespace
-/// in the string e.g., when it is obtained from the standard input.
-/// Using the [`str::trim()`] method ensures that no whitespace remains before parsing.
+/// 除其他原因外，`ParseIntError` 可能因字串開頭或結尾有空白字元而被觸發，
+/// 例如從標準輸入取得的字串。使用 [`str::trim()`] 方法可確保解析前不含空白字元。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// if let Err(e) = i32::from_str_radix("a12", 10) {
@@ -66,9 +64,9 @@ pub struct ParseIntError {
     pub(super) kind: IntErrorKind,
 }
 
-/// Enum to store the various types of errors that can cause parsing an integer to fail.
+/// 用於儲存可能導致整數解析失敗的各種錯誤型別的列舉。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// # fn main() {
@@ -81,36 +79,33 @@ pub struct ParseIntError {
 #[derive(Debug, Clone, PartialEq, Eq, Copy, Hash)]
 #[non_exhaustive]
 pub enum IntErrorKind {
-    /// Value being parsed is empty.
+    /// 被解析的值為空。
     ///
-    /// This variant will be constructed when parsing an empty string.
+    /// 解析空字串時將建構此變體。
     #[stable(feature = "int_error_matching", since = "1.55.0")]
     Empty,
-    /// Contains an invalid digit in its context.
+    /// 在其上下文中包含無效的數字字元。
     ///
-    /// Among other causes, this variant will be constructed when parsing a string that
-    /// contains a non-ASCII char.
+    /// 除其他原因外，解析包含非 ASCII 字元的字串時將建構此變體。
     ///
-    /// This variant is also constructed when a `+` or `-` is misplaced within a string
-    /// either on its own or in the middle of a number.
+    /// 當 `+` 或 `-` 單獨出現或位於數字中間（位置不正確）時，也會建構此變體。
     #[stable(feature = "int_error_matching", since = "1.55.0")]
     InvalidDigit,
-    /// Integer is too large to store in target integer type.
+    /// 整數太大，無法儲存於目標整數型別中。
     #[stable(feature = "int_error_matching", since = "1.55.0")]
     PosOverflow,
-    /// Integer is too small to store in target integer type.
+    /// 整數太小，無法儲存於目標整數型別中。
     #[stable(feature = "int_error_matching", since = "1.55.0")]
     NegOverflow,
-    /// Value was Zero
+    /// 值為零
     ///
-    /// This variant will be emitted when the parsing string has a value of zero, which
-    /// would be illegal for non-zero types.
+    /// 當解析的字串值為零時將發出此變體，而零對非零型別而言是不合法的。
     #[stable(feature = "int_error_matching", since = "1.55.0")]
     Zero,
 }
 
 impl ParseIntError {
-    /// Outputs the detailed cause of parsing an integer failing.
+    /// 輸出整數解析失敗的詳細原因。
     #[must_use]
     #[rustc_const_stable(feature = "const_int_from_str", since = "1.82.0")]
     #[stable(feature = "int_error_matching", since = "1.55.0")]

@@ -1,4 +1,4 @@
-//! Operations on ASCII `[u8]`.
+//! ASCII `[u8]` 上的操作。
 
 use core::ascii::EscapeDefault;
 
@@ -11,9 +11,9 @@ use crate::intrinsics::const_eval_select;
 use crate::{ascii, iter, ops};
 
 impl [u8] {
-    /// Checks if all bytes in this slice are within the ASCII range.
+    /// 檢查此切片中的所有位元組是否都在 ASCII 範圍內。
     ///
-    /// An empty slice returns `true`.
+    /// 空切片回傳 `true`。
     #[stable(feature = "ascii_methods_on_intrinsics", since = "1.23.0")]
     #[rustc_const_stable(feature = "const_slice_is_ascii", since = "1.74.0")]
     #[must_use]
@@ -22,8 +22,8 @@ impl [u8] {
         is_ascii(self)
     }
 
-    /// If this slice [`is_ascii`](Self::is_ascii), returns it as a slice of
-    /// [ASCII characters](`ascii::Char`), otherwise returns `None`.
+    /// 若此切片 [`is_ascii`](Self::is_ascii)，則將其作為 [ASCII 字元][`ascii::Char`] 的切片回傳，
+    /// 否則回傳 `None`。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[must_use]
     #[inline]
@@ -36,12 +36,11 @@ impl [u8] {
         }
     }
 
-    /// Converts this slice of bytes into a slice of ASCII characters,
-    /// without checking whether they're valid.
+    /// 將此位元組切片轉換為 ASCII 字元切片，不檢查其是否有效。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Every byte in the slice must be in `0..=127`, or else this is UB.
+    /// 切片中的每個位元組都必須在 `0..=127` 範圍內，否則為未定義行為。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[must_use]
     #[inline]
@@ -52,10 +51,10 @@ impl [u8] {
         unsafe { &*ascii_ptr }
     }
 
-    /// Checks that two slices are an ASCII case-insensitive match.
+    /// 檢查兩個切片是否為 ASCII 不區分大小寫的相符。
     ///
-    /// Same as `to_ascii_lowercase(a) == to_ascii_lowercase(b)`,
-    /// but without allocating and copying temporaries.
+    /// 等同於 `to_ascii_lowercase(a) == to_ascii_lowercase(b)`，
+    /// 但不分配或複製臨時值。
     #[stable(feature = "ascii_methods_on_intrinsics", since = "1.23.0")]
     #[rustc_const_stable(feature = "const_eq_ignore_ascii_case", since = "1.89.0")]
     #[must_use]
@@ -83,13 +82,13 @@ impl [u8] {
         true
     }
 
-    /// Converts this slice to its ASCII upper case equivalent in-place.
+    /// 就地將此切片轉換為其 ASCII 大寫等效值。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 對映至 'A' 到 'Z'，
+    /// 但非 ASCII 字母不變。
     ///
-    /// To return a new uppercased value without modifying the existing one, use
-    /// [`to_ascii_uppercase`].
+    /// 若要回傳新的大寫值而不修改現有值，請使用
+    /// [`to_ascii_uppercase`]。
     ///
     /// [`to_ascii_uppercase`]: #method.to_ascii_uppercase
     #[stable(feature = "ascii_methods_on_intrinsics", since = "1.23.0")]
@@ -105,13 +104,13 @@ impl [u8] {
         }
     }
 
-    /// Converts this slice to its ASCII lower case equivalent in-place.
+    /// 就地將此切片轉換為其 ASCII 小寫等效值。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 對映至 'a' 到 'z'，
+    /// 但非 ASCII 字母不變。
     ///
-    /// To return a new lowercased value without modifying the existing one, use
-    /// [`to_ascii_lowercase`].
+    /// 若要回傳新的小寫值而不修改現有值，請使用
+    /// [`to_ascii_lowercase`]。
     ///
     /// [`to_ascii_lowercase`]: #method.to_ascii_lowercase
     #[stable(feature = "ascii_methods_on_intrinsics", since = "1.23.0")]
@@ -127,10 +126,10 @@ impl [u8] {
         }
     }
 
-    /// Returns an iterator that produces an escaped version of this slice,
-    /// treating it as an ASCII string.
+    /// 回傳一個迭代器，產生此切片的轉義版本，
+    /// 將其視為 ASCII 字串。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = b"0\t\r\n'\"\\\x9d";
@@ -144,12 +143,11 @@ impl [u8] {
         EscapeAscii { inner: self.iter().flat_map(EscapeByte) }
     }
 
-    /// Returns a byte slice with leading ASCII whitespace bytes removed.
+    /// 回傳移除前導 ASCII 空白位元組的位元組切片。
     ///
-    /// 'Whitespace' refers to the definition used by
-    /// [`u8::is_ascii_whitespace`].
+    /// 「空白」是指 [`u8::is_ascii_whitespace`] 所使用的定義。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(b" \t hello world\n".trim_ascii_start(), b"hello world\n");
@@ -173,12 +171,11 @@ impl [u8] {
         bytes
     }
 
-    /// Returns a byte slice with trailing ASCII whitespace bytes removed.
+    /// 回傳移除尾隨 ASCII 空白位元組的位元組切片。
     ///
-    /// 'Whitespace' refers to the definition used by
-    /// [`u8::is_ascii_whitespace`].
+    /// 「空白」是指 [`u8::is_ascii_whitespace`] 所使用的定義。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(b"\r hello world\n ".trim_ascii_end(), b"\r hello world");
@@ -202,13 +199,11 @@ impl [u8] {
         bytes
     }
 
-    /// Returns a byte slice with leading and trailing ASCII whitespace bytes
-    /// removed.
+    /// 回傳移除前導和尾隨 ASCII 空白位元組的位元組切片。
     ///
-    /// 'Whitespace' refers to the definition used by
-    /// [`u8::is_ascii_whitespace`].
+    /// 「空白」是指 [`u8::is_ascii_whitespace`] 所使用的定義。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(b"\r hello world\n ".trim_ascii(), b"hello world");
@@ -230,10 +225,10 @@ impl_fn_for_zst! {
     };
 }
 
-/// An iterator over the escaped version of a byte slice.
+/// 位元組切片轉義版本的迭代器。
 ///
-/// This `struct` is created by the [`slice::escape_ascii`] method. See its
-/// documentation for more information.
+/// 此 `struct` 由 [`slice::escape_ascii`] 方法建立。詳見其
+/// 說明文件。
 #[stable(feature = "inherent_ascii_escape", since = "1.60.0")]
 #[derive(Clone)]
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -332,11 +327,11 @@ impl<'a> fmt::Debug for EscapeAscii<'a> {
     }
 }
 
-/// ASCII test *without* the chunk-at-a-time optimizations.
+/// ASCII 測試，*不包含*逐塊最佳化。
 ///
-/// This is carefully structured to produce nice small code -- it's smaller in
-/// `-O` than what the "obvious" ways produces under `-C opt-level=s`.  If you
-/// touch it, be sure to run (and update if needed) the assembly test.
+/// 此函式經過仔細設計以產生精簡的程式碼——在 `-O` 下比
+/// 「顯而易見」的方式在 `-C opt-level=s` 下產生的程式碼更小。
+/// 若修改此函式，請務必執行（並在需要時更新）組合語言測試。
 #[unstable(feature = "str_internals", issue = "none")]
 #[doc(hidden)]
 #[inline]
@@ -350,18 +345,17 @@ pub const fn is_ascii_simple(mut bytes: &[u8]) -> bool {
     bytes.is_empty()
 }
 
-/// Optimized ASCII test that will use usize-at-a-time operations instead of
-/// byte-at-a-time operations (when possible).
+/// 最佳化的 ASCII 測試，在可能的情況下使用逐 usize 操作而非逐位元組操作。
 ///
-/// The algorithm we use here is pretty simple. If `s` is too short, we just
-/// check each byte and be done with it. Otherwise:
+/// 此處使用的演算法相當簡單。若 `s` 太短，則逐一檢查每個位元組即可。
+/// 否則：
 ///
-/// - Read the first word with an unaligned load.
-/// - Align the pointer, read subsequent words until end with aligned loads.
-/// - Read the last `usize` from `s` with an unaligned load.
+/// - 使用未對齊載入讀取第一個字組。
+/// - 對齊指標，使用對齊載入依序讀取後續字組直至末端。
+/// - 使用未對齊載入從 `s` 讀取最後一個 `usize`。
 ///
-/// If any of these loads produces something for which `contains_nonascii`
-/// (above) returns true, then we know the answer is false.
+/// 若這些載入中任何一個產生使 `contains_nonascii`（上方）回傳 true 的值，
+/// 則得知答案為 false。
 #[cfg(not(any(
     all(target_arch = "x86_64", target_feature = "sse2"),
     all(target_arch = "loongarch64", target_feature = "lsx")
@@ -463,11 +457,11 @@ const fn is_ascii(s: &[u8]) -> bool {
     )
 }
 
-/// ASCII test optimized to use the `pmovmskb` instruction on `x86-64` and the
-/// `vmskltz.b` instruction on `loongarch64`.
+/// ASCII 測試，在 `x86-64` 上使用 `pmovmskb` 指令最佳化，
+/// 在 `loongarch64` 上使用 `vmskltz.b` 指令最佳化。
 ///
-/// Other platforms are not likely to benefit from this code structure, so they
-/// use SWAR techniques to test for ASCII in `usize`-sized chunks.
+/// 其他平台不太可能從此程式碼結構中獲益，
+/// 因此它們使用 SWAR 技術以 `usize` 大小的塊測試 ASCII。
 #[cfg(any(
     all(target_arch = "x86_64", target_feature = "sse2"),
     all(target_arch = "loongarch64", target_feature = "lsx")

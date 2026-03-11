@@ -1,6 +1,6 @@
-//! Slice management and manipulation.
+//! 切片的管理與操作。
 //!
-//! For more details see [`std::slice`].
+//! 詳細資訊請參見 [`std::slice`]。
 //!
 //! [`std::slice`]: ../../std/slice/index.html
 
@@ -24,7 +24,7 @@ use crate::{fmt, hint, ptr, range, slice};
     reason = "exposed from core to be reused in std; use the memchr crate"
 )]
 #[doc(hidden)]
-/// Pure Rust memchr implementation, taken from rust-memchr
+/// 純 Rust 的 memchr 實作，取自 rust-memchr
 pub mod memchr;
 
 #[unstable(
@@ -77,11 +77,11 @@ pub use raw::{from_mut_ptr_range, from_ptr_range};
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use raw::{from_raw_parts, from_raw_parts_mut};
 
-/// Calculates the direction and split point of a one-sided range.
+/// 計算單側範圍的方向和分割點。
 ///
-/// This is a helper function for `split_off` and `split_off_mut` that returns
-/// the direction of the split (front or back) as well as the index at
-/// which to split. Returns `None` if the split index would overflow.
+/// 這是 `split_off` 和 `split_off_mut` 的輔助函式，回傳
+/// 分割的方向（前端或後端）以及分割的索引。
+/// 若分割索引會溢位則回傳 `None`。
 #[inline]
 fn split_point_of(range: impl OneSidedRange<usize>) -> Option<(Direction, usize)> {
     use OneSidedRangeBound::{End, EndInclusive, StartInclusive};
@@ -99,9 +99,9 @@ enum Direction {
 }
 
 impl<T> [T] {
-    /// Returns the number of elements in the slice.
+    /// 回傳切片中的元素數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -117,9 +117,9 @@ impl<T> [T] {
         ptr::metadata(self)
     }
 
-    /// Returns `true` if the slice has a length of 0.
+    /// 若切片長度為 0 則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -137,9 +137,9 @@ impl<T> [T] {
         self.len() == 0
     }
 
-    /// Returns the first element of the slice, or `None` if it is empty.
+    /// 回傳切片的第一個元素，若為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [10, 40, 30];
@@ -156,9 +156,9 @@ impl<T> [T] {
         if let [first, ..] = self { Some(first) } else { None }
     }
 
-    /// Returns a mutable reference to the first element of the slice, or `None` if it is empty.
+    /// 回傳切片第一個元素的可變參考，若切片為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -179,9 +179,9 @@ impl<T> [T] {
         if let [first, ..] = self { Some(first) } else { None }
     }
 
-    /// Returns the first and all the rest of the elements of the slice, or `None` if it is empty.
+    /// 回傳切片的第一個元素及其餘所有元素，若切片為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &[0, 1, 2];
@@ -199,9 +199,9 @@ impl<T> [T] {
         if let [first, tail @ ..] = self { Some((first, tail)) } else { None }
     }
 
-    /// Returns the first and all the rest of the elements of the slice, or `None` if it is empty.
+    /// 回傳切片的第一個元素及其餘所有元素的可變參考，若切片為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -221,9 +221,9 @@ impl<T> [T] {
         if let [first, tail @ ..] = self { Some((first, tail)) } else { None }
     }
 
-    /// Returns the last and all the rest of the elements of the slice, or `None` if it is empty.
+    /// 回傳切片的最後一個元素及其餘所有元素，若切片為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &[0, 1, 2];
@@ -241,9 +241,9 @@ impl<T> [T] {
         if let [init @ .., last] = self { Some((last, init)) } else { None }
     }
 
-    /// Returns the last and all the rest of the elements of the slice, or `None` if it is empty.
+    /// 回傳切片的最後一個元素及其餘所有元素的可變參考，若切片為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -263,9 +263,9 @@ impl<T> [T] {
         if let [init @ .., last] = self { Some((last, init)) } else { None }
     }
 
-    /// Returns the last element of the slice, or `None` if it is empty.
+    /// 回傳切片的最後一個元素，若切片為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [10, 40, 30];
@@ -282,9 +282,9 @@ impl<T> [T] {
         if let [.., last] = self { Some(last) } else { None }
     }
 
-    /// Returns a mutable reference to the last item in the slice, or `None` if it is empty.
+    /// 回傳切片最後一個元素的可變參考，若切片為空則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -305,11 +305,11 @@ impl<T> [T] {
         if let [.., last] = self { Some(last) } else { None }
     }
 
-    /// Returns an array reference to the first `N` items in the slice.
+    /// 回傳切片前 `N` 個元素的陣列參考。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let u = [10, 40, 30];
@@ -334,11 +334,11 @@ impl<T> [T] {
         }
     }
 
-    /// Returns a mutable array reference to the first `N` items in the slice.
+    /// 回傳切片前 `N` 個元素的可變陣列參考。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -365,11 +365,11 @@ impl<T> [T] {
         }
     }
 
-    /// Returns an array reference to the first `N` items in the slice and the remaining slice.
+    /// 回傳切片前 `N` 個元素的陣列參考以及剩餘切片。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &[0, 1, 2];
@@ -392,12 +392,11 @@ impl<T> [T] {
         Some((unsafe { &*(first.as_ptr().cast_array()) }, tail))
     }
 
-    /// Returns a mutable array reference to the first `N` items in the slice and the remaining
-    /// slice.
+    /// 回傳切片前 `N` 個元素的可變陣列參考以及剩餘切片。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -425,11 +424,11 @@ impl<T> [T] {
         Some((unsafe { &mut *(first.as_mut_ptr().cast_array()) }, tail))
     }
 
-    /// Returns an array reference to the last `N` items in the slice and the remaining slice.
+    /// 回傳切片最後 `N` 個元素的陣列參考以及剩餘切片。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &[0, 1, 2];
@@ -453,12 +452,11 @@ impl<T> [T] {
         Some((init, unsafe { &*(last.as_ptr().cast_array()) }))
     }
 
-    /// Returns a mutable array reference to the last `N` items in the slice and the remaining
-    /// slice.
+    /// 回傳切片最後 `N` 個元素的可變陣列參考以及剩餘切片。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -487,9 +485,9 @@ impl<T> [T] {
         Some((init, unsafe { &mut *(last.as_mut_ptr().cast_array()) }))
     }
 
-    /// Returns an array reference to the last `N` items in the slice.
+    /// 回傳切片最後 `N` 個元素的陣列參考。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -516,11 +514,11 @@ impl<T> [T] {
         Some(unsafe { &*(last.as_ptr().cast_array()) })
     }
 
-    /// Returns a mutable array reference to the last `N` items in the slice.
+    /// 回傳切片最後 `N` 個元素的可變陣列參考。
     ///
-    /// If the slice is not at least `N` in length, this will return `None`.
+    /// 若切片長度不足 `N`，則回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -547,15 +545,12 @@ impl<T> [T] {
         Some(unsafe { &mut *(last.as_mut_ptr().cast_array()) })
     }
 
-    /// Returns a reference to an element or subslice depending on the type of
-    /// index.
+    /// 根據索引型別回傳元素或子切片的參考。
     ///
-    /// - If given a position, returns a reference to the element at that
-    ///   position or `None` if out of bounds.
-    /// - If given a range, returns the subslice corresponding to that range,
-    ///   or `None` if out of bounds.
+    /// - 若給定位置，則回傳該位置元素的參考，越界時回傳 `None`。
+    /// - 若給定範圍，則回傳對應範圍的子切片，越界時回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [10, 40, 30];
@@ -576,12 +571,12 @@ impl<T> [T] {
         index.get(self)
     }
 
-    /// Returns a mutable reference to an element or subslice depending on the
-    /// type of index (see [`get`]) or `None` if the index is out of bounds.
+    /// 根據索引型別（參見 [`get`][slice::get]）回傳元素或子切片的可變參考，
+    /// 若索引越界則回傳 `None`。
     ///
     /// [`get`]: slice::get
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [0, 1, 2];
@@ -603,25 +598,24 @@ impl<T> [T] {
         index.get_mut(self)
     }
 
-    /// Returns a reference to an element or subslice, without doing bounds
-    /// checking.
+    /// 回傳元素或子切片的參考，不進行邊界檢查。
     ///
-    /// For a safe alternative see [`get`].
+    /// 安全的替代方案請參見 [`get`][slice::get]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Calling this method with an out-of-bounds index is *[undefined behavior]*
-    /// even if the resulting reference is not used.
+    /// 以越界索引呼叫此方法是*[未定義行為][undefined behavior]*，
+    /// 即使最終參考未被使用也是如此。
     ///
-    /// You can think of this like `.get(index).unwrap_unchecked()`.  It's UB
-    /// to call `.get_unchecked(len)`, even if you immediately convert to a
-    /// pointer.  And it's UB to call `.get_unchecked(..len + 1)`,
-    /// `.get_unchecked(..=len)`, or similar.
+    /// 可以把它視為 `.get(index).unwrap_unchecked()`。呼叫
+    /// `.get_unchecked(len)` 是未定義行為，即使你立即將其轉換為指標也是如此。
+    /// 呼叫 `.get_unchecked(..len + 1)`、`.get_unchecked(..=len)` 等類似操作
+    /// 同樣是未定義行為。
     ///
     /// [`get`]: slice::get
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &[1, 2, 4];
@@ -646,25 +640,24 @@ impl<T> [T] {
         unsafe { &*index.get_unchecked(self) }
     }
 
-    /// Returns a mutable reference to an element or subslice, without doing
-    /// bounds checking.
+    /// 回傳元素或子切片的可變參考，不進行邊界檢查。
     ///
-    /// For a safe alternative see [`get_mut`].
+    /// 安全的替代方案請參見 [`get_mut`][slice::get_mut]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Calling this method with an out-of-bounds index is *[undefined behavior]*
-    /// even if the resulting reference is not used.
+    /// 以越界索引呼叫此方法是*[未定義行為][undefined behavior]*，
+    /// 即使最終參考未被使用也是如此。
     ///
-    /// You can think of this like `.get_mut(index).unwrap_unchecked()`.  It's
-    /// UB to call `.get_unchecked_mut(len)`, even if you immediately convert
-    /// to a pointer.  And it's UB to call `.get_unchecked_mut(..len + 1)`,
-    /// `.get_unchecked_mut(..=len)`, or similar.
+    /// 可以把它視為 `.get_mut(index).unwrap_unchecked()`。呼叫
+    /// `.get_unchecked_mut(len)` 是未定義行為，即使你立即將其轉換為指標也是如此。
+    /// 呼叫 `.get_unchecked_mut(..len + 1)`、`.get_unchecked_mut(..=len)` 等類似操作
+    /// 同樣是未定義行為。
     ///
     /// [`get_mut`]: slice::get_mut
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [1, 2, 4];
@@ -691,19 +684,17 @@ impl<T> [T] {
         unsafe { &mut *index.get_unchecked_mut(self) }
     }
 
-    /// Returns a raw pointer to the slice's buffer.
+    /// 回傳指向切片緩衝區的原始指標。
     ///
-    /// The caller must ensure that the slice outlives the pointer this
-    /// function returns, or else it will end up dangling.
+    /// 呼叫者必須確保切片的生命週期長於此函式回傳的指標，否則指標將成為懸空指標。
     ///
-    /// The caller must also ensure that the memory the pointer (non-transitively) points to
-    /// is never written to (except inside an `UnsafeCell`) using this pointer or any pointer
-    /// derived from it. If you need to mutate the contents of the slice, use [`as_mut_ptr`].
+    /// 呼叫者還必須確保此指標（非遞移性地）所指向的記憶體永遠不會透過此指標或從中衍生的任何
+    /// 指標進行寫入（`UnsafeCell` 內部除外）。若需要修改切片內容，請使用
+    /// [`as_mut_ptr`][slice::as_mut_ptr]。
     ///
-    /// Modifying the container referenced by this slice may cause its buffer
-    /// to be reallocated, which would also make any pointers to it invalid.
+    /// 修改此切片所參考的容器可能導致其緩衝區被重新配置，這也會使所有指向它的指標失效。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &[1, 2, 4];
@@ -727,15 +718,13 @@ impl<T> [T] {
         self as *const [T] as *const T
     }
 
-    /// Returns an unsafe mutable pointer to the slice's buffer.
+    /// 回傳指向切片緩衝區的不安全可變指標。
     ///
-    /// The caller must ensure that the slice outlives the pointer this
-    /// function returns, or else it will end up dangling.
+    /// 呼叫者必須確保切片的生命週期長於此函式回傳的指標，否則指標將成為懸空指標。
     ///
-    /// Modifying the container referenced by this slice may cause its buffer
-    /// to be reallocated, which would also make any pointers to it invalid.
+    /// 修改此切片所參考的容器可能導致其緩衝區被重新配置，這也會使所有指向它的指標失效。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [1, 2, 4];
@@ -758,23 +747,18 @@ impl<T> [T] {
         self as *mut [T] as *mut T
     }
 
-    /// Returns the two raw pointers spanning the slice.
+    /// 回傳橫跨切片的兩個原始指標。
     ///
-    /// The returned range is half-open, which means that the end pointer
-    /// points *one past* the last element of the slice. This way, an empty
-    /// slice is represented by two equal pointers, and the difference between
-    /// the two pointers represents the size of the slice.
+    /// 回傳的範圍是半開區間，這表示結束指標指向切片最後一個元素*之後一個位置*。
+    /// 因此，空切片由兩個相等的指標表示，兩個指標之間的差值代表切片的大小。
     ///
-    /// See [`as_ptr`] for warnings on using these pointers. The end pointer
-    /// requires extra caution, as it does not point to a valid element in the
-    /// slice.
+    /// 使用這些指標時請參閱 [`as_ptr`][slice::as_ptr] 的警告說明。結束指標需要格外小心，
+    /// 因為它並不指向切片中的有效元素。
     ///
-    /// This function is useful for interacting with foreign interfaces which
-    /// use two pointers to refer to a range of elements in memory, as is
-    /// common in C++.
+    /// 此函式在與外部介面互動時非常有用，這些介面使用兩個指標來參考記憶體中的元素範圍，
+    /// 這在 C++ 中很常見。
     ///
-    /// It can also be useful to check if a pointer to an element refers to an
-    /// element of this slice:
+    /// 也可以用來檢查指向元素的指標是否參考此切片中的元素：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -813,20 +797,16 @@ impl<T> [T] {
         start..end
     }
 
-    /// Returns the two unsafe mutable pointers spanning the slice.
+    /// 回傳橫跨切片的兩個不安全可變指標。
     ///
-    /// The returned range is half-open, which means that the end pointer
-    /// points *one past* the last element of the slice. This way, an empty
-    /// slice is represented by two equal pointers, and the difference between
-    /// the two pointers represents the size of the slice.
+    /// 回傳的範圍是半開區間，這表示結束指標指向切片最後一個元素*之後一個位置*。
+    /// 因此，空切片由兩個相等的指標表示，兩個指標之間的差值代表切片的大小。
     ///
-    /// See [`as_mut_ptr`] for warnings on using these pointers. The end
-    /// pointer requires extra caution, as it does not point to a valid element
-    /// in the slice.
+    /// 使用這些指標時請參閱 [`as_mut_ptr`][slice::as_mut_ptr] 的警告說明。結束指標需要格外小心，
+    /// 因為它並不指向切片中的有效元素。
     ///
-    /// This function is useful for interacting with foreign interfaces which
-    /// use two pointers to refer to a range of elements in memory, as is
-    /// common in C++.
+    /// 此函式在與外部介面互動時非常有用，這些介面使用兩個指標來參考記憶體中的元素範圍，
+    /// 這在 C++ 中很常見。
     ///
     /// [`as_mut_ptr`]: slice::as_mut_ptr
     #[stable(feature = "slice_ptr_range", since = "1.48.0")]
@@ -840,9 +820,9 @@ impl<T> [T] {
         start..end
     }
 
-    /// Gets a reference to the underlying array.
+    /// 取得底層陣列的參考。
     ///
-    /// If `N` is not exactly equal to the length of `self`, then this method returns `None`.
+    /// 若 `N` 不完全等於 `self` 的長度，則此方法回傳 `None`。
     #[stable(feature = "core_slice_as_array", since = "1.93.0")]
     #[rustc_const_stable(feature = "core_slice_as_array", since = "1.93.0")]
     #[inline]
@@ -859,9 +839,9 @@ impl<T> [T] {
         }
     }
 
-    /// Gets a mutable reference to the slice's underlying array.
+    /// 取得切片底層陣列的可變參考。
     ///
-    /// If `N` is not exactly equal to the length of `self`, then this method returns `None`.
+    /// 若 `N` 不完全等於 `self` 的長度，則此方法回傳 `None`。
     #[stable(feature = "core_slice_as_array", since = "1.93.0")]
     #[rustc_const_stable(feature = "core_slice_as_array", since = "1.93.0")]
     #[inline]
@@ -878,20 +858,20 @@ impl<T> [T] {
         }
     }
 
-    /// Swaps two elements in the slice.
+    /// 交換切片中的兩個元素。
     ///
-    /// If `a` equals to `b`, it's guaranteed that elements won't change value.
+    /// 若 `a` 等於 `b`，則保證元素值不會改變。
     ///
-    /// # Arguments
+    /// # 參數
     ///
-    /// * a - The index of the first element
-    /// * b - The index of the second element
+    /// * a - 第一個元素的索引
+    /// * b - 第二個元素的索引
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `a` or `b` are out of bounds.
+    /// 若 `a` 或 `b` 越界則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = ["a", "b", "c", "d", "e"];
@@ -916,21 +896,21 @@ impl<T> [T] {
         }
     }
 
-    /// Swaps two elements in the slice, without doing bounds checking.
+    /// 交換切片中的兩個元素，不進行邊界檢查。
     ///
-    /// For a safe alternative see [`swap`].
+    /// 安全的替代方案請參見 [`swap`][slice::swap]。
     ///
-    /// # Arguments
+    /// # 參數
     ///
-    /// * a - The index of the first element
-    /// * b - The index of the second element
+    /// * a - 第一個元素的索引
+    /// * b - 第二個元素的索引
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Calling this method with an out-of-bounds index is *[undefined behavior]*.
-    /// The caller has to ensure that `a < self.len()` and `b < self.len()`.
+    /// 以越界索引呼叫此方法是*[未定義行為][undefined behavior]*。
+    /// 呼叫者必須確保 `a < self.len()` 且 `b < self.len()`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_swap_unchecked)]
@@ -963,9 +943,9 @@ impl<T> [T] {
         }
     }
 
-    /// Reverses the order of elements in the slice, in place.
+    /// 就地反轉切片中元素的順序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [1, 2, 3];
@@ -1018,11 +998,11 @@ impl<T> [T] {
         }
     }
 
-    /// Returns an iterator over the slice.
+    /// 回傳切片的迭代器。
     ///
-    /// The iterator yields all items from start to end.
+    /// 迭代器從頭到尾依序產出所有元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &[1, 2, 4];
@@ -1041,11 +1021,11 @@ impl<T> [T] {
         Iter::new(self)
     }
 
-    /// Returns an iterator that allows modifying each value.
+    /// 回傳允許修改每個值的迭代器。
     ///
-    /// The iterator yields all items from start to end.
+    /// 迭代器從頭到尾依序產出所有元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [1, 2, 4];
@@ -1061,15 +1041,14 @@ impl<T> [T] {
         IterMut::new(self)
     }
 
-    /// Returns an iterator over all contiguous windows of length
-    /// `size`. The windows overlap. If the slice is shorter than
-    /// `size`, the iterator returns no values.
+    /// 回傳長度為 `size` 的所有連續視窗的迭代器。視窗之間相互重疊。
+    /// 若切片比 `size` 短，迭代器不產出任何值。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `size` is zero.
+    /// 若 `size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = ['l', 'o', 'r', 'e', 'm'];
@@ -1080,7 +1059,7 @@ impl<T> [T] {
     /// assert!(iter.next().is_none());
     /// ```
     ///
-    /// If the slice is shorter than `size`:
+    /// 若切片比 `size` 短：
     ///
     /// ```
     /// let slice = ['f', 'o', 'o'];
@@ -1088,12 +1067,10 @@ impl<T> [T] {
     /// assert!(iter.next().is_none());
     /// ```
     ///
-    /// Because the [Iterator] trait cannot represent the required lifetimes,
-    /// there is no `windows_mut` analog to `windows`;
-    /// `[0,1,2].windows_mut(2).collect()` would violate [the rules of references]
-    /// (though a [LendingIterator] analog is possible). You can sometimes use
-    /// [`Cell::as_slice_of_cells`](crate::cell::Cell::as_slice_of_cells) in
-    /// conjunction with `windows` instead:
+    /// 因為 [Iterator] 特徵無法表示所需的生命週期，所以不存在 `windows` 對應的
+    /// `windows_mut`；`[0,1,2].windows_mut(2).collect()` 會違反[參考規則][the rules of references]
+    ///（雖然 [LendingIterator] 的類比是可能的）。有時可以改用
+    /// [`Cell::as_slice_of_cells`](crate::cell::Cell::as_slice_of_cells) 配合 `windows`：
     ///
     /// [the rules of references]: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html#the-rules-of-references
     /// [LendingIterator]: https://blog.rust-lang.org/2022/10/28/gats-stabilization.html
@@ -1117,24 +1094,22 @@ impl<T> [T] {
         Windows::new(self, size)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the
-    /// beginning of the slice.
+    /// 回傳迭代器，每次從切片開頭產出 `chunk_size` 個元素。
     ///
-    /// The chunks are slices and do not overlap. If `chunk_size` does not divide the length of the
-    /// slice, then the last chunk will not have length `chunk_size`.
+    /// 區塊為切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後一個區塊的
+    /// 長度將不足 `chunk_size`。
     ///
-    /// See [`chunks_exact`] for a variant of this iterator that returns chunks of always exactly
-    /// `chunk_size` elements, and [`rchunks`] for the same iterator but starting at the end of the
-    /// slice.
+    /// 若需要每次都精確回傳 `chunk_size` 個元素的迭代器，請參見 [`chunks_exact`][slice::chunks_exact]；
+    /// 若需要從切片末端開始的相同迭代器，請參見 [`rchunks`][slice::rchunks]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_chunks`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_chunks`][slice::as_chunks]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = ['l', 'o', 'r', 'e', 'm'];
@@ -1157,24 +1132,23 @@ impl<T> [T] {
         Chunks::new(self, chunk_size)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the
-    /// beginning of the slice.
+    /// 回傳迭代器，每次從切片開頭產出 `chunk_size` 個可變元素。
     ///
-    /// The chunks are mutable slices, and do not overlap. If `chunk_size` does not divide the
-    /// length of the slice, then the last chunk will not have length `chunk_size`.
+    /// 區塊為可變切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後一個區塊的
+    /// 長度將不足 `chunk_size`。
     ///
-    /// See [`chunks_exact_mut`] for a variant of this iterator that returns chunks of always
-    /// exactly `chunk_size` elements, and [`rchunks_mut`] for the same iterator but starting at
-    /// the end of the slice.
+    /// 若需要每次都精確回傳 `chunk_size` 個元素的迭代器，請參見
+    /// [`chunks_exact_mut`][slice::chunks_exact_mut]；若需要從切片末端開始的相同迭代器，
+    /// 請參見 [`rchunks_mut`][slice::rchunks_mut]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_chunks_mut`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_chunks_mut`][slice::as_chunks_mut]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &mut [0, 0, 0, 0, 0];
@@ -1201,27 +1175,25 @@ impl<T> [T] {
         ChunksMut::new(self, chunk_size)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the
-    /// beginning of the slice.
+    /// 回傳迭代器，每次從切片開頭精確產出 `chunk_size` 個元素。
     ///
-    /// The chunks are slices and do not overlap. If `chunk_size` does not divide the length of the
-    /// slice, then the last up to `chunk_size-1` elements will be omitted and can be retrieved
-    /// from the `remainder` function of the iterator.
+    /// 區塊為切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後至多 `chunk_size-1`
+    /// 個元素將被省略，可透過迭代器的 `remainder` 函式取得。
     ///
-    /// Due to each chunk having exactly `chunk_size` elements, the compiler can often optimize the
-    /// resulting code better than in the case of [`chunks`].
+    /// 由於每個區塊恰好有 `chunk_size` 個元素，編譯器通常能比 [`chunks`][slice::chunks]
+    /// 的情況更好地最佳化生成的程式碼。
     ///
-    /// See [`chunks`] for a variant of this iterator that also returns the remainder as a smaller
-    /// chunk, and [`rchunks_exact`] for the same iterator but starting at the end of the slice.
+    /// 若需要也回傳餘數作為較小區塊的迭代器，請參見 [`chunks`][slice::chunks]；
+    /// 若需要從切片末端開始的相同迭代器，請參見 [`rchunks_exact`][slice::rchunks_exact]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_chunks`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_chunks`][slice::as_chunks]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = ['l', 'o', 'r', 'e', 'm'];
@@ -1244,28 +1216,25 @@ impl<T> [T] {
         ChunksExact::new(self, chunk_size)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the
-    /// beginning of the slice.
+    /// 回傳迭代器，每次從切片開頭精確產出 `chunk_size` 個可變元素。
     ///
-    /// The chunks are mutable slices, and do not overlap. If `chunk_size` does not divide the
-    /// length of the slice, then the last up to `chunk_size-1` elements will be omitted and can be
-    /// retrieved from the `into_remainder` function of the iterator.
+    /// 區塊為可變切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後至多 `chunk_size-1`
+    /// 個元素將被省略，可透過迭代器的 `into_remainder` 函式取得。
     ///
-    /// Due to each chunk having exactly `chunk_size` elements, the compiler can often optimize the
-    /// resulting code better than in the case of [`chunks_mut`].
+    /// 由於每個區塊恰好有 `chunk_size` 個元素，編譯器通常能比
+    /// [`chunks_mut`][slice::chunks_mut] 的情況更好地最佳化生成的程式碼。
     ///
-    /// See [`chunks_mut`] for a variant of this iterator that also returns the remainder as a
-    /// smaller chunk, and [`rchunks_exact_mut`] for the same iterator but starting at the end of
-    /// the slice.
+    /// 若需要也回傳餘數作為較小區塊的迭代器，請參見 [`chunks_mut`][slice::chunks_mut]；
+    /// 若需要從切片末端開始的相同迭代器，請參見 [`rchunks_exact_mut`][slice::rchunks_exact_mut]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_chunks_mut`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_chunks_mut`][slice::as_chunks_mut]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &mut [0, 0, 0, 0, 0];
@@ -1292,28 +1261,27 @@ impl<T> [T] {
         ChunksExactMut::new(self, chunk_size)
     }
 
-    /// Splits the slice into a slice of `N`-element arrays,
-    /// assuming that there's no remainder.
+    /// 將切片分割為 `N` 個元素陣列的切片，假設沒有餘數。
     ///
-    /// This is the inverse operation to [`as_flattened`].
+    /// 此方法是 [`as_flattened`][slice::as_flattened] 的逆操作。
     ///
     /// [`as_flattened`]: slice::as_flattened
     ///
-    /// As this is `unsafe`, consider whether you could use [`as_chunks`] or
-    /// [`as_rchunks`] instead, perhaps via something like
-    /// `if let (chunks, []) = slice.as_chunks()` or
-    /// `let (chunks, []) = slice.as_chunks() else { unreachable!() };`.
+    /// 由於此方法是 `unsafe` 的，請考慮是否可以改用 [`as_chunks`][slice::as_chunks] 或
+    /// [`as_rchunks`][slice::as_rchunks]，例如透過
+    /// `if let (chunks, []) = slice.as_chunks()` 或
+    /// `let (chunks, []) = slice.as_chunks() else { unreachable!() };`。
     ///
     /// [`as_chunks`]: slice::as_chunks
     /// [`as_rchunks`]: slice::as_rchunks
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This may only be called when
-    /// - The slice splits exactly into `N`-element chunks (aka `self.len() % N == 0`).
-    /// - `N != 0`.
+    /// 僅在以下條件時才能呼叫此方法：
+    /// - 切片能精確分割為 `N` 個元素的區塊（即 `self.len() % N == 0`）。
+    /// - `N != 0`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice: &[char] = &['l', 'o', 'r', 'e', 'm', '!'];
@@ -1348,29 +1316,26 @@ impl<T> [T] {
         unsafe { from_raw_parts(self.as_ptr().cast(), new_len) }
     }
 
-    /// Splits the slice into a slice of `N`-element arrays,
-    /// starting at the beginning of the slice,
-    /// and a remainder slice with length strictly less than `N`.
+    /// 將切片分割為從切片開頭開始的 `N` 個元素陣列切片，
+    /// 以及長度嚴格小於 `N` 的餘數切片。
     ///
-    /// The remainder is meaningful in the division sense.  Given
-    /// `let (chunks, remainder) = slice.as_chunks()`, then:
-    /// - `chunks.len()` equals `slice.len() / N`,
-    /// - `remainder.len()` equals `slice.len() % N`, and
-    /// - `slice.len()` equals `chunks.len() * N + remainder.len()`.
+    /// 餘數具有除法意義。給定 `let (chunks, remainder) = slice.as_chunks()`，則：
+    /// - `chunks.len()` 等於 `slice.len() / N`，
+    /// - `remainder.len()` 等於 `slice.len() % N`，以及
+    /// - `slice.len()` 等於 `chunks.len() * N + remainder.len()`。
     ///
-    /// You can flatten the chunks back into a slice-of-`T` with [`as_flattened`].
+    /// 可以使用 [`as_flattened`][slice::as_flattened] 將區塊展平回 `T` 的切片。
     ///
     /// [`as_flattened`]: slice::as_flattened
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `N` is zero.
+    /// 若 `N` 為零則發生恐慌。
     ///
-    /// Note that this check is against a const generic parameter, not a runtime
-    /// value, and thus a particular monomorphization will either always panic
-    /// or it will never panic.
+    /// 請注意，此檢查是針對 const 泛型參數而非執行期值，因此特定的單型化版本
+    /// 要麼始終恐慌，要麼永遠不會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = ['l', 'o', 'r', 'e', 'm'];
@@ -1379,8 +1344,7 @@ impl<T> [T] {
     /// assert_eq!(remainder, &['m']);
     /// ```
     ///
-    /// If you expect the slice to be an exact multiple, you can combine
-    /// `let`-`else` with an empty slice pattern:
+    /// 若預期切片長度是精確的倍數，可以結合 `let`-`else` 和空切片模式：
     /// ```
     /// let slice = ['R', 'u', 's', 't'];
     /// let (chunks, []) = slice.as_chunks::<2>() else {
@@ -1405,29 +1369,26 @@ impl<T> [T] {
         (array_slice, remainder)
     }
 
-    /// Splits the slice into a slice of `N`-element arrays,
-    /// starting at the end of the slice,
-    /// and a remainder slice with length strictly less than `N`.
+    /// 將切片分割為從切片末端開始的 `N` 個元素陣列切片，
+    /// 以及長度嚴格小於 `N` 的餘數切片。
     ///
-    /// The remainder is meaningful in the division sense.  Given
-    /// `let (remainder, chunks) = slice.as_rchunks()`, then:
-    /// - `remainder.len()` equals `slice.len() % N`,
-    /// - `chunks.len()` equals `slice.len() / N`, and
-    /// - `slice.len()` equals `chunks.len() * N + remainder.len()`.
+    /// 餘數具有除法意義。給定 `let (remainder, chunks) = slice.as_rchunks()`，則：
+    /// - `remainder.len()` 等於 `slice.len() % N`，
+    /// - `chunks.len()` 等於 `slice.len() / N`，以及
+    /// - `slice.len()` 等於 `chunks.len() * N + remainder.len()`。
     ///
-    /// You can flatten the chunks back into a slice-of-`T` with [`as_flattened`].
+    /// 可以使用 [`as_flattened`][slice::as_flattened] 將區塊展平回 `T` 的切片。
     ///
     /// [`as_flattened`]: slice::as_flattened
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `N` is zero.
+    /// 若 `N` 為零則發生恐慌。
     ///
-    /// Note that this check is against a const generic parameter, not a runtime
-    /// value, and thus a particular monomorphization will either always panic
-    /// or it will never panic.
+    /// 請注意，此檢查是針對 const 泛型參數而非執行期值，因此特定的單型化版本
+    /// 要麼始終恐慌，要麼永遠不會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = ['l', 'o', 'r', 'e', 'm'];
@@ -1450,28 +1411,27 @@ impl<T> [T] {
         (remainder, array_slice)
     }
 
-    /// Splits the slice into a slice of `N`-element arrays,
-    /// assuming that there's no remainder.
+    /// 將切片分割為可變 `N` 個元素陣列的切片，假設沒有餘數。
     ///
-    /// This is the inverse operation to [`as_flattened_mut`].
+    /// 此方法是 [`as_flattened_mut`][slice::as_flattened_mut] 的逆操作。
     ///
     /// [`as_flattened_mut`]: slice::as_flattened_mut
     ///
-    /// As this is `unsafe`, consider whether you could use [`as_chunks_mut`] or
-    /// [`as_rchunks_mut`] instead, perhaps via something like
-    /// `if let (chunks, []) = slice.as_chunks_mut()` or
-    /// `let (chunks, []) = slice.as_chunks_mut() else { unreachable!() };`.
+    /// 由於此方法是 `unsafe` 的，請考慮是否可以改用 [`as_chunks_mut`][slice::as_chunks_mut] 或
+    /// [`as_rchunks_mut`][slice::as_rchunks_mut]，例如透過
+    /// `if let (chunks, []) = slice.as_chunks_mut()` 或
+    /// `let (chunks, []) = slice.as_chunks_mut() else { unreachable!() };`。
     ///
     /// [`as_chunks_mut`]: slice::as_chunks_mut
     /// [`as_rchunks_mut`]: slice::as_rchunks_mut
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This may only be called when
-    /// - The slice splits exactly into `N`-element chunks (aka `self.len() % N == 0`).
-    /// - `N != 0`.
+    /// 僅在以下條件時才能呼叫此方法：
+    /// - 切片能精確分割為 `N` 個元素的區塊（即 `self.len() % N == 0`）。
+    /// - `N != 0`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice: &mut [char] = &mut ['l', 'o', 'r', 'e', 'm', '!'];
@@ -1508,29 +1468,26 @@ impl<T> [T] {
         unsafe { from_raw_parts_mut(self.as_mut_ptr().cast(), new_len) }
     }
 
-    /// Splits the slice into a slice of `N`-element arrays,
-    /// starting at the beginning of the slice,
-    /// and a remainder slice with length strictly less than `N`.
+    /// 將可變切片分割為從切片開頭開始的可變 `N` 個元素陣列切片，
+    /// 以及長度嚴格小於 `N` 的可變餘數切片。
     ///
-    /// The remainder is meaningful in the division sense.  Given
-    /// `let (chunks, remainder) = slice.as_chunks_mut()`, then:
-    /// - `chunks.len()` equals `slice.len() / N`,
-    /// - `remainder.len()` equals `slice.len() % N`, and
-    /// - `slice.len()` equals `chunks.len() * N + remainder.len()`.
+    /// 餘數具有除法意義。給定 `let (chunks, remainder) = slice.as_chunks_mut()`，則：
+    /// - `chunks.len()` 等於 `slice.len() / N`，
+    /// - `remainder.len()` 等於 `slice.len() % N`，以及
+    /// - `slice.len()` 等於 `chunks.len() * N + remainder.len()`。
     ///
-    /// You can flatten the chunks back into a slice-of-`T` with [`as_flattened_mut`].
+    /// 可以使用 [`as_flattened_mut`][slice::as_flattened_mut] 將區塊展平回 `T` 的切片。
     ///
     /// [`as_flattened_mut`]: slice::as_flattened_mut
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `N` is zero.
+    /// 若 `N` 為零則發生恐慌。
     ///
-    /// Note that this check is against a const generic parameter, not a runtime
-    /// value, and thus a particular monomorphization will either always panic
-    /// or it will never panic.
+    /// 請注意，此檢查是針對 const 泛型參數而非執行期值，因此特定的單型化版本
+    /// 要麼始終恐慌，要麼永遠不會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &mut [0, 0, 0, 0, 0];
@@ -1561,29 +1518,26 @@ impl<T> [T] {
         (array_slice, remainder)
     }
 
-    /// Splits the slice into a slice of `N`-element arrays,
-    /// starting at the end of the slice,
-    /// and a remainder slice with length strictly less than `N`.
+    /// 將可變切片分割為從切片末端開始的可變 `N` 個元素陣列切片，
+    /// 以及長度嚴格小於 `N` 的可變餘數切片。
     ///
-    /// The remainder is meaningful in the division sense.  Given
-    /// `let (remainder, chunks) = slice.as_rchunks_mut()`, then:
-    /// - `remainder.len()` equals `slice.len() % N`,
-    /// - `chunks.len()` equals `slice.len() / N`, and
-    /// - `slice.len()` equals `chunks.len() * N + remainder.len()`.
+    /// 餘數具有除法意義。給定 `let (remainder, chunks) = slice.as_rchunks_mut()`，則：
+    /// - `remainder.len()` 等於 `slice.len() % N`，
+    /// - `chunks.len()` 等於 `slice.len() / N`，以及
+    /// - `slice.len()` 等於 `chunks.len() * N + remainder.len()`。
     ///
-    /// You can flatten the chunks back into a slice-of-`T` with [`as_flattened_mut`].
+    /// 可以使用 [`as_flattened_mut`][slice::as_flattened_mut] 將區塊展平回 `T` 的切片。
     ///
     /// [`as_flattened_mut`]: slice::as_flattened_mut
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `N` is zero.
+    /// 若 `N` 為零則發生恐慌。
     ///
-    /// Note that this check is against a const generic parameter, not a runtime
-    /// value, and thus a particular monomorphization will either always panic
-    /// or it will never panic.
+    /// 請注意，此檢查是針對 const 泛型參數而非執行期值，因此特定的單型化版本
+    /// 要麼始終恐慌，要麼永遠不會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &mut [0, 0, 0, 0, 0];
@@ -1612,22 +1566,20 @@ impl<T> [T] {
         (remainder, array_slice)
     }
 
-    /// Returns an iterator over overlapping windows of `N` elements of a slice,
-    /// starting at the beginning of the slice.
+    /// 回傳從切片開頭開始，對切片的 `N` 個元素重疊視窗的迭代器。
     ///
-    /// This is the const generic equivalent of [`windows`].
+    /// 這是 [`windows`][slice::windows] 的 const 泛型等效版本。
     ///
-    /// If `N` is greater than the size of the slice, it will return no windows.
+    /// 若 `N` 大於切片大小，則不會回傳任何視窗。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `N` is zero.
+    /// 若 `N` 為零則發生恐慌。
     ///
-    /// Note that this check is against a const generic parameter, not a runtime
-    /// value, and thus a particular monomorphization will either always panic
-    /// or it will never panic.
+    /// 請注意，此檢查是針對 const 泛型參數而非執行期值，因此特定的單型化版本
+    /// 要麼始終恐慌，要麼永遠不會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = [0, 1, 2, 3];
@@ -1648,24 +1600,23 @@ impl<T> [T] {
         ArrayWindows::new(self)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the end
-    /// of the slice.
+    /// 回傳迭代器，每次從切片末端產出 `chunk_size` 個元素。
     ///
-    /// The chunks are slices and do not overlap. If `chunk_size` does not divide the length of the
-    /// slice, then the last chunk will not have length `chunk_size`.
+    /// 區塊為切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後一個區塊的
+    /// 長度將不足 `chunk_size`。
     ///
-    /// See [`rchunks_exact`] for a variant of this iterator that returns chunks of always exactly
-    /// `chunk_size` elements, and [`chunks`] for the same iterator but starting at the beginning
-    /// of the slice.
+    /// 若需要每次都精確回傳 `chunk_size` 個元素的迭代器，請參見
+    /// [`rchunks_exact`][slice::rchunks_exact]；若需要從切片開頭開始的相同迭代器，
+    /// 請參見 [`chunks`][slice::chunks]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_rchunks`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_rchunks`][slice::as_rchunks]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = ['l', 'o', 'r', 'e', 'm'];
@@ -1688,24 +1639,23 @@ impl<T> [T] {
         RChunks::new(self, chunk_size)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the end
-    /// of the slice.
+    /// 回傳迭代器，每次從切片末端產出 `chunk_size` 個可變元素。
     ///
-    /// The chunks are mutable slices, and do not overlap. If `chunk_size` does not divide the
-    /// length of the slice, then the last chunk will not have length `chunk_size`.
+    /// 區塊為可變切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後一個區塊的
+    /// 長度將不足 `chunk_size`。
     ///
-    /// See [`rchunks_exact_mut`] for a variant of this iterator that returns chunks of always
-    /// exactly `chunk_size` elements, and [`chunks_mut`] for the same iterator but starting at the
-    /// beginning of the slice.
+    /// 若需要每次都精確回傳 `chunk_size` 個元素的迭代器，請參見
+    /// [`rchunks_exact_mut`][slice::rchunks_exact_mut]；若需要從切片開頭開始的相同迭代器，
+    /// 請參見 [`chunks_mut`][slice::chunks_mut]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_rchunks_mut`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_rchunks_mut`][slice::as_rchunks_mut]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &mut [0, 0, 0, 0, 0];
@@ -1732,28 +1682,25 @@ impl<T> [T] {
         RChunksMut::new(self, chunk_size)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the
-    /// end of the slice.
+    /// 回傳迭代器，每次從切片末端精確產出 `chunk_size` 個元素。
     ///
-    /// The chunks are slices and do not overlap. If `chunk_size` does not divide the length of the
-    /// slice, then the last up to `chunk_size-1` elements will be omitted and can be retrieved
-    /// from the `remainder` function of the iterator.
+    /// 區塊為切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後至多 `chunk_size-1`
+    /// 個元素將被省略，可透過迭代器的 `remainder` 函式取得。
     ///
-    /// Due to each chunk having exactly `chunk_size` elements, the compiler can often optimize the
-    /// resulting code better than in the case of [`rchunks`].
+    /// 由於每個區塊恰好有 `chunk_size` 個元素，編譯器通常能比
+    /// [`rchunks`][slice::rchunks] 的情況更好地最佳化生成的程式碼。
     ///
-    /// See [`rchunks`] for a variant of this iterator that also returns the remainder as a smaller
-    /// chunk, and [`chunks_exact`] for the same iterator but starting at the beginning of the
-    /// slice.
+    /// 若需要也回傳餘數作為較小區塊的迭代器，請參見 [`rchunks`][slice::rchunks]；
+    /// 若需要從切片開頭開始的相同迭代器，請參見 [`chunks_exact`][slice::chunks_exact]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_rchunks`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_rchunks`][slice::as_rchunks]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = ['l', 'o', 'r', 'e', 'm'];
@@ -1777,28 +1724,25 @@ impl<T> [T] {
         RChunksExact::new(self, chunk_size)
     }
 
-    /// Returns an iterator over `chunk_size` elements of the slice at a time, starting at the end
-    /// of the slice.
+    /// 回傳迭代器，每次從切片末端精確產出 `chunk_size` 個可變元素。
     ///
-    /// The chunks are mutable slices, and do not overlap. If `chunk_size` does not divide the
-    /// length of the slice, then the last up to `chunk_size-1` elements will be omitted and can be
-    /// retrieved from the `into_remainder` function of the iterator.
+    /// 區塊為可變切片且不重疊。若 `chunk_size` 無法整除切片長度，則最後至多 `chunk_size-1`
+    /// 個元素將被省略，可透過迭代器的 `into_remainder` 函式取得。
     ///
-    /// Due to each chunk having exactly `chunk_size` elements, the compiler can often optimize the
-    /// resulting code better than in the case of [`chunks_mut`].
+    /// 由於每個區塊恰好有 `chunk_size` 個元素，編譯器通常能比
+    /// [`chunks_mut`][slice::chunks_mut] 的情況更好地最佳化生成的程式碼。
     ///
-    /// See [`rchunks_mut`] for a variant of this iterator that also returns the remainder as a
-    /// smaller chunk, and [`chunks_exact_mut`] for the same iterator but starting at the beginning
-    /// of the slice.
+    /// 若需要也回傳餘數作為較小區塊的迭代器，請參見 [`rchunks_mut`][slice::rchunks_mut]；
+    /// 若需要從切片開頭開始的相同迭代器，請參見 [`chunks_exact_mut`][slice::chunks_exact_mut]。
     ///
-    /// If your `chunk_size` is a constant, consider using [`as_rchunks_mut`] instead, which will
-    /// give references to arrays of exactly that length, rather than slices.
+    /// 若 `chunk_size` 是常數，考慮改用 [`as_rchunks_mut`][slice::as_rchunks_mut]，
+    /// 它會回傳精確長度陣列的參考，而非切片。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `chunk_size` is zero.
+    /// 若 `chunk_size` 為零則發生恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &mut [0, 0, 0, 0, 0];
@@ -1826,14 +1770,12 @@ impl<T> [T] {
         RChunksExactMut::new(self, chunk_size)
     }
 
-    /// Returns an iterator over the slice producing non-overlapping runs
-    /// of elements using the predicate to separate them.
+    /// 回傳切片的迭代器，使用謂詞函式分隔元素，產出不重疊的連續元素段。
     ///
-    /// The predicate is called for every pair of consecutive elements,
-    /// meaning that it is called on `slice[0]` and `slice[1]`,
-    /// followed by `slice[1]` and `slice[2]`, and so on.
+    /// 謂詞函式對每對相鄰元素呼叫，即先對 `slice[0]` 和 `slice[1]` 呼叫，
+    /// 再對 `slice[1]` 和 `slice[2]` 呼叫，以此類推。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = &[1, 1, 1, 3, 3, 2, 2, 2];
@@ -1846,7 +1788,7 @@ impl<T> [T] {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// This method can be used to extract the sorted subslices:
+    /// 此方法可用於提取已排序的子切片：
     ///
     /// ```
     /// let slice = &[1, 1, 2, 3, 2, 3, 2, 3, 4];
@@ -1868,14 +1810,12 @@ impl<T> [T] {
         ChunkBy::new(self, pred)
     }
 
-    /// Returns an iterator over the slice producing non-overlapping mutable
-    /// runs of elements using the predicate to separate them.
+    /// 回傳切片的迭代器，使用謂詞函式分隔元素，產出不重疊的可變連續元素段。
     ///
-    /// The predicate is called for every pair of consecutive elements,
-    /// meaning that it is called on `slice[0]` and `slice[1]`,
-    /// followed by `slice[1]` and `slice[2]`, and so on.
+    /// 謂詞函式對每對相鄰元素呼叫，即先對 `slice[0]` 和 `slice[1]` 呼叫，
+    /// 再對 `slice[1]` 和 `slice[2]` 呼叫，以此類推。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = &mut [1, 1, 1, 3, 3, 2, 2, 2];
@@ -1888,7 +1828,7 @@ impl<T> [T] {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// This method can be used to extract the sorted subslices:
+    /// 此方法可用於提取已排序的子切片：
     ///
     /// ```
     /// let slice = &mut [1, 1, 2, 3, 2, 3, 2, 3, 4];
@@ -1910,18 +1850,17 @@ impl<T> [T] {
         ChunkByMut::new(self, pred)
     }
 
-    /// Divides one slice into two at an index.
+    /// 在指定索引處將切片分割為兩部分。
     ///
-    /// The first will contain all indices from `[0, mid)` (excluding
-    /// the index `mid` itself) and the second will contain all
-    /// indices from `[mid, len)` (excluding the index `len` itself).
+    /// 第一部分包含所有索引 `[0, mid)` 的元素（不包含索引 `mid` 本身），
+    /// 第二部分包含所有索引 `[mid, len)` 的元素（不包含索引 `len` 本身）。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `mid > len`.  For a non-panicking alternative see
-    /// [`split_at_checked`](slice::split_at_checked).
+    /// 若 `mid > len` 則發生恐慌。若需要不恐慌的替代方案，
+    /// 請參見 [`split_at_checked`](slice::split_at_checked)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = ['a', 'b', 'c'];
@@ -1956,18 +1895,17 @@ impl<T> [T] {
         }
     }
 
-    /// Divides one mutable slice into two at an index.
+    /// 在指定索引處將可變切片分割為兩部分。
     ///
-    /// The first will contain all indices from `[0, mid)` (excluding
-    /// the index `mid` itself) and the second will contain all
-    /// indices from `[mid, len)` (excluding the index `len` itself).
+    /// 第一部分包含所有索引 `[0, mid)` 的元素（不包含索引 `mid` 本身），
+    /// 第二部分包含所有索引 `[mid, len)` 的元素（不包含索引 `len` 本身）。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `mid > len`.  For a non-panicking alternative see
-    /// [`split_at_mut_checked`](slice::split_at_mut_checked).
+    /// 若 `mid > len` 則發生恐慌。若需要不恐慌的替代方案，
+    /// 請參見 [`split_at_mut_checked`](slice::split_at_mut_checked)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [1, 0, 3, 0, 5, 6];
@@ -1990,24 +1928,22 @@ impl<T> [T] {
         }
     }
 
-    /// Divides one slice into two at an index, without doing bounds checking.
+    /// 在指定索引處將切片分割為兩部分，不進行邊界檢查。
     ///
-    /// The first will contain all indices from `[0, mid)` (excluding
-    /// the index `mid` itself) and the second will contain all
-    /// indices from `[mid, len)` (excluding the index `len` itself).
+    /// 第一部分包含所有索引 `[0, mid)` 的元素（不包含索引 `mid` 本身），
+    /// 第二部分包含所有索引 `[mid, len)` 的元素（不包含索引 `len` 本身）。
     ///
-    /// For a safe alternative see [`split_at`].
+    /// 安全的替代方案請參見 [`split_at`][slice::split_at]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Calling this method with an out-of-bounds index is *[undefined behavior]*
-    /// even if the resulting reference is not used. The caller has to ensure that
-    /// `0 <= mid <= self.len()`.
+    /// 以越界索引呼叫此方法是*[未定義行為][undefined behavior]*，
+    /// 即使最終參考未被使用也是如此。呼叫者必須確保 `0 <= mid <= self.len()`。
     ///
     /// [`split_at`]: slice::split_at
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = ['a', 'b', 'c'];
@@ -2053,24 +1989,22 @@ impl<T> [T] {
         unsafe { (from_raw_parts(ptr, mid), from_raw_parts(ptr.add(mid), unchecked_sub(len, mid))) }
     }
 
-    /// Divides one mutable slice into two at an index, without doing bounds checking.
+    /// 在指定索引處將可變切片分割為兩部分，不進行邊界檢查。
     ///
-    /// The first will contain all indices from `[0, mid)` (excluding
-    /// the index `mid` itself) and the second will contain all
-    /// indices from `[mid, len)` (excluding the index `len` itself).
+    /// 第一部分包含所有索引 `[0, mid)` 的元素（不包含索引 `mid` 本身），
+    /// 第二部分包含所有索引 `[mid, len)` 的元素（不包含索引 `len` 本身）。
     ///
-    /// For a safe alternative see [`split_at_mut`].
+    /// 安全的替代方案請參見 [`split_at_mut`][slice::split_at_mut]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Calling this method with an out-of-bounds index is *[undefined behavior]*
-    /// even if the resulting reference is not used. The caller has to ensure that
-    /// `0 <= mid <= self.len()`.
+    /// 以越界索引呼叫此方法是*[未定義行為][undefined behavior]*，
+    /// 即使最終參考未被使用也是如此。呼叫者必須確保 `0 <= mid <= self.len()`。
     ///
     /// [`split_at_mut`]: slice::split_at_mut
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [1, 0, 3, 0, 5, 6];
@@ -2111,17 +2045,15 @@ impl<T> [T] {
         }
     }
 
-    /// Divides one slice into two at an index, returning `None` if the slice is
-    /// too short.
+    /// 在指定索引處將切片分割為兩部分，若切片太短則回傳 `None`。
     ///
-    /// If `mid ≤ len` returns a pair of slices where the first will contain all
-    /// indices from `[0, mid)` (excluding the index `mid` itself) and the
-    /// second will contain all indices from `[mid, len)` (excluding the index
-    /// `len` itself).
+    /// 若 `mid ≤ len`，回傳一對切片，第一部分包含所有索引 `[0, mid)` 的元素
+    /// （不包含索引 `mid` 本身），第二部分包含所有索引 `[mid, len)` 的元素
+    /// （不包含索引 `len` 本身）。
     ///
-    /// Otherwise, if `mid > len`, returns `None`.
+    /// 否則，若 `mid > len`，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [1, -2, 3, -4, 5, -6];
@@ -2160,17 +2092,15 @@ impl<T> [T] {
         }
     }
 
-    /// Divides one mutable slice into two at an index, returning `None` if the
-    /// slice is too short.
+    /// 在指定索引處將可變切片分割為兩部分，若切片太短則回傳 `None`。
     ///
-    /// If `mid ≤ len` returns a pair of slices where the first will contain all
-    /// indices from `[0, mid)` (excluding the index `mid` itself) and the
-    /// second will contain all indices from `[mid, len)` (excluding the index
-    /// `len` itself).
+    /// 若 `mid ≤ len`，回傳一對切片，第一部分包含所有索引 `[0, mid)` 的元素
+    /// （不包含索引 `mid` 本身），第二部分包含所有索引 `[mid, len)` 的元素
+    /// （不包含索引 `len` 本身）。
     ///
-    /// Otherwise, if `mid > len`, returns `None`.
+    /// 否則，若 `mid > len`，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [1, 0, 3, 0, 5, 6];
@@ -2199,10 +2129,9 @@ impl<T> [T] {
         }
     }
 
-    /// Returns an iterator over subslices separated by elements that match
-    /// `pred`. The matched element is not contained in the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的子切片迭代器。匹配的元素不包含在子切片中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = [10, 40, 33, 20];
@@ -2213,10 +2142,8 @@ impl<T> [T] {
     /// assert!(iter.next().is_none());
     /// ```
     ///
-    /// If the first element is matched, an empty slice will be the first item
-    /// returned by the iterator. Similarly, if the last element in the slice
-    /// is matched, an empty slice will be the last item returned by the
-    /// iterator:
+    /// 若第一個元素匹配，迭代器回傳的第一個項目將是空切片。同樣地，
+    /// 若切片的最後一個元素匹配，迭代器回傳的最後一個項目將是空切片：
     ///
     /// ```
     /// let slice = [10, 40, 33];
@@ -2227,8 +2154,7 @@ impl<T> [T] {
     /// assert!(iter.next().is_none());
     /// ```
     ///
-    /// If two matched elements are directly adjacent, an empty slice will be
-    /// present between them:
+    /// 若兩個匹配元素相鄰，它們之間將出現一個空切片：
     ///
     /// ```
     /// let slice = [10, 6, 33, 20];
@@ -2248,10 +2174,9 @@ impl<T> [T] {
         Split::new(self, pred)
     }
 
-    /// Returns an iterator over mutable subslices separated by elements that
-    /// match `pred`. The matched element is not contained in the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的可變子切片迭代器。匹配的元素不包含在子切片中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [10, 40, 30, 20, 60, 50];
@@ -2270,11 +2195,10 @@ impl<T> [T] {
         SplitMut::new(self, pred)
     }
 
-    /// Returns an iterator over subslices separated by elements that match
-    /// `pred`. The matched element is contained in the end of the previous
-    /// subslice as a terminator.
+    /// 回傳以符合 `pred` 的元素分隔的子切片迭代器。
+    /// 匹配的元素作為終結符包含在前一個子切片的末尾。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = [10, 40, 33, 20];
@@ -2285,9 +2209,8 @@ impl<T> [T] {
     /// assert!(iter.next().is_none());
     /// ```
     ///
-    /// If the last element of the slice is matched,
-    /// that element will be considered the terminator of the preceding slice.
-    /// That slice will be the last item returned by the iterator.
+    /// 若切片的最後一個元素匹配，該元素將被視為前一個切片的終結符。
+    /// 該切片將是迭代器回傳的最後一個項目。
     ///
     /// ```
     /// let slice = [3, 10, 40, 33];
@@ -2306,11 +2229,10 @@ impl<T> [T] {
         SplitInclusive::new(self, pred)
     }
 
-    /// Returns an iterator over mutable subslices separated by elements that
-    /// match `pred`. The matched element is contained in the previous
-    /// subslice as a terminator.
+    /// 回傳以符合 `pred` 的元素分隔的可變子切片迭代器。
+    /// 匹配的元素作為終結符包含在前一個子切片中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [10, 40, 30, 20, 60, 50];
@@ -2330,11 +2252,10 @@ impl<T> [T] {
         SplitInclusiveMut::new(self, pred)
     }
 
-    /// Returns an iterator over subslices separated by elements that match
-    /// `pred`, starting at the end of the slice and working backwards.
-    /// The matched element is not contained in the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的子切片迭代器，從切片末端開始向前迭代。
+    /// 匹配的元素不包含在子切片中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let slice = [11, 22, 33, 0, 44, 55];
@@ -2345,8 +2266,8 @@ impl<T> [T] {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// As with `split()`, if the first or last element is matched, an empty
-    /// slice will be the first (or last) item returned by the iterator.
+    /// 與 `split()` 一樣，若第一個或最後一個元素匹配，迭代器回傳的第一個（或最後一個）
+    /// 項目將是空切片。
     ///
     /// ```
     /// let v = &[0, 1, 1, 2, 3, 5, 8];
@@ -2366,11 +2287,10 @@ impl<T> [T] {
         RSplit::new(self, pred)
     }
 
-    /// Returns an iterator over mutable subslices separated by elements that
-    /// match `pred`, starting at the end of the slice and working
-    /// backwards. The matched element is not contained in the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的可變子切片迭代器，從切片末端開始向前迭代。
+    /// 匹配的元素不包含在子切片中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [100, 400, 300, 200, 600, 500];
@@ -2392,17 +2312,14 @@ impl<T> [T] {
         RSplitMut::new(self, pred)
     }
 
-    /// Returns an iterator over subslices separated by elements that match
-    /// `pred`, limited to returning at most `n` items. The matched element is
-    /// not contained in the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的子切片迭代器，最多回傳 `n` 個項目。
+    /// 匹配的元素不包含在子切片中。
     ///
-    /// The last element returned, if any, will contain the remainder of the
-    /// slice.
+    /// 若有最後一個回傳的元素，它將包含切片的剩餘部分。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Print the slice split once by numbers divisible by 3 (i.e., `[10, 40]`,
-    /// `[20, 60, 50]`):
+    /// 列印以能被 3 整除的數字分割一次的切片（即 `[10, 40]`、`[20, 60, 50]`）：
     ///
     /// ```
     /// let v = [10, 40, 30, 20, 60, 50];
@@ -2420,14 +2337,12 @@ impl<T> [T] {
         SplitN::new(self.split(pred), n)
     }
 
-    /// Returns an iterator over mutable subslices separated by elements that match
-    /// `pred`, limited to returning at most `n` items. The matched element is
-    /// not contained in the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的可變子切片迭代器，最多回傳 `n` 個項目。
+    /// 匹配的元素不包含在子切片中。
     ///
-    /// The last element returned, if any, will contain the remainder of the
-    /// slice.
+    /// 若有最後一個回傳的元素，它將包含切片的剩餘部分。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [10, 40, 30, 20, 60, 50];
@@ -2446,18 +2361,14 @@ impl<T> [T] {
         SplitNMut::new(self.split_mut(pred), n)
     }
 
-    /// Returns an iterator over subslices separated by elements that match
-    /// `pred` limited to returning at most `n` items. This starts at the end of
-    /// the slice and works backwards. The matched element is not contained in
-    /// the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的子切片迭代器，最多回傳 `n` 個項目，
+    /// 從切片末端開始向前迭代。匹配的元素不包含在子切片中。
     ///
-    /// The last element returned, if any, will contain the remainder of the
-    /// slice.
+    /// 若有最後一個回傳的元素，它將包含切片的剩餘部分。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Print the slice split once, starting from the end, by numbers divisible
-    /// by 3 (i.e., `[50]`, `[10, 40, 30, 20]`):
+    /// 從末端開始，以能被 3 整除的數字分割一次並列印切片（即 `[50]`、`[10, 40, 30, 20]`）：
     ///
     /// ```
     /// let v = [10, 40, 30, 20, 60, 50];
@@ -2475,15 +2386,12 @@ impl<T> [T] {
         RSplitN::new(self.rsplit(pred), n)
     }
 
-    /// Returns an iterator over subslices separated by elements that match
-    /// `pred` limited to returning at most `n` items. This starts at the end of
-    /// the slice and works backwards. The matched element is not contained in
-    /// the subslices.
+    /// 回傳以符合 `pred` 的元素分隔的可變子切片迭代器，最多回傳 `n` 個項目，
+    /// 從切片末端開始向前迭代。匹配的元素不包含在子切片中。
     ///
-    /// The last element returned, if any, will contain the remainder of the
-    /// slice.
+    /// 若有最後一個回傳的元素，它將包含切片的剩餘部分。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = [10, 40, 30, 20, 60, 50];
@@ -2502,14 +2410,12 @@ impl<T> [T] {
         RSplitNMut::new(self.rsplit_mut(pred), n)
     }
 
-    /// Splits the slice on the first element that matches the specified
-    /// predicate.
+    /// 在符合指定謂詞的第一個元素處分割切片。
     ///
-    /// If any matching elements are present in the slice, returns the prefix
-    /// before the match and suffix after. The matching element itself is not
-    /// included. If no elements match, returns `None`.
+    /// 若切片中存在任何匹配元素，回傳匹配前的前綴和匹配後的後綴。匹配的元素本身不包含。
+    /// 若沒有元素匹配，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_split_once)]
@@ -2530,14 +2436,12 @@ impl<T> [T] {
         Some((&self[..index], &self[index + 1..]))
     }
 
-    /// Splits the slice on the last element that matches the specified
-    /// predicate.
+    /// 在符合指定謂詞的最後一個元素處分割切片。
     ///
-    /// If any matching elements are present in the slice, returns the prefix
-    /// before the match and suffix after. The matching element itself is not
-    /// included. If no elements match, returns `None`.
+    /// 若切片中存在任何匹配元素，回傳匹配前的前綴和匹配後的後綴。匹配的元素本身不包含。
+    /// 若沒有元素匹配，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_split_once)]
@@ -2558,15 +2462,15 @@ impl<T> [T] {
         Some((&self[..index], &self[index + 1..]))
     }
 
-    /// Returns `true` if the slice contains an element with the given value.
+    /// 若切片包含給定值的元素則回傳 `true`。
     ///
-    /// This operation is *O*(*n*).
+    /// 此操作的複雜度為 *O*(*n*)。
     ///
-    /// Note that if you have a sorted slice, [`binary_search`] may be faster.
+    /// 請注意，若你有一個已排序的切片，[`binary_search`][slice::binary_search] 可能更快。
     ///
     /// [`binary_search`]: slice::binary_search
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [10, 40, 30];
@@ -2574,9 +2478,8 @@ impl<T> [T] {
     /// assert!(!v.contains(&50));
     /// ```
     ///
-    /// If you do not have a `&T`, but some other value that you can compare
-    /// with one (for example, `String` implements `PartialEq<str>`), you can
-    /// use `iter().any`:
+    /// 若你沒有 `&T`，但有其他可以與之比較的值（例如 `String` 實作了 `PartialEq<str>`），
+    /// 可以使用 `iter().any`：
     ///
     /// ```
     /// let v = [String::from("hello"), String::from("world")]; // slice of `String`
@@ -2593,9 +2496,9 @@ impl<T> [T] {
         cmp::SliceContains::slice_contains(x, self)
     }
 
-    /// Returns `true` if `needle` is a prefix of the slice or equal to the slice.
+    /// 若 `needle` 是切片的前綴或與切片相等則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [10, 40, 30];
@@ -2606,7 +2509,7 @@ impl<T> [T] {
     /// assert!(!v.starts_with(&[10, 50]));
     /// ```
     ///
-    /// Always returns `true` if `needle` is an empty slice:
+    /// 若 `needle` 是空切片則始終回傳 `true`：
     ///
     /// ```
     /// let v = &[10, 40, 30];
@@ -2624,9 +2527,9 @@ impl<T> [T] {
         self.len() >= n && needle == &self[..n]
     }
 
-    /// Returns `true` if `needle` is a suffix of the slice or equal to the slice.
+    /// 若 `needle` 是切片的後綴或與切片相等則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [10, 40, 30];
@@ -2637,7 +2540,7 @@ impl<T> [T] {
     /// assert!(!v.ends_with(&[50, 30]));
     /// ```
     ///
-    /// Always returns `true` if `needle` is an empty slice:
+    /// 若 `needle` 是空切片則始終回傳 `true`：
     ///
     /// ```
     /// let v = &[10, 40, 30];
@@ -2655,15 +2558,14 @@ impl<T> [T] {
         m >= n && needle == &self[m - n..]
     }
 
-    /// Returns a subslice with the prefix removed.
+    /// 回傳移除前綴後的子切片。
     ///
-    /// If the slice starts with `prefix`, returns the subslice after the prefix, wrapped in `Some`.
-    /// If `prefix` is empty, simply returns the original slice. If `prefix` is equal to the
-    /// original slice, returns an empty slice.
+    /// 若切片以 `prefix` 開頭，回傳前綴後的子切片，包裝在 `Some` 中。
+    /// 若 `prefix` 為空，直接回傳原始切片。若 `prefix` 等於原始切片，回傳空切片。
     ///
-    /// If the slice does not start with `prefix`, returns `None`.
+    /// 若切片不以 `prefix` 開頭，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &[10, 40, 30];
@@ -2695,15 +2597,14 @@ impl<T> [T] {
         None
     }
 
-    /// Returns a subslice with the suffix removed.
+    /// 回傳移除後綴後的子切片。
     ///
-    /// If the slice ends with `suffix`, returns the subslice before the suffix, wrapped in `Some`.
-    /// If `suffix` is empty, simply returns the original slice. If `suffix` is equal to the
-    /// original slice, returns an empty slice.
+    /// 若切片以 `suffix` 結尾，回傳後綴前的子切片，包裝在 `Some` 中。
+    /// 若 `suffix` 為空，直接回傳原始切片。若 `suffix` 等於原始切片，回傳空切片。
     ///
-    /// If the slice does not end with `suffix`, returns `None`.
+    /// 若切片不以 `suffix` 結尾，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &[10, 40, 30];
@@ -2731,14 +2632,13 @@ impl<T> [T] {
         None
     }
 
-    /// Returns a subslice with the prefix and suffix removed.
+    /// 回傳移除前綴和後綴後的子切片。
     ///
-    /// If the slice starts with `prefix` and ends with `suffix`, returns the subslice after the
-    /// prefix and before the suffix, wrapped in `Some`.
+    /// 若切片以 `prefix` 開頭且以 `suffix` 結尾，回傳前綴後和後綴前的子切片，包裝在 `Some` 中。
     ///
-    /// If the slice does not start with `prefix` or does not end with `suffix`, returns `None`.
+    /// 若切片不以 `prefix` 開頭或不以 `suffix` 結尾，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(strip_circumfix)]
@@ -2763,13 +2663,13 @@ impl<T> [T] {
         self.strip_prefix(prefix)?.strip_suffix(suffix)
     }
 
-    /// Returns a subslice with the optional prefix removed.
+    /// 回傳移除可選前綴後的子切片。
     ///
-    /// If the slice starts with `prefix`, returns the subslice after the prefix.  If `prefix`
-    /// is empty or the slice does not start with `prefix`, simply returns the original slice.
-    /// If `prefix` is equal to the original slice, returns an empty slice.
+    /// 若切片以 `prefix` 開頭，回傳前綴後的子切片。若 `prefix`
+    /// 為空或切片不以 `prefix` 開頭，直接回傳原始切片。
+    /// 若 `prefix` 等於原始切片，回傳空切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(trim_prefix_suffix)]
@@ -2806,13 +2706,13 @@ impl<T> [T] {
         self
     }
 
-    /// Returns a subslice with the optional suffix removed.
+    /// 回傳移除可選後綴後的子切片。
     ///
-    /// If the slice ends with `suffix`, returns the subslice before the suffix.  If `suffix`
-    /// is empty or the slice does not end with `suffix`, simply returns the original slice.
-    /// If `suffix` is equal to the original slice, returns an empty slice.
+    /// 若切片以 `suffix` 結尾，回傳後綴前的子切片。若 `suffix`
+    /// 為空或切片不以 `suffix` 結尾，直接回傳原始切片。
+    /// 若 `suffix` 等於原始切片，回傳空切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(trim_prefix_suffix)]
@@ -2846,29 +2746,24 @@ impl<T> [T] {
         self
     }
 
-    /// Binary searches this slice for a given element.
-    /// If the slice is not sorted, the returned result is unspecified and
-    /// meaningless.
+    /// 對此切片進行二元搜尋以尋找給定元素。
+    /// 若切片未排序，回傳的結果是未指定且無意義的。
     ///
-    /// If the value is found then [`Result::Ok`] is returned, containing the
-    /// index of the matching element. If there are multiple matches, then any
-    /// one of the matches could be returned. The index is chosen
-    /// deterministically, but is subject to change in future versions of Rust.
-    /// If the value is not found then [`Result::Err`] is returned, containing
-    /// the index where a matching element could be inserted while maintaining
-    /// sorted order.
+    /// 若找到該值，則回傳 [`Result::Ok`]，其中包含匹配元素的索引。若有多個匹配項，
+    /// 則可能回傳其中任意一個。索引是確定性選擇的，但在未來版本的 Rust 中可能會改變。
+    /// 若未找到該值，則回傳 [`Result::Err`]，其中包含在維持排序順序的情況下
+    /// 可以插入匹配元素的索引。
     ///
-    /// See also [`binary_search_by`], [`binary_search_by_key`], and [`partition_point`].
+    /// 另請參見 [`binary_search_by`][slice::binary_search_by]、[`binary_search_by_key`][slice::binary_search_by_key] 和 [`partition_point`][slice::partition_point]。
     ///
     /// [`binary_search_by`]: slice::binary_search_by
     /// [`binary_search_by_key`]: slice::binary_search_by_key
     /// [`partition_point`]: slice::partition_point
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Looks up a series of four elements. The first is found, with a
-    /// uniquely determined position; the second and third are not
-    /// found; the fourth could match any position in `[1, 4]`.
+    /// 查找四個元素的系列。第一個被找到，位置唯一確定；
+    /// 第二個和第三個未找到；第四個可能匹配 `[1, 4]` 中的任意位置。
     ///
     /// ```
     /// let s = [0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
@@ -2880,8 +2775,7 @@ impl<T> [T] {
     /// assert!(match r { Ok(1..=4) => true, _ => false, });
     /// ```
     ///
-    /// If you want to find that whole *range* of matching items, rather than
-    /// an arbitrary matching one, that can be done using [`partition_point`]:
+    /// 若想找到整個*範圍*的匹配項目，而非任意一個，可使用 [`partition_point`][slice::partition_point]：
     /// ```
     /// let s = [0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
     ///
@@ -2902,8 +2796,7 @@ impl<T> [T] {
     /// assert_eq!(s.binary_search(&11), Err(9));
     /// ```
     ///
-    /// If you want to insert an item to a sorted vector, while maintaining
-    /// sort order, consider using [`partition_point`]:
+    /// 若想在維持排序順序的情況下將元素插入已排序的向量，考慮使用 [`partition_point`][slice::partition_point]：
     ///
     /// ```
     /// let mut s = vec![0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
@@ -2923,34 +2816,27 @@ impl<T> [T] {
         self.binary_search_by(|p| p.cmp(x))
     }
 
-    /// Binary searches this slice with a comparator function.
+    /// 使用比較函數對此切片進行二元搜尋。
     ///
-    /// The comparator function should return an order code that indicates
-    /// whether its argument is `Less`, `Equal` or `Greater` the desired
-    /// target.
-    /// If the slice is not sorted or if the comparator function does not
-    /// implement an order consistent with the sort order of the underlying
-    /// slice, the returned result is unspecified and meaningless.
+    /// 比較函數應回傳一個順序碼，表示其參數相對於目標是 `Less`、`Equal` 還是 `Greater`。
+    /// 若切片未排序，或若比較函數未實作與底層切片排序順序一致的順序，
+    /// 回傳的結果是未指定且無意義的。
     ///
-    /// If the value is found then [`Result::Ok`] is returned, containing the
-    /// index of the matching element. If there are multiple matches, then any
-    /// one of the matches could be returned. The index is chosen
-    /// deterministically, but is subject to change in future versions of Rust.
-    /// If the value is not found then [`Result::Err`] is returned, containing
-    /// the index where a matching element could be inserted while maintaining
-    /// sorted order.
+    /// 若找到該值，則回傳 [`Result::Ok`]，其中包含匹配元素的索引。若有多個匹配項，
+    /// 則可能回傳其中任意一個。索引是確定性選擇的，但在未來版本的 Rust 中可能會改變。
+    /// 若未找到該值，則回傳 [`Result::Err`]，其中包含在維持排序順序的情況下
+    /// 可以插入匹配元素的索引。
     ///
-    /// See also [`binary_search`], [`binary_search_by_key`], and [`partition_point`].
+    /// 另請參見 [`binary_search`][slice::binary_search]、[`binary_search_by_key`][slice::binary_search_by_key] 和 [`partition_point`][slice::partition_point]。
     ///
     /// [`binary_search`]: slice::binary_search
     /// [`binary_search_by_key`]: slice::binary_search_by_key
     /// [`partition_point`]: slice::partition_point
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Looks up a series of four elements. The first is found, with a
-    /// uniquely determined position; the second and third are not
-    /// found; the fourth could match any position in `[1, 4]`.
+    /// 查找四個元素的系列。第一個被找到，位置唯一確定；
+    /// 第二個和第三個未找到；第四個可能匹配 `[1, 4]` 中的任意位置。
     ///
     /// ```
     /// let s = [0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
@@ -3021,34 +2907,28 @@ impl<T> [T] {
         }
     }
 
-    /// Binary searches this slice with a key extraction function.
+    /// 使用鍵提取函數對此切片進行二元搜尋。
     ///
-    /// Assumes that the slice is sorted by the key, for instance with
-    /// [`sort_by_key`] using the same key extraction function.
-    /// If the slice is not sorted by the key, the returned result is
-    /// unspecified and meaningless.
+    /// 假設切片已按鍵排序，例如使用相同鍵提取函數的 [`sort_by_key`][slice::sort_by_key]。
+    /// 若切片未按鍵排序，回傳的結果是未指定且無意義的。
     ///
-    /// If the value is found then [`Result::Ok`] is returned, containing the
-    /// index of the matching element. If there are multiple matches, then any
-    /// one of the matches could be returned. The index is chosen
-    /// deterministically, but is subject to change in future versions of Rust.
-    /// If the value is not found then [`Result::Err`] is returned, containing
-    /// the index where a matching element could be inserted while maintaining
-    /// sorted order.
+    /// 若找到該值，則回傳 [`Result::Ok`]，其中包含匹配元素的索引。若有多個匹配項，
+    /// 則可能回傳其中任意一個。索引是確定性選擇的，但在未來版本的 Rust 中可能會改變。
+    /// 若未找到該值，則回傳 [`Result::Err`]，其中包含在維持排序順序的情況下
+    /// 可以插入匹配元素的索引。
     ///
-    /// See also [`binary_search`], [`binary_search_by`], and [`partition_point`].
+    /// 另請參見 [`binary_search`][slice::binary_search]、[`binary_search_by`][slice::binary_search_by] 和 [`partition_point`][slice::partition_point]。
     ///
     /// [`sort_by_key`]: slice::sort_by_key
     /// [`binary_search`]: slice::binary_search
     /// [`binary_search_by`]: slice::binary_search_by
     /// [`partition_point`]: slice::partition_point
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Looks up a series of four elements in a slice of pairs sorted by
-    /// their second elements. The first is found, with a uniquely
-    /// determined position; the second and third are not found; the
-    /// fourth could match any position in `[1, 4]`.
+    /// 在按第二個元素排序的配對切片中查找四個元素的系列。
+    /// 第一個被找到，位置唯一確定；第二個和第三個未找到；
+    /// 第四個可能匹配 `[1, 4]` 中的任意位置。
     ///
     /// ```
     /// let s = [(0, 0), (2, 1), (4, 1), (5, 1), (3, 1),
@@ -3076,48 +2956,42 @@ impl<T> [T] {
         self.binary_search_by(|k| f(k).cmp(b))
     }
 
-    /// Sorts the slice in ascending order **without** preserving the initial order of equal elements.
+    /// 以遞增順序排序切片，**不**保留相等元素的初始順序。
     ///
-    /// This sort is unstable (i.e., may reorder equal elements), in-place (i.e., does not
-    /// allocate), and *O*(*n* \* log(*n*)) worst-case.
+    /// 此排序是不穩定的（即可能重新排序相等元素）、原地的（即不分配記憶體），
+    /// 且最壞情況下是 *O*(*n* \* log(*n*))。
     ///
-    /// If the implementation of [`Ord`] for `T` does not implement a [total order], the function
-    /// may panic; even if the function exits normally, the resulting order of elements in the slice
-    /// is unspecified. See also the note on panicking below.
+    /// 若 `T` 的 [`Ord`] 實作未實作[全序][total order]，函數可能會恐慌；
+    /// 即使函數正常退出，切片中元素的結果順序也是未指定的。另請參見下方的恐慌說明。
     ///
-    /// For example `|a, b| (a - b).cmp(a)` is a comparison function that is neither transitive nor
-    /// reflexive nor total, `a < b < c < a` with `a = 1, b = 2, c = 3`. For more information and
-    /// examples see the [`Ord`] documentation.
+    /// 例如，`|a, b| (a - b).cmp(a)` 是一個既不可傳遞也不可反射也非全序的比較函數，
+    /// 對於 `a = 1, b = 2, c = 3` 有 `a < b < c < a`。更多資訊和範例請參見 [`Ord`] 文件。
     ///
     ///
-    /// All original elements will remain in the slice and any possible modifications via interior
-    /// mutability are observed in the input. Same is true if the implementation of [`Ord`] for `T` panics.
+    /// 所有原始元素都將留在切片中，通過內部可變性進行的任何可能修改都會在輸入中觀察到。
+    /// 若 `T` 的 [`Ord`] 實作恐慌，同樣如此。
     ///
-    /// Sorting types that only implement [`PartialOrd`] such as [`f32`] and [`f64`] require
-    /// additional precautions. For example, `f32::NAN != f32::NAN`, which doesn't fulfill the
-    /// reflexivity requirement of [`Ord`]. By using an alternative comparison function with
-    /// `slice::sort_unstable_by` such as [`f32::total_cmp`] or [`f64::total_cmp`] that defines a
-    /// [total order] users can sort slices containing floating-point values. Alternatively, if all
-    /// values in the slice are guaranteed to be in a subset for which [`PartialOrd::partial_cmp`]
-    /// forms a [total order], it's possible to sort the slice with `sort_unstable_by(|a, b|
-    /// a.partial_cmp(b).unwrap())`.
+    /// 對只實作 [`PartialOrd`] 的型別（如 [`f32`] 和 [`f64`]）排序需要額外的注意。
+    /// 例如，`f32::NAN != f32::NAN`，不滿足 [`Ord`] 的反射性要求。
+    /// 透過使用 `slice::sort_unstable_by` 搭配 [`f32::total_cmp`] 或 [`f64::total_cmp`]
+    /// 等定義[全序][total order]的替代比較函數，使用者可以排序包含浮點值的切片。
+    /// 或者，若切片中的所有值保證在 [`PartialOrd::partial_cmp`] 形成[全序][total order]的子集中，
+    /// 則可以使用 `sort_unstable_by(|a, b| a.partial_cmp(b).unwrap())` 排序切片。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// The current implementation is based on [ipnsort] by Lukas Bergdoll and Orson Peters, which
-    /// combines the fast average case of quicksort with the fast worst case of heapsort, achieving
-    /// linear time on fully sorted and reversed inputs. On inputs with k distinct elements, the
-    /// expected time to sort the data is *O*(*n* \* log(*k*)).
+    /// 目前的實作基於 Lukas Bergdoll 和 Orson Peters 的 [ipnsort]，
+    /// 結合了快速排序的快速平均情況和堆積排序的快速最壞情況，
+    /// 在完全排序和反向輸入上達到線性時間。在含有 k 個不同元素的輸入上，
+    /// 排序資料的預期時間是 *O*(*n* \* log(*k*))。
     ///
-    /// It is typically faster than stable sorting, except in a few special cases, e.g., when the
-    /// slice is partially sorted.
+    /// 它通常比穩定排序更快，除了少數特殊情況，例如切片部分排序時。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// May panic if the implementation of [`Ord`] for `T` does not implement a [total order], or if
-    /// the [`Ord`] implementation panics.
+    /// 若 `T` 的 [`Ord`] 實作未實作[全序][total order]，或若 [`Ord`] 實作恐慌，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [4, -5, 1, -3, 2];
@@ -3137,39 +3011,34 @@ impl<T> [T] {
         sort::unstable::sort(self, &mut T::lt);
     }
 
-    /// Sorts the slice in ascending order with a comparison function, **without** preserving the
-    /// initial order of equal elements.
+    /// 使用比較函數以遞增順序排序切片，**不**保留相等元素的初始順序。
     ///
-    /// This sort is unstable (i.e., may reorder equal elements), in-place (i.e., does not
-    /// allocate), and *O*(*n* \* log(*n*)) worst-case.
+    /// 此排序是不穩定的（即可能重新排序相等元素）、原地的（即不分配記憶體），
+    /// 且最壞情況下是 *O*(*n* \* log(*n*))。
     ///
-    /// If the comparison function `compare` does not implement a [total order], the function
-    /// may panic; even if the function exits normally, the resulting order of elements in the slice
-    /// is unspecified. See also the note on panicking below.
+    /// 若比較函數 `compare` 未實作[全序][total order]，函數可能會恐慌；
+    /// 即使函數正常退出，切片中元素的結果順序也是未指定的。另請參見下方的恐慌說明。
     ///
-    /// For example `|a, b| (a - b).cmp(a)` is a comparison function that is neither transitive nor
-    /// reflexive nor total, `a < b < c < a` with `a = 1, b = 2, c = 3`. For more information and
-    /// examples see the [`Ord`] documentation.
+    /// 例如，`|a, b| (a - b).cmp(a)` 是一個既不可傳遞也不可反射也非全序的比較函數，
+    /// 對於 `a = 1, b = 2, c = 3` 有 `a < b < c < a`。更多資訊和範例請參見 [`Ord`] 文件。
     ///
-    /// All original elements will remain in the slice and any possible modifications via interior
-    /// mutability are observed in the input. Same is true if `compare` panics.
+    /// 所有原始元素都將留在切片中，通過內部可變性進行的任何可能修改都會在輸入中觀察到。
+    /// 若 `compare` 恐慌，同樣如此。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// The current implementation is based on [ipnsort] by Lukas Bergdoll and Orson Peters, which
-    /// combines the fast average case of quicksort with the fast worst case of heapsort, achieving
-    /// linear time on fully sorted and reversed inputs. On inputs with k distinct elements, the
-    /// expected time to sort the data is *O*(*n* \* log(*k*)).
+    /// 目前的實作基於 Lukas Bergdoll 和 Orson Peters 的 [ipnsort]，
+    /// 結合了快速排序的快速平均情況和堆積排序的快速最壞情況，
+    /// 在完全排序和反向輸入上達到線性時間。在含有 k 個不同元素的輸入上，
+    /// 排序資料的預期時間是 *O*(*n* \* log(*k*))。
     ///
-    /// It is typically faster than stable sorting, except in a few special cases, e.g., when the
-    /// slice is partially sorted.
+    /// 它通常比穩定排序更快，除了少數特殊情況，例如切片部分排序時。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// May panic if the `compare` does not implement a [total order], or if
-    /// the `compare` itself panics.
+    /// 若 `compare` 未實作[全序][total order]，或若 `compare` 本身恐慌，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [4, -5, 1, -3, 2];
@@ -3192,39 +3061,34 @@ impl<T> [T] {
         sort::unstable::sort(self, &mut |a, b| compare(a, b) == Ordering::Less);
     }
 
-    /// Sorts the slice in ascending order with a key extraction function, **without** preserving
-    /// the initial order of equal elements.
+    /// 使用鍵提取函數以遞增順序排序切片，**不**保留相等元素的初始順序。
     ///
-    /// This sort is unstable (i.e., may reorder equal elements), in-place (i.e., does not
-    /// allocate), and *O*(*n* \* log(*n*)) worst-case.
+    /// 此排序是不穩定的（即可能重新排序相等元素）、原地的（即不分配記憶體），
+    /// 且最壞情況下是 *O*(*n* \* log(*n*))。
     ///
-    /// If the implementation of [`Ord`] for `K` does not implement a [total order], the function
-    /// may panic; even if the function exits normally, the resulting order of elements in the slice
-    /// is unspecified. See also the note on panicking below.
+    /// 若 `K` 的 [`Ord`] 實作未實作[全序][total order]，函數可能會恐慌；
+    /// 即使函數正常退出，切片中元素的結果順序也是未指定的。另請參見下方的恐慌說明。
     ///
-    /// For example `|a, b| (a - b).cmp(a)` is a comparison function that is neither transitive nor
-    /// reflexive nor total, `a < b < c < a` with `a = 1, b = 2, c = 3`. For more information and
-    /// examples see the [`Ord`] documentation.
+    /// 例如，`|a, b| (a - b).cmp(a)` 是一個既不可傳遞也不可反射也非全序的比較函數，
+    /// 對於 `a = 1, b = 2, c = 3` 有 `a < b < c < a`。更多資訊和範例請參見 [`Ord`] 文件。
     ///
-    /// All original elements will remain in the slice and any possible modifications via interior
-    /// mutability are observed in the input. Same is true if the implementation of [`Ord`] for `K` panics.
+    /// 所有原始元素都將留在切片中，通過內部可變性進行的任何可能修改都會在輸入中觀察到。
+    /// 若 `K` 的 [`Ord`] 實作恐慌，同樣如此。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// The current implementation is based on [ipnsort] by Lukas Bergdoll and Orson Peters, which
-    /// combines the fast average case of quicksort with the fast worst case of heapsort, achieving
-    /// linear time on fully sorted and reversed inputs. On inputs with k distinct elements, the
-    /// expected time to sort the data is *O*(*n* \* log(*k*)).
+    /// 目前的實作基於 Lukas Bergdoll 和 Orson Peters 的 [ipnsort]，
+    /// 結合了快速排序的快速平均情況和堆積排序的快速最壞情況，
+    /// 在完全排序和反向輸入上達到線性時間。在含有 k 個不同元素的輸入上，
+    /// 排序資料的預期時間是 *O*(*n* \* log(*k*))。
     ///
-    /// It is typically faster than stable sorting, except in a few special cases, e.g., when the
-    /// slice is partially sorted.
+    /// 它通常比穩定排序更快，除了少數特殊情況，例如切片部分排序時。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// May panic if the implementation of [`Ord`] for `K` does not implement a [total order], or if
-    /// the [`Ord`] implementation panics.
+    /// 若 `K` 的 [`Ord`] 實作未實作[全序][total order]，或若 [`Ord`] 實作恐慌，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [4i32, -5, 1, -3, 2];
@@ -3245,28 +3109,27 @@ impl<T> [T] {
         sort::unstable::sort(self, &mut |a, b| f(a).lt(&f(b)));
     }
 
-    /// Partially sorts the slice in ascending order **without** preserving the initial order of equal elements.
+    /// 以遞增順序部分排序切片，**不**保留相等元素的初始順序。
     ///
-    /// Upon completion, for the specified range `start..end`, it's guaranteed that:
+    /// 完成後，對於指定範圍 `start..end`，保證：
     ///
-    /// 1. Every element in `self[..start]` is smaller than or equal to
-    /// 2. Every element in `self[start..end]`, which is sorted, and smaller than or equal to
-    /// 3. Every element in `self[end..]`.
+    /// 1. `self[..start]` 中的每個元素小於或等於
+    /// 2. `self[start..end]` 中的每個元素（已排序），且小於或等於
+    /// 3. `self[end..]` 中的每個元素。
     ///
-    /// This partial sort is unstable, meaning it may reorder equal elements in the specified range.
-    /// It may reorder elements outside the specified range as well, but the guarantees above still hold.
+    /// 此部分排序是不穩定的，表示可能會在指定範圍內重新排序相等元素。
+    /// 也可能會重新排序指定範圍外的元素，但上述保證仍然成立。
     ///
-    /// This partial sort is in-place (i.e., does not allocate), and *O*(*n* + *k* \* log(*k*)) worst-case,
-    /// where *n* is the length of the slice and *k* is the length of the specified range.
+    /// 此部分排序是原地的（即不分配記憶體），且最壞情況下是 *O*(*n* + *k* \* log(*k*))，
+    /// 其中 *n* 是切片的長度，*k* 是指定範圍的長度。
     ///
-    /// See the documentation of [`sort_unstable`] for implementation notes.
+    /// 請參見 [`sort_unstable`][slice::sort_unstable] 的文件以了解實作說明。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// May panic if the implementation of [`Ord`] for `T` does not implement a total order, or if
-    /// the [`Ord`] implementation panics, or if the specified range is out of bounds.
+    /// 若 `T` 的 [`Ord`] 實作未實作全序，或若 [`Ord`] 實作恐慌，或若指定範圍越界，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_partial_sort_unstable)]
@@ -3315,29 +3178,27 @@ impl<T> [T] {
         sort::unstable::partial_sort(self, range, T::lt);
     }
 
-    /// Partially sorts the slice in ascending order with a comparison function, **without**
-    /// preserving the initial order of equal elements.
+    /// 使用比較函數以遞增順序部分排序切片，**不**保留相等元素的初始順序。
     ///
-    /// Upon completion, for the specified range `start..end`, it's guaranteed that:
+    /// 完成後，對於指定範圍 `start..end`，保證：
     ///
-    /// 1. Every element in `self[..start]` is smaller than or equal to
-    /// 2. Every element in `self[start..end]`, which is sorted, and smaller than or equal to
-    /// 3. Every element in `self[end..]`.
+    /// 1. `self[..start]` 中的每個元素小於或等於
+    /// 2. `self[start..end]` 中的每個元素（已排序），且小於或等於
+    /// 3. `self[end..]` 中的每個元素。
     ///
-    /// This partial sort is unstable, meaning it may reorder equal elements in the specified range.
-    /// It may reorder elements outside the specified range as well, but the guarantees above still hold.
+    /// 此部分排序是不穩定的，表示可能會在指定範圍內重新排序相等元素。
+    /// 也可能會重新排序指定範圍外的元素，但上述保證仍然成立。
     ///
-    /// This partial sort is in-place (i.e., does not allocate), and *O*(*n* + *k* \* log(*k*)) worst-case,
-    /// where *n* is the length of the slice and *k* is the length of the specified range.
+    /// 此部分排序是原地的（即不分配記憶體），且最壞情況下是 *O*(*n* + *k* \* log(*k*))，
+    /// 其中 *n* 是切片的長度，*k* 是指定範圍的長度。
     ///
-    /// See the documentation of [`sort_unstable_by`] for implementation notes.
+    /// 請參見 [`sort_unstable_by`][slice::sort_unstable_by] 的文件以了解實作說明。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// May panic if the `compare` does not implement a total order, or if
-    /// the `compare` itself panics, or if the specified range is out of bounds.
+    /// 若 `compare` 未實作全序，或若 `compare` 本身恐慌，或若指定範圍越界，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_partial_sort_unstable)]
@@ -3386,29 +3247,27 @@ impl<T> [T] {
         sort::unstable::partial_sort(self, range, |a, b| compare(a, b) == Less);
     }
 
-    /// Partially sorts the slice in ascending order with a key extraction function, **without**
-    /// preserving the initial order of equal elements.
+    /// 使用鍵提取函數以遞增順序部分排序切片，**不**保留相等元素的初始順序。
     ///
-    /// Upon completion, for the specified range `start..end`, it's guaranteed that:
+    /// 完成後，對於指定範圍 `start..end`，保證：
     ///
-    /// 1. Every element in `self[..start]` is smaller than or equal to
-    /// 2. Every element in `self[start..end]`, which is sorted, and smaller than or equal to
-    /// 3. Every element in `self[end..]`.
+    /// 1. `self[..start]` 中的每個元素小於或等於
+    /// 2. `self[start..end]` 中的每個元素（已排序），且小於或等於
+    /// 3. `self[end..]` 中的每個元素。
     ///
-    /// This partial sort is unstable, meaning it may reorder equal elements in the specified range.
-    /// It may reorder elements outside the specified range as well, but the guarantees above still hold.
+    /// 此部分排序是不穩定的，表示可能會在指定範圍內重新排序相等元素。
+    /// 也可能會重新排序指定範圍外的元素，但上述保證仍然成立。
     ///
-    /// This partial sort is in-place (i.e., does not allocate), and *O*(*n* + *k* \* log(*k*)) worst-case,
-    /// where *n* is the length of the slice and *k* is the length of the specified range.
+    /// 此部分排序是原地的（即不分配記憶體），且最壞情況下是 *O*(*n* + *k* \* log(*k*))，
+    /// 其中 *n* 是切片的長度，*k* 是指定範圍的長度。
     ///
-    /// See the documentation of [`sort_unstable_by_key`] for implementation notes.
+    /// 請參見 [`sort_unstable_by_key`][slice::sort_unstable_by_key] 的文件以了解實作說明。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// May panic if the implementation of [`Ord`] for `K` does not implement a total order, or if
-    /// the [`Ord`] implementation panics, or if the specified range is out of bounds.
+    /// 若 `K` 的 [`Ord`] 實作未實作全序，或若 [`Ord`] 實作恐慌，或若指定範圍越界，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_partial_sort_unstable)]
@@ -3458,38 +3317,36 @@ impl<T> [T] {
         sort::unstable::partial_sort(self, range, |a, b| f(a).lt(&f(b)));
     }
 
-    /// Reorders the slice such that the element at `index` is at a sort-order position. All
-    /// elements before `index` will be `<=` to this value, and all elements after will be `>=` to
-    /// it.
+    /// 重新排列切片，使 `index` 處的元素處於排序順序位置。
+    /// `index` 之前的所有元素都將 `<=` 此值，之後的所有元素都將 `>=` 此值。
     ///
-    /// This reordering is unstable (i.e. any element that compares equal to the nth element may end
-    /// up at that position), in-place (i.e.  does not allocate), and runs in *O*(*n*) time. This
-    /// function is also known as "kth element" in other libraries.
+    /// 此重新排列是不穩定的（即任何與第 n 個元素比較相等的元素都可能最終到達該位置），
+    /// 是原地的（即不分配記憶體），且在 *O*(*n*) 時間內執行。
+    /// 此函數在其他函式庫中也稱為「第 k 個元素」。
     ///
-    /// Returns a triple that partitions the reordered slice:
+    /// 回傳一個三元組，將重新排列的切片分成三部分：
     ///
-    /// * The unsorted subslice before `index`, whose elements all satisfy `x <= self[index]`.
+    /// * `index` 之前未排序的子切片，其所有元素滿足 `x <= self[index]`。
     ///
-    /// * The element at `index`.
+    /// * `index` 處的元素。
     ///
-    /// * The unsorted subslice after `index`, whose elements all satisfy `x >= self[index]`.
+    /// * `index` 之後未排序的子切片，其所有元素滿足 `x >= self[index]`。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// The current algorithm is an introselect implementation based on [ipnsort] by Lukas Bergdoll
-    /// and Orson Peters, which is also the basis for [`sort_unstable`]. The fallback algorithm is
-    /// Median of Medians using Tukey's Ninther for pivot selection, which guarantees linear runtime
-    /// for all inputs.
+    /// 目前的演算法是基於 Lukas Bergdoll 和 Orson Peters 的 [ipnsort] 的 introselect 實作，
+    /// 也是 [`sort_unstable`][slice::sort_unstable] 的基礎。後備演算法是使用 Tukey 九分位數
+    /// 進行軸點選取的中位數的中位數，保證所有輸入的線性執行時間。
     ///
     /// [`sort_unstable`]: slice::sort_unstable
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics when `index >= len()`, and so always panics on empty slices.
+    /// 當 `index >= len()` 時恐慌，因此在空切片上始終恐慌。
     ///
-    /// May panic if the implementation of [`Ord`] for `T` does not implement a [total order].
+    /// 若 `T` 的 [`Ord`] 實作未實作[全序][total order]，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [-5i32, 4, 2, -3, 1];
@@ -3520,40 +3377,38 @@ impl<T> [T] {
         sort::select::partition_at_index(self, index, T::lt)
     }
 
-    /// Reorders the slice with a comparator function such that the element at `index` is at a
-    /// sort-order position. All elements before `index` will be `<=` to this value, and all
-    /// elements after will be `>=` to it, according to the comparator function.
+    /// 使用比較函數重新排列切片，使 `index` 處的元素處於排序順序位置。
+    /// 根據比較函數，`index` 之前的所有元素都將 `<=` 此值，之後的所有元素都將 `>=` 此值。
     ///
-    /// This reordering is unstable (i.e. any element that compares equal to the nth element may end
-    /// up at that position), in-place (i.e.  does not allocate), and runs in *O*(*n*) time. This
-    /// function is also known as "kth element" in other libraries.
+    /// 此重新排列是不穩定的（即任何與第 n 個元素比較相等的元素都可能最終到達該位置），
+    /// 是原地的（即不分配記憶體），且在 *O*(*n*) 時間內執行。
+    /// 此函數在其他函式庫中也稱為「第 k 個元素」。
     ///
-    /// Returns a triple partitioning the reordered slice:
+    /// 回傳一個三元組，將重新排列的切片分成三部分：
     ///
-    /// * The unsorted subslice before `index`, whose elements all satisfy
-    ///   `compare(x, self[index]).is_le()`.
+    /// * `index` 之前未排序的子切片，其所有元素滿足
+    ///   `compare(x, self[index]).is_le()`。
     ///
-    /// * The element at `index`.
+    /// * `index` 處的元素。
     ///
-    /// * The unsorted subslice after `index`, whose elements all satisfy
-    ///   `compare(x, self[index]).is_ge()`.
+    /// * `index` 之後未排序的子切片，其所有元素滿足
+    ///   `compare(x, self[index]).is_ge()`。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// The current algorithm is an introselect implementation based on [ipnsort] by Lukas Bergdoll
-    /// and Orson Peters, which is also the basis for [`sort_unstable`]. The fallback algorithm is
-    /// Median of Medians using Tukey's Ninther for pivot selection, which guarantees linear runtime
-    /// for all inputs.
+    /// 目前的演算法是基於 Lukas Bergdoll 和 Orson Peters 的 [ipnsort] 的 introselect 實作，
+    /// 也是 [`sort_unstable`][slice::sort_unstable] 的基礎。後備演算法是使用 Tukey 九分位數
+    /// 進行軸點選取的中位數的中位數，保證所有輸入的線性執行時間。
     ///
     /// [`sort_unstable`]: slice::sort_unstable
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics when `index >= len()`, and so always panics on empty slices.
+    /// 當 `index >= len()` 時恐慌，因此在空切片上始終恐慌。
     ///
-    /// May panic if `compare` does not implement a [total order].
+    /// 若 `compare` 未實作[全序][total order]，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [-5i32, 4, 2, -3, 1];
@@ -3589,38 +3444,36 @@ impl<T> [T] {
         sort::select::partition_at_index(self, index, |a: &T, b: &T| compare(a, b) == Less)
     }
 
-    /// Reorders the slice with a key extraction function such that the element at `index` is at a
-    /// sort-order position. All elements before `index` will have keys `<=` to the key at `index`,
-    /// and all elements after will have keys `>=` to it.
+    /// 使用鍵提取函數重新排列切片，使 `index` 處的元素處於排序順序位置。
+    /// `index` 之前的所有元素的鍵將 `<=` `index` 處的鍵，之後的所有元素的鍵將 `>=` 它。
     ///
-    /// This reordering is unstable (i.e. any element that compares equal to the nth element may end
-    /// up at that position), in-place (i.e.  does not allocate), and runs in *O*(*n*) time. This
-    /// function is also known as "kth element" in other libraries.
+    /// 此重新排列是不穩定的（即任何與第 n 個元素比較相等的元素都可能最終到達該位置），
+    /// 是原地的（即不分配記憶體），且在 *O*(*n*) 時間內執行。
+    /// 此函數在其他函式庫中也稱為「第 k 個元素」。
     ///
-    /// Returns a triple partitioning the reordered slice:
+    /// 回傳一個三元組，將重新排列的切片分成三部分：
     ///
-    /// * The unsorted subslice before `index`, whose elements all satisfy `f(x) <= f(self[index])`.
+    /// * `index` 之前未排序的子切片，其所有元素滿足 `f(x) <= f(self[index])`。
     ///
-    /// * The element at `index`.
+    /// * `index` 處的元素。
     ///
-    /// * The unsorted subslice after `index`, whose elements all satisfy `f(x) >= f(self[index])`.
+    /// * `index` 之後未排序的子切片，其所有元素滿足 `f(x) >= f(self[index])`。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// The current algorithm is an introselect implementation based on [ipnsort] by Lukas Bergdoll
-    /// and Orson Peters, which is also the basis for [`sort_unstable`]. The fallback algorithm is
-    /// Median of Medians using Tukey's Ninther for pivot selection, which guarantees linear runtime
-    /// for all inputs.
+    /// 目前的演算法是基於 Lukas Bergdoll 和 Orson Peters 的 [ipnsort] 的 introselect 實作，
+    /// 也是 [`sort_unstable`][slice::sort_unstable] 的基礎。後備演算法是使用 Tukey 九分位數
+    /// 進行軸點選取的中位數的中位數，保證所有輸入的線性執行時間。
     ///
     /// [`sort_unstable`]: slice::sort_unstable
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics when `index >= len()`, meaning it always panics on empty slices.
+    /// 當 `index >= len()` 時恐慌，因此在空切片上始終恐慌。
     ///
-    /// May panic if `K: Ord` does not implement a total order.
+    /// 若 `K: Ord` 未實作全序，可能會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [-5i32, 4, 1, -3, 2];
@@ -3657,15 +3510,14 @@ impl<T> [T] {
         sort::select::partition_at_index(self, index, |a: &T, b: &T| f(a).lt(&f(b)))
     }
 
-    /// Moves all consecutive repeated elements to the end of the slice according to the
-    /// [`PartialEq`] trait implementation.
+    /// 根據 [`PartialEq`] 特徵實作，將所有連續重複元素移至切片末尾。
     ///
-    /// Returns two slices. The first contains no consecutive repeated elements.
-    /// The second contains all the duplicates in no specified order.
+    /// 回傳兩個切片。第一個不包含連續重複元素。
+    /// 第二個以未指定順序包含所有重複項。
     ///
-    /// If the slice is sorted, the first returned slice contains no duplicates.
+    /// 若切片已排序，第一個回傳的切片不包含重複項。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_partition_dedup)]
@@ -3686,20 +3538,18 @@ impl<T> [T] {
         self.partition_dedup_by(|a, b| a == b)
     }
 
-    /// Moves all but the first of consecutive elements to the end of the slice satisfying
-    /// a given equality relation.
+    /// 根據給定的相等關係，將連續元素中除第一個外的所有元素移至切片末尾。
     ///
-    /// Returns two slices. The first contains no consecutive repeated elements.
-    /// The second contains all the duplicates in no specified order.
+    /// 回傳兩個切片。第一個不包含連續重複元素。
+    /// 第二個以未指定順序包含所有重複項。
     ///
-    /// The `same_bucket` function is passed references to two elements from the slice and
-    /// must determine if the elements compare equal. The elements are passed in opposite order
-    /// from their order in the slice, so if `same_bucket(a, b)` returns `true`, `a` is moved
-    /// at the end of the slice.
+    /// `same_bucket` 函數接收來自切片的兩個元素的參照，
+    /// 必須確定元素是否相等。元素以與其在切片中順序相反的順序傳遞，
+    /// 因此若 `same_bucket(a, b)` 回傳 `true`，`a` 將被移至切片末尾。
     ///
-    /// If the slice is sorted, the first returned slice contains no duplicates.
+    /// 若切片已排序，第一個回傳的切片不包含重複項。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_partition_dedup)]
@@ -3817,15 +3667,14 @@ impl<T> [T] {
         self.split_at_mut(next_write)
     }
 
-    /// Moves all but the first of consecutive elements to the end of the slice that resolve
-    /// to the same key.
+    /// 將解析為相同鍵的連續元素中除第一個外的所有元素移至切片末尾。
     ///
-    /// Returns two slices. The first contains no consecutive repeated elements.
-    /// The second contains all the duplicates in no specified order.
+    /// 回傳兩個切片。第一個不包含連續重複元素。
+    /// 第二個以未指定順序包含所有重複項。
     ///
-    /// If the slice is sorted, the first returned slice contains no duplicates.
+    /// 若切片已排序，第一個回傳的切片不包含重複項。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(slice_partition_dedup)]
@@ -3847,24 +3696,21 @@ impl<T> [T] {
         self.partition_dedup_by(|a, b| key(a) == key(b))
     }
 
-    /// Rotates the slice in-place such that the first `mid` elements of the
-    /// slice move to the end while the last `self.len() - mid` elements move to
-    /// the front.
+    /// 就地旋轉切片，使切片的前 `mid` 個元素移至末尾，
+    /// 而後 `self.len() - mid` 個元素移至前面。
     ///
-    /// After calling `rotate_left`, the element previously at index `mid` will
-    /// become the first element in the slice.
+    /// 呼叫 `rotate_left` 後，之前在索引 `mid` 處的元素將成為切片中的第一個元素。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This function will panic if `mid` is greater than the length of the
-    /// slice. Note that `mid == self.len()` does _not_ panic and is a no-op
-    /// rotation.
+    /// 若 `mid` 大於切片的長度，此函數將恐慌。請注意，`mid == self.len()` 不會恐慌，
+    /// 是一個無操作的旋轉。
     ///
-    /// # Complexity
+    /// # 複雜度
     ///
-    /// Takes linear (in `self.len()`) time.
+    /// 花費線性時間（相對於 `self.len()`）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut a = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -3872,7 +3718,7 @@ impl<T> [T] {
     /// assert_eq!(a, ['c', 'd', 'e', 'f', 'a', 'b']);
     /// ```
     ///
-    /// Rotating a subslice:
+    /// 旋轉子切片：
     ///
     /// ```
     /// let mut a = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -3893,24 +3739,21 @@ impl<T> [T] {
         }
     }
 
-    /// Rotates the slice in-place such that the first `self.len() - k`
-    /// elements of the slice move to the end while the last `k` elements move
-    /// to the front.
+    /// 就地旋轉切片，使切片的前 `self.len() - k` 個元素移至末尾，
+    /// 而後 `k` 個元素移至前面。
     ///
-    /// After calling `rotate_right`, the element previously at index
-    /// `self.len() - k` will become the first element in the slice.
+    /// 呼叫 `rotate_right` 後，之前在索引 `self.len() - k` 處的元素將成為切片中的第一個元素。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This function will panic if `k` is greater than the length of the
-    /// slice. Note that `k == self.len()` does _not_ panic and is a no-op
-    /// rotation.
+    /// 若 `k` 大於切片的長度，此函數將恐慌。請注意，`k == self.len()` 不會恐慌，
+    /// 是一個無操作的旋轉。
     ///
-    /// # Complexity
+    /// # 複雜度
     ///
-    /// Takes linear (in `self.len()`) time.
+    /// 花費線性時間（相對於 `self.len()`）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut a = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -3918,7 +3761,7 @@ impl<T> [T] {
     /// assert_eq!(a, ['e', 'f', 'a', 'b', 'c', 'd']);
     /// ```
     ///
-    /// Rotating a subslice:
+    /// 旋轉子切片：
     ///
     /// ```
     /// let mut a = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -3939,9 +3782,9 @@ impl<T> [T] {
         }
     }
 
-    /// Fills `self` with elements by cloning `value`.
+    /// 透過複製 `value` 來填充 `self` 的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut buf = vec![0; 10];
@@ -3957,16 +3800,14 @@ impl<T> [T] {
         specialize::SpecFill::spec_fill(self, value);
     }
 
-    /// Fills `self` with elements returned by calling a closure repeatedly.
+    /// 透過重複呼叫閉包來填充 `self` 的元素。
     ///
-    /// This method uses a closure to create new values. If you'd rather
-    /// [`Clone`] a given value, use [`fill`]. If you want to use the [`Default`]
-    /// trait to generate values, you can pass [`Default::default`] as the
-    /// argument.
+    /// 此方法使用閉包建立新值。若您想 [`Clone`] 給定值，請使用 [`fill`][slice::fill]。
+    /// 若您想使用 [`Default`] 特徵生成值，可以傳遞 [`Default::default`] 作為參數。
     ///
     /// [`fill`]: slice::fill
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut buf = vec![1; 10];
@@ -3983,17 +3824,17 @@ impl<T> [T] {
         }
     }
 
-    /// Copies the elements from `src` into `self`.
+    /// 從 `src` 複製元素到 `self`。
     ///
-    /// The length of `src` must be the same as `self`.
+    /// `src` 的長度必須與 `self` 相同。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This function will panic if the two slices have different lengths.
+    /// 若兩個切片的長度不同，此函數將恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Cloning two elements from a slice into another:
+    /// 從一個切片複製兩個元素到另一個切片：
     ///
     /// ```
     /// let src = [1, 2, 3, 4];
@@ -4008,10 +3849,8 @@ impl<T> [T] {
     /// assert_eq!(dst, [3, 4]);
     /// ```
     ///
-    /// Rust enforces that there can only be one mutable reference with no
-    /// immutable references to a particular piece of data in a particular
-    /// scope. Because of this, attempting to use `clone_from_slice` on a
-    /// single slice will result in a compile failure:
+    /// Rust 強制要求在特定作用域中對特定資料只能有一個可變參照而沒有不可變參照。
+    /// 因此，嘗試在單個切片上使用 `clone_from_slice` 將導致編譯失敗：
     ///
     /// ```compile_fail
     /// let mut slice = [1, 2, 3, 4, 5];
@@ -4019,8 +3858,7 @@ impl<T> [T] {
     /// slice[..2].clone_from_slice(&slice[3..]); // compile fail!
     /// ```
     ///
-    /// To work around this, we can use [`split_at_mut`] to create two distinct
-    /// sub-slices from a slice:
+    /// 為了解決這個問題，我們可以使用 [`split_at_mut`][slice::split_at_mut] 從切片建立兩個不同的子切片：
     ///
     /// ```
     /// let mut slice = [1, 2, 3, 4, 5];
@@ -4045,19 +3883,19 @@ impl<T> [T] {
         self.spec_clone_from(src);
     }
 
-    /// Copies all elements from `src` into `self`, using a memcpy.
+    /// 使用 memcpy 將 `src` 的所有元素複製到 `self`。
     ///
-    /// The length of `src` must be the same as `self`.
+    /// `src` 的長度必須與 `self` 相同。
     ///
-    /// If `T` does not implement `Copy`, use [`clone_from_slice`].
+    /// 若 `T` 未實作 `Copy`，請使用 [`clone_from_slice`][slice::clone_from_slice]。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This function will panic if the two slices have different lengths.
+    /// 若兩個切片的長度不同，此函數將恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Copying two elements from a slice into another:
+    /// 從一個切片複製兩個元素到另一個切片：
     ///
     /// ```
     /// let src = [1, 2, 3, 4];
@@ -4072,10 +3910,8 @@ impl<T> [T] {
     /// assert_eq!(dst, [3, 4]);
     /// ```
     ///
-    /// Rust enforces that there can only be one mutable reference with no
-    /// immutable references to a particular piece of data in a particular
-    /// scope. Because of this, attempting to use `copy_from_slice` on a
-    /// single slice will result in a compile failure:
+    /// Rust 強制要求在特定作用域中對特定資料只能有一個可變參照而沒有不可變參照。
+    /// 因此，嘗試在單個切片上使用 `copy_from_slice` 將導致編譯失敗：
     ///
     /// ```compile_fail
     /// let mut slice = [1, 2, 3, 4, 5];
@@ -4083,8 +3919,7 @@ impl<T> [T] {
     /// slice[..2].copy_from_slice(&slice[3..]); // compile fail!
     /// ```
     ///
-    /// To work around this, we can use [`split_at_mut`] to create two distinct
-    /// sub-slices from a slice:
+    /// 為了解決這個問題，我們可以使用 [`split_at_mut`][slice::split_at_mut] 從切片建立兩個不同的子切片：
     ///
     /// ```
     /// let mut slice = [1, 2, 3, 4, 5];
@@ -4112,22 +3947,18 @@ impl<T> [T] {
         unsafe { copy_from_slice_impl(self, src) }
     }
 
-    /// Copies elements from one part of the slice to another part of itself,
-    /// using a memmove.
+    /// 使用 memmove 將切片的一部分複製到其自身的另一部分。
     ///
-    /// `src` is the range within `self` to copy from. `dest` is the starting
-    /// index of the range within `self` to copy to, which will have the same
-    /// length as `src`. The two ranges may overlap. The ends of the two ranges
-    /// must be less than or equal to `self.len()`.
+    /// `src` 是 `self` 中要複製來源的範圍。`dest` 是 `self` 中要複製到的範圍的起始索引，
+    /// 其長度與 `src` 相同。兩個範圍可能重疊。兩個範圍的結尾必須小於或等於 `self.len()`。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This function will panic if either range exceeds the end of the slice,
-    /// or if the end of `src` is before the start.
+    /// 若任一範圍超過切片末尾，或若 `src` 的末尾在起始之前，此函數將恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Copying four bytes within a slice:
+    /// 在切片內複製四個位元組：
     ///
     /// ```
     /// let mut bytes = *b"Hello, World!";
@@ -4156,17 +3987,17 @@ impl<T> [T] {
         }
     }
 
-    /// Swaps all elements in `self` with those in `other`.
+    /// 將 `self` 中的所有元素與 `other` 中的元素交換。
     ///
-    /// The length of `other` must be the same as `self`.
+    /// `other` 的長度必須與 `self` 相同。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This function will panic if the two slices have different lengths.
+    /// 若兩個切片的長度不同，此函數將恐慌。
     ///
-    /// # Example
+    /// # 範例
     ///
-    /// Swapping two elements across slices:
+    /// 跨切片交換兩個元素：
     ///
     /// ```
     /// let mut slice1 = [0, 0];
@@ -4178,18 +4009,15 @@ impl<T> [T] {
     /// assert_eq!(slice2, [1, 2, 0, 0]);
     /// ```
     ///
-    /// Rust enforces that there can only be one mutable reference to a
-    /// particular piece of data in a particular scope. Because of this,
-    /// attempting to use `swap_with_slice` on a single slice will result in
-    /// a compile failure:
+    /// Rust 強制要求在特定作用域中對特定資料只能有一個可變參照。
+    /// 因此，嘗試在單個切片上使用 `swap_with_slice` 將導致編譯失敗：
     ///
     /// ```compile_fail
     /// let mut slice = [1, 2, 3, 4, 5];
     /// slice[..2].swap_with_slice(&mut slice[3..]); // compile fail!
     /// ```
     ///
-    /// To work around this, we can use [`split_at_mut`] to create two distinct
-    /// mutable sub-slices from a slice:
+    /// 為了解決這個問題，我們可以使用 [`split_at_mut`][slice::split_at_mut] 從切片建立兩個不同的可變子切片：
     ///
     /// ```
     /// let mut slice = [1, 2, 3, 4, 5];
@@ -4216,7 +4044,7 @@ impl<T> [T] {
         }
     }
 
-    /// Function to calculate lengths of the middle and trailing slice for `align_to{,_mut}`.
+    /// 計算 `align_to{,_mut}` 的中間和尾部切片長度的函數。
     fn align_to_offsets<U>(&self) -> (usize, usize) {
         // What we gonna do about `rest` is figure out what multiple of `U`s we can put in a
         // lowest number of `T`s. And how many `T`s we need for each such "multiple".
@@ -4253,24 +4081,22 @@ impl<T> [T] {
         (us_len, ts_len)
     }
 
-    /// Transmutes the slice to a slice of another type, ensuring alignment of the types is
-    /// maintained.
+    /// 將切片轉換為另一種型別的切片，確保型別的對齊方式得到維持。
     ///
-    /// This method splits the slice into three distinct slices: prefix, correctly aligned middle
-    /// slice of a new type, and the suffix slice. The middle part will be as big as possible under
-    /// the given alignment constraint and element size.
+    /// 此方法將切片分成三個不同的切片：前綴、正確對齊的新型別中間切片和後綴切片。
+    /// 在給定的對齊約束和元素大小下，中間部分將盡可能大。
     ///
-    /// This method has no purpose when either input element `T` or output element `U` are
-    /// zero-sized and will return the original slice without splitting anything.
+    /// 當輸入元素 `T` 或輸出元素 `U` 為零大小時，此方法沒有用途，
+    /// 將回傳原始切片而不進行任何分割。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This method is essentially a `transmute` with respect to the elements in the returned
-    /// middle slice, so all the usual caveats pertaining to `transmute::<T, U>` also apply here.
+    /// 此方法本質上是對回傳的中間切片中的元素進行 `transmute`，
+    /// 因此適用於 `transmute::<T, U>` 的所有常見注意事項也適用於此處。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// unsafe {
@@ -4318,24 +4144,22 @@ impl<T> [T] {
         }
     }
 
-    /// Transmutes the mutable slice to a mutable slice of another type, ensuring alignment of the
-    /// types is maintained.
+    /// 將可變切片轉換為另一種型別的可變切片，確保型別的對齊方式得到維持。
     ///
-    /// This method splits the slice into three distinct slices: prefix, correctly aligned middle
-    /// slice of a new type, and the suffix slice. The middle part will be as big as possible under
-    /// the given alignment constraint and element size.
+    /// 此方法將切片分成三個不同的切片：前綴、正確對齊的新型別中間切片和後綴切片。
+    /// 在給定的對齊約束和元素大小下，中間部分將盡可能大。
     ///
-    /// This method has no purpose when either input element `T` or output element `U` are
-    /// zero-sized and will return the original slice without splitting anything.
+    /// 當輸入元素 `T` 或輸出元素 `U` 為零大小時，此方法沒有用途，
+    /// 將回傳原始切片而不進行任何分割。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This method is essentially a `transmute` with respect to the elements in the returned
-    /// middle slice, so all the usual caveats pertaining to `transmute::<T, U>` also apply here.
+    /// 此方法本質上是對回傳的中間切片中的元素進行 `transmute`，
+    /// 因此適用於 `transmute::<T, U>` 的所有常見注意事項也適用於此處。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// unsafe {
@@ -4391,23 +4215,19 @@ impl<T> [T] {
         }
     }
 
-    /// Splits a slice into a prefix, a middle of aligned SIMD types, and a suffix.
+    /// 將切片分成前綴、對齊的 SIMD 型別中間部分和後綴。
     ///
-    /// This is a safe wrapper around [`slice::align_to`], so inherits the same
-    /// guarantees as that method.
+    /// 這是 [`slice::align_to`] 的安全包裝，因此繼承了該方法相同的保證。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This will panic if the size of the SIMD type is different from
-    /// `LANES` times that of the scalar.
+    /// 若 SIMD 型別的大小與純量的 `LANES` 倍不同，將發生恐慌。
     ///
-    /// At the time of writing, the trait restrictions on `Simd<T, LANES>` keeps
-    /// that from ever happening, as only power-of-two numbers of lanes are
-    /// supported.  It's possible that, in the future, those restrictions might
-    /// be lifted in a way that would make it possible to see panics from this
-    /// method for something like `LANES == 3`.
+    /// 在撰寫時，`Simd<T, LANES>` 上的特徵限制防止了這種情況發生，
+    /// 因為只支援 2 的冪的通道數。在未來，這些限制可能以某種方式放寬，
+    /// 從而使得對於 `LANES == 3` 之類的情況可能從此方法看到恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(portable_simd)]
@@ -4455,24 +4275,19 @@ impl<T> [T] {
         unsafe { self.align_to() }
     }
 
-    /// Splits a mutable slice into a mutable prefix, a middle of aligned SIMD types,
-    /// and a mutable suffix.
+    /// 將可變切片分成可變前綴、對齊的 SIMD 型別中間部分和可變後綴。
     ///
-    /// This is a safe wrapper around [`slice::align_to_mut`], so inherits the same
-    /// guarantees as that method.
+    /// 這是 [`slice::align_to_mut`] 的安全包裝，因此繼承了該方法相同的保證。
     ///
-    /// This is the mutable version of [`slice::as_simd`]; see that for examples.
+    /// 這是 [`slice::as_simd`] 的可變版本；範例請參見那裡。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This will panic if the size of the SIMD type is different from
-    /// `LANES` times that of the scalar.
+    /// 若 SIMD 型別的大小與純量的 `LANES` 倍不同，將發生恐慌。
     ///
-    /// At the time of writing, the trait restrictions on `Simd<T, LANES>` keeps
-    /// that from ever happening, as only power-of-two numbers of lanes are
-    /// supported.  It's possible that, in the future, those restrictions might
-    /// be lifted in a way that would make it possible to see panics from this
-    /// method for something like `LANES == 3`.
+    /// 在撰寫時，`Simd<T, LANES>` 上的特徵限制防止了這種情況發生，
+    /// 因為只支援 2 的冪的通道數。在未來，這些限制可能以某種方式放寬，
+    /// 從而使得對於 `LANES == 3` 之類的情況可能從此方法看到恐慌。
     #[unstable(feature = "portable_simd", issue = "86656")]
     #[must_use]
     pub fn as_simd_mut<const LANES: usize>(&mut self) -> (&mut [T], &mut [Simd<T, LANES>], &mut [T])
@@ -4491,16 +4306,15 @@ impl<T> [T] {
         unsafe { self.align_to_mut() }
     }
 
-    /// Checks if the elements of this slice are sorted.
+    /// 檢查此切片的元素是否已排序。
     ///
-    /// That is, for each element `a` and its following element `b`, `a <= b` must hold. If the
-    /// slice yields exactly zero or one element, `true` is returned.
+    /// 即對於每個元素 `a` 及其後繼元素 `b`，必須滿足 `a <= b`。若切片恰好產生零個或一個元素，
+    /// 則回傳 `true`。
     ///
-    /// Note that if `Self::Item` is only `PartialOrd`, but not `Ord`, the above definition
-    /// implies that this function returns `false` if any two consecutive items are not
-    /// comparable.
+    /// 請注意，若 `Self::Item` 只有 `PartialOrd` 而非 `Ord`，上述定義意味著若任何兩個連續項目
+    /// 不可比較，此函數回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let empty: [i32; 0] = [];
@@ -4537,12 +4351,12 @@ impl<T> [T] {
         self[i..].windows(2).all(|w| w[0] <= w[1])
     }
 
-    /// Checks if the elements of this slice are sorted using the given comparator function.
+    /// 使用給定的比較函數檢查此切片的元素是否已排序。
     ///
-    /// Instead of using `PartialOrd::partial_cmp`, this function uses the given `compare`
-    /// function to determine whether two elements are to be considered in sorted order.
+    /// 此函數使用給定的 `compare` 函數來確定兩個元素是否被視為排序順序，
+    /// 而非使用 `PartialOrd::partial_cmp`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!([1, 2, 2, 9].is_sorted_by(|a, b| a <= b));
@@ -4564,15 +4378,14 @@ impl<T> [T] {
         self.array_windows().all(|[a, b]| compare(a, b))
     }
 
-    /// Checks if the elements of this slice are sorted using the given key extraction function.
+    /// 使用給定的鍵提取函數檢查此切片的元素是否已排序。
     ///
-    /// Instead of comparing the slice's elements directly, this function compares the keys of the
-    /// elements, as determined by `f`. Apart from that, it's equivalent to [`is_sorted`]; see its
-    /// documentation for more information.
+    /// 此函數比較由 `f` 確定的元素鍵，而非直接比較切片的元素。
+    /// 除此之外，它等同於 [`is_sorted`][slice::is_sorted]；更多資訊請參見其文件。
     ///
     /// [`is_sorted`]: slice::is_sorted
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!(["c", "bb", "aaa"].is_sorted_by_key(|s| s.len()));
@@ -4589,25 +4402,21 @@ impl<T> [T] {
         self.iter().is_sorted_by_key(f)
     }
 
-    /// Returns the index of the partition point according to the given predicate
-    /// (the index of the first element of the second partition).
+    /// 根據給定謂詞回傳分割點的索引（第二個分割區的第一個元素的索引）。
     ///
-    /// The slice is assumed to be partitioned according to the given predicate.
-    /// This means that all elements for which the predicate returns true are at the start of the slice
-    /// and all elements for which the predicate returns false are at the end.
-    /// For example, `[7, 15, 3, 5, 4, 12, 6]` is partitioned under the predicate `x % 2 != 0`
-    /// (all odd numbers are at the start, all even at the end).
+    /// 假設切片已根據給定謂詞進行分割。這表示謂詞回傳 true 的所有元素都在切片的開頭，
+    /// 謂詞回傳 false 的所有元素都在末尾。
+    /// 例如，`[7, 15, 3, 5, 4, 12, 6]` 在謂詞 `x % 2 != 0` 下已分割（所有奇數在開頭，所有偶數在末尾）。
     ///
-    /// If this slice is not partitioned, the returned result is unspecified and meaningless,
-    /// as this method performs a kind of binary search.
+    /// 若此切片未分割，由於此方法執行一種二元搜尋，回傳的結果是未指定且無意義的。
     ///
-    /// See also [`binary_search`], [`binary_search_by`], and [`binary_search_by_key`].
+    /// 另請參見 [`binary_search`][slice::binary_search]、[`binary_search_by`][slice::binary_search_by] 和 [`binary_search_by_key`][slice::binary_search_by_key]。
     ///
     /// [`binary_search`]: slice::binary_search
     /// [`binary_search_by`]: slice::binary_search_by
     /// [`binary_search_by_key`]: slice::binary_search_by_key
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [1, 2, 3, 3, 5, 6, 7];
@@ -4618,8 +4427,7 @@ impl<T> [T] {
     /// assert!(v[i..].iter().all(|&x| !(x < 5)));
     /// ```
     ///
-    /// If all elements of the slice match the predicate, including if the slice
-    /// is empty, then the length of the slice will be returned:
+    /// 若切片的所有元素都匹配謂詞（包括切片為空時），則回傳切片的長度：
     ///
     /// ```
     /// let a = [2, 4, 8];
@@ -4628,8 +4436,7 @@ impl<T> [T] {
     /// assert_eq!(a.partition_point(|x| x < &100), 0);
     /// ```
     ///
-    /// If you want to insert an item to a sorted vector, while maintaining
-    /// sort order:
+    /// 若想在維持排序順序的情況下將元素插入已排序的向量：
     ///
     /// ```
     /// let mut s = vec![0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
@@ -4647,18 +4454,15 @@ impl<T> [T] {
         self.binary_search_by(|x| if pred(x) { Less } else { Greater }).unwrap_or_else(|i| i)
     }
 
-    /// Removes the subslice corresponding to the given range
-    /// and returns a reference to it.
+    /// 移除對應給定範圍的子切片並回傳其參照。
     ///
-    /// Returns `None` and does not modify the slice if the given
-    /// range is out of bounds.
+    /// 若給定範圍越界，回傳 `None` 且不修改切片。
     ///
-    /// Note that this method only accepts one-sided ranges such as
-    /// `2..` or `..6`, but not `2..6`.
+    /// 請注意，此方法只接受單側範圍（如 `2..` 或 `..6`），但不接受 `2..6`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Splitting off the first three elements of a slice:
+    /// 從切片開頭切割三個元素：
     ///
     /// ```
     /// let mut slice: &[_] = &['a', 'b', 'c', 'd'];
@@ -4668,7 +4472,7 @@ impl<T> [T] {
     /// assert_eq!(first_three, &['a', 'b', 'c']);
     /// ```
     ///
-    /// Splitting off a slice starting with the third element:
+    /// 從第三個元素開始切割切片：
     ///
     /// ```
     /// let mut slice: &[_] = &['a', 'b', 'c', 'd'];
@@ -4678,7 +4482,7 @@ impl<T> [T] {
     /// assert_eq!(tail, &['c', 'd']);
     /// ```
     ///
-    /// Getting `None` when `range` is out of bounds:
+    /// 當 `range` 越界時得到 `None`：
     ///
     /// ```
     /// let mut slice: &[_] = &['a', 'b', 'c', 'd'];
@@ -4713,18 +4517,15 @@ impl<T> [T] {
         }
     }
 
-    /// Removes the subslice corresponding to the given range
-    /// and returns a mutable reference to it.
+    /// 移除對應給定範圍的子切片並回傳其可變參照。
     ///
-    /// Returns `None` and does not modify the slice if the given
-    /// range is out of bounds.
+    /// 若給定範圍越界，回傳 `None` 且不修改切片。
     ///
-    /// Note that this method only accepts one-sided ranges such as
-    /// `2..` or `..6`, but not `2..6`.
+    /// 請注意，此方法只接受單側範圍（如 `2..` 或 `..6`），但不接受 `2..6`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Splitting off the first three elements of a slice:
+    /// 從切片開頭切割三個元素：
     ///
     /// ```
     /// let mut slice: &mut [_] = &mut ['a', 'b', 'c', 'd'];
@@ -4734,7 +4535,7 @@ impl<T> [T] {
     /// assert_eq!(first_three, &mut ['a', 'b', 'c']);
     /// ```
     ///
-    /// Splitting off a slice starting with the third element:
+    /// 從第三個元素開始切割切片：
     ///
     /// ```
     /// let mut slice: &mut [_] = &mut ['a', 'b', 'c', 'd'];
@@ -4744,7 +4545,7 @@ impl<T> [T] {
     /// assert_eq!(tail, &mut ['c', 'd']);
     /// ```
     ///
-    /// Getting `None` when `range` is out of bounds:
+    /// 當 `range` 越界時得到 `None`：
     ///
     /// ```
     /// let mut slice: &mut [_] = &mut ['a', 'b', 'c', 'd'];
@@ -4779,12 +4580,11 @@ impl<T> [T] {
         }
     }
 
-    /// Removes the first element of the slice and returns a reference
-    /// to it.
+    /// 移除切片的第一個元素並回傳其參照。
     ///
-    /// Returns `None` if the slice is empty.
+    /// 若切片為空，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut slice: &[_] = &['a', 'b', 'c'];
@@ -4803,12 +4603,11 @@ impl<T> [T] {
         Some(first)
     }
 
-    /// Removes the first element of the slice and returns a mutable
-    /// reference to it.
+    /// 移除切片的第一個元素並回傳其可變參照。
     ///
-    /// Returns `None` if the slice is empty.
+    /// 若切片為空，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut slice: &mut [_] = &mut ['a', 'b', 'c'];
@@ -4829,12 +4628,11 @@ impl<T> [T] {
         Some(first)
     }
 
-    /// Removes the last element of the slice and returns a reference
-    /// to it.
+    /// 移除切片的最後一個元素並回傳其參照。
     ///
-    /// Returns `None` if the slice is empty.
+    /// 若切片為空，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut slice: &[_] = &['a', 'b', 'c'];
@@ -4853,12 +4651,11 @@ impl<T> [T] {
         Some(last)
     }
 
-    /// Removes the last element of the slice and returns a mutable
-    /// reference to it.
+    /// 移除切片的最後一個元素並回傳其可變參照。
     ///
-    /// Returns `None` if the slice is empty.
+    /// 若切片為空，回傳 `None`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut slice: &mut [_] = &mut ['a', 'b', 'c'];
@@ -4879,22 +4676,20 @@ impl<T> [T] {
         Some(last)
     }
 
-    /// Returns mutable references to many indices at once, without doing any checks.
+    /// 回傳同時對多個索引的可變參照，不進行任何檢查。
     ///
-    /// An index can be either a `usize`, a [`Range`] or a [`RangeInclusive`]. Note
-    /// that this method takes an array, so all indices must be of the same type.
-    /// If passed an array of `usize`s this method gives back an array of mutable references
-    /// to single elements, while if passed an array of ranges it gives back an array of
-    /// mutable references to slices.
+    /// 索引可以是 `usize`、[`Range`] 或 [`RangeInclusive`]。請注意，此方法接受陣列，
+    /// 因此所有索引必須是相同型別。若傳入 `usize` 陣列，此方法回傳單個元素的可變參照陣列；
+    /// 若傳入範圍陣列，則回傳切片的可變參照陣列。
     ///
-    /// For a safe alternative see [`get_disjoint_mut`].
+    /// 安全的替代方案請參見 [`get_disjoint_mut`][slice::get_disjoint_mut]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Calling this method with overlapping or out-of-bounds indices is *[undefined behavior]*
-    /// even if the resulting references are not used.
+    /// 以重疊或越界的索引呼叫此方法是*[未定義行為][undefined behavior]*，
+    /// 即使結果參照未被使用也是如此。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = &mut [1, 2, 4];
@@ -4954,22 +4749,18 @@ impl<T> [T] {
         }
     }
 
-    /// Returns mutable references to many indices at once.
+    /// 同時回傳多個索引的可變參照。
     ///
-    /// An index can be either a `usize`, a [`Range`] or a [`RangeInclusive`]. Note
-    /// that this method takes an array, so all indices must be of the same type.
-    /// If passed an array of `usize`s this method gives back an array of mutable references
-    /// to single elements, while if passed an array of ranges it gives back an array of
-    /// mutable references to slices.
+    /// 索引可以是 `usize`、[`Range`] 或 [`RangeInclusive`]。請注意，此方法接受陣列，
+    /// 因此所有索引必須是相同型別。若傳入 `usize` 陣列，此方法回傳單個元素的可變參照陣列；
+    /// 若傳入範圍陣列，則回傳切片的可變參照陣列。
     ///
-    /// Returns an error if any index is out-of-bounds, or if there are overlapping indices.
-    /// An empty range is not considered to overlap if it is located at the beginning or at
-    /// the end of another range, but is considered to overlap if it is located in the middle.
+    /// 若任何索引越界或存在重疊索引，則回傳錯誤。
+    /// 空範圍若位於另一個範圍的開頭或末尾，不視為重疊；但若位於中間，則視為重疊。
     ///
-    /// This method does a O(n^2) check to check that there are no overlapping indices, so be careful
-    /// when passing many indices.
+    /// 此方法執行 O(n^2) 檢查以確認沒有重疊索引，因此傳遞許多索引時請小心。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = &mut [1, 2, 3];
@@ -5008,21 +4799,21 @@ impl<T> [T] {
         unsafe { Ok(self.get_disjoint_unchecked_mut(indices)) }
     }
 
-    /// Returns the index that an element reference points to.
+    /// 回傳元素參照指向的索引。
     ///
-    /// Returns `None` if `element` does not point to the start of an element within the slice.
+    /// 若 `element` 未指向切片中元素的開頭，回傳 `None`。
     ///
-    /// This method is useful for extending slice iterators like [`slice::split`].
+    /// 此方法對於擴展切片迭代器（如 [`slice::split`]）非常有用。
     ///
-    /// Note that this uses pointer arithmetic and **does not compare elements**.
-    /// To find the index of an element via comparison, use
-    /// [`.iter().position()`](crate::iter::Iterator::position) instead.
+    /// 請注意，此方法使用指標算術，**不比較元素**。
+    /// 若要通過比較查找元素的索引，請使用
+    /// [`.iter().position()`](crate::iter::Iterator::position) 代替。
     ///
-    /// # Panics
-    /// Panics if `T` is zero-sized.
+    /// # 恐慌
+    /// 若 `T` 為零大小，則恐慌。
     ///
-    /// # Examples
-    /// Basic usage:
+    /// # 範例
+    /// 基本用法：
     /// ```
     /// let nums: &[u32] = &[1, 7, 1, 1];
     /// let num = &nums[2];
@@ -5030,7 +4821,7 @@ impl<T> [T] {
     /// assert_eq!(num, &1);
     /// assert_eq!(nums.element_offset(num), Some(2));
     /// ```
-    /// Returning `None` with an unaligned element:
+    /// 非對齊元素回傳 `None`：
     /// ```
     /// let arr: &[[u32; 2]] = &[[0, 1], [2, 3]];
     /// let flat_arr: &[u32] = arr.as_flattened();
@@ -5065,25 +4856,24 @@ impl<T> [T] {
         if offset < self.len() { Some(offset) } else { None }
     }
 
-    /// Returns the range of indices that a subslice points to.
+    /// 回傳子切片指向的索引範圍。
     ///
-    /// Returns `None` if `subslice` does not point within the slice or if it is not aligned with the
-    /// elements in the slice.
+    /// 若 `subslice` 未指向切片內，或若其與切片中的元素未對齊，回傳 `None`。
     ///
-    /// This method **does not compare elements**. Instead, this method finds the location in the slice that
-    /// `subslice` was obtained from. To find the index of a subslice via comparison, instead use
-    /// [`.windows()`](slice::windows)[`.position()`](crate::iter::Iterator::position).
+    /// 此方法**不比較元素**。相反，此方法查找切片中取得 `subslice` 的位置。
+    /// 若要通過比較查找子切片的索引，請使用
+    /// [`.windows()`](slice::windows)[`.position()`](crate::iter::Iterator::position) 代替。
     ///
-    /// This method is useful for extending slice iterators like [`slice::split`].
+    /// 此方法對於擴展切片迭代器（如 [`slice::split`]）非常有用。
     ///
-    /// Note that this may return a false positive (either `Some(0..0)` or `Some(self.len()..self.len())`)
-    /// if `subslice` has a length of zero and points to the beginning or end of another, separate, slice.
+    /// 請注意，若 `subslice` 的長度為零且指向另一個獨立切片的開頭或末尾，
+    /// 可能會回傳誤報（`Some(0..0)` 或 `Some(self.len()..self.len())`）。
     ///
-    /// # Panics
-    /// Panics if `T` is zero-sized.
+    /// # 恐慌
+    /// 若 `T` 為零大小，則恐慌。
     ///
-    /// # Examples
-    /// Basic usage:
+    /// # 範例
+    /// 基本用法：
     /// ```
     /// #![feature(substr_range)]
     ///
@@ -5120,22 +4910,20 @@ impl<T> [T] {
         if start <= self.len() && end <= self.len() { Some(start..end) } else { None }
     }
 
-    /// Returns the same slice `&[T]`.
+    /// 回傳相同的切片 `&[T]`。
     ///
-    /// This method is redundant when used directly on `&[T]`, but
-    /// it helps dereferencing other "container" types to slices,
-    /// for example `Box<[T]>` or `Arc<[T]>`.
+    /// 直接在 `&[T]` 上使用時，此方法是多餘的，但它有助於將其他「容器」型別解參照為切片，
+    /// 例如 `Box<[T]>` 或 `Arc<[T]>`。
     #[inline]
     #[unstable(feature = "str_as_str", issue = "130366")]
     pub const fn as_slice(&self) -> &[T] {
         self
     }
 
-    /// Returns the same slice `&mut [T]`.
+    /// 回傳相同的切片 `&mut [T]`。
     ///
-    /// This method is redundant when used directly on `&mut [T]`, but
-    /// it helps dereferencing other "container" types to slices,
-    /// for example `Box<[T]>` or `MutexGuard<[T]>`.
+    /// 直接在 `&mut [T]` 上使用時，此方法是多餘的，但它有助於將其他「容器」型別解參照為切片，
+    /// 例如 `Box<[T]>` 或 `MutexGuard<[T]>`。
     #[inline]
     #[unstable(feature = "str_as_str", issue = "130366")]
     pub const fn as_mut_slice(&mut self) -> &mut [T] {
@@ -5144,13 +4932,11 @@ impl<T> [T] {
 }
 
 impl<T> [MaybeUninit<T>] {
-    /// Transmutes the mutable uninitialized slice to a mutable uninitialized slice of
-    /// another type, ensuring alignment of the types is maintained.
+    /// 將可變未初始化切片轉換為另一種型別的可變未初始化切片，確保型別的對齊方式得到維持。
     ///
-    /// This is a safe wrapper around [`slice::align_to_mut`], so inherits the same
-    /// guarantees as that method.
+    /// 這是 [`slice::align_to_mut`] 的安全包裝，因此繼承了該方法相同的保證。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(align_to_uninit_mut)]
@@ -5193,22 +4979,21 @@ impl<T> [MaybeUninit<T>] {
 }
 
 impl<T, const N: usize> [[T; N]] {
-    /// Takes a `&[[T; N]]`, and flattens it to a `&[T]`.
+    /// 接受 `&[[T; N]]`，並將其展平為 `&[T]`。
     ///
-    /// For the opposite operation, see [`as_chunks`] and [`as_rchunks`].
+    /// 相反的操作請參見 [`as_chunks`][slice::as_chunks] 和 [`as_rchunks`][slice::as_rchunks]。
     ///
     /// [`as_chunks`]: slice::as_chunks
     /// [`as_rchunks`]: slice::as_rchunks
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This panics if the length of the resulting slice would overflow a `usize`.
+    /// 若結果切片的長度會溢出 `usize`，則恐慌。
     ///
-    /// This is only possible when flattening a slice of arrays of zero-sized
-    /// types, and thus tends to be irrelevant in practice. If
-    /// `size_of::<T>() > 0`, this will never panic.
+    /// 這只有在展平零大小型別的陣列切片時才可能發生，因此在實踐中往往無關緊要。
+    /// 若 `size_of::<T>() > 0`，則永遠不會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([[1, 2, 3], [4, 5, 6]].as_flattened(), &[1, 2, 3, 4, 5, 6]);
@@ -5238,22 +5023,21 @@ impl<T, const N: usize> [[T; N]] {
         unsafe { from_raw_parts(self.as_ptr().cast(), len) }
     }
 
-    /// Takes a `&mut [[T; N]]`, and flattens it to a `&mut [T]`.
+    /// 接受 `&mut [[T; N]]`，並將其展平為 `&mut [T]`。
     ///
-    /// For the opposite operation, see [`as_chunks_mut`] and [`as_rchunks_mut`].
+    /// 相反的操作請參見 [`as_chunks_mut`][slice::as_chunks_mut] 和 [`as_rchunks_mut`][slice::as_rchunks_mut]。
     ///
     /// [`as_chunks_mut`]: slice::as_chunks_mut
     /// [`as_rchunks_mut`]: slice::as_rchunks_mut
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This panics if the length of the resulting slice would overflow a `usize`.
+    /// 若結果切片的長度會溢出 `usize`，則恐慌。
     ///
-    /// This is only possible when flattening a slice of arrays of zero-sized
-    /// types, and thus tends to be irrelevant in practice. If
-    /// `size_of::<T>() > 0`, this will never panic.
+    /// 這只有在展平零大小型別的陣列切片時才可能發生，因此在實踐中往往無關緊要。
+    /// 若 `size_of::<T>() > 0`，則永遠不會恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// fn add_5_to_all(slice: &mut [i32]) {
@@ -5282,16 +5066,16 @@ impl<T, const N: usize> [[T; N]] {
 }
 
 impl [f32] {
-    /// Sorts the slice of floats.
+    /// 排序浮點數切片。
     ///
-    /// This sort is in-place (i.e. does not allocate), *O*(*n* \* log(*n*)) worst-case, and uses
-    /// the ordering defined by [`f32::total_cmp`].
+    /// 此排序是原地的（即不分配記憶體），最壞情況下是 *O*(*n* \* log(*n*))，
+    /// 並使用 [`f32::total_cmp`] 定義的順序。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// This uses the same sorting algorithm as [`sort_unstable_by`](slice::sort_unstable_by).
+    /// 這使用與 [`sort_unstable_by`](slice::sort_unstable_by) 相同的排序演算法。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(sort_floats)]
@@ -5310,16 +5094,16 @@ impl [f32] {
 }
 
 impl [f64] {
-    /// Sorts the slice of floats.
+    /// 排序浮點數切片。
     ///
-    /// This sort is in-place (i.e. does not allocate), *O*(*n* \* log(*n*)) worst-case, and uses
-    /// the ordering defined by [`f64::total_cmp`].
+    /// 此排序是原地的（即不分配記憶體），最壞情況下是 *O*(*n* \* log(*n*))，
+    /// 並使用 [`f64::total_cmp`] 定義的順序。
     ///
-    /// # Current implementation
+    /// # 目前實作
     ///
-    /// This uses the same sorting algorithm as [`sort_unstable_by`](slice::sort_unstable_by).
+    /// 這使用與 [`sort_unstable_by`](slice::sort_unstable_by) 相同的排序演算法。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(sort_floats)]
@@ -5337,10 +5121,10 @@ impl [f64] {
     }
 }
 
-/// Copies `src` to `dest`.
+/// 將 `src` 複製到 `dest`。
 ///
-/// # Safety
-/// `T` must implement one of `Copy` or `TrivialClone`.
+/// # 安全性
+/// `T` 必須實作 `Copy` 或 `TrivialClone` 之一。
 #[track_caller]
 const unsafe fn copy_from_slice_impl<T: Clone>(dest: &mut [T], src: &[T]) {
     // The panic code path was put into a cold function to not bloat the
@@ -5415,7 +5199,7 @@ where
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T> const Default for &[T] {
-    /// Creates an empty slice.
+    /// 建立一個空切片。
     fn default() -> Self {
         &[]
     }
@@ -5424,21 +5208,21 @@ impl<T> const Default for &[T] {
 #[stable(feature = "mut_slice_default", since = "1.5.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T> const Default for &mut [T] {
-    /// Creates a mutable empty slice.
+    /// 建立一個可變的空切片。
     fn default() -> Self {
         &mut []
     }
 }
 
 #[unstable(feature = "slice_pattern", reason = "stopgap trait for slice patterns", issue = "56345")]
-/// Patterns in slices - currently, only used by `strip_prefix` and `strip_suffix`.  At a future
-/// point, we hope to generalise `core::str::Pattern` (which at the time of writing is limited to
-/// `str`) to slices, and then this trait will be replaced or abolished.
+/// 切片中的模式 - 目前只由 `strip_prefix` 和 `strip_suffix` 使用。在未來某個時間點，
+/// 我們希望將 `core::str::Pattern`（在撰寫時僅限於 `str`）推廣到切片，
+/// 屆時此特徵將被替換或廢除。
 pub trait SlicePattern {
-    /// The element type of the slice being matched on.
+    /// 正在匹配的切片的元素型別。
     type Item;
 
-    /// Currently, the consumers of `SlicePattern` need a slice.
+    /// 目前，`SlicePattern` 的消費者需要一個切片。
     fn as_slice(&self) -> &[Self::Item];
 }
 
@@ -5462,10 +5246,10 @@ impl<T, const N: usize> SlicePattern for [T; N] {
     }
 }
 
-/// This checks every index against each other, and against `len`.
+/// 這會將每個索引與彼此以及 `len` 進行比較。
 ///
-/// This will do `binomial(N + 1, 2) = N * (N + 1) / 2 = 0, 1, 3, 6, 10, ..`
-/// comparison operations.
+/// 這將執行 `binomial(N + 1, 2) = N * (N + 1) / 2 = 0, 1, 3, 6, 10, ..`
+/// 次比較操作。
 #[inline]
 fn get_disjoint_check_valid<I: GetDisjointMutIndex, const N: usize>(
     indices: &[I; N],
@@ -5486,14 +5270,14 @@ fn get_disjoint_check_valid<I: GetDisjointMutIndex, const N: usize>(
     Ok(())
 }
 
-/// The error type returned by [`get_disjoint_mut`][`slice::get_disjoint_mut`].
+/// [`get_disjoint_mut`][`slice::get_disjoint_mut`] 回傳的錯誤型別。
 ///
-/// It indicates one of two possible errors:
-/// - An index is out-of-bounds.
-/// - The same index appeared multiple times in the array
-///   (or different but overlapping indices when ranges are provided).
+/// 它表示以下兩種可能的錯誤之一：
+/// - 索引越界。
+/// - 相同的索引在陣列中出現多次
+///   （或提供範圍時，不同但重疊的索引）。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::slice::GetDisjointMutError;
@@ -5505,9 +5289,9 @@ fn get_disjoint_check_valid<I: GetDisjointMutIndex, const N: usize>(
 #[stable(feature = "get_many_mut", since = "1.86.0")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GetDisjointMutError {
-    /// An index provided was out-of-bounds for the slice.
+    /// 提供的索引對切片越界。
     IndexOutOfBounds,
-    /// Two indices provided were overlapping.
+    /// 提供的兩個索引重疊。
     OverlappingIndices,
 }
 
@@ -5540,24 +5324,24 @@ mod private_get_disjoint_mut_index {
     impl Sealed for range::RangeInclusive<usize> {}
 }
 
-/// A helper trait for `<[T]>::get_disjoint_mut()`.
+/// `<[T]>::get_disjoint_mut()` 的輔助特徵。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// If `is_in_bounds()` returns `true` and `is_overlapping()` returns `false`,
-/// it must be safe to index the slice with the indices.
+/// 若 `is_in_bounds()` 回傳 `true` 且 `is_overlapping()` 回傳 `false`，
+/// 則用這些索引對切片進行索引必須是安全的。
 #[unstable(feature = "get_disjoint_mut_helpers", issue = "none")]
 pub unsafe trait GetDisjointMutIndex:
     Clone + private_get_disjoint_mut_index::Sealed
 {
-    /// Returns `true` if `self` is in bounds for `len` slice elements.
+    /// 若 `self` 在 `len` 個切片元素的範圍內，回傳 `true`。
     #[unstable(feature = "get_disjoint_mut_helpers", issue = "none")]
     fn is_in_bounds(&self, len: usize) -> bool;
 
-    /// Returns `true` if `self` overlaps with `other`.
+    /// 若 `self` 與 `other` 重疊，回傳 `true`。
     ///
-    /// Note that we don't consider zero-length ranges to overlap at the beginning or the end,
-    /// but do consider them to overlap in the middle.
+    /// 請注意，我們不認為零長度範圍在開頭或末尾重疊，
+    /// 但認為它們在中間重疊。
     #[unstable(feature = "get_disjoint_mut_helpers", issue = "none")]
     fn is_overlapping(&self, other: &Self) -> bool;
 }

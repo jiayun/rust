@@ -1,8 +1,8 @@
-//! String manipulation.
+//! 字串操作。
 //!
-//! For more details, see the [`std::str`] module.
+//! 更多詳細資訊，請參閱 [`std::str`][std::str] 模組。
 //!
-//! [`std::str`]: ../../std/str/index.html
+//! [std::str]: ../../std/str/index.html
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -116,14 +116,14 @@ fn slice_error_fail_rt(s: &str, begin: usize, end: usize) -> ! {
 }
 
 impl str {
-    /// Returns the length of `self`.
+    /// 回傳 `self` 的長度。
     ///
-    /// This length is in bytes, not [`char`]s or graphemes. In other words,
-    /// it might not be what a human considers the length of the string.
+    /// 此長度以位元組為單位，而非 [`char`] 或字素叢集。換句話說，
+    /// 這可能不是人類認為的字串長度。
     ///
     /// [`char`]: prim@char
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let len = "foo".len();
@@ -142,9 +142,9 @@ impl str {
         self.as_bytes().len()
     }
 
-    /// Returns `true` if `self` has a length of zero bytes.
+    /// 若 `self` 的長度為零位元組則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "";
@@ -162,42 +162,37 @@ impl str {
         self.len() == 0
     }
 
-    /// Converts a slice of bytes to a string slice.
+    /// 將位元組切片轉換為字串切片。
     ///
-    /// A string slice ([`&str`]) is made of bytes ([`u8`]), and a byte slice
-    /// ([`&[u8]`][byteslice]) is made of bytes, so this function converts between
-    /// the two. Not all byte slices are valid string slices, however: [`&str`] requires
-    /// that it is valid UTF-8. `from_utf8()` checks to ensure that the bytes are valid
-    /// UTF-8, and then does the conversion.
+    /// 字串切片（[`&str`]）由位元組（[`u8`]）組成，位元組切片
+    /// （[`&[u8]`][byteslice]）也由位元組組成，因此此函式在兩者之間進行轉換。
+    /// 然而，並非所有位元組切片都是有效的字串切片：[`&str`] 要求它是有效的 UTF-8。
+    /// `from_utf8()` 會檢查確保位元組是有效的 UTF-8，然後進行轉換。
     ///
     /// [`&str`]: str
     /// [byteslice]: prim@slice
     ///
-    /// If you are sure that the byte slice is valid UTF-8, and you don't want to
-    /// incur the overhead of the validity check, there is an unsafe version of
-    /// this function, [`from_utf8_unchecked`], which has the same
-    /// behavior but skips the check.
+    /// 若您確定位元組切片是有效的 UTF-8，且不想承擔有效性檢查的額外開銷，
+    /// 可以使用此函式的不安全版本 [`from_utf8_unchecked`]，
+    /// 它具有相同的行為但跳過檢查。
     ///
-    /// If you need a `String` instead of a `&str`, consider
-    /// [`String::from_utf8`][string].
+    /// 若您需要 `String` 而非 `&str`，請考慮使用
+    /// [`String::from_utf8`][string]。
     ///
     /// [string]: ../std/string/struct.String.html#method.from_utf8
     ///
-    /// Because you can stack-allocate a `[u8; N]`, and you can take a
-    /// [`&[u8]`][byteslice] of it, this function is one way to have a
-    /// stack-allocated string. There is an example of this in the
-    /// examples section below.
+    /// 由於您可以在堆疊上配置 `[u8; N]`，並可以取得其 [`&[u8]`][byteslice]，
+    /// 此函式是建立堆疊配置字串的一種方式。下方範例區段中有相關範例。
     ///
     /// [byteslice]: slice
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns `Err` if the slice is not UTF-8 with a description as to why the
-    /// provided slice is not UTF-8.
+    /// 若切片不是 UTF-8，則回傳 `Err`，並附上說明提供的切片為何不是 UTF-8 的描述。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// // some bytes, in a vector
@@ -210,7 +205,7 @@ impl str {
     /// # Ok::<_, std::str::Utf8Error>(())
     /// ```
     ///
-    /// Incorrect bytes:
+    /// 不正確的位元組：
     ///
     /// ```
     /// // some invalid bytes, in a vector
@@ -219,10 +214,9 @@ impl str {
     /// assert!(str::from_utf8(&sparkle_heart).is_err());
     /// ```
     ///
-    /// See the docs for [`Utf8Error`] for more details on the kinds of
-    /// errors that can be returned.
+    /// 關於可回傳的錯誤類型，請參閱 [`Utf8Error`] 的說明文件。
     ///
-    /// A "stack allocated string":
+    /// 「堆疊配置字串」：
     ///
     /// ```
     /// // some bytes, in a stack-allocated array
@@ -240,11 +234,11 @@ impl str {
         converts::from_utf8(v)
     }
 
-    /// Converts a mutable slice of bytes to a mutable string slice.
+    /// 將可變位元組切片轉換為可變字串切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// // "Hello, Rust!" as a mutable vector
@@ -256,7 +250,7 @@ impl str {
     /// assert_eq!("Hello, Rust!", outstr);
     /// ```
     ///
-    /// Incorrect bytes:
+    /// 不正確的位元組：
     ///
     /// ```
     /// // Some invalid bytes in a mutable vector
@@ -264,8 +258,7 @@ impl str {
     ///
     /// assert!(str::from_utf8_mut(&mut invalid).is_err());
     /// ```
-    /// See the docs for [`Utf8Error`] for more details on the kinds of
-    /// errors that can be returned.
+    /// 關於可回傳的錯誤類型，請參閱 [`Utf8Error`] 的說明文件。
     #[stable(feature = "inherent_str_constructors", since = "1.87.0")]
     #[rustc_const_stable(feature = "const_str_from_utf8", since = "1.87.0")]
     #[rustc_diagnostic_item = "str_inherent_from_utf8_mut"]
@@ -273,18 +266,17 @@ impl str {
         converts::from_utf8_mut(v)
     }
 
-    /// Converts a slice of bytes to a string slice without checking
-    /// that the string contains valid UTF-8.
+    /// 將位元組切片轉換為字串切片，不檢查字串是否包含有效的 UTF-8。
     ///
-    /// See the safe version, [`from_utf8`], for more information.
+    /// 詳細資訊請參閱安全版本 [`from_utf8`]。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The bytes passed in must be valid UTF-8.
+    /// 傳入的位元組必須是有效的 UTF-8。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// // some bytes, in a vector
@@ -306,14 +298,13 @@ impl str {
         unsafe { converts::from_utf8_unchecked(v) }
     }
 
-    /// Converts a slice of bytes to a string slice without checking
-    /// that the string contains valid UTF-8; mutable version.
+    /// 將位元組切片轉換為字串切片，不檢查字串是否包含有效的 UTF-8；可變版本。
     ///
-    /// See the immutable version, [`from_utf8_unchecked()`] for documentation and safety requirements.
+    /// 說明文件和安全性要求請參閱不可變版本 [`from_utf8_unchecked()`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let mut heart = vec![240, 159, 146, 150];
@@ -331,15 +322,13 @@ impl str {
         unsafe { converts::from_utf8_unchecked_mut(v) }
     }
 
-    /// Checks that `index`-th byte is the first byte in a UTF-8 code point
-    /// sequence or the end of the string.
+    /// 檢查第 `index` 個位元組是否為 UTF-8 碼點序列的第一個位元組或字串的結尾。
     ///
-    /// The start and end of the string (when `index == self.len()`) are
-    /// considered to be boundaries.
+    /// 字串的開頭和結尾（當 `index == self.len()` 時）被視為邊界。
     ///
-    /// Returns `false` if `index` is greater than `self.len()`.
+    /// 若 `index` 大於 `self.len()`，則回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard";
@@ -383,17 +372,16 @@ impl str {
         }
     }
 
-    /// Finds the closest `x` not exceeding `index` where [`is_char_boundary(x)`] is `true`.
+    /// 尋找不超過 `index` 的最近的 `x`，使得 [`is_char_boundary(x)`] 為 `true`。
     ///
-    /// This method can help you truncate a string so that it's still valid UTF-8, but doesn't
-    /// exceed a given number of bytes. Note that this is done purely at the character level
-    /// and can still visually split graphemes, even though the underlying characters aren't
-    /// split. For example, the emoji 🧑‍🔬 (scientist) could be split so that the string only
-    /// includes 🧑 (person) instead.
+    /// 此方法可以幫助您截斷字串，使其仍為有效的 UTF-8，但不超過指定的位元組數。
+    /// 請注意，這純粹在字元層面上進行，仍可能在視覺上分割字素叢集，
+    /// 即使底層字元沒有被分割。例如，emoji 🧑‍🔬（科學家）可能被分割，
+    /// 使字串只包含 🧑（人物）。
     ///
     /// [`is_char_boundary(x)`]: Self::is_char_boundary
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "❤️🧡💛💚💙💜";
@@ -426,17 +414,16 @@ impl str {
         }
     }
 
-    /// Finds the closest `x` not below `index` where [`is_char_boundary(x)`] is `true`.
+    /// 尋找不低於 `index` 的最近的 `x`，使得 [`is_char_boundary(x)`] 為 `true`。
     ///
-    /// If `index` is greater than the length of the string, this returns the length of the string.
+    /// 若 `index` 大於字串長度，則回傳字串長度。
     ///
-    /// This method is the natural complement to [`floor_char_boundary`]. See that method
-    /// for more details.
+    /// 此方法是 [`floor_char_boundary`] 的自然互補。詳情請參閱該方法。
     ///
     /// [`floor_char_boundary`]: str::floor_char_boundary
     /// [`is_char_boundary(x)`]: Self::is_char_boundary
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "❤️🧡💛💚💙💜";
@@ -469,10 +456,10 @@ impl str {
         }
     }
 
-    /// Converts a string slice to a byte slice. To convert the byte slice back
-    /// into a string slice, use the [`from_utf8`] function.
+    /// 將字串切片轉換為位元組切片。若要將位元組切片轉換回字串切片，
+    /// 請使用 [`from_utf8`] 函式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let bytes = "bors".as_bytes();
@@ -488,18 +475,18 @@ impl str {
         unsafe { mem::transmute(self) }
     }
 
-    /// Converts a mutable string slice to a mutable byte slice.
+    /// 將可變字串切片轉換為可變位元組切片。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must ensure that the content of the slice is valid UTF-8
-    /// before the borrow ends and the underlying `str` is used.
+    /// 呼叫者必須確保在借用結束並使用底層 `str` 之前，
+    /// 切片的內容是有效的 UTF-8。
     ///
-    /// Use of a `str` whose contents are not valid UTF-8 is undefined behavior.
+    /// 使用內容不是有效 UTF-8 的 `str` 是未定義行為。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let mut s = String::from("Hello");
@@ -508,7 +495,7 @@ impl str {
     /// assert_eq!(b"Hello", bytes);
     /// ```
     ///
-    /// Mutability:
+    /// 可變性：
     ///
     /// ```
     /// let mut s = String::from("🗻∈🌏");
@@ -536,18 +523,17 @@ impl str {
         unsafe { &mut *(self as *mut str as *mut [u8]) }
     }
 
-    /// Converts a string slice to a raw pointer.
+    /// 將字串切片轉換為原始指標。
     ///
-    /// As string slices are a slice of bytes, the raw pointer points to a
-    /// [`u8`]. This pointer will be pointing to the first byte of the string
-    /// slice.
+    /// 由於字串切片是位元組的切片，原始指標指向 [`u8`]。
+    /// 此指標將指向字串切片的第一個位元組。
     ///
-    /// The caller must ensure that the returned pointer is never written to.
-    /// If you need to mutate the contents of the string slice, use [`as_mut_ptr`].
+    /// 呼叫者必須確保回傳的指標從不被寫入。
+    /// 若您需要修改字串切片的內容，請使用 [`as_mut_ptr`]。
     ///
     /// [`as_mut_ptr`]: str::as_mut_ptr
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "Hello";
@@ -563,14 +549,12 @@ impl str {
         self as *const str as *const u8
     }
 
-    /// Converts a mutable string slice to a raw pointer.
+    /// 將可變字串切片轉換為原始指標。
     ///
-    /// As string slices are a slice of bytes, the raw pointer points to a
-    /// [`u8`]. This pointer will be pointing to the first byte of the string
-    /// slice.
+    /// 由於字串切片是位元組的切片，原始指標指向 [`u8`]。
+    /// 此指標將指向字串切片的第一個位元組。
     ///
-    /// It is your responsibility to make sure that the string slice only gets
-    /// modified in a way that it remains valid UTF-8.
+    /// 您有責任確保字串切片只以保持有效 UTF-8 的方式被修改。
     #[stable(feature = "str_as_mut_ptr", since = "1.36.0")]
     #[rustc_const_stable(feature = "const_str_as_mut", since = "1.83.0")]
     #[rustc_never_returns_null_ptr]
@@ -581,12 +565,12 @@ impl str {
         self as *mut str as *mut u8
     }
 
-    /// Returns a subslice of `str`.
+    /// 回傳 `str` 的子切片。
     ///
-    /// This is the non-panicking alternative to indexing the `str`. Returns
-    /// [`None`] whenever equivalent indexing operation would panic.
+    /// 這是索引 `str` 的非 panic 替代方案。當等效的索引操作會 panic 時，
+    /// 回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = String::from("🗻∈🌏");
@@ -607,12 +591,12 @@ impl str {
         i.get(self)
     }
 
-    /// Returns a mutable subslice of `str`.
+    /// 回傳 `str` 的可變子切片。
     ///
-    /// This is the non-panicking alternative to indexing the `str`. Returns
-    /// [`None`] whenever equivalent indexing operation would panic.
+    /// 這是索引 `str` 的非 panic 替代方案。當等效的索引操作會 panic 時，
+    /// 回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = String::from("hello");
@@ -640,23 +624,22 @@ impl str {
         i.get_mut(self)
     }
 
-    /// Returns an unchecked subslice of `str`.
+    /// 回傳 `str` 的未檢查子切片。
     ///
-    /// This is the unchecked alternative to indexing the `str`.
+    /// 這是索引 `str` 的不檢查替代方案。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Callers of this function are responsible that these preconditions are
-    /// satisfied:
+    /// 呼叫此函式的呼叫者有責任滿足以下前置條件：
     ///
-    /// * The starting index must not exceed the ending index;
-    /// * Indexes must be within bounds of the original slice;
-    /// * Indexes must lie on UTF-8 sequence boundaries.
+    /// * 起始索引不得超過結束索引；
+    /// * 索引必須在原始切片的範圍內；
+    /// * 索引必須落在 UTF-8 序列邊界上。
     ///
-    /// Failing that, the returned string slice may reference invalid memory or
-    /// violate the invariants communicated by the `str` type.
+    /// 若不滿足上述條件，回傳的字串切片可能引用無效記憶體或
+    /// 違反 `str` 型別傳達的不變式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = "🗻∈🌏";
@@ -675,23 +658,22 @@ impl str {
         unsafe { &*i.get_unchecked(self) }
     }
 
-    /// Returns a mutable, unchecked subslice of `str`.
+    /// 回傳 `str` 的可變且未檢查的子切片。
     ///
-    /// This is the unchecked alternative to indexing the `str`.
+    /// 這是索引 `str` 的不檢查替代方案。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Callers of this function are responsible that these preconditions are
-    /// satisfied:
+    /// 呼叫此函式的呼叫者有責任滿足以下前置條件：
     ///
-    /// * The starting index must not exceed the ending index;
-    /// * Indexes must be within bounds of the original slice;
-    /// * Indexes must lie on UTF-8 sequence boundaries.
+    /// * 起始索引不得超過結束索引；
+    /// * 索引必須在原始切片的範圍內；
+    /// * 索引必須落在 UTF-8 序列邊界上。
     ///
-    /// Failing that, the returned string slice may reference invalid memory or
-    /// violate the invariants communicated by the `str` type.
+    /// 若不滿足上述條件，回傳的字串切片可能引用無效記憶體或
+    /// 違反 `str` 型別傳達的不變式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = String::from("🗻∈🌏");
@@ -710,32 +692,27 @@ impl str {
         unsafe { &mut *i.get_unchecked_mut(self) }
     }
 
-    /// Creates a string slice from another string slice, bypassing safety
-    /// checks.
+    /// 從另一個字串切片建立字串切片，繞過安全性檢查。
     ///
-    /// This is generally not recommended, use with caution! For a safe
-    /// alternative see [`str`] and [`Index`].
+    /// 一般不建議使用，請謹慎使用！安全替代方案請參閱 [`str`] 和 [`Index`]。
     ///
     /// [`Index`]: crate::ops::Index
     ///
-    /// This new slice goes from `begin` to `end`, including `begin` but
-    /// excluding `end`.
+    /// 這個新切片從 `begin` 到 `end`，包含 `begin` 但不包含 `end`。
     ///
-    /// To get a mutable string slice instead, see the
-    /// [`slice_mut_unchecked`] method.
+    /// 若要取得可變字串切片，請參閱 [`slice_mut_unchecked`] 方法。
     ///
     /// [`slice_mut_unchecked`]: str::slice_mut_unchecked
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Callers of this function are responsible that three preconditions are
-    /// satisfied:
+    /// 呼叫此函式的呼叫者有責任滿足以下三個前置條件：
     ///
-    /// * `begin` must not exceed `end`.
-    /// * `begin` and `end` must be byte positions within the string slice.
-    /// * `begin` and `end` must lie on UTF-8 sequence boundaries.
+    /// * `begin` 不得超過 `end`。
+    /// * `begin` 和 `end` 必須是字串切片內的位元組位置。
+    /// * `begin` 和 `end` 必須落在 UTF-8 序列邊界上。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard";
@@ -761,30 +738,25 @@ impl str {
         unsafe { &*(begin..end).get_unchecked(self) }
     }
 
-    /// Creates a string slice from another string slice, bypassing safety
-    /// checks.
+    /// 從另一個字串切片建立字串切片，繞過安全性檢查。
     ///
-    /// This is generally not recommended, use with caution! For a safe
-    /// alternative see [`str`] and [`IndexMut`].
+    /// 一般不建議使用，請謹慎使用！安全替代方案請參閱 [`str`] 和 [`IndexMut`]。
     ///
     /// [`IndexMut`]: crate::ops::IndexMut
     ///
-    /// This new slice goes from `begin` to `end`, including `begin` but
-    /// excluding `end`.
+    /// 這個新切片從 `begin` 到 `end`，包含 `begin` 但不包含 `end`。
     ///
-    /// To get an immutable string slice instead, see the
-    /// [`slice_unchecked`] method.
+    /// 若要取得不可變字串切片，請參閱 [`slice_unchecked`] 方法。
     ///
     /// [`slice_unchecked`]: str::slice_unchecked
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Callers of this function are responsible that three preconditions are
-    /// satisfied:
+    /// 呼叫此函式的呼叫者有責任滿足以下三個前置條件：
     ///
-    /// * `begin` must not exceed `end`.
-    /// * `begin` and `end` must be byte positions within the string slice.
-    /// * `begin` and `end` must lie on UTF-8 sequence boundaries.
+    /// * `begin` 不得超過 `end`。
+    /// * `begin` 和 `end` 必須是字串切片內的位元組位置。
+    /// * `begin` 和 `end` 必須落在 UTF-8 序列邊界上。
     #[stable(feature = "str_slice_mut", since = "1.5.0")]
     #[deprecated(since = "1.29.0", note = "use `get_unchecked_mut(begin..end)` instead")]
     #[inline]
@@ -795,26 +767,24 @@ impl str {
         unsafe { &mut *(begin..end).get_unchecked_mut(self) }
     }
 
-    /// Divides one string slice into two at an index.
+    /// 在索引處將一個字串切片分為兩個。
     ///
-    /// The argument, `mid`, should be a byte offset from the start of the
-    /// string. It must also be on the boundary of a UTF-8 code point.
+    /// 參數 `mid` 應為從字串開頭的位元組偏移量。
+    /// 它也必須在 UTF-8 碼點的邊界上。
     ///
-    /// The two slices returned go from the start of the string slice to `mid`,
-    /// and from `mid` to the end of the string slice.
+    /// 回傳的兩個切片分別從字串切片的開頭到 `mid`，
+    /// 以及從 `mid` 到字串切片的結尾。
     ///
-    /// To get mutable string slices instead, see the [`split_at_mut`]
-    /// method.
+    /// 若要取得可變字串切片，請參閱 [`split_at_mut`] 方法。
     ///
     /// [`split_at_mut`]: str::split_at_mut
     ///
     /// # Panics
     ///
-    /// Panics if `mid` is not on a UTF-8 code point boundary, or if it is past
-    /// the end of the last code point of the string slice.  For a non-panicking
-    /// alternative see [`split_at_checked`](str::split_at_checked).
+    /// 若 `mid` 不在 UTF-8 碼點邊界上，或超過字串切片最後一個碼點的結尾，
+    /// 則會 panic。非 panic 替代方案請參閱 [`split_at_checked`](str::split_at_checked)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "Per Martin-Löf";
@@ -835,25 +805,24 @@ impl str {
         }
     }
 
-    /// Divides one mutable string slice into two at an index.
+    /// 在索引處將一個可變字串切片分為兩個。
     ///
-    /// The argument, `mid`, should be a byte offset from the start of the
-    /// string. It must also be on the boundary of a UTF-8 code point.
+    /// 參數 `mid` 應為從字串開頭的位元組偏移量。
+    /// 它也必須在 UTF-8 碼點的邊界上。
     ///
-    /// The two slices returned go from the start of the string slice to `mid`,
-    /// and from `mid` to the end of the string slice.
+    /// 回傳的兩個切片分別從字串切片的開頭到 `mid`，
+    /// 以及從 `mid` 到字串切片的結尾。
     ///
-    /// To get immutable string slices instead, see the [`split_at`] method.
+    /// 若要取得不可變字串切片，請參閱 [`split_at`] 方法。
     ///
     /// [`split_at`]: str::split_at
     ///
     /// # Panics
     ///
-    /// Panics if `mid` is not on a UTF-8 code point boundary, or if it is past
-    /// the end of the last code point of the string slice.  For a non-panicking
-    /// alternative see [`split_at_mut_checked`](str::split_at_mut_checked).
+    /// 若 `mid` 不在 UTF-8 碼點邊界上，或超過字串切片最後一個碼點的結尾，
+    /// 則會 panic。非 panic 替代方案請參閱 [`split_at_mut_checked`](str::split_at_mut_checked)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = "Per Martin-Löf".to_string();
@@ -879,28 +848,26 @@ impl str {
         }
     }
 
-    /// Divides one string slice into two at an index.
+    /// 在索引處將一個字串切片分為兩個。
     ///
-    /// The argument, `mid`, should be a valid byte offset from the start of the
-    /// string. It must also be on the boundary of a UTF-8 code point. The
-    /// method returns `None` if that’s not the case.
+    /// 參數 `mid` 應為從字串開頭的有效位元組偏移量。
+    /// 它也必須在 UTF-8 碼點的邊界上。若不是，此方法回傳 `None`。
     ///
-    /// The two slices returned go from the start of the string slice to `mid`,
-    /// and from `mid` to the end of the string slice.
+    /// 回傳的兩個切片分別從字串切片的開頭到 `mid`，
+    /// 以及從 `mid` 到字串切片的結尾。
     ///
-    /// To get mutable string slices instead, see the [`split_at_mut_checked`]
-    /// method.
+    /// 若要取得可變字串切片，請參閱 [`split_at_mut_checked`] 方法。
     ///
     /// [`split_at_mut_checked`]: str::split_at_mut_checked
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
-    /// let s = "Per Martin-Löf";
+    /// let s = “Per Martin-Löf”;
     ///
     /// let (first, last) = s.split_at_checked(3).unwrap();
-    /// assert_eq!("Per", first);
-    /// assert_eq!(" Martin-Löf", last);
+    /// assert_eq!(“Per”, first);
+    /// assert_eq!(“ Martin-Löf”, last);
     ///
     /// assert_eq!(None, s.split_at_checked(13));  // Inside “ö”
     /// assert_eq!(None, s.split_at_checked(16));  // Beyond the string length
@@ -919,29 +886,28 @@ impl str {
         }
     }
 
-    /// Divides one mutable string slice into two at an index.
+    /// 在索引處將一個可變字串切片分為兩個。
     ///
-    /// The argument, `mid`, should be a valid byte offset from the start of the
-    /// string. It must also be on the boundary of a UTF-8 code point. The
-    /// method returns `None` if that’s not the case.
+    /// 參數 `mid` 應為從字串開頭的有效位元組偏移量。
+    /// 它也必須在 UTF-8 碼點的邊界上。若不是，此方法回傳 `None`。
     ///
-    /// The two slices returned go from the start of the string slice to `mid`,
-    /// and from `mid` to the end of the string slice.
+    /// 回傳的兩個切片分別從字串切片的開頭到 `mid`，
+    /// 以及從 `mid` 到字串切片的結尾。
     ///
-    /// To get immutable string slices instead, see the [`split_at_checked`] method.
+    /// 若要取得不可變字串切片，請參閱 [`split_at_checked`] 方法。
     ///
     /// [`split_at_checked`]: str::split_at_checked
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
-    /// let mut s = "Per Martin-Löf".to_string();
+    /// let mut s = “Per Martin-Löf”.to_string();
     /// if let Some((first, last)) = s.split_at_mut_checked(3) {
     ///     first.make_ascii_uppercase();
-    ///     assert_eq!("PER", first);
-    ///     assert_eq!(" Martin-Löf", last);
+    ///     assert_eq!(“PER”, first);
+    ///     assert_eq!(“ Martin-Löf”, last);
     /// }
-    /// assert_eq!("PER Martin-Löf", s);
+    /// assert_eq!(“PER Martin-Löf”, s);
     ///
     /// assert_eq!(None, s.split_at_mut_checked(13));  // Inside “ö”
     /// assert_eq!(None, s.split_at_mut_checked(16));  // Beyond the string length
@@ -960,12 +926,12 @@ impl str {
         }
     }
 
-    /// Divides one string slice into two at an index.
+    /// 在索引處將一個字串切片分為兩個。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must ensure that `mid` is a valid byte offset from the start
-    /// of the string and falls on the boundary of a UTF-8 code point.
+    /// 呼叫者必須確保 `mid` 是從字串開頭的有效位元組偏移量，
+    /// 且落在 UTF-8 碼點的邊界上。
     #[inline]
     const unsafe fn split_at_unchecked(&self, mid: usize) -> (&str, &str) {
         let len = self.len();
@@ -979,12 +945,12 @@ impl str {
         }
     }
 
-    /// Divides one string slice into two at an index.
+    /// 在索引處將一個字串切片分為兩個。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must ensure that `mid` is a valid byte offset from the start
-    /// of the string and falls on the boundary of a UTF-8 code point.
+    /// 呼叫者必須確保 `mid` 是從字串開頭的有效位元組偏移量，
+    /// 且落在 UTF-8 碼點的邊界上。
     const unsafe fn split_at_mut_unchecked(&mut self, mid: usize) -> (&mut str, &mut str) {
         let len = self.len();
         let ptr = self.as_mut_ptr();
@@ -997,19 +963,18 @@ impl str {
         }
     }
 
-    /// Returns an iterator over the [`char`]s of a string slice.
+    /// 回傳字串切片中 [`char`] 的迭代器。
     ///
-    /// As a string slice consists of valid UTF-8, we can iterate through a
-    /// string slice by [`char`]. This method returns such an iterator.
+    /// 由於字串切片由有效的 UTF-8 組成，我們可以透過 [`char`] 迭代字串切片。
+    /// 此方法回傳這樣的迭代器。
     ///
-    /// It's important to remember that [`char`] represents a Unicode Scalar
-    /// Value, and might not match your idea of what a 'character' is. Iteration
-    /// over grapheme clusters may be what you actually want. This functionality
-    /// is not provided by Rust's standard library, check crates.io instead.
+    /// 重要的是要記住 [`char`] 代表 Unicode 純量值，
+    /// 可能不符合您對「字元」的認知。您實際上可能需要的是字素叢集的迭代。
+    /// Rust 標準函式庫不提供此功能，請查看 crates.io。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let word = "goodbye";
@@ -1030,7 +995,7 @@ impl str {
     /// assert_eq!(None, chars.next());
     /// ```
     ///
-    /// Remember, [`char`]s might not match your intuition about characters:
+    /// 請記住，[`char`] 可能不符合您對字元的直覺：
     ///
     /// [`char`]: prim@char
     ///
@@ -1051,19 +1016,16 @@ impl str {
         Chars { iter: self.as_bytes().iter() }
     }
 
-    /// Returns an iterator over the [`char`]s of a string slice, and their
-    /// positions.
+    /// 回傳字串切片中 [`char`] 及其位置的迭代器。
     ///
-    /// As a string slice consists of valid UTF-8, we can iterate through a
-    /// string slice by [`char`]. This method returns an iterator of both
-    /// these [`char`]s, as well as their byte positions.
+    /// 由於字串切片由有效的 UTF-8 組成，我們可以透過 [`char`] 迭代字串切片。
+    /// 此方法回傳這些 [`char`] 及其位元組位置的迭代器。
     ///
-    /// The iterator yields tuples. The position is first, the [`char`] is
-    /// second.
+    /// 迭代器產生元組。位置在第一，[`char`] 在第二。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let word = "goodbye";
@@ -1084,7 +1046,7 @@ impl str {
     /// assert_eq!(None, char_indices.next());
     /// ```
     ///
-    /// Remember, [`char`]s might not match your intuition about characters:
+    /// 請記住，[`char`] 可能不符合您對字元的直覺：
     ///
     /// [`char`]: prim@char
     ///
@@ -1108,12 +1070,12 @@ impl str {
         CharIndices { front_offset: 0, iter: self.chars() }
     }
 
-    /// Returns an iterator over the bytes of a string slice.
+    /// 回傳字串切片中位元組的迭代器。
     ///
-    /// As a string slice consists of a sequence of bytes, we can iterate
-    /// through a string slice by byte. This method returns such an iterator.
+    /// 由於字串切片由一序列位元組組成，我們可以逐位元組迭代字串切片。
+    /// 此方法回傳這樣的迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut bytes = "bors".bytes();
@@ -1131,20 +1093,18 @@ impl str {
         Bytes(self.as_bytes().iter().copied())
     }
 
-    /// Splits a string slice by whitespace.
+    /// 按空白字元分割字串切片。
     ///
-    /// The iterator returned will return string slices that are sub-slices of
-    /// the original string slice, separated by any amount of whitespace.
+    /// 回傳的迭代器將產生原始字串切片的子切片，以任意數量的空白字元分隔。
     ///
-    /// 'Whitespace' is defined according to the terms of the Unicode Derived
-    /// Core Property `White_Space`. If you only want to split on ASCII whitespace
-    /// instead, use [`split_ascii_whitespace`].
+    /// 「空白」根據 Unicode 衍生核心屬性 `White_Space` 的定義。
+    /// 若只想按 ASCII 空白字元分割，請使用 [`split_ascii_whitespace`]。
     ///
     /// [`split_ascii_whitespace`]: str::split_ascii_whitespace
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let mut iter = "A few words".split_whitespace();
@@ -1156,7 +1116,7 @@ impl str {
     /// assert_eq!(None, iter.next());
     /// ```
     ///
-    /// All kinds of whitespace are considered:
+    /// 所有種類的空白字元都會被考慮：
     ///
     /// ```
     /// let mut iter = " Mary   had\ta\u{2009}little  \n\t lamb".split_whitespace();
@@ -1169,7 +1129,7 @@ impl str {
     /// assert_eq!(None, iter.next());
     /// ```
     ///
-    /// If the string is empty or all whitespace, the iterator yields no string slices:
+    /// 若字串為空或全為空白，迭代器不產生任何字串切片：
     /// ```
     /// assert_eq!("".split_whitespace().next(), None);
     /// assert_eq!("   ".split_whitespace().next(), None);
@@ -1183,19 +1143,18 @@ impl str {
         SplitWhitespace { inner: self.split(IsWhitespace).filter(IsNotEmpty) }
     }
 
-    /// Splits a string slice by ASCII whitespace.
+    /// 按 ASCII 空白字元分割字串切片。
     ///
-    /// The iterator returned will return string slices that are sub-slices of
-    /// the original string slice, separated by any amount of ASCII whitespace.
+    /// 回傳的迭代器將產生原始字串切片的子切片，以任意數量的 ASCII 空白字元分隔。
     ///
-    /// This uses the same definition as [`char::is_ascii_whitespace`].
-    /// To split by Unicode `Whitespace` instead, use [`split_whitespace`].
+    /// 使用與 [`char::is_ascii_whitespace`] 相同的定義。
+    /// 若要按 Unicode `Whitespace` 分割，請使用 [`split_whitespace`]。
     ///
     /// [`split_whitespace`]: str::split_whitespace
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let mut iter = "A few words".split_ascii_whitespace();
@@ -1207,8 +1166,8 @@ impl str {
     /// assert_eq!(None, iter.next());
     /// ```
     ///
-    /// Various kinds of ASCII whitespace are considered
-    /// (see [`char::is_ascii_whitespace`]):
+    /// 各種 ASCII 空白字元都會被考慮
+    /// （請參閱 [`char::is_ascii_whitespace`]）：
     ///
     /// ```
     /// let mut iter = " Mary   had\ta little  \n\t lamb".split_ascii_whitespace();
@@ -1221,7 +1180,7 @@ impl str {
     /// assert_eq!(None, iter.next());
     /// ```
     ///
-    /// If the string is empty or all ASCII whitespace, the iterator yields no string slices:
+    /// 若字串為空或全為 ASCII 空白，迭代器不產生任何字串切片：
     /// ```
     /// assert_eq!("".split_ascii_whitespace().next(), None);
     /// assert_eq!("   ".split_ascii_whitespace().next(), None);
@@ -1236,26 +1195,23 @@ impl str {
         SplitAsciiWhitespace { inner }
     }
 
-    /// Returns an iterator over the lines of a string, as string slices.
+    /// 回傳字串的各行迭代器，以字串切片形式呈現。
     ///
-    /// Lines are split at line endings that are either newlines (`\n`) or
-    /// sequences of a carriage return followed by a line feed (`\r\n`).
+    /// 行在換行符（`\n`）或回車加換行序列（`\r\n`）處分割。
     ///
-    /// Line terminators are not included in the lines returned by the iterator.
+    /// 行終止符不包含在迭代器回傳的行中。
     ///
-    /// Note that any carriage return (`\r`) not immediately followed by a
-    /// line feed (`\n`) does not split a line. These carriage returns are
-    /// thereby included in the produced lines.
+    /// 請注意，任何未緊跟換行符（`\n`）的回車符（`\r`）不會分割行。
+    /// 這些回車符因此包含在產生的行中。
     ///
-    /// The final line ending is optional. A string that ends with a final line
-    /// ending will return the same lines as an otherwise identical string
-    /// without a final line ending.
+    /// 最後的行終止符是可選的。以行終止符結尾的字串將與不含最後行終止符的
+    /// 相同字串回傳相同的行。
     ///
-    /// An empty string returns an empty iterator.
+    /// 空字串回傳空迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let text = "foo\r\nbar\n\nbaz\r";
@@ -1270,7 +1226,7 @@ impl str {
     /// assert_eq!(None, lines.next());
     /// ```
     ///
-    /// The final line does not require any ending:
+    /// 最後一行不需要任何結尾：
     ///
     /// ```
     /// let text = "foo\nbar\n\r\nbaz";
@@ -1284,7 +1240,7 @@ impl str {
     /// assert_eq!(None, lines.next());
     /// ```
     ///
-    /// An empty string returns an empty iterator:
+    /// 空字串回傳空迭代器：
     ///
     /// ```
     /// let text = "";
@@ -1298,7 +1254,7 @@ impl str {
         Lines(self.split_inclusive('\n').map(LinesMap))
     }
 
-    /// Returns an iterator over the lines of a string.
+    /// 回傳字串各行的迭代器。
     #[stable(feature = "rust1", since = "1.0.0")]
     #[deprecated(since = "1.4.0", note = "use lines() instead now", suggestion = "lines")]
     #[inline]
@@ -1307,10 +1263,9 @@ impl str {
         LinesAny(self.lines())
     }
 
-    /// Returns an iterator of `u16` over the string encoded
-    /// as native endian UTF-16 (without byte-order mark).
+    /// 回傳以原生位元組序 UTF-16 編碼（不含位元組順序標記）的字串的 `u16` 迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let text = "Zażółć gęślą jaźń";
@@ -1327,18 +1282,17 @@ impl str {
         EncodeUtf16 { chars: self.chars(), extra: 0 }
     }
 
-    /// Returns `true` if the given pattern matches a sub-slice of
-    /// this string slice.
+    /// 若給定的模式符合此字串切片的子切片，則回傳 `true`。
     ///
-    /// Returns `false` if it does not.
+    /// 若不符合則回傳 `false`。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let bananas = "bananas";
@@ -1352,23 +1306,22 @@ impl str {
         pat.is_contained_in(self)
     }
 
-    /// Returns `true` if the given pattern matches a prefix of this
-    /// string slice.
+    /// 若給定的模式符合此字串切片的前綴，則回傳 `true`。
     ///
-    /// Returns `false` if it does not.
+    /// 若不符合則回傳 `false`。
     ///
-    /// The [pattern] can be a `&str`, in which case this function will return true if
-    /// the `&str` is a prefix of this string slice.
+    /// [模式][pattern]可以是 `&str`，在這種情況下，若 `&str` 是此字串切片的前綴，
+    /// 函式將回傳 true。
     ///
-    /// The [pattern] can also be a [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
-    /// These will only be checked against the first character of this string slice.
-    /// Look at the second example below regarding behavior for slices of [`char`]s.
+    /// [模式][pattern]也可以是 [`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
+    /// 這些只會與此字串切片的第一個字元進行比對。
+    /// 關於 [`char`] 切片的行為，請看下面的第二個範例。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let bananas = "bananas";
@@ -1390,18 +1343,17 @@ impl str {
         pat.is_prefix_of(self)
     }
 
-    /// Returns `true` if the given pattern matches a suffix of this
-    /// string slice.
+    /// 若給定的模式符合此字串切片的後綴，則回傳 `true`。
     ///
-    /// Returns `false` if it does not.
+    /// 若不符合則回傳 `false`。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let bananas = "bananas";
@@ -1418,20 +1370,19 @@ impl str {
         pat.is_suffix_of(self)
     }
 
-    /// Returns the byte index of the first character of this string slice that
-    /// matches the pattern.
+    /// 回傳此字串切片中符合模式的第一個字元的位元組索引。
     ///
-    /// Returns [`None`] if the pattern doesn't match.
+    /// 若模式不符合則回傳 [`None`]。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard Gepardi";
@@ -1441,7 +1392,7 @@ impl str {
     /// assert_eq!(s.find("pard"), Some(17));
     /// ```
     ///
-    /// More complex patterns using point-free style and closures:
+    /// 使用無點風格和閉包的更複雜模式：
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard";
@@ -1452,7 +1403,7 @@ impl str {
     /// assert_eq!(s.find(|c: char| (c < 'o') && (c > 'a')), Some(4));
     /// ```
     ///
-    /// Not finding the pattern:
+    /// 找不到模式：
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard";
@@ -1466,20 +1417,19 @@ impl str {
         pat.into_searcher(self).next_match().map(|(i, _)| i)
     }
 
-    /// Returns the byte index for the first character of the last match of the pattern in
-    /// this string slice.
+    /// 回傳此字串切片中模式最後一次符合的第一個字元的位元組索引。
     ///
-    /// Returns [`None`] if the pattern doesn't match.
+    /// 若模式不符合則回傳 [`None`]。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard Gepardi";
@@ -1489,7 +1439,7 @@ impl str {
     /// assert_eq!(s.rfind("pard"), Some(24));
     /// ```
     ///
-    /// More complex patterns with closures:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard";
@@ -1498,7 +1448,7 @@ impl str {
     /// assert_eq!(s.rfind(char::is_lowercase), Some(20));
     /// ```
     ///
-    /// Not finding the pattern:
+    /// 找不到模式：
     ///
     /// ```
     /// let s = "Löwe 老虎 Léopard";
@@ -1515,32 +1465,30 @@ impl str {
         pat.into_searcher(self).next_match_back().map(|(i, _)| i)
     }
 
-    /// Returns an iterator over substrings of this string slice, separated by
-    /// characters matched by a pattern.
+    /// 回傳此字串切片中由模式符合的字元分隔的子字串迭代器。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
-    /// If there are no matches the full string slice is returned as the only
-    /// item in the iterator.
+    /// 若沒有符合項，整個字串切片作為迭代器中的唯一項目回傳。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator will be a [`DoubleEndedIterator`] if the pattern
-    /// allows a reverse search and forward/reverse search yields the same
-    /// elements. This is true for, e.g., [`char`], but not for `&str`.
+    /// 若模式允許反向搜尋且正向/反向搜尋產生相同元素，
+    /// 回傳的迭代器將是 [`DoubleEndedIterator`]。
+    /// 例如 [`char`] 是這種情況，但 `&str` 不是。
     ///
-    /// If the pattern allows a reverse search but its results might differ
-    /// from a forward search, the [`rsplit`] method can be used.
+    /// 若模式允許反向搜尋但其結果可能與正向搜尋不同，
+    /// 可以使用 [`rsplit`] 方法。
     ///
     /// [`rsplit`]: str::rsplit
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// let v: Vec<&str> = "Mary had a little lamb".split(' ').collect();
@@ -1565,22 +1513,21 @@ impl str {
     /// assert_eq!(v, ["lion", "tiger", "leopard"]);
     /// ```
     ///
-    /// If the pattern is a slice of chars, split on each occurrence of any of the characters:
+    /// 若模式是字元切片，在任何字元的每次出現處分割：
     ///
     /// ```
     /// let v: Vec<&str> = "2020-11-03 23:59".split(&['-', ' ', ':', '@'][..]).collect();
     /// assert_eq!(v, ["2020", "11", "03", "23", "59"]);
     /// ```
     ///
-    /// A more complex pattern, using a closure:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// let v: Vec<&str> = "abc1defXghi".split(|c| c == '1' || c == 'X').collect();
     /// assert_eq!(v, ["abc", "def", "ghi"]);
     /// ```
     ///
-    /// If a string contains multiple contiguous separators, you will end up
-    /// with empty strings in the output:
+    /// 若字串包含多個連續的分隔符，輸出中將出現空字串：
     ///
     /// ```
     /// let x = "||||a||b|c".to_string();
@@ -1589,7 +1536,7 @@ impl str {
     /// assert_eq!(d, &["", "", "", "", "a", "", "b", "c"]);
     /// ```
     ///
-    /// Contiguous separators are separated by the empty string.
+    /// 連續的分隔符由空字串分隔。
     ///
     /// ```
     /// let x = "(///)".to_string();
@@ -1598,25 +1545,23 @@ impl str {
     /// assert_eq!(d, &["(", "", "", ")"]);
     /// ```
     ///
-    /// Separators at the start or end of a string are neighbored
-    /// by empty strings.
+    /// 字串開頭或結尾的分隔符與空字串相鄰。
     ///
     /// ```
     /// let d: Vec<_> = "010".split("0").collect();
     /// assert_eq!(d, &["", "1", ""]);
     /// ```
     ///
-    /// When the empty string is used as a separator, it separates
-    /// every character in the string, along with the beginning
-    /// and end of the string.
+    /// 使用空字串作為分隔符時，它分隔字串中的每個字元，
+    /// 以及字串的開頭和結尾。
     ///
     /// ```
     /// let f: Vec<_> = "rust".split("").collect();
     /// assert_eq!(f, &["", "r", "u", "s", "t", ""]);
     /// ```
     ///
-    /// Contiguous separators can lead to possibly surprising behavior
-    /// when whitespace is used as the separator. This code is correct:
+    /// 使用空白字元作為分隔符時，連續的分隔符可能導致令人驚訝的行為。
+    /// 以下程式碼是正確的：
     ///
     /// ```
     /// let x = "    a  b c".to_string();
@@ -1625,13 +1570,13 @@ impl str {
     /// assert_eq!(d, &["", "", "", "", "a", "", "b", "c"]);
     /// ```
     ///
-    /// It does _not_ give you:
+    /// 它並_不_給你：
     ///
     /// ```,ignore
     /// assert_eq!(d, &["a", "b", "c"]);
     /// ```
     ///
-    /// Use [`split_whitespace`] for this behavior.
+    /// 若需要這種行為，請使用 [`split_whitespace`]。
     ///
     /// [`split_whitespace`]: str::split_whitespace
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -1646,19 +1591,18 @@ impl str {
         })
     }
 
-    /// Returns an iterator over substrings of this string slice, separated by
-    /// characters matched by a pattern.
+    /// 回傳此字串切片中由模式符合的字元分隔的子字串迭代器。
     ///
-    /// Differs from the iterator produced by `split` in that `split_inclusive`
-    /// leaves the matched part as the terminator of the substring.
+    /// 與 `split` 產生的迭代器不同之處在於 `split_inclusive`
+    /// 將符合的部分保留為子字串的終止符。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<&str> = "Mary had a little lamb\nlittle lamb\nlittle lamb."
@@ -1666,9 +1610,8 @@ impl str {
     /// assert_eq!(v, ["Mary had a little lamb\n", "little lamb\n", "little lamb."]);
     /// ```
     ///
-    /// If the last element of the string is matched,
-    /// that element will be considered the terminator of the preceding substring.
-    /// That substring will be the last item returned by the iterator.
+    /// 若字串的最後一個元素符合，該元素將被視為前面子字串的終止符。
+    /// 該子字串將是迭代器回傳的最後一項。
     ///
     /// ```
     /// let v: Vec<&str> = "Mary had a little lamb\nlittle lamb\nlittle lamb.\n"
@@ -1687,28 +1630,26 @@ impl str {
         })
     }
 
-    /// Returns an iterator over substrings of the given string slice, separated
-    /// by characters matched by a pattern and yielded in reverse order.
+    /// 回傳給定字串切片中由模式符合的字元分隔並以反序產生的子字串迭代器。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator requires that the pattern supports a reverse
-    /// search, and it will be a [`DoubleEndedIterator`] if a forward/reverse
-    /// search yields the same elements.
+    /// 回傳的迭代器要求模式支援反向搜尋，若正向/反向搜尋產生相同元素，
+    /// 它將是 [`DoubleEndedIterator`]。
     ///
-    /// For iterating from the front, the [`split`] method can be used.
+    /// 若要從前面迭代，可以使用 [`split`] 方法。
     ///
     /// [`split`]: str::split
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// let v: Vec<&str> = "Mary had a little lamb".rsplit(' ').collect();
@@ -1724,7 +1665,7 @@ impl str {
     /// assert_eq!(v, ["leopard", "tiger", "lion"]);
     /// ```
     ///
-    /// A more complex pattern, using a closure:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// let v: Vec<&str> = "abc1defXghi".rsplit(|c| c == '1' || c == 'X').collect();
@@ -1739,35 +1680,32 @@ impl str {
         RSplit(self.split(pat).0)
     }
 
-    /// Returns an iterator over substrings of the given string slice, separated
-    /// by characters matched by a pattern.
+    /// 回傳給定字串切片中由模式符合的字元分隔的子字串迭代器。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// Equivalent to [`split`], except that the trailing substring
-    /// is skipped if empty.
+    /// 等同於 [`split`]，但若尾隨子字串為空則跳過。
     ///
     /// [`split`]: str::split
     ///
-    /// This method can be used for string data that is _terminated_,
-    /// rather than _separated_ by a pattern.
+    /// 此方法可用於被模式_終止_而非_分隔_的字串資料。
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator will be a [`DoubleEndedIterator`] if the pattern
-    /// allows a reverse search and forward/reverse search yields the same
-    /// elements. This is true for, e.g., [`char`], but not for `&str`.
+    /// 若模式允許反向搜尋且正向/反向搜尋產生相同元素，
+    /// 回傳的迭代器將是 [`DoubleEndedIterator`]。
+    /// 例如 [`char`] 是這種情況，但 `&str` 不是。
     ///
-    /// If the pattern allows a reverse search but its results might differ
-    /// from a forward search, the [`rsplit_terminator`] method can be used.
+    /// 若模式允許反向搜尋但其結果可能與正向搜尋不同，
+    /// 可以使用 [`rsplit_terminator`] 方法。
     ///
     /// [`rsplit_terminator`]: str::rsplit_terminator
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<&str> = "A.B.".split_terminator('.').collect();
@@ -1785,35 +1723,30 @@ impl str {
         SplitTerminator(SplitInternal { allow_trailing_empty: false, ..self.split(pat).0 })
     }
 
-    /// Returns an iterator over substrings of `self`, separated by characters
-    /// matched by a pattern and yielded in reverse order.
+    /// 回傳 `self` 中由模式符合的字元分隔並以反序產生的子字串迭代器。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// Equivalent to [`split`], except that the trailing substring is
-    /// skipped if empty.
+    /// 等同於 [`split`]，但若尾隨子字串為空則跳過。
     ///
     /// [`split`]: str::split
     ///
-    /// This method can be used for string data that is _terminated_,
-    /// rather than _separated_ by a pattern.
+    /// 此方法可用於被模式_終止_而非_分隔_的字串資料。
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator requires that the pattern supports a
-    /// reverse search, and it will be double ended if a forward/reverse
-    /// search yields the same elements.
+    /// 回傳的迭代器要求模式支援反向搜尋，若正向/反向搜尋產生相同元素，
+    /// 它將是雙向迭代器。
     ///
-    /// For iterating from the front, the [`split_terminator`] method can be
-    /// used.
+    /// 若要從前面迭代，可以使用 [`split_terminator`] 方法。
     ///
     /// [`split_terminator`]: str::split_terminator
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<&str> = "A.B.".rsplit_terminator('.').collect();
@@ -1834,31 +1767,28 @@ impl str {
         RSplitTerminator(self.split_terminator(pat).0)
     }
 
-    /// Returns an iterator over substrings of the given string slice, separated
-    /// by a pattern, restricted to returning at most `n` items.
+    /// 回傳給定字串切片中由模式分隔的子字串迭代器，最多回傳 `n` 個項目。
     ///
-    /// If `n` substrings are returned, the last substring (the `n`th substring)
-    /// will contain the remainder of the string.
+    /// 若回傳了 `n` 個子字串，最後一個子字串（第 `n` 個子字串）
+    /// 將包含字串的其餘部分。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator will not be double ended, because it is
-    /// not efficient to support.
+    /// 回傳的迭代器不會是雙向迭代器，因為支援這一點效率不高。
     ///
-    /// If the pattern allows a reverse search, the [`rsplitn`] method can be
-    /// used.
+    /// 若模式允許反向搜尋，可以使用 [`rsplitn`] 方法。
     ///
     /// [`rsplitn`]: str::rsplitn
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// let v: Vec<&str> = "Mary had a little lambda".splitn(3, ' ').collect();
@@ -1874,7 +1804,7 @@ impl str {
     /// assert_eq!(v, [""]);
     /// ```
     ///
-    /// A more complex pattern, using a closure:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// let v: Vec<&str> = "abc1defXghi".splitn(2, |c| c == '1' || c == 'X').collect();
@@ -1886,31 +1816,29 @@ impl str {
         SplitN(SplitNInternal { iter: self.split(pat).0, count: n })
     }
 
-    /// Returns an iterator over substrings of this string slice, separated by a
-    /// pattern, starting from the end of the string, restricted to returning at
-    /// most `n` items.
+    /// 回傳此字串切片中由模式分隔的子字串迭代器，從字串結尾開始，
+    /// 最多回傳 `n` 個項目。
     ///
-    /// If `n` substrings are returned, the last substring (the `n`th substring)
-    /// will contain the remainder of the string.
+    /// 若回傳了 `n` 個子字串，最後一個子字串（第 `n` 個子字串）
+    /// 將包含字串的其餘部分。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator will not be double ended, because it is not
-    /// efficient to support.
+    /// 回傳的迭代器不會是雙向迭代器，因為支援這一點效率不高。
     ///
-    /// For splitting from the front, the [`splitn`] method can be used.
+    /// 若要從前面分割，可以使用 [`splitn`] 方法。
     ///
     /// [`splitn`]: str::splitn
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// let v: Vec<&str> = "Mary had a little lamb".rsplitn(3, ' ').collect();
@@ -1923,7 +1851,7 @@ impl str {
     /// assert_eq!(v, ["leopard", "lion::tiger"]);
     /// ```
     ///
-    /// A more complex pattern, using a closure:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// let v: Vec<&str> = "abc1defXghi".rsplitn(2, |c| c == '1' || c == 'X').collect();
@@ -1938,10 +1866,10 @@ impl str {
         RSplitN(self.splitn(n, pat).0)
     }
 
-    /// Splits the string on the first occurrence of the specified delimiter and
-    /// returns prefix before delimiter and suffix after delimiter.
+    /// 在指定分隔符的第一次出現處分割字串，
+    /// 回傳分隔符前的前綴和分隔符後的後綴。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("cfg".split_once('='), None);
@@ -1957,10 +1885,10 @@ impl str {
         unsafe { Some((self.get_unchecked(..start), self.get_unchecked(end..))) }
     }
 
-    /// Splits the string on the last occurrence of the specified delimiter and
-    /// returns prefix before delimiter and suffix after delimiter.
+    /// 在指定分隔符的最後一次出現處分割字串，
+    /// 回傳分隔符前的前綴和分隔符後的後綴。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("cfg".rsplit_once('='), None);
@@ -1979,27 +1907,26 @@ impl str {
         unsafe { Some((self.get_unchecked(..start), self.get_unchecked(end..))) }
     }
 
-    /// Returns an iterator over the disjoint matches of a pattern within the
-    /// given string slice.
+    /// 回傳給定字串切片中模式不重疊符合的迭代器。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator will be a [`DoubleEndedIterator`] if the pattern
-    /// allows a reverse search and forward/reverse search yields the same
-    /// elements. This is true for, e.g., [`char`], but not for `&str`.
+    /// 若模式允許反向搜尋且正向/反向搜尋產生相同元素，
+    /// 回傳的迭代器將是 [`DoubleEndedIterator`]。
+    /// 例如 [`char`] 是這種情況，但 `&str` 不是。
     ///
-    /// If the pattern allows a reverse search but its results might differ
-    /// from a forward search, the [`rmatches`] method can be used.
+    /// 若模式允許反向搜尋但其結果可能與正向搜尋不同，
+    /// 可以使用 [`rmatches`] 方法。
     ///
     /// [`rmatches`]: str::rmatches
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<&str> = "abcXXXabcYYYabc".matches("abc").collect();
@@ -2014,26 +1941,24 @@ impl str {
         Matches(MatchesInternal(pat.into_searcher(self)))
     }
 
-    /// Returns an iterator over the disjoint matches of a pattern within this
-    /// string slice, yielded in reverse order.
+    /// 回傳此字串切片中模式不重疊符合的迭代器，以反序產生。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator requires that the pattern supports a reverse
-    /// search, and it will be a [`DoubleEndedIterator`] if a forward/reverse
-    /// search yields the same elements.
+    /// 回傳的迭代器要求模式支援反向搜尋，若正向/反向搜尋產生相同元素，
+    /// 它將是 [`DoubleEndedIterator`]。
     ///
-    /// For iterating from the front, the [`matches`] method can be used.
+    /// 若要從前面迭代，可以使用 [`matches`] 方法。
     ///
     /// [`matches`]: str::matches
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<&str> = "abcXXXabcYYYabc".rmatches("abc").collect();
@@ -2051,30 +1976,28 @@ impl str {
         RMatches(self.matches(pat).0)
     }
 
-    /// Returns an iterator over the disjoint matches of a pattern within this string
-    /// slice as well as the index that the match starts at.
+    /// 回傳此字串切片中模式不重疊符合的迭代器，以及符合開始的索引。
     ///
-    /// For matches of `pat` within `self` that overlap, only the indices
-    /// corresponding to the first match are returned.
+    /// 對於 `self` 中 `pat` 重疊的符合，只回傳對應第一個符合的索引。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator will be a [`DoubleEndedIterator`] if the pattern
-    /// allows a reverse search and forward/reverse search yields the same
-    /// elements. This is true for, e.g., [`char`], but not for `&str`.
+    /// 若模式允許反向搜尋且正向/反向搜尋產生相同元素，
+    /// 回傳的迭代器將是 [`DoubleEndedIterator`]。
+    /// 例如 [`char`] 是這種情況，但 `&str` 不是。
     ///
-    /// If the pattern allows a reverse search but its results might differ
-    /// from a forward search, the [`rmatch_indices`] method can be used.
+    /// 若模式允許反向搜尋但其結果可能與正向搜尋不同，
+    /// 可以使用 [`rmatch_indices`] 方法。
     ///
     /// [`rmatch_indices`]: str::rmatch_indices
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<_> = "abcXXXabcYYYabc".match_indices("abc").collect();
@@ -2092,29 +2015,26 @@ impl str {
         MatchIndices(MatchIndicesInternal(pat.into_searcher(self)))
     }
 
-    /// Returns an iterator over the disjoint matches of a pattern within `self`,
-    /// yielded in reverse order along with the index of the match.
+    /// 回傳 `self` 中模式不重疊符合的迭代器，以反序產生並附帶符合的索引。
     ///
-    /// For matches of `pat` within `self` that overlap, only the indices
-    /// corresponding to the last match are returned.
+    /// 對於 `self` 中 `pat` 重疊的符合，只回傳對應最後一個符合的索引。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Iterator behavior
+    /// # 迭代器行為
     ///
-    /// The returned iterator requires that the pattern supports a reverse
-    /// search, and it will be a [`DoubleEndedIterator`] if a forward/reverse
-    /// search yields the same elements.
+    /// 回傳的迭代器要求模式支援反向搜尋，若正向/反向搜尋產生相同元素，
+    /// 它將是 [`DoubleEndedIterator`]。
     ///
-    /// For iterating from the front, the [`match_indices`] method can be used.
+    /// 若要從前面迭代，可以使用 [`match_indices`] 方法。
     ///
     /// [`match_indices`]: str::match_indices
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v: Vec<_> = "abcXXXabcYYYabc".rmatch_indices("abc").collect();
@@ -2135,12 +2055,11 @@ impl str {
         RMatchIndices(self.match_indices(pat).0)
     }
 
-    /// Returns a string slice with leading and trailing whitespace removed.
+    /// 回傳移除前導和尾隨空白字元的字串切片。
     ///
-    /// 'Whitespace' is defined according to the terms of the Unicode Derived
-    /// Core Property `White_Space`, which includes newlines.
+    /// 「空白」根據 Unicode 衍生核心屬性 `White_Space` 的定義，其中包括換行符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "\n Hello\tworld\t\n";
@@ -2156,28 +2075,26 @@ impl str {
         self.trim_matches(char::is_whitespace)
     }
 
-    /// Returns a string slice with leading whitespace removed.
+    /// 回傳移除前導空白字元的字串切片。
     ///
-    /// 'Whitespace' is defined according to the terms of the Unicode Derived
-    /// Core Property `White_Space`, which includes newlines.
+    /// 「空白」根據 Unicode 衍生核心屬性 `White_Space` 的定義，其中包括換行符。
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. `start` in this context means the first
-    /// position of that byte string; for a left-to-right language like English or
-    /// Russian, this will be left side, and for right-to-left languages like
-    /// Arabic or Hebrew, this will be the right side.
+    /// 字串是位元組序列。此情境中的 `start` 指該位元組字串的第一個位置；
+    /// 對於英語或俄語等從左到右的語言，這將是左側，
+    /// 對於阿拉伯語或希伯來語等從右到左的語言，這將是右側。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s = "\n Hello\tworld\t\n";
     /// assert_eq!("Hello\tworld\t\n", s.trim_start());
     /// ```
     ///
-    /// Directionality:
+    /// 方向性：
     ///
     /// ```
     /// let s = "  English  ";
@@ -2195,28 +2112,26 @@ impl str {
         self.trim_start_matches(char::is_whitespace)
     }
 
-    /// Returns a string slice with trailing whitespace removed.
+    /// 回傳移除尾隨空白字元的字串切片。
     ///
-    /// 'Whitespace' is defined according to the terms of the Unicode Derived
-    /// Core Property `White_Space`, which includes newlines.
+    /// 「空白」根據 Unicode 衍生核心屬性 `White_Space` 的定義，其中包括換行符。
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. `end` in this context means the last
-    /// position of that byte string; for a left-to-right language like English or
-    /// Russian, this will be right side, and for right-to-left languages like
-    /// Arabic or Hebrew, this will be the left side.
+    /// 字串是位元組序列。此情境中的 `end` 指該位元組字串的最後一個位置；
+    /// 對於英語或俄語等從左到右的語言，這將是右側，
+    /// 對於阿拉伯語或希伯來語等從右到左的語言，這將是左側。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s = "\n Hello\tworld\t\n";
     /// assert_eq!("\n Hello\tworld", s.trim_end());
     /// ```
     ///
-    /// Directionality:
+    /// 方向性：
     ///
     /// ```
     /// let s = "  English  ";
@@ -2234,21 +2149,19 @@ impl str {
         self.trim_end_matches(char::is_whitespace)
     }
 
-    /// Returns a string slice with leading whitespace removed.
+    /// 回傳移除前導空白字元的字串切片。
     ///
-    /// 'Whitespace' is defined according to the terms of the Unicode Derived
-    /// Core Property `White_Space`.
+    /// 「空白」根據 Unicode 衍生核心屬性 `White_Space` 的定義。
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. 'Left' in this context means the first
-    /// position of that byte string; for a language like Arabic or Hebrew
-    /// which are 'right to left' rather than 'left to right', this will be
-    /// the _right_ side, not the left.
+    /// 字串是位元組序列。此情境中的「左」指該位元組字串的第一個位置；
+    /// 對於阿拉伯語或希伯來語等「從右到左」而非「從左到右」的語言，
+    /// 這將是_右_側，而非左側。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s = " Hello\tworld\t";
@@ -2256,7 +2169,7 @@ impl str {
     /// assert_eq!("Hello\tworld\t", s.trim_left());
     /// ```
     ///
-    /// Directionality:
+    /// 方向性：
     ///
     /// ```
     /// let s = "  English";
@@ -2274,21 +2187,19 @@ impl str {
         self.trim_start()
     }
 
-    /// Returns a string slice with trailing whitespace removed.
+    /// 回傳移除尾隨空白字元的字串切片。
     ///
-    /// 'Whitespace' is defined according to the terms of the Unicode Derived
-    /// Core Property `White_Space`.
+    /// 「空白」根據 Unicode 衍生核心屬性 `White_Space` 的定義。
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. 'Right' in this context means the last
-    /// position of that byte string; for a language like Arabic or Hebrew
-    /// which are 'right to left' rather than 'left to right', this will be
-    /// the _left_ side, not the right.
+    /// 字串是位元組序列。此情境中的「右」指該位元組字串的最後一個位置；
+    /// 對於阿拉伯語或希伯來語等「從右到左」而非「從左到右」的語言，
+    /// 這將是_左_側，而非右側。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s = " Hello\tworld\t";
@@ -2296,7 +2207,7 @@ impl str {
     /// assert_eq!(" Hello\tworld", s.trim_right());
     /// ```
     ///
-    /// Directionality:
+    /// 方向性：
     ///
     /// ```
     /// let s = "English  ";
@@ -2314,18 +2225,17 @@ impl str {
         self.trim_end()
     }
 
-    /// Returns a string slice with all prefixes and suffixes that match a
-    /// pattern repeatedly removed.
+    /// 回傳反覆移除所有符合模式的前綴和後綴的字串切片。
     ///
-    /// The [pattern] can be a [`char`], a slice of [`char`]s, or a function
-    /// or closure that determines if a character matches.
+    /// [模式][pattern]可以是 [`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// assert_eq!("11foo1bar11".trim_matches('1'), "foo1bar");
@@ -2335,7 +2245,7 @@ impl str {
     /// assert_eq!("12foo1bar12".trim_matches(x), "foo1bar");
     /// ```
     ///
-    /// A more complex pattern, using a closure:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// assert_eq!("1foo1barXX".trim_matches(|c| c == '1' || c == 'X'), "foo1bar");
@@ -2362,23 +2272,21 @@ impl str {
         unsafe { self.get_unchecked(i..j) }
     }
 
-    /// Returns a string slice with all prefixes that match a pattern
-    /// repeatedly removed.
+    /// 回傳反覆移除所有符合模式的前綴的字串切片。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. `start` in this context means the first
-    /// position of that byte string; for a left-to-right language like English or
-    /// Russian, this will be left side, and for right-to-left languages like
-    /// Arabic or Hebrew, this will be the right side.
+    /// 字串是位元組序列。此情境中的 `start` 指該位元組字串的第一個位置；
+    /// 對於英語或俄語等從左到右的語言，這將是左側，
+    /// 對於阿拉伯語或希伯來語等從右到左的語言，這將是右側。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("11foo1bar11".trim_start_matches('1'), "foo1bar11");
@@ -2400,21 +2308,21 @@ impl str {
         unsafe { self.get_unchecked(i..self.len()) }
     }
 
-    /// Returns a string slice with the prefix removed.
+    /// 回傳移除前綴的字串切片。
     ///
-    /// If the string starts with the pattern `prefix`, returns the substring after the prefix,
-    /// wrapped in `Some`. Unlike [`trim_start_matches`], this method removes the prefix exactly once.
+    /// 若字串以模式 `prefix` 開頭，回傳前綴後的子字串，包裹在 `Some` 中。
+    /// 與 [`trim_start_matches`] 不同，此方法只移除前綴一次。
     ///
-    /// If the string does not start with `prefix`, returns `None`.
+    /// 若字串不以 `prefix` 開頭，回傳 `None`。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     /// [`trim_start_matches`]: Self::trim_start_matches
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("foo:bar".strip_prefix("foo:"), Some("bar"));
@@ -2428,21 +2336,21 @@ impl str {
         prefix.strip_prefix_of(self)
     }
 
-    /// Returns a string slice with the suffix removed.
+    /// 回傳移除後綴的字串切片。
     ///
-    /// If the string ends with the pattern `suffix`, returns the substring before the suffix,
-    /// wrapped in `Some`.  Unlike [`trim_end_matches`], this method removes the suffix exactly once.
+    /// 若字串以模式 `suffix` 結尾，回傳後綴前的子字串，包裹在 `Some` 中。
+    /// 與 [`trim_end_matches`] 不同，此方法只移除後綴一次。
     ///
-    /// If the string does not end with `suffix`, returns `None`.
+    /// 若字串不以 `suffix` 結尾，回傳 `None`。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     /// [`trim_end_matches`]: Self::trim_end_matches
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("bar:foo".strip_suffix(":foo"), Some("bar"));
@@ -2459,24 +2367,24 @@ impl str {
         suffix.strip_suffix_of(self)
     }
 
-    /// Returns a string slice with the prefix and suffix removed.
+    /// 回傳移除前綴和後綴的字串切片。
     ///
-    /// If the string starts with the pattern `prefix` and ends with the pattern `suffix`, returns
-    /// the substring after the prefix and before the suffix, wrapped in `Some`.
-    /// Unlike [`trim_start_matches`] and [`trim_end_matches`], this method removes both the prefix
-    /// and suffix exactly once.
+    /// 若字串以模式 `prefix` 開頭且以模式 `suffix` 結尾，
+    /// 回傳前綴後和後綴前的子字串，包裹在 `Some` 中。
+    /// 與 [`trim_start_matches`] 和 [`trim_end_matches`] 不同，
+    /// 此方法各只移除前綴和後綴一次。
     ///
-    /// If the string does not start with `prefix` or does not end with `suffix`, returns `None`.
+    /// 若字串不以 `prefix` 開頭或不以 `suffix` 結尾，回傳 `None`。
     ///
-    /// Each [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// 每個[模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     /// [`trim_start_matches`]: Self::trim_start_matches
     /// [`trim_end_matches`]: Self::trim_end_matches
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(strip_circumfix)]
@@ -2495,22 +2403,22 @@ impl str {
         self.strip_prefix(prefix)?.strip_suffix(suffix)
     }
 
-    /// Returns a string slice with the optional prefix removed.
+    /// 回傳移除可選前綴的字串切片。
     ///
-    /// If the string starts with the pattern `prefix`, returns the substring after the prefix.
-    /// Unlike [`strip_prefix`], this method always returns `&str` for easy method chaining,
-    /// instead of returning [`Option<&str>`].
+    /// 若字串以模式 `prefix` 開頭，回傳前綴後的子字串。
+    /// 與 [`strip_prefix`] 不同，此方法始終回傳 `&str` 以便方法鏈接，
+    /// 而非回傳 [`Option<&str>`]。
     ///
-    /// If the string does not start with `prefix`, returns the original string unchanged.
+    /// 若字串不以 `prefix` 開頭，回傳原始字串不變。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     /// [`strip_prefix`]: Self::strip_prefix
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(trim_prefix_suffix)]
@@ -2532,22 +2440,22 @@ impl str {
         prefix.strip_prefix_of(self).unwrap_or(self)
     }
 
-    /// Returns a string slice with the optional suffix removed.
+    /// 回傳移除可選後綴的字串切片。
     ///
-    /// If the string ends with the pattern `suffix`, returns the substring before the suffix.
-    /// Unlike [`strip_suffix`], this method always returns `&str` for easy method chaining,
-    /// instead of returning [`Option<&str>`].
+    /// 若字串以模式 `suffix` 結尾，回傳後綴前的子字串。
+    /// 與 [`strip_suffix`] 不同，此方法始終回傳 `&str` 以便方法鏈接，
+    /// 而非回傳 [`Option<&str>`]。
     ///
-    /// If the string does not end with `suffix`, returns the original string unchanged.
+    /// 若字串不以 `suffix` 結尾，回傳原始字串不變。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     /// [`strip_suffix`]: Self::strip_suffix
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(trim_prefix_suffix)]
@@ -2572,25 +2480,23 @@ impl str {
         suffix.strip_suffix_of(self).unwrap_or(self)
     }
 
-    /// Returns a string slice with all suffixes that match a pattern
-    /// repeatedly removed.
+    /// 回傳反覆移除所有符合模式的後綴的字串切片。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. `end` in this context means the last
-    /// position of that byte string; for a left-to-right language like English or
-    /// Russian, this will be right side, and for right-to-left languages like
-    /// Arabic or Hebrew, this will be the left side.
+    /// 字串是位元組序列。此情境中的 `end` 指該位元組字串的最後一個位置；
+    /// 對於英語或俄語等從左到右的語言，這將是右側，
+    /// 對於阿拉伯語或希伯來語等從右到左的語言，這將是左側。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// assert_eq!("11foo1bar11".trim_end_matches('1'), "11foo1bar");
@@ -2600,7 +2506,7 @@ impl str {
     /// assert_eq!("12foo1bar12".trim_end_matches(x), "12foo1bar");
     /// ```
     ///
-    /// A more complex pattern, using a closure:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// assert_eq!("1fooX".trim_end_matches(|c| c == '1' || c == 'X'), "1foo");
@@ -2621,23 +2527,21 @@ impl str {
         unsafe { self.get_unchecked(0..j) }
     }
 
-    /// Returns a string slice with all prefixes that match a pattern
-    /// repeatedly removed.
+    /// 回傳反覆移除所有符合模式的前綴的字串切片。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. 'Left' in this context means the first
-    /// position of that byte string; for a language like Arabic or Hebrew
-    /// which are 'right to left' rather than 'left to right', this will be
-    /// the _right_ side, not the left.
+    /// 字串是位元組序列。此情境中的「左」指該位元組字串的第一個位置；
+    /// 對於阿拉伯語或希伯來語等「從右到左」而非「從左到右」的語言，
+    /// 這將是_右_側，而非左側。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("11foo1bar11".trim_left_matches('1'), "foo1bar11");
@@ -2656,25 +2560,23 @@ impl str {
         self.trim_start_matches(pat)
     }
 
-    /// Returns a string slice with all suffixes that match a pattern
-    /// repeatedly removed.
+    /// 回傳反覆移除所有符合模式的後綴的字串切片。
     ///
-    /// The [pattern] can be a `&str`, [`char`], a slice of [`char`]s, or a
-    /// function or closure that determines if a character matches.
+    /// [模式][pattern]可以是 `&str`、[`char`]、[`char`] 的切片，或
+    /// 判斷字元是否符合的函式或閉包。
     ///
     /// [`char`]: prim@char
     /// [pattern]: self::pattern
     ///
-    /// # Text directionality
+    /// # 文字方向性
     ///
-    /// A string is a sequence of bytes. 'Right' in this context means the last
-    /// position of that byte string; for a language like Arabic or Hebrew
-    /// which are 'right to left' rather than 'left to right', this will be
-    /// the _left_ side, not the right.
+    /// 字串是位元組序列。此情境中的「右」指該位元組字串的最後一個位置；
+    /// 對於阿拉伯語或希伯來語等「從右到左」而非「從左到右」的語言，
+    /// 這將是_左_側，而非右側。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Simple patterns:
+    /// 簡單模式：
     ///
     /// ```
     /// assert_eq!("11foo1bar11".trim_right_matches('1'), "11foo1bar");
@@ -2684,7 +2586,7 @@ impl str {
     /// assert_eq!("12foo1bar12".trim_right_matches(x), "12foo1bar");
     /// ```
     ///
-    /// A more complex pattern, using a closure:
+    /// 使用閉包的更複雜模式：
     ///
     /// ```
     /// assert_eq!("1fooX".trim_right_matches(|c| c == '1' || c == 'X'), "1foo");
@@ -2702,26 +2604,23 @@ impl str {
         self.trim_end_matches(pat)
     }
 
-    /// Parses this string slice into another type.
+    /// 將此字串切片解析為另一種型別。
     ///
-    /// Because `parse` is so general, it can cause problems with type
-    /// inference. As such, `parse` is one of the few times you'll see
-    /// the syntax affectionately known as the 'turbofish': `::<>`. This
-    /// helps the inference algorithm understand specifically which type
-    /// you're trying to parse into.
+    /// 由於 `parse` 非常通用，它可能導致型別推斷問題。因此，
+    /// `parse` 是少數幾個您會看到親切地稱為「渦輪魚」語法 `::<>` 的場合之一。
+    /// 這有助於推斷演算法了解您具體嘗試解析為哪種型別。
     ///
-    /// `parse` can parse into any type that implements the [`FromStr`] trait.
+    /// `parse` 可以解析為任何實作 [`FromStr`] 特徵的型別。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Will return [`Err`] if it's not possible to parse this string slice into
-    /// the desired type.
+    /// 若無法將此字串切片解析為所需型別，將回傳 [`Err`]。
     ///
     /// [`Err`]: FromStr::Err
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let four: u32 = "4".parse().unwrap();
@@ -2729,7 +2628,7 @@ impl str {
     /// assert_eq!(4, four);
     /// ```
     ///
-    /// Using the 'turbofish' instead of annotating `four`:
+    /// 使用「渦輪魚」而非標注 `four`：
     ///
     /// ```
     /// let four = "4".parse::<u32>();
@@ -2737,7 +2636,7 @@ impl str {
     /// assert_eq!(Ok(4), four);
     /// ```
     ///
-    /// Failing to parse:
+    /// 解析失敗：
     ///
     /// ```
     /// let nope = "j".parse::<u32>();
@@ -2750,11 +2649,11 @@ impl str {
         FromStr::from_str(self)
     }
 
-    /// Checks if all characters in this string are within the ASCII range.
+    /// 檢查此字串中的所有字元是否都在 ASCII 範圍內。
     ///
-    /// An empty string returns `true`.
+    /// 空字串回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let ascii = "hello!\n";
@@ -2774,8 +2673,8 @@ impl str {
         self.as_bytes().is_ascii()
     }
 
-    /// If this string slice [`is_ascii`](Self::is_ascii), returns it as a slice
-    /// of [ASCII characters](`ascii::Char`), otherwise returns `None`.
+    /// 若此字串切片 [`is_ascii`](Self::is_ascii)，則將其作為
+    /// [ASCII 字元][`ascii::Char`] 的切片回傳，否則回傳 `None`。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[must_use]
     #[inline]
@@ -2784,12 +2683,11 @@ impl str {
         self.as_bytes().as_ascii()
     }
 
-    /// Converts this string slice into a slice of [ASCII characters](ascii::Char),
-    /// without checking whether they are valid.
+    /// 將此字串切片轉換為 [ASCII 字元](ascii::Char) 的切片，不檢查是否有效。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Every character in this string must be ASCII, or else this is UB.
+    /// 此字串中的每個字元都必須是 ASCII，否則為未定義行為。
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[must_use]
     #[inline]
@@ -2805,12 +2703,12 @@ impl str {
         unsafe { self.as_bytes().as_ascii_unchecked() }
     }
 
-    /// Checks that two strings are an ASCII case-insensitive match.
+    /// 檢查兩個字串是否為 ASCII 不區分大小寫的符合。
     ///
-    /// Same as `to_ascii_lowercase(a) == to_ascii_lowercase(b)`,
-    /// but without allocating and copying temporaries.
+    /// 等同於 `to_ascii_lowercase(a) == to_ascii_lowercase(b)`，
+    /// 但不分配或複製臨時值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!("Ferris".eq_ignore_ascii_case("FERRIS"));
@@ -2825,17 +2723,17 @@ impl str {
         self.as_bytes().eq_ignore_ascii_case(other.as_bytes())
     }
 
-    /// Converts this string to its ASCII upper case equivalent in-place.
+    /// 就地將此字串轉換為其 ASCII 大寫等效值。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 對映至 'A' 到 'Z'，
+    /// 但非 ASCII 字母不變。
     ///
-    /// To return a new uppercased value without modifying the existing one, use
-    /// [`to_ascii_uppercase()`].
+    /// 若要回傳新的大寫值而不修改現有值，請使用
+    /// [`to_ascii_uppercase()`]。
     ///
     /// [`to_ascii_uppercase()`]: #method.to_ascii_uppercase
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("Grüße, Jürgen ❤");
@@ -2853,17 +2751,17 @@ impl str {
         me.make_ascii_uppercase()
     }
 
-    /// Converts this string to its ASCII lower case equivalent in-place.
+    /// 就地將此字串轉換為其 ASCII 小寫等效值。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 對映至 'a' 到 'z'，
+    /// 但非 ASCII 字母不變。
     ///
-    /// To return a new lowercased value without modifying the existing one, use
-    /// [`to_ascii_lowercase()`].
+    /// 若要回傳新的小寫值而不修改現有值，請使用
+    /// [`to_ascii_lowercase()`]。
     ///
     /// [`to_ascii_lowercase()`]: #method.to_ascii_lowercase
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut s = String::from("GRÜßE, JÜRGEN ❤");
@@ -2881,14 +2779,13 @@ impl str {
         me.make_ascii_lowercase()
     }
 
-    /// Returns a string slice with leading ASCII whitespace removed.
+    /// 回傳移除前導 ASCII 空白字元的字串切片。
     ///
-    /// 'Whitespace' refers to the definition used by
-    /// [`u8::is_ascii_whitespace`].
+    /// 「空白」是指 [`u8::is_ascii_whitespace`] 所使用的定義。
     ///
     /// [`u8::is_ascii_whitespace`]: u8::is_ascii_whitespace
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(" \t \u{3000}hello world\n".trim_ascii_start(), "\u{3000}hello world\n");
@@ -2906,14 +2803,13 @@ impl str {
         unsafe { core::str::from_utf8_unchecked(self.as_bytes().trim_ascii_start()) }
     }
 
-    /// Returns a string slice with trailing ASCII whitespace removed.
+    /// 回傳移除尾隨 ASCII 空白字元的字串切片。
     ///
-    /// 'Whitespace' refers to the definition used by
-    /// [`u8::is_ascii_whitespace`].
+    /// 「空白」是指 [`u8::is_ascii_whitespace`] 所使用的定義。
     ///
     /// [`u8::is_ascii_whitespace`]: u8::is_ascii_whitespace
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("\r hello world\u{3000}\n ".trim_ascii_end(), "\r hello world\u{3000}");
@@ -2931,15 +2827,13 @@ impl str {
         unsafe { core::str::from_utf8_unchecked(self.as_bytes().trim_ascii_end()) }
     }
 
-    /// Returns a string slice with leading and trailing ASCII whitespace
-    /// removed.
+    /// 回傳移除前導和尾隨 ASCII 空白字元的字串切片。
     ///
-    /// 'Whitespace' refers to the definition used by
-    /// [`u8::is_ascii_whitespace`].
+    /// 「空白」是指 [`u8::is_ascii_whitespace`] 所使用的定義。
     ///
     /// [`u8::is_ascii_whitespace`]: u8::is_ascii_whitespace
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("\r hello world\n ".trim_ascii(), "hello world");
@@ -2957,14 +2851,13 @@ impl str {
         unsafe { core::str::from_utf8_unchecked(self.as_bytes().trim_ascii()) }
     }
 
-    /// Returns an iterator that escapes each char in `self` with [`char::escape_debug`].
+    /// 回傳使用 [`char::escape_debug`] 轉義 `self` 中每個字元的迭代器。
     ///
-    /// Note: only extended grapheme codepoints that begin the string will be
-    /// escaped.
+    /// 注意：只有字串開頭的擴展字素碼點才會被轉義。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// As an iterator:
+    /// 作為迭代器：
     ///
     /// ```
     /// for c in "❤\n!".escape_debug() {
@@ -2973,20 +2866,20 @@ impl str {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", "❤\n!".escape_debug());
     /// ```
     ///
     ///
-    /// Both are equivalent to:
+    /// 兩者都等同於：
     ///
     /// ```
     /// println!("❤\\n!");
     /// ```
     ///
-    /// Using `to_string`:
+    /// 使用 `to_string`：
     ///
     /// ```
     /// assert_eq!("❤\n!".escape_debug().to_string(), "❤\\n!");
@@ -3006,11 +2899,11 @@ impl str {
         }
     }
 
-    /// Returns an iterator that escapes each char in `self` with [`char::escape_default`].
+    /// 回傳使用 [`char::escape_default`] 轉義 `self` 中每個字元的迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// As an iterator:
+    /// 作為迭代器：
     ///
     /// ```
     /// for c in "❤\n!".escape_default() {
@@ -3019,20 +2912,20 @@ impl str {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", "❤\n!".escape_default());
     /// ```
     ///
     ///
-    /// Both are equivalent to:
+    /// 兩者都等同於：
     ///
     /// ```
     /// println!("\\u{{2764}}\\n!");
     /// ```
     ///
-    /// Using `to_string`:
+    /// 使用 `to_string`：
     ///
     /// ```
     /// assert_eq!("❤\n!".escape_default().to_string(), "\\u{2764}\\n!");
@@ -3044,11 +2937,11 @@ impl str {
         EscapeDefault { inner: self.chars().flat_map(CharEscapeDefault) }
     }
 
-    /// Returns an iterator that escapes each char in `self` with [`char::escape_unicode`].
+    /// 回傳使用 [`char::escape_unicode`] 轉義 `self` 中每個字元的迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// As an iterator:
+    /// 作為迭代器：
     ///
     /// ```
     /// for c in "❤\n!".escape_unicode() {
@@ -3057,20 +2950,20 @@ impl str {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", "❤\n!".escape_unicode());
     /// ```
     ///
     ///
-    /// Both are equivalent to:
+    /// 兩者都等同於：
     ///
     /// ```
     /// println!("\\u{{2764}}\\u{{a}}\\u{{21}}");
     /// ```
     ///
-    /// Using `to_string`:
+    /// 使用 `to_string`：
     ///
     /// ```
     /// assert_eq!("❤\n!".escape_unicode().to_string(), "\\u{2764}\\u{a}\\u{21}");
@@ -3082,22 +2975,19 @@ impl str {
         EscapeUnicode { inner: self.chars().flat_map(CharEscapeUnicode) }
     }
 
-    /// Returns the range that a substring points to.
+    /// 回傳子字串指向的範圍。
     ///
-    /// Returns `None` if `substr` does not point within `self`.
+    /// 若 `substr` 不指向 `self` 內部，則回傳 `None`。
     ///
-    /// Unlike [`str::find`], **this does not search through the string**.
-    /// Instead, it uses pointer arithmetic to find where in the string
-    /// `substr` is derived from.
+    /// 與 [`str::find`] 不同，**此方法不搜尋字串**。
+    /// 而是使用指標算術來找出字串中 `substr` 的來源位置。
     ///
-    /// This is useful for extending [`str::split`] and similar methods.
+    /// 這對於擴展 [`str::split`] 和類似方法很有用。
     ///
-    /// Note that this method may return false positives (typically either
-    /// `Some(0..0)` or `Some(self.len()..self.len())`) if `substr` is a
-    /// zero-length `str` that points at the beginning or end of another,
-    /// independent, `str`.
+    /// 請注意，若 `substr` 是指向另一個獨立 `str` 開頭或結尾的零長度 `str`，
+    /// 此方法可能回傳偽陽性（通常為 `Some(0..0)` 或 `Some(self.len()..self.len())`）。
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// #![feature(substr_range)]
     ///
@@ -3115,11 +3005,10 @@ impl str {
         self.as_bytes().subslice_range(substr.as_bytes())
     }
 
-    /// Returns the same string as a string slice `&str`.
+    /// 將相同的字串作為字串切片 `&str` 回傳。
     ///
-    /// This method is redundant when used directly on `&str`, but
-    /// it helps dereferencing other string-like types to string slices,
-    /// for example references to `Box<str>` or `Arc<str>`.
+    /// 此方法在直接用於 `&str` 時是多餘的，但它有助於將其他類字串型別
+    /// 解參考為字串切片，例如 `Box<str>` 或 `Arc<str>` 的參考。
     #[inline]
     #[unstable(feature = "str_as_str", issue = "130366")]
     pub const fn as_str(&self) -> &str {
@@ -3139,7 +3028,7 @@ impl const AsRef<[u8]> for str {
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl const Default for &str {
-    /// Creates an empty str
+    /// 建立空的 str
     #[inline]
     fn default() -> Self {
         ""
@@ -3149,7 +3038,7 @@ impl const Default for &str {
 #[stable(feature = "default_mut_str", since = "1.28.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl const Default for &mut str {
-    /// Creates an empty mutable str
+    /// 建立空的可變 str
     #[inline]
     fn default() -> Self {
         // SAFETY: The empty string is valid UTF-8.
@@ -3158,7 +3047,7 @@ impl const Default for &mut str {
 }
 
 impl_fn_for_zst! {
-    /// A nameable, cloneable fn type
+    /// 可命名、可複製的函式型別
     #[derive(Clone)]
     struct LinesMap impl<'a> Fn = |line: &'a str| -> &'a str {
         let Some(line) = line.strip_suffix('\n') else { return line };

@@ -1,13 +1,12 @@
-//! Constants for the `f64` double-precision floating point type.
+//! `f64` 雙精度浮點型別的常數。
 //!
-//! *[See also the `f64` primitive type][f64].*
+//! *[另請參閱 `f64` 基本型別][f64]。*
 //!
-//! Mathematically significant numbers are provided in the `consts` sub-module.
+//! 數學上重要的數值提供於 `consts` 子模組中。
 //!
-//! For the constants defined directly in this module
-//! (as distinct from those defined in the `consts` sub-module),
-//! new code should instead use the associated constants
-//! defined directly on the `f64` type.
+//! 對於直接在此模組中定義的常數
+//!（與定義在 `consts` 子模組中的常數不同），
+//! 新程式碼應改用直接定義在 `f64` 型別上的關聯常數。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -16,10 +15,10 @@ use crate::num::FpCategory;
 use crate::panic::const_assert;
 use crate::{intrinsics, mem};
 
-/// The radix or base of the internal representation of `f64`.
-/// Use [`f64::RADIX`] instead.
+/// `f64` 內部表示的基數（radix）。
+/// 請改用 [`f64::RADIX`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -34,10 +33,10 @@ use crate::{intrinsics, mem};
 #[rustc_diagnostic_item = "f64_legacy_const_radix"]
 pub const RADIX: u32 = f64::RADIX;
 
-/// Number of significant digits in base 2.
-/// Use [`f64::MANTISSA_DIGITS`] instead.
+/// 以 2 為底的有效數字位數。
+/// 請改用 [`f64::MANTISSA_DIGITS`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -55,10 +54,10 @@ pub const RADIX: u32 = f64::RADIX;
 #[rustc_diagnostic_item = "f64_legacy_const_mantissa_dig"]
 pub const MANTISSA_DIGITS: u32 = f64::MANTISSA_DIGITS;
 
-/// Approximate number of significant digits in base 10.
-/// Use [`f64::DIGITS`] instead.
+/// 以 10 為底的近似有效數字位數。
+/// 請改用 [`f64::DIGITS`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -73,14 +72,14 @@ pub const MANTISSA_DIGITS: u32 = f64::MANTISSA_DIGITS;
 #[rustc_diagnostic_item = "f64_legacy_const_digits"]
 pub const DIGITS: u32 = f64::DIGITS;
 
-/// [Machine epsilon] value for `f64`.
-/// Use [`f64::EPSILON`] instead.
+/// `f64` 的[機器 epsilon][Machine epsilon] 值。
+/// 請改用 [`f64::EPSILON`]。
 ///
-/// This is the difference between `1.0` and the next larger representable number.
+/// 這是 `1.0` 與下一個較大的可表示數之間的差值。
 ///
 /// [Machine epsilon]: https://en.wikipedia.org/wiki/Machine_epsilon
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -95,10 +94,10 @@ pub const DIGITS: u32 = f64::DIGITS;
 #[rustc_diagnostic_item = "f64_legacy_const_epsilon"]
 pub const EPSILON: f64 = f64::EPSILON;
 
-/// Smallest finite `f64` value.
-/// Use [`f64::MIN`] instead.
+/// 最小的有限 `f64` 值。
+/// 請改用 [`f64::MIN`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -113,10 +112,10 @@ pub const EPSILON: f64 = f64::EPSILON;
 #[rustc_diagnostic_item = "f64_legacy_const_min"]
 pub const MIN: f64 = f64::MIN;
 
-/// Smallest positive normal `f64` value.
-/// Use [`f64::MIN_POSITIVE`] instead.
+/// 最小的正規範 `f64` 正值。
+/// 請改用 [`f64::MIN_POSITIVE`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -131,10 +130,10 @@ pub const MIN: f64 = f64::MIN;
 #[rustc_diagnostic_item = "f64_legacy_const_min_positive"]
 pub const MIN_POSITIVE: f64 = f64::MIN_POSITIVE;
 
-/// Largest finite `f64` value.
-/// Use [`f64::MAX`] instead.
+/// 最大的有限 `f64` 值。
+/// 請改用 [`f64::MAX`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -149,10 +148,10 @@ pub const MIN_POSITIVE: f64 = f64::MIN_POSITIVE;
 #[rustc_diagnostic_item = "f64_legacy_const_max"]
 pub const MAX: f64 = f64::MAX;
 
-/// One greater than the minimum possible normal power of 2 exponent.
-/// Use [`f64::MIN_EXP`] instead.
+/// 比最小可能的正規範 2 次方指數大一。
+/// 請改用 [`f64::MIN_EXP`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -167,10 +166,10 @@ pub const MAX: f64 = f64::MAX;
 #[rustc_diagnostic_item = "f64_legacy_const_min_exp"]
 pub const MIN_EXP: i32 = f64::MIN_EXP;
 
-/// Maximum possible power of 2 exponent.
-/// Use [`f64::MAX_EXP`] instead.
+/// 最大可能的 2 次方指數。
+/// 請改用 [`f64::MAX_EXP`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -185,10 +184,10 @@ pub const MIN_EXP: i32 = f64::MIN_EXP;
 #[rustc_diagnostic_item = "f64_legacy_const_max_exp"]
 pub const MAX_EXP: i32 = f64::MAX_EXP;
 
-/// Minimum possible normal power of 10 exponent.
-/// Use [`f64::MIN_10_EXP`] instead.
+/// 最小可能的正規範 10 次方指數。
+/// 請改用 [`f64::MIN_10_EXP`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -203,10 +202,10 @@ pub const MAX_EXP: i32 = f64::MAX_EXP;
 #[rustc_diagnostic_item = "f64_legacy_const_min_10_exp"]
 pub const MIN_10_EXP: i32 = f64::MIN_10_EXP;
 
-/// Maximum possible power of 10 exponent.
-/// Use [`f64::MAX_10_EXP`] instead.
+/// 最大可能的 10 次方指數。
+/// 請改用 [`f64::MAX_10_EXP`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -221,10 +220,10 @@ pub const MIN_10_EXP: i32 = f64::MIN_10_EXP;
 #[rustc_diagnostic_item = "f64_legacy_const_max_10_exp"]
 pub const MAX_10_EXP: i32 = f64::MAX_10_EXP;
 
-/// Not a Number (NaN).
-/// Use [`f64::NAN`] instead.
+/// 非數值（NaN）。
+/// 請改用 [`f64::NAN`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -239,10 +238,10 @@ pub const MAX_10_EXP: i32 = f64::MAX_10_EXP;
 #[rustc_diagnostic_item = "f64_legacy_const_nan"]
 pub const NAN: f64 = f64::NAN;
 
-/// Infinity (∞).
-/// Use [`f64::INFINITY`] instead.
+/// 無限大（∞）。
+/// 請改用 [`f64::INFINITY`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -257,10 +256,10 @@ pub const NAN: f64 = f64::NAN;
 #[rustc_diagnostic_item = "f64_legacy_const_infinity"]
 pub const INFINITY: f64 = f64::INFINITY;
 
-/// Negative infinity (−∞).
-/// Use [`f64::NEG_INFINITY`] instead.
+/// 負無限大（−∞）。
+/// 請改用 [`f64::NEG_INFINITY`]。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```rust
 /// // deprecated way
@@ -275,27 +274,27 @@ pub const INFINITY: f64 = f64::INFINITY;
 #[rustc_diagnostic_item = "f64_legacy_const_neg_infinity"]
 pub const NEG_INFINITY: f64 = f64::NEG_INFINITY;
 
-/// Basic mathematical constants.
+/// 基本數學常數。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "f64_consts_mod"]
 pub mod consts {
     // FIXME: replace with mathematical constants from cmath.
 
-    /// Archimedes' constant (π)
+    /// 阿基米德常數（π）
     #[stable(feature = "rust1", since = "1.0.0")]
     pub const PI: f64 = 3.14159265358979323846264338327950288_f64;
 
-    /// The full circle constant (τ)
+    /// 全圓常數（τ）
     ///
-    /// Equal to 2π.
+    /// 等於 2π。
     #[stable(feature = "tau_constant", since = "1.47.0")]
     pub const TAU: f64 = 6.28318530717958647692528676655900577_f64;
 
-    /// The golden ratio (φ)
+    /// 黃金比例（φ）
     #[stable(feature = "euler_gamma_golden_ratio", since = "1.94.0")]
     pub const GOLDEN_RATIO: f64 = 1.618033988749894848204586834365638118_f64;
 
-    /// The Euler-Mascheroni constant (γ)
+    /// 歐拉-馬斯刻若尼常數（γ）
     #[stable(feature = "euler_gamma_golden_ratio", since = "1.94.0")]
     pub const EULER_GAMMA: f64 = 0.577215664901532860606512090082402431_f64;
 
@@ -356,7 +355,7 @@ pub mod consts {
     #[unstable(feature = "more_float_constants", issue = "146939")]
     pub const FRAC_1_SQRT_3: f64 = 0.577350269189625764509148780501957456_f64;
 
-    /// Euler's number (e)
+    /// 歐拉數（e）
     #[stable(feature = "rust1", since = "1.0.0")]
     pub const E: f64 = 2.71828182845904523536028747135266250_f64;
 
@@ -386,32 +385,32 @@ pub mod consts {
 }
 
 impl f64 {
-    /// The radix or base of the internal representation of `f64`.
+    /// `f64` 內部表示的基數（radix）。
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const RADIX: u32 = 2;
 
-    /// Number of significant digits in base 2.
+    /// 以 2 為底的有效數字位數。
     ///
-    /// Note that the size of the mantissa in the bitwise representation is one
-    /// smaller than this since the leading 1 is not stored explicitly.
+    /// 請注意，位元表示中尾數的大小比此值小一，
+    /// 因為前導 1 不是明確儲存的。
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MANTISSA_DIGITS: u32 = 53;
-    /// Approximate number of significant digits in base 10.
+    /// 以 10 為底的近似有效數字位數。
     ///
-    /// This is the maximum <i>x</i> such that any decimal number with <i>x</i>
-    /// significant digits can be converted to `f64` and back without loss.
+    /// 這是最大的 <i>x</i>，使得任何具有 <i>x</i> 位有效數字的十進制數
+    /// 都可以轉換為 `f64` 再轉回而不損失精度。
     ///
-    /// Equal to floor(log<sub>10</sub>&nbsp;2<sup>[`MANTISSA_DIGITS`]&nbsp;&minus;&nbsp;1</sup>).
+    /// 等於 floor(log<sub>10</sub>&nbsp;2<sup>[`MANTISSA_DIGITS`]&nbsp;&minus;&nbsp;1</sup>)。
     ///
     /// [`MANTISSA_DIGITS`]: f64::MANTISSA_DIGITS
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const DIGITS: u32 = 15;
 
-    /// [Machine epsilon] value for `f64`.
+    /// `f64` 的[機器 epsilon][Machine epsilon] 值。
     ///
-    /// This is the difference between `1.0` and the next larger representable number.
+    /// 這是 `1.0` 與下一個較大的可表示數之間的差值。
     ///
-    /// Equal to 2<sup>1&nbsp;&minus;&nbsp;[`MANTISSA_DIGITS`]</sup>.
+    /// 等於 2<sup>1&nbsp;&minus;&nbsp;[`MANTISSA_DIGITS`]</sup>。
     ///
     /// [Machine epsilon]: https://en.wikipedia.org/wiki/Machine_epsilon
     /// [`MANTISSA_DIGITS`]: f64::MANTISSA_DIGITS
@@ -419,103 +418,103 @@ impl f64 {
     #[rustc_diagnostic_item = "f64_epsilon"]
     pub const EPSILON: f64 = 2.2204460492503131e-16_f64;
 
-    /// Smallest finite `f64` value.
+    /// 最小的有限 `f64` 值。
     ///
-    /// Equal to &minus;[`MAX`].
+    /// 等於 &minus;[`MAX`]。
     ///
     /// [`MAX`]: f64::MAX
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MIN: f64 = -1.7976931348623157e+308_f64;
-    /// Smallest positive normal `f64` value.
+    /// 最小的正規範 `f64` 正值。
     ///
-    /// Equal to 2<sup>[`MIN_EXP`]&nbsp;&minus;&nbsp;1</sup>.
+    /// 等於 2<sup>[`MIN_EXP`]&nbsp;&minus;&nbsp;1</sup>。
     ///
     /// [`MIN_EXP`]: f64::MIN_EXP
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MIN_POSITIVE: f64 = 2.2250738585072014e-308_f64;
-    /// Largest finite `f64` value.
+    /// 最大的有限 `f64` 值。
     ///
-    /// Equal to
-    /// (1&nbsp;&minus;&nbsp;2<sup>&minus;[`MANTISSA_DIGITS`]</sup>)&nbsp;2<sup>[`MAX_EXP`]</sup>.
+    /// 等於
+    /// (1&nbsp;&minus;&nbsp;2<sup>&minus;[`MANTISSA_DIGITS`]</sup>)&nbsp;2<sup>[`MAX_EXP`]</sup>。
     ///
     /// [`MANTISSA_DIGITS`]: f64::MANTISSA_DIGITS
     /// [`MAX_EXP`]: f64::MAX_EXP
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MAX: f64 = 1.7976931348623157e+308_f64;
 
-    /// One greater than the minimum possible *normal* power of 2 exponent
-    /// for a significand bounded by 1 ≤ x < 2 (i.e. the IEEE definition).
+    /// 對於有效數在 1 ≤ x < 2（即 IEEE 定義）範圍內，
+    /// 比最小可能的*正規範* 2 次方指數大一。
     ///
-    /// This corresponds to the exact minimum possible *normal* power of 2 exponent
-    /// for a significand bounded by 0.5 ≤ x < 1 (i.e. the C definition).
-    /// In other words, all normal numbers representable by this type are
-    /// greater than or equal to 0.5&nbsp;×&nbsp;2<sup><i>MIN_EXP</i></sup>.
+    /// 這對應於有效數在 0.5 ≤ x < 1（即 C 定義）範圍內
+    /// 的精確最小可能*正規範* 2 次方指數。
+    /// 換句話說，此型別可表示的所有正規範數
+    /// 都大於或等於 0.5&nbsp;×&nbsp;2<sup><i>MIN_EXP</i></sup>。
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MIN_EXP: i32 = -1021;
-    /// One greater than the maximum possible power of 2 exponent
-    /// for a significand bounded by 1 ≤ x < 2 (i.e. the IEEE definition).
+    /// 對於有效數在 1 ≤ x < 2（即 IEEE 定義）範圍內，
+    /// 比最大可能的 2 次方指數大一。
     ///
-    /// This corresponds to the exact maximum possible power of 2 exponent
-    /// for a significand bounded by 0.5 ≤ x < 1 (i.e. the C definition).
-    /// In other words, all numbers representable by this type are
-    /// strictly less than 2<sup><i>MAX_EXP</i></sup>.
+    /// 這對應於有效數在 0.5 ≤ x < 1（即 C 定義）範圍內
+    /// 的精確最大可能 2 次方指數。
+    /// 換句話說，此型別可表示的所有數
+    /// 都嚴格小於 2<sup><i>MAX_EXP</i></sup>。
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MAX_EXP: i32 = 1024;
 
-    /// Minimum <i>x</i> for which 10<sup><i>x</i></sup> is normal.
+    /// 使 10<sup><i>x</i></sup> 為正規範的最小 <i>x</i>。
     ///
-    /// Equal to ceil(log<sub>10</sub>&nbsp;[`MIN_POSITIVE`]).
+    /// 等於 ceil(log<sub>10</sub>&nbsp;[`MIN_POSITIVE`])。
     ///
     /// [`MIN_POSITIVE`]: f64::MIN_POSITIVE
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MIN_10_EXP: i32 = -307;
-    /// Maximum <i>x</i> for which 10<sup><i>x</i></sup> is normal.
+    /// 使 10<sup><i>x</i></sup> 為正規範的最大 <i>x</i>。
     ///
-    /// Equal to floor(log<sub>10</sub>&nbsp;[`MAX`]).
+    /// 等於 floor(log<sub>10</sub>&nbsp;[`MAX`])。
     ///
     /// [`MAX`]: f64::MAX
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const MAX_10_EXP: i32 = 308;
 
-    /// Not a Number (NaN).
+    /// 非數值（NaN）。
     ///
-    /// Note that IEEE 754 doesn't define just a single NaN value; a plethora of bit patterns are
-    /// considered to be NaN. Furthermore, the standard makes a difference between a "signaling" and
-    /// a "quiet" NaN, and allows inspecting its "payload" (the unspecified bits in the bit pattern)
-    /// and its sign. See the [specification of NaN bit patterns](f32#nan-bit-patterns) for more
-    /// info.
+    /// 請注意，IEEE 754 不只定義單一的 NaN 值；大量的位元模式都被視為 NaN。
+    /// 此外，標準區分「訊號」NaN 和「靜默」NaN，
+    /// 並允許檢查其「有效載荷」（位元模式中未指定的位元）及其符號。
+    /// 詳情請參閱 [NaN 位元模式規範](f32#nan-bit-patterns)。
     ///
-    /// This constant is guaranteed to be a quiet NaN (on targets that follow the Rust assumptions
-    /// that the quiet/signaling bit being set to 1 indicates a quiet NaN). Beyond that, nothing is
-    /// guaranteed about the specific bit pattern chosen here: both payload and sign are arbitrary.
-    /// The concrete bit pattern may change across Rust versions and target platforms.
+    /// 此常數保證是靜默 NaN（在遵循 Rust 假設的目標上，
+    /// 靜默/訊號位元設為 1 表示靜默 NaN）。
+    /// 除此之外，此處選擇的具體位元模式沒有任何保證：
+    /// 有效載荷和符號都是任意的。
+    /// 具體的位元模式可能在 Rust 版本和目標平台之間有所不同。
     #[rustc_diagnostic_item = "f64_nan"]
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     #[allow(clippy::eq_op)]
     pub const NAN: f64 = 0.0_f64 / 0.0_f64;
-    /// Infinity (∞).
+    /// 無限大（∞）。
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const INFINITY: f64 = 1.0_f64 / 0.0_f64;
-    /// Negative infinity (−∞).
+    /// 負無限大（−∞）。
     #[stable(feature = "assoc_int_consts", since = "1.43.0")]
     pub const NEG_INFINITY: f64 = -1.0_f64 / 0.0_f64;
 
-    /// Sign bit
+    /// 符號位元
     pub(crate) const SIGN_MASK: u64 = 0x8000_0000_0000_0000;
 
-    /// Exponent mask
+    /// 指數遮罩
     pub(crate) const EXP_MASK: u64 = 0x7ff0_0000_0000_0000;
 
-    /// Mantissa mask
+    /// 尾數遮罩
     pub(crate) const MAN_MASK: u64 = 0x000f_ffff_ffff_ffff;
 
-    /// Minimum representable positive value (min subnormal)
+    /// 最小可表示的正值（最小次正規範數）
     const TINY_BITS: u64 = 0x1;
 
-    /// Minimum representable negative value (min negative subnormal)
+    /// 最小可表示的負值（最小負次正規範數）
     const NEG_TINY_BITS: u64 = Self::TINY_BITS | Self::SIGN_MASK;
 
-    /// Returns `true` if this value is NaN.
+    /// 若此值為 NaN 則回傳 `true`。
     ///
     /// ```
     /// let nan = f64::NAN;
@@ -533,8 +532,7 @@ impl f64 {
         self != self
     }
 
-    /// Returns `true` if this value is positive infinity or negative infinity, and
-    /// `false` otherwise.
+    /// 若此值為正無限大或負無限大則回傳 `true`，否則回傳 `false`。
     ///
     /// ```
     /// let f = 7.0f64;
@@ -559,7 +557,7 @@ impl f64 {
         (self == f64::INFINITY) | (self == f64::NEG_INFINITY)
     }
 
-    /// Returns `true` if this number is neither infinite nor NaN.
+    /// 若此數既非無限大也不是 NaN 則回傳 `true`。
     ///
     /// ```
     /// let f = 7.0f64;
@@ -583,7 +581,7 @@ impl f64 {
         self.abs() < Self::INFINITY
     }
 
-    /// Returns `true` if the number is [subnormal].
+    /// 若此數為[次正規範數][subnormal]則回傳 `true`。
     ///
     /// ```
     /// let min = f64::MIN_POSITIVE; // 2.2250738585072014e-308_f64
@@ -609,8 +607,7 @@ impl f64 {
         matches!(self.classify(), FpCategory::Subnormal)
     }
 
-    /// Returns `true` if the number is neither zero, infinite,
-    /// [subnormal], or NaN.
+    /// 若此數既不是零、無限大、[次正規範數][subnormal] 也不是 NaN 則回傳 `true`。
     ///
     /// ```
     /// let min = f64::MIN_POSITIVE; // 2.2250738585072014e-308f64
@@ -636,9 +633,8 @@ impl f64 {
         matches!(self.classify(), FpCategory::Normal)
     }
 
-    /// Returns the floating point category of the number. If only one property
-    /// is going to be tested, it is generally faster to use the specific
-    /// predicate instead.
+    /// 回傳此數的浮點分類。若只需要測試一個屬性，
+    /// 通常使用特定的判斷函式會更快。
     ///
     /// ```
     /// use std::num::FpCategory;
@@ -667,15 +663,15 @@ impl f64 {
         }
     }
 
-    /// Returns `true` if `self` has a positive sign, including `+0.0`, NaNs with
-    /// positive sign bit and positive infinity.
+    /// 若 `self` 具有正號則回傳 `true`，包括 `+0.0`、具有正號位元的 NaN
+    /// 以及正無限大。
     ///
-    /// Note that IEEE 754 doesn't assign any meaning to the sign bit in case of
-    /// a NaN, and as Rust doesn't guarantee that the bit pattern of NaNs are
-    /// conserved over arithmetic operations, the result of `is_sign_positive` on
-    /// a NaN might produce an unexpected or non-portable result. See the [specification
-    /// of NaN bit patterns](f32#nan-bit-patterns) for more info. Use `self.signum() == 1.0`
-    /// if you need fully portable behavior (will return `false` for all NaNs).
+    /// 請注意，IEEE 754 對 NaN 的符號位元不賦予任何意義，
+    /// 而且由於 Rust 不保證 NaN 的位元模式在算術運算後得以保留，
+    /// 對 NaN 呼叫 `is_sign_positive` 可能產生意外或不可移植的結果。
+    /// 詳情請參閱 [NaN 位元模式規範](f32#nan-bit-patterns)。
+    /// 若需要完全可移植的行為（對所有 NaN 回傳 `false`），
+    /// 請使用 `self.signum() == 1.0`。
     ///
     /// ```
     /// let f = 7.0_f64;
@@ -701,15 +697,15 @@ impl f64 {
         self.is_sign_positive()
     }
 
-    /// Returns `true` if `self` has a negative sign, including `-0.0`, NaNs with
-    /// negative sign bit and negative infinity.
+    /// 若 `self` 具有負號則回傳 `true`，包括 `-0.0`、具有負號位元的 NaN
+    /// 以及負無限大。
     ///
-    /// Note that IEEE 754 doesn't assign any meaning to the sign bit in case of
-    /// a NaN, and as Rust doesn't guarantee that the bit pattern of NaNs are
-    /// conserved over arithmetic operations, the result of `is_sign_negative` on
-    /// a NaN might produce an unexpected or non-portable result. See the [specification
-    /// of NaN bit patterns](f32#nan-bit-patterns) for more info. Use `self.signum() == -1.0`
-    /// if you need fully portable behavior (will return `false` for all NaNs).
+    /// 請注意，IEEE 754 對 NaN 的符號位元不賦予任何意義，
+    /// 而且由於 Rust 不保證 NaN 的位元模式在算術運算後得以保留，
+    /// 對 NaN 呼叫 `is_sign_negative` 可能產生意外或不可移植的結果。
+    /// 詳情請參閱 [NaN 位元模式規範](f32#nan-bit-patterns)。
+    /// 若需要完全可移植的行為（對所有 NaN 回傳 `false`），
+    /// 請使用 `self.signum() == -1.0`。
     ///
     /// ```
     /// let f = 7.0_f64;
@@ -737,18 +733,18 @@ impl f64 {
         self.is_sign_negative()
     }
 
-    /// Returns the least number greater than `self`.
+    /// 回傳大於 `self` 的最小數。
     ///
-    /// Let `TINY` be the smallest representable positive `f64`. Then,
-    ///  - if `self.is_nan()`, this returns `self`;
-    ///  - if `self` is [`NEG_INFINITY`], this returns [`MIN`];
-    ///  - if `self` is `-TINY`, this returns -0.0;
-    ///  - if `self` is -0.0 or +0.0, this returns `TINY`;
-    ///  - if `self` is [`MAX`] or [`INFINITY`], this returns [`INFINITY`];
-    ///  - otherwise the unique least value greater than `self` is returned.
+    /// 設 `TINY` 為最小的可表示正 `f64`。那麼：
+    ///  - 若 `self.is_nan()`，回傳 `self`；
+    ///  - 若 `self` 為 [`NEG_INFINITY`]，回傳 [`MIN`]；
+    ///  - 若 `self` 為 `-TINY`，回傳 -0.0；
+    ///  - 若 `self` 為 -0.0 或 +0.0，回傳 `TINY`；
+    ///  - 若 `self` 為 [`MAX`] 或 [`INFINITY`]，回傳 [`INFINITY`]；
+    ///  - 否則回傳大於 `self` 的唯一最小值。
     ///
-    /// The identity `x.next_up() == -(-x).next_down()` holds for all non-NaN `x`. When `x`
-    /// is finite `x == x.next_up().next_down()` also holds.
+    /// 對所有非 NaN 的 `x`，恆等式 `x.next_up() == -(-x).next_down()` 成立。
+    /// 當 `x` 為有限數時，`x == x.next_up().next_down()` 也成立。
     ///
     /// ```rust
     /// // f64::EPSILON is the difference between 1.0 and the next number up.
@@ -758,7 +754,7 @@ impl f64 {
     /// assert_eq!(9007199254740992f64.next_up(), 9007199254740994.0);
     /// ```
     ///
-    /// This operation corresponds to IEEE-754 `nextUp`.
+    /// 此運算對應 IEEE-754 的 `nextUp`。
     ///
     /// [`NEG_INFINITY`]: Self::NEG_INFINITY
     /// [`INFINITY`]: Self::INFINITY
@@ -788,18 +784,18 @@ impl f64 {
         Self::from_bits(next_bits)
     }
 
-    /// Returns the greatest number less than `self`.
+    /// 回傳小於 `self` 的最大數。
     ///
-    /// Let `TINY` be the smallest representable positive `f64`. Then,
-    ///  - if `self.is_nan()`, this returns `self`;
-    ///  - if `self` is [`INFINITY`], this returns [`MAX`];
-    ///  - if `self` is `TINY`, this returns 0.0;
-    ///  - if `self` is -0.0 or +0.0, this returns `-TINY`;
-    ///  - if `self` is [`MIN`] or [`NEG_INFINITY`], this returns [`NEG_INFINITY`];
-    ///  - otherwise the unique greatest value less than `self` is returned.
+    /// 設 `TINY` 為最小的可表示正 `f64`。那麼：
+    ///  - 若 `self.is_nan()`，回傳 `self`；
+    ///  - 若 `self` 為 [`INFINITY`]，回傳 [`MAX`]；
+    ///  - 若 `self` 為 `TINY`，回傳 0.0；
+    ///  - 若 `self` 為 -0.0 或 +0.0，回傳 `-TINY`；
+    ///  - 若 `self` 為 [`MIN`] 或 [`NEG_INFINITY`]，回傳 [`NEG_INFINITY`]；
+    ///  - 否則回傳小於 `self` 的唯一最大值。
     ///
-    /// The identity `x.next_down() == -(-x).next_up()` holds for all non-NaN `x`. When `x`
-    /// is finite `x == x.next_down().next_up()` also holds.
+    /// 對所有非 NaN 的 `x`，恆等式 `x.next_down() == -(-x).next_up()` 成立。
+    /// 當 `x` 為有限數時，`x == x.next_down().next_up()` 也成立。
     ///
     /// ```rust
     /// let x = 1.0f64;
@@ -809,7 +805,7 @@ impl f64 {
     /// assert_eq!(clamped.next_up(), 1.0);
     /// ```
     ///
-    /// This operation corresponds to IEEE-754 `nextDown`.
+    /// 此運算對應 IEEE-754 的 `nextDown`。
     ///
     /// [`NEG_INFINITY`]: Self::NEG_INFINITY
     /// [`INFINITY`]: Self::INFINITY
@@ -839,7 +835,7 @@ impl f64 {
         Self::from_bits(next_bits)
     }
 
-    /// Takes the reciprocal (inverse) of a number, `1/x`.
+    /// 取數的倒數（反數），`1/x`。
     ///
     /// ```
     /// let x = 2.0_f64;
@@ -855,14 +851,14 @@ impl f64 {
         1.0 / self
     }
 
-    /// Converts radians to degrees.
+    /// 將弧度轉換為角度。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一次執行中每次呼叫都可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let angle = std::f64::consts::PI;
@@ -884,14 +880,14 @@ impl f64 {
         self * PIS_IN_180
     }
 
-    /// Converts degrees to radians.
+    /// 將角度轉換為弧度。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一次執行中每次呼叫都可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let angle = 180.0_f64;
@@ -913,17 +909,17 @@ impl f64 {
         self * RADS_PER_DEG
     }
 
-    /// Returns the maximum of the two numbers, ignoring NaN.
+    /// 回傳兩數中的最大值，忽略 NaN。
     ///
-    /// If exactly one of the arguments is NaN (quiet or signaling), then the other argument is
-    /// returned. If both arguments are NaN, the return value is NaN, with the bit pattern picked
-    /// using the usual [rules for arithmetic operations](f32#nan-bit-patterns). If the inputs
-    /// compare equal (such as for the case of `+0.0` and `-0.0`), either input may be returned
-    /// non-deterministically.
+    /// 若恰好有一個參數為 NaN（靜默或訊號），則回傳另一個參數。
+    /// 若兩個參數都是 NaN，則回傳 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns)選取。
+    /// 若兩個輸入相等（例如 `+0.0` 和 `-0.0` 的情況），
+    /// 可能以不確定的方式回傳任一輸入。
     ///
-    /// The handling of NaNs follows the IEEE 754-2019 semantics for `maximumNumber`, treating all
-    /// NaNs the same way to ensure the operation is associative. The handling of signed zeros
-    /// follows the IEEE 754-2008 semantics for `maxNum`.
+    /// NaN 的處理遵循 IEEE 754-2019 的 `maximumNumber` 語義，
+    /// 以相同方式處理所有 NaN 以確保運算具有結合律。
+    /// 有號零的處理遵循 IEEE 754-2008 的 `maxNum` 語義。
     ///
     /// ```
     /// let x = 1.0_f64;
@@ -940,17 +936,17 @@ impl f64 {
         intrinsics::maxnumf64(self, other)
     }
 
-    /// Returns the minimum of the two numbers, ignoring NaN.
+    /// 回傳兩數中的最小值，忽略 NaN。
     ///
-    /// If exactly one of the arguments is NaN (quiet or signaling), then the other argument is
-    /// returned. If both arguments are NaN, the return value is NaN, with the bit pattern picked
-    /// using the usual [rules for arithmetic operations](f32#nan-bit-patterns). If the inputs
-    /// compare equal (such as for the case of `+0.0` and `-0.0`), either input may be returned
-    /// non-deterministically.
+    /// 若恰好有一個參數為 NaN（靜默或訊號），則回傳另一個參數。
+    /// 若兩個參數都是 NaN，則回傳 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns)選取。
+    /// 若兩個輸入相等（例如 `+0.0` 和 `-0.0` 的情況），
+    /// 可能以不確定的方式回傳任一輸入。
     ///
-    /// The handling of NaNs follows the IEEE 754-2019 semantics for `minimumNumber`, treating all
-    /// NaNs the same way to ensure the operation is associative. The handling of signed zeros
-    /// follows the IEEE 754-2008 semantics for `minNum`.
+    /// NaN 的處理遵循 IEEE 754-2019 的 `minimumNumber` 語義，
+    /// 以相同方式處理所有 NaN 以確保運算具有結合律。
+    /// 有號零的處理遵循 IEEE 754-2008 的 `minNum` 語義。
     ///
     /// ```
     /// let x = 1.0_f64;
@@ -967,17 +963,16 @@ impl f64 {
         intrinsics::minnumf64(self, other)
     }
 
-    /// Returns the maximum of the two numbers, propagating NaN.
+    /// 回傳兩數中的最大值，傳播 NaN。
     ///
-    /// If at least one of the arguments is NaN, the return value is NaN, with the bit pattern
-    /// picked using the usual [rules for arithmetic operations](f32#nan-bit-patterns). Furthermore,
-    /// `-0.0` is considered to be less than `+0.0`, making this function fully deterministic for
-    /// non-NaN inputs.
+    /// 若至少有一個參數為 NaN，則回傳 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns)選取。
+    /// 此外，`-0.0` 被認為小於 `+0.0`，使此函式對非 NaN 輸入完全確定性。
     ///
-    /// This is in contrast to [`f64::max`] which only returns NaN when *both* arguments are NaN,
-    /// and which does not reliably order `-0.0` and `+0.0`.
+    /// 這與 [`f64::max`] 相反，後者只在*兩個*參數都是 NaN 時才回傳 NaN，
+    /// 且不能可靠地排序 `-0.0` 和 `+0.0`。
     ///
-    /// This follows the IEEE 754-2019 semantics for `maximum`.
+    /// 此函式遵循 IEEE 754-2019 的 `maximum` 語義。
     ///
     /// ```
     /// #![feature(float_minimum_maximum)]
@@ -994,17 +989,16 @@ impl f64 {
         intrinsics::maximumf64(self, other)
     }
 
-    /// Returns the minimum of the two numbers, propagating NaN.
+    /// 回傳兩數中的最小值，傳播 NaN。
     ///
-    /// If at least one of the arguments is NaN, the return value is NaN, with the bit pattern
-    /// picked using the usual [rules for arithmetic operations](f32#nan-bit-patterns). Furthermore,
-    /// `-0.0` is considered to be less than `+0.0`, making this function fully deterministic for
-    /// non-NaN inputs.
+    /// 若至少有一個參數為 NaN，則回傳 NaN，位元模式依照
+    /// [算術運算的一般規則](f32#nan-bit-patterns)選取。
+    /// 此外，`-0.0` 被認為小於 `+0.0`，使此函式對非 NaN 輸入完全確定性。
     ///
-    /// This is in contrast to [`f64::min`] which only returns NaN when *both* arguments are NaN,
-    /// and which does not reliably order `-0.0` and `+0.0`.
+    /// 這與 [`f64::min`] 相反，後者只在*兩個*參數都是 NaN 時才回傳 NaN，
+    /// 且不能可靠地排序 `-0.0` 和 `+0.0`。
     ///
-    /// This follows the IEEE 754-2019 semantics for `minimum`.
+    /// 此函式遵循 IEEE 754-2019 的 `minimum` 語義。
     ///
     /// ```
     /// #![feature(float_minimum_maximum)]
@@ -1021,12 +1015,12 @@ impl f64 {
         intrinsics::minimumf64(self, other)
     }
 
-    /// Calculates the midpoint (average) between `self` and `rhs`.
+    /// 計算 `self` 與 `rhs` 之間的中點（平均值）。
     ///
-    /// This returns NaN when *either* argument is NaN or if a combination of
-    /// +inf and -inf is provided as arguments.
+    /// 當*任一*參數為 NaN，或提供 +inf 和 -inf 的組合作為參數時，
+    /// 此函式回傳 NaN。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(1f64.midpoint(4.0), 2.5);
@@ -1051,8 +1045,8 @@ impl f64 {
         }
     }
 
-    /// Rounds toward zero and converts to any primitive integer type,
-    /// assuming that the value is finite and fits in that type.
+    /// 向零方向捨入並轉換為任意基本整數型別，
+    /// 假設該值是有限的且適合該型別。
     ///
     /// ```
     /// let value = 4.6_f64;
@@ -1064,13 +1058,13 @@ impl f64 {
     /// assert_eq!(rounded, i8::MIN);
     /// ```
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The value must:
+    /// 此值必須：
     ///
-    /// * Not be `NaN`
-    /// * Not be infinite
-    /// * Be representable in the return type `Int`, after truncating off its fractional part
+    /// * 不為 `NaN`
+    /// * 不為無限大
+    /// * 在截去小數部分後，可在回傳型別 `Int` 中表示
     #[must_use = "this returns the result of the operation, \
                   without modifying the original"]
     #[stable(feature = "float_approx_unchecked_to", since = "1.44.0")]
@@ -1084,17 +1078,17 @@ impl f64 {
         unsafe { FloatToInt::<Int>::to_int_unchecked(self) }
     }
 
-    /// Raw transmutation to `u64`.
+    /// 原始轉型（transmute）到 `u64`。
     ///
-    /// This is currently identical to `transmute::<f64, u64>(self)` on all platforms.
+    /// 目前在所有平台上與 `transmute::<f64, u64>(self)` 相同。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此運算可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// Note that this function is distinct from `as` casting, which attempts to
-    /// preserve the *numeric* value, and not the bitwise value.
+    /// 請注意，此函式與 `as` 轉型不同，後者嘗試保留*數值*，
+    /// 而非位元值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!((1f64).to_bits() != 1f64 as u64); // to_bits() is not casting!
@@ -1111,37 +1105,35 @@ impl f64 {
         unsafe { mem::transmute(self) }
     }
 
-    /// Raw transmutation from `u64`.
+    /// 從 `u64` 進行原始轉型（transmute）。
     ///
-    /// This is currently identical to `transmute::<u64, f64>(v)` on all platforms.
-    /// It turns out this is incredibly portable, for two reasons:
+    /// 目前在所有平台上與 `transmute::<u64, f64>(v)` 相同。
+    /// 事實證明這具有極高的可移植性，原因有兩個：
     ///
-    /// * Floats and Ints have the same endianness on all supported platforms.
-    /// * IEEE 754 very precisely specifies the bit layout of floats.
+    /// * 浮點數和整數在所有支援的平台上具有相同的位元組序。
+    /// * IEEE 754 非常精確地規定了浮點數的位元佈局。
     ///
-    /// However there is one caveat: prior to the 2008 version of IEEE 754, how
-    /// to interpret the NaN signaling bit wasn't actually specified. Most platforms
-    /// (notably x86 and ARM) picked the interpretation that was ultimately
-    /// standardized in 2008, but some didn't (notably MIPS). As a result, all
-    /// signaling NaNs on MIPS are quiet NaNs on x86, and vice-versa.
+    /// 不過有一個注意事項：在 2008 年版 IEEE 754 之前，
+    /// 如何解釋 NaN 訊號位元並未實際規定。大多數平台
+    /// （特別是 x86 和 ARM）採用了最終在 2008 年標準化的解釋，
+    /// 但有些平台沒有（特別是 MIPS）。因此，MIPS 上的所有訊號 NaN
+    /// 在 x86 上都是靜默 NaN，反之亦然。
     ///
-    /// Rather than trying to preserve signaling-ness cross-platform, this
-    /// implementation favors preserving the exact bits. This means that
-    /// any payloads encoded in NaNs will be preserved even if the result of
-    /// this method is sent over the network from an x86 machine to a MIPS one.
+    /// 此實作不是嘗試跨平台保留訊號性，而是傾向於保留確切的位元。
+    /// 這意味著即使將此方法的結果從 x86 機器通過網路傳送到 MIPS 機器，
+    /// 編碼在 NaN 中的任何有效載荷都將被保留。
     ///
-    /// If the results of this method are only manipulated by the same
-    /// architecture that produced them, then there is no portability concern.
+    /// 若此方法的結果只由產生它們的同一架構處理，
+    /// 則不存在可移植性問題。
     ///
-    /// If the input isn't NaN, then there is no portability concern.
+    /// 若輸入不是 NaN，則不存在可移植性問題。
     ///
-    /// If you don't care about signaling-ness (very likely), then there is no
-    /// portability concern.
+    /// 若您不關心訊號性（很可能如此），則不存在可移植性問題。
     ///
-    /// Note that this function is distinct from `as` casting, which attempts to
-    /// preserve the *numeric* value, and not the bitwise value.
+    /// 請注意，此函式與 `as` 轉型不同，後者嘗試保留*數值*，
+    /// 而非位元值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = f64::from_bits(0x4029000000000000);
@@ -1158,13 +1150,13 @@ impl f64 {
         unsafe { mem::transmute(v) }
     }
 
-    /// Returns the memory representation of this floating point number as a byte array in
-    /// big-endian (network) byte order.
+    /// 以大端序（網路位元組序）的位元組陣列形式，
+    /// 回傳此浮點數的記憶體表示。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此運算可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let bytes = 12.5f64.to_be_bytes();
@@ -1179,13 +1171,12 @@ impl f64 {
         self.to_bits().to_be_bytes()
     }
 
-    /// Returns the memory representation of this floating point number as a byte array in
-    /// little-endian byte order.
+    /// 以小端序的位元組陣列形式，回傳此浮點數的記憶體表示。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此運算可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let bytes = 12.5f64.to_le_bytes();
@@ -1200,19 +1191,18 @@ impl f64 {
         self.to_bits().to_le_bytes()
     }
 
-    /// Returns the memory representation of this floating point number as a byte array in
-    /// native byte order.
+    /// 以原生位元組序的位元組陣列形式，回傳此浮點數的記憶體表示。
     ///
-    /// As the target platform's native endianness is used, portable code
-    /// should use [`to_be_bytes`] or [`to_le_bytes`], as appropriate, instead.
+    /// 由於使用目標平台的原生位元組序，可移植的程式碼應改用
+    /// [`to_be_bytes`] 或 [`to_le_bytes`]（視情況選擇）。
     ///
     /// [`to_be_bytes`]: f64::to_be_bytes
     /// [`to_le_bytes`]: f64::to_le_bytes
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此運算可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let bytes = 12.5f64.to_ne_bytes();
@@ -1234,12 +1224,12 @@ impl f64 {
         self.to_bits().to_ne_bytes()
     }
 
-    /// Creates a floating point value from its representation as a byte array in big endian.
+    /// 從大端序的位元組陣列表示建立浮點值。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此運算可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let value = f64::from_be_bytes([0x40, 0x29, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
@@ -1253,12 +1243,12 @@ impl f64 {
         Self::from_bits(u64::from_be_bytes(bytes))
     }
 
-    /// Creates a floating point value from its representation as a byte array in little endian.
+    /// 從小端序的位元組陣列表示建立浮點值。
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此運算可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let value = f64::from_le_bytes([0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x29, 0x40]);
@@ -1272,19 +1262,18 @@ impl f64 {
         Self::from_bits(u64::from_le_bytes(bytes))
     }
 
-    /// Creates a floating point value from its representation as a byte array in native endian.
+    /// 從原生位元組序的位元組陣列表示建立浮點值。
     ///
-    /// As the target platform's native endianness is used, portable code
-    /// likely wants to use [`from_be_bytes`] or [`from_le_bytes`], as
-    /// appropriate instead.
+    /// 由於使用目標平台的原生位元組序，可移植的程式碼可能應改用
+    /// [`from_be_bytes`] 或 [`from_le_bytes`]（視情況選擇）。
     ///
     /// [`from_be_bytes`]: f64::from_be_bytes
     /// [`from_le_bytes`]: f64::from_le_bytes
     ///
-    /// See [`from_bits`](Self::from_bits) for some discussion of the
-    /// portability of this operation (there are almost no issues).
+    /// 關於此運算可移植性的討論，請參閱 [`from_bits`](Self::from_bits)
+    /// （幾乎沒有問題）。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let value = f64::from_ne_bytes(if cfg!(target_endian = "big") {
@@ -1302,36 +1291,32 @@ impl f64 {
         Self::from_bits(u64::from_ne_bytes(bytes))
     }
 
-    /// Returns the ordering between `self` and `other`.
+    /// 回傳 `self` 與 `other` 之間的排序。
     ///
-    /// Unlike the standard partial comparison between floating point numbers,
-    /// this comparison always produces an ordering in accordance to
-    /// the `totalOrder` predicate as defined in the IEEE 754 (2008 revision)
-    /// floating point standard. The values are ordered in the following sequence:
+    /// 與浮點數之間的標準偏序比較不同，此比較始終根據
+    /// IEEE 754（2008 修訂版）浮點標準中定義的 `totalOrder` 謂詞
+    /// 產生排序。值按以下序列排序：
     ///
-    /// - negative quiet NaN
-    /// - negative signaling NaN
-    /// - negative infinity
-    /// - negative numbers
-    /// - negative subnormal numbers
-    /// - negative zero
-    /// - positive zero
-    /// - positive subnormal numbers
-    /// - positive numbers
-    /// - positive infinity
-    /// - positive signaling NaN
-    /// - positive quiet NaN.
+    /// - 負靜默 NaN
+    /// - 負訊號 NaN
+    /// - 負無限大
+    /// - 負數
+    /// - 負次正規範數
+    /// - 負零
+    /// - 正零
+    /// - 正次正規範數
+    /// - 正數
+    /// - 正無限大
+    /// - 正訊號 NaN
+    /// - 正靜默 NaN。
     ///
-    /// The ordering established by this function does not always agree with the
-    /// [`PartialOrd`] and [`PartialEq`] implementations of `f64`. For example,
-    /// they consider negative and positive zero equal, while `total_cmp`
-    /// doesn't.
+    /// 此函式建立的排序不一定與 `f64` 的 [`PartialOrd`] 和 [`PartialEq`]
+    /// 實作一致。例如，它們認為負零和正零相等，而 `total_cmp` 則不然。
     ///
-    /// The interpretation of the signaling NaN bit follows the definition in
-    /// the IEEE 754 standard, which may not match the interpretation by some of
-    /// the older, non-conformant (e.g. MIPS) hardware implementations.
+    /// 訊號 NaN 位元的解釋遵循 IEEE 754 標準中的定義，
+    /// 可能與某些較舊的不符合規範的硬體實作（例如 MIPS）的解釋不符。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// struct GoodBoy {
@@ -1397,20 +1382,20 @@ impl f64 {
         left.cmp(&right)
     }
 
-    /// Restrict a value to a certain interval unless it is NaN.
+    /// 將值限制在某個區間內，除非它是 NaN。
     ///
-    /// Returns `max` if `self` is greater than `max`, and `min` if `self` is
-    /// less than `min`. Otherwise this returns `self`.
+    /// 若 `self` 大於 `max` 則回傳 `max`，若 `self` 小於 `min` 則回傳 `min`。
+    /// 否則回傳 `self`。
     ///
-    /// Note that this function returns NaN if the initial value was NaN as
-    /// well. If the result is zero and among the three inputs `self`, `min`, and `max` there are
-    /// zeros with different sign, either `0.0` or `-0.0` is returned non-deterministically.
+    /// 請注意，若初始值為 NaN，此函式也回傳 NaN。
+    /// 若結果為零，且三個輸入 `self`、`min` 和 `max` 中有不同符號的零，
+    /// 則以不確定的方式回傳 `0.0` 或 `-0.0`。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `min > max`, `min` is NaN, or `max` is NaN.
+    /// 若 `min > max`、`min` 為 NaN 或 `max` 為 NaN 則恐慌。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!((-3.0f64).clamp(-2.0, 1.0) == -2.0);
@@ -1446,18 +1431,17 @@ impl f64 {
         self
     }
 
-    /// Clamps this number to a symmetric range centered around zero.
+    /// 將此數限制在以零為中心的對稱範圍內。
     ///
-    /// The method clamps the number's magnitude (absolute value) to be at most `limit`.
+    /// 此方法將數的大小（絕對值）限制為最多 `limit`。
     ///
-    /// This is functionally equivalent to `self.clamp(-limit, limit)`, but is more
-    /// explicit about the intent.
+    /// 這在功能上等同於 `self.clamp(-limit, limit)`，但更明確地表達意圖。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if `limit` is negative or NaN, as this indicates a logic error.
+    /// 若 `limit` 為負數或 NaN 則恐慌，因為這表示邏輯錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(clamp_magnitude)]
@@ -1475,11 +1459,11 @@ impl f64 {
         self.clamp(-limit, limit)
     }
 
-    /// Computes the absolute value of `self`.
+    /// 計算 `self` 的絕對值。
     ///
-    /// This function always returns the precise result.
+    /// 此函式始終回傳精確的結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 3.5_f64;
@@ -1498,13 +1482,13 @@ impl f64 {
         intrinsics::fabsf64(self)
     }
 
-    /// Returns a number that represents the sign of `self`.
+    /// 回傳表示 `self` 符號的數。
     ///
-    /// - `1.0` if the number is positive, `+0.0` or `INFINITY`
-    /// - `-1.0` if the number is negative, `-0.0` or `NEG_INFINITY`
-    /// - NaN if the number is NaN
+    /// - 若數為正數、`+0.0` 或 `INFINITY` 則為 `1.0`
+    /// - 若數為負數、`-0.0` 或 `NEG_INFINITY` 則為 `-1.0`
+    /// - 若數為 NaN 則為 NaN
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 3.5_f64;
@@ -1522,21 +1506,19 @@ impl f64 {
         if self.is_nan() { Self::NAN } else { 1.0_f64.copysign(self) }
     }
 
-    /// Returns a number composed of the magnitude of `self` and the sign of
-    /// `sign`.
+    /// 回傳由 `self` 的大小和 `sign` 的符號組成的數。
     ///
-    /// Equal to `self` if the sign of `self` and `sign` are the same, otherwise equal to `-self`.
-    /// If `self` is a NaN, then a NaN with the same payload as `self` and the sign bit of `sign` is
-    /// returned.
+    /// 若 `self` 和 `sign` 的符號相同則等於 `self`，否則等於 `-self`。
+    /// 若 `self` 是 NaN，則回傳與 `self` 具有相同有效載荷
+    /// 且符號位元為 `sign` 的 NaN。
     ///
-    /// If `sign` is a NaN, then this operation will still carry over its sign into the result. Note
-    /// that IEEE 754 doesn't assign any meaning to the sign bit in case of a NaN, and as Rust
-    /// doesn't guarantee that the bit pattern of NaNs are conserved over arithmetic operations, the
-    /// result of `copysign` with `sign` being a NaN might produce an unexpected or non-portable
-    /// result. See the [specification of NaN bit patterns](primitive@f32#nan-bit-patterns) for more
-    /// info.
+    /// 若 `sign` 是 NaN，此運算仍會將其符號帶入結果。
+    /// 請注意，IEEE 754 對 NaN 的符號位元不賦予任何意義，
+    /// 而且由於 Rust 不保證 NaN 的位元模式在算術運算後得以保留，
+    /// 以 `sign` 為 NaN 呼叫 `copysign` 的結果可能產生意外或不可移植的結果。
+    /// 詳情請參閱 [NaN 位元模式規範](primitive@f32#nan-bit-patterns)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 3.5_f64;
@@ -1556,9 +1538,9 @@ impl f64 {
         intrinsics::copysignf64(self, sign)
     }
 
-    /// Float addition that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則進行優化的浮點加法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 詳情請參閱[代數運算子][algebraic operators](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1567,9 +1549,9 @@ impl f64 {
         intrinsics::fadd_algebraic(self, rhs)
     }
 
-    /// Float subtraction that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則進行優化的浮點減法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 詳情請參閱[代數運算子][algebraic operators](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1578,9 +1560,9 @@ impl f64 {
         intrinsics::fsub_algebraic(self, rhs)
     }
 
-    /// Float multiplication that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則進行優化的浮點乘法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 詳情請參閱[代數運算子][algebraic operators](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1589,9 +1571,9 @@ impl f64 {
         intrinsics::fmul_algebraic(self, rhs)
     }
 
-    /// Float division that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則進行優化的浮點除法。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 詳情請參閱[代數運算子][algebraic operators](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1600,9 +1582,9 @@ impl f64 {
         intrinsics::fdiv_algebraic(self, rhs)
     }
 
-    /// Float remainder that allows optimizations based on algebraic rules.
+    /// 允許基於代數規則進行優化的浮點取餘數。
     ///
-    /// See [algebraic operators](primitive@f32#algebraic-operators) for more info.
+    /// 詳情請參閱[代數運算子][algebraic operators](primitive@f32#algebraic-operators)。
     #[must_use = "method returns a new number and does not mutate the original value"]
     #[unstable(feature = "float_algebraic", issue = "136469")]
     #[rustc_const_unstable(feature = "float_algebraic", issue = "136469")]
@@ -1613,17 +1595,17 @@ impl f64 {
 }
 
 #[unstable(feature = "core_float_math", issue = "137578")]
-/// Experimental implementations of floating point functions in `core`.
+/// `core` 中浮點函式的實驗性實作。
 ///
-/// _The standalone functions in this module are for testing only.
-/// They will be stabilized as inherent methods._
+/// _此模組中的獨立函式僅用於測試。
+/// 它們將作為固有方法穩定化。_
 pub mod math {
     use crate::intrinsics;
     use crate::num::libm;
 
-    /// Experimental version of `floor` in `core`. See [`f64::floor`] for details.
+    /// `core` 中 `floor` 的實驗性版本。詳情請參閱 [`f64::floor`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1639,8 +1621,8 @@ pub mod math {
     /// assert_eq!(f64::math::floor(h), -4.0);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::floor`]: ../../../std/primitive.f64.html#method.floor
     #[inline]
@@ -1650,9 +1632,9 @@ pub mod math {
         intrinsics::floorf64(x)
     }
 
-    /// Experimental version of `ceil` in `core`. See [`f64::ceil`] for details.
+    /// `core` 中 `ceil` 的實驗性版本。詳情請參閱 [`f64::ceil`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1666,8 +1648,8 @@ pub mod math {
     /// assert_eq!(f64::math::ceil(g), 4.0);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::ceil`]: ../../../std/primitive.f64.html#method.ceil
     #[inline]
@@ -1678,9 +1660,9 @@ pub mod math {
         intrinsics::ceilf64(x)
     }
 
-    /// Experimental version of `round` in `core`. See [`f64::round`] for details.
+    /// `core` 中 `round` 的實驗性版本。詳情請參閱 [`f64::round`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1700,8 +1682,8 @@ pub mod math {
     /// assert_eq!(f64::math::round(j), 5.0);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::round`]: ../../../std/primitive.f64.html#method.round
     #[inline]
@@ -1711,10 +1693,9 @@ pub mod math {
         intrinsics::roundf64(x)
     }
 
-    /// Experimental version of `round_ties_even` in `core`. See [`f64::round_ties_even`] for
-    /// details.
+    /// `core` 中 `round_ties_even` 的實驗性版本。詳情請參閱 [`f64::round_ties_even`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1732,8 +1713,8 @@ pub mod math {
     /// assert_eq!(f64::math::round_ties_even(i), 4.0);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::round_ties_even`]: ../../../std/primitive.f64.html#method.round_ties_even
     #[inline]
@@ -1743,9 +1724,9 @@ pub mod math {
         intrinsics::round_ties_even_f64(x)
     }
 
-    /// Experimental version of `trunc` in `core`. See [`f64::trunc`] for details.
+    /// `core` 中 `trunc` 的實驗性版本。詳情請參閱 [`f64::trunc`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1761,8 +1742,8 @@ pub mod math {
     /// assert_eq!(f64::math::trunc(h), -3.0);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::trunc`]: ../../../std/primitive.f64.html#method.trunc
     #[inline]
@@ -1773,9 +1754,9 @@ pub mod math {
         intrinsics::truncf64(x)
     }
 
-    /// Experimental version of `fract` in `core`. See [`f64::fract`] for details.
+    /// `core` 中 `fract` 的實驗性版本。詳情請參閱 [`f64::fract`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1791,8 +1772,8 @@ pub mod math {
     /// assert!(abs_difference_y < 1e-10);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::fract`]: ../../../std/primitive.f64.html#method.fract
     #[inline]
@@ -1802,9 +1783,9 @@ pub mod math {
         x - trunc(x)
     }
 
-    /// Experimental version of `mul_add` in `core`. See [`f64::mul_add`] for details.
+    /// `core` 中 `mul_add` 的實驗性版本。詳情請參閱 [`f64::mul_add`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1835,8 +1816,8 @@ pub mod math {
     /// # }
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::mul_add`]: ../../../std/primitive.f64.html#method.mul_add
     #[inline]
@@ -1847,9 +1828,9 @@ pub mod math {
         intrinsics::fmaf64(x, a, b)
     }
 
-    /// Experimental version of `div_euclid` in `core`. See [`f64::div_euclid`] for details.
+    /// `core` 中 `div_euclid` 的實驗性版本。詳情請參閱 [`f64::div_euclid`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1864,8 +1845,8 @@ pub mod math {
     /// assert_eq!(f64::math::div_euclid(-a, -b), 2.0); // -7.0 >= -4.0 * 2.0
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::div_euclid`]: ../../../std/primitive.f64.html#method.div_euclid
     #[inline]
@@ -1879,9 +1860,9 @@ pub mod math {
         q
     }
 
-    /// Experimental version of `rem_euclid` in `core`. See [`f64::rem_euclid`] for details.
+    /// `core` 中 `rem_euclid` 的實驗性版本。詳情請參閱 [`f64::rem_euclid`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1898,8 +1879,8 @@ pub mod math {
     /// assert!(f64::math::rem_euclid(-f64::EPSILON, 3.0) != 0.0);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::rem_euclid`]: ../../../std/primitive.f64.html#method.rem_euclid
     #[inline]
@@ -1911,9 +1892,9 @@ pub mod math {
         if r < 0.0 { r + rhs.abs() } else { r }
     }
 
-    /// Experimental version of `powi` in `core`. See [`f64::powi`] for details.
+    /// `core` 中 `powi` 的實驗性版本。詳情請參閱 [`f64::powi`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1927,8 +1908,8 @@ pub mod math {
     /// assert_eq!(f64::math::powi(f64::NAN, 0), 1.0);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::powi`]: ../../../std/primitive.f64.html#method.powi
     #[inline]
@@ -1938,9 +1919,9 @@ pub mod math {
         intrinsics::powif64(x, n)
     }
 
-    /// Experimental version of `sqrt` in `core`. See [`f64::sqrt`] for details.
+    /// `core` 中 `sqrt` 的實驗性版本。詳情請參閱 [`f64::sqrt`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1956,8 +1937,8 @@ pub mod math {
     /// assert_eq!(f64::math::sqrt(negative_zero), negative_zero);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::sqrt`]: ../../../std/primitive.f64.html#method.sqrt
     #[inline]
@@ -1968,9 +1949,9 @@ pub mod math {
         intrinsics::sqrtf64(x)
     }
 
-    /// Experimental version of `abs_sub` in `core`. See [`f64::abs_sub`] for details.
+    /// `core` 中 `abs_sub` 的實驗性版本。詳情請參閱 [`f64::abs_sub`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -1987,8 +1968,8 @@ pub mod math {
     /// assert!(abs_difference_y < 1e-10);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::abs_sub`]: ../../../std/primitive.f64.html#method.abs_sub
     #[inline]
@@ -2008,9 +1989,9 @@ pub mod math {
         libm::fdim(x, other)
     }
 
-    /// Experimental version of `cbrt` in `core`. See [`f64::cbrt`] for details.
+    /// `core` 中 `cbrt` 的實驗性版本。詳情請參閱 [`f64::cbrt`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(core_float_math)]
@@ -2025,8 +2006,8 @@ pub mod math {
     /// assert!(abs_difference < 1e-10);
     /// ```
     ///
-    /// _This standalone function is for testing only.
-    /// It will be stabilized as an inherent method._
+    /// _此獨立函式僅用於測試。
+    /// 它將作為固有方法穩定化。_
     ///
     /// [`f64::cbrt`]: ../../../std/primitive.f64.html#method.cbrt
     #[inline]

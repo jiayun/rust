@@ -1,84 +1,72 @@
-//! Converting decimal strings into IEEE 754 binary floating point numbers.
+//! 將十進位字串轉換為 IEEE 754 二進位浮點數。
 //!
-//! # Problem statement
+//! # 問題陳述
 //!
-//! We are given a decimal string such as `12.34e56`. This string consists of integral (`12`),
-//! fractional (`34`), and exponent (`56`) parts. All parts are optional and interpreted as a
-//! default value (1 or 0) when missing.
+//! 給定一個十進位字串，例如 `12.34e56`。此字串由整數部分（`12`）、
+//! 小數部分（`34`）和指數部分（`56`）組成。所有部分均為可選，
+//! 缺少時解釋為預設值（1 或 0）。
 //!
-//! We seek the IEEE 754 floating point number that is closest to the exact value of the decimal
-//! string. It is well-known that many decimal strings do not have terminating representations in
-//! base two, so we round to 0.5 units in the last place (in other words, as well as possible).
-//! Ties, decimal values exactly half-way between two consecutive floats, are resolved with the
-//! half-to-even strategy, also known as banker's rounding.
+//! 我們尋找最接近十進位字串精確值的 IEEE 754 浮點數。眾所周知，
+//! 許多十進位字串在二進位中沒有有限表示，因此我們四捨五入到最後一位的 0.5 個單位
+//!（換言之，盡可能精確）。對於恰好位於兩個相鄰浮點數中間的十進位值（平局），
+//! 使用半偶捨入（half-to-even）策略，也稱為銀行家捨入。
 //!
-//! Needless to say, this is quite hard, both in terms of implementation complexity and in terms
-//! of CPU cycles taken.
+//! 不用說，這在實作複雜度和 CPU 週期方面都相當困難。
 //!
-//! # Implementation
+//! # 實作
 //!
-//! First, we ignore signs. Or rather, we remove it at the very beginning of the conversion
-//! process and re-apply it at the very end. This is correct in all edge cases since IEEE
-//! floats are symmetric around zero, negating one simply flips the first bit.
+//! 首先，我們忽略符號。或者說，我們在轉換過程的最開始移除符號，並在最後重新套用。
+//! 這在所有邊界情況下都是正確的，因為 IEEE 浮點數關於零對稱，取反僅翻轉第一個位元。
 //!
-//! Then we remove the decimal point by adjusting the exponent: Conceptually, `12.34e56` turns
-//! into `1234e54`, which we describe with a positive integer `f = 1234` and an integer `e = 54`.
-//! The `(f, e)` representation is used by almost all code past the parsing stage.
+//! 然後我們通過調整指數來移除小數點：從概念上講，`12.34e56` 變為 `1234e54`，
+//! 我們用正整數 `f = 1234` 和整數 `e = 54` 來描述它。
+//! `(f, e)` 表示法幾乎被解析階段之後的所有程式碼使用。
 //!
-//! We then try a long chain of progressively more general and expensive special cases using
-//! machine-sized integers and small, fixed-sized floating point numbers (first `f32`/`f64`, then
-//! a type with 64 bit significand). The extended-precision algorithm
-//! uses the Eisel-Lemire algorithm, which uses a 128-bit (or 192-bit)
-//! representation that can accurately and quickly compute the vast majority
-//! of floats. When all these fail, we bite the bullet and resort to using
-//! a large-decimal representation, shifting the digits into range, calculating
-//! the upper significant bits and exactly round to the nearest representation.
+//! 然後我們嘗試一長串逐漸更通用且更昂貴的特殊情況，使用機器大小的整數和
+//! 小型固定大小的浮點數（先嘗試 `f32`/`f64`，然後嘗試具有 64 位元有效數的型別）。
+//! 擴展精度演算法使用 Eisel-Lemire 演算法，該演算法使用 128 位元（或 192 位元）表示，
+//! 能夠準確且快速地計算絕大多數浮點數。當所有這些都失敗時，我們採用大型十進位表示，
+//! 將數字移位到範圍內，計算高位有效位元並精確四捨五入到最近的表示。
 //!
-//! Another aspect that needs attention is the ``RawFloat`` trait by which almost all functions
-//! are parametrized. One might think that it's enough to parse to `f64` and cast the result to
-//! `f32`. Unfortunately this is not the world we live in, and this has nothing to do with using
-//! base two or half-to-even rounding.
+//! 另一個需要注意的方面是 ``RawFloat`` trait，幾乎所有函式都以此為參數化。
+//! 有人可能認為解析為 `f64` 後將結果轉型為 `f32` 就足夠了。
+//! 不幸的是，現實並非如此，這與使用二進位或半偶捨入無關。
 //!
-//! Consider for example two types `d2` and `d4` representing a decimal type with two decimal
-//! digits and four decimal digits each and take "0.01499" as input. Let's use half-up rounding.
-//! Going directly to two decimal digits gives `0.01`, but if we round to four digits first,
-//! we get `0.0150`, which is then rounded up to `0.02`. The same principle applies to other
-//! operations as well, if you want 0.5 ULP accuracy you need to do *everything* in full precision
-//! and round *exactly once, at the end*, by considering all truncated bits at once.
+//! 例如考慮兩種型別 `d2` 和 `d4`，分別表示具有兩位和四位十進位數字的型別，
+//! 並以 "0.01499" 為輸入。假設使用半進位捨入。直接捨入到兩位十進位數字得到 `0.01`，
+//! 但如果先捨入到四位數字，我們得到 `0.0150`，然後捨入到 `0.02`。
+//! 同樣的原理也適用於其他操作，如果想要 0.5 ULP 的精度，
+//! 需要在*完全精度*下做*一切*，並在*最後只捨入一次*，同時考慮所有截斷的位元。
 //!
-//! Primarily, this module and its children implement the algorithms described in:
-//! "Number Parsing at a Gigabyte per Second", available online:
-//! <https://arxiv.org/abs/2101.11408>.
+//! 主要地，此模組及其子模組實作了以下論文中描述的演算法：
+//! "Number Parsing at a Gigabyte per Second"，線上可取得：
+//! <https://arxiv.org/abs/2101.11408>。
 //!
-//! # Other
+//! # 其他
 //!
-//! The conversion should *never* panic. There are assertions and explicit panics in the code,
-//! but they should never be triggered and only serve as internal sanity checks. Any panics should
-//! be considered a bug.
+//! 轉換*絕不*應該引發 panic。程式碼中有斷言和明確的 panic，
+//! 但它們不應該被觸發，僅用作內部健全性檢查。任何 panic 都應視為錯誤。
 //!
-//! There are unit tests but they are woefully inadequate at ensuring correctness, they only cover
-//! a small percentage of possible errors. Far more extensive tests are located in the directory
-//! `src/tools/test-float-parse` as a Rust program.
+//! 有單元測試，但它們在確保正確性方面嚴重不足，只覆蓋了一小部分可能的錯誤。
+//! 更廣泛的測試位於 `src/tools/test-float-parse` 目錄中的 Rust 程式中。
 //!
-//! A note on integer overflow: Many parts of this file perform arithmetic with the decimal
-//! exponent `e`. Primarily, we shift the decimal point around: Before the first decimal digit,
-//! after the last decimal digit, and so on. This could overflow if done carelessly. We rely on
-//! the parsing submodule to only hand out sufficiently small exponents, where "sufficient" means
-//! "such that the exponent +/- the number of decimal digits fits into a 64 bit integer".
-//! Larger exponents are accepted, but we don't do arithmetic with them, they are immediately
-//! turned into {positive,negative} {zero,infinity}.
+//! 關於整數溢位的說明：此檔案的許多部分對十進位指數 `e` 進行算術運算。
+//! 主要地，我們移動小數點：在第一個十進位數字之前，在最後一個十進位數字之後，等等。
+//! 如果不謹慎，這可能會溢位。我們依賴解析子模組只提供足夠小的指數，
+//! 其中「足夠」的意思是「使得指數 +/- 十進位數字數量適合 64 位元整數」。
+//! 更大的指數是被接受的，但我們不對它們進行算術運算，它們會立即轉換為
+//! {正,負} {零,無窮大}。
 //!
-//! # Notation
+//! # 符號說明
 //!
-//! This module uses the same notation as the Lemire paper:
+//! 此模組使用與 Lemire 論文相同的符號：
 //!
-//! - `m`: binary mantissa; always nonnegative
-//! - `p`: binary exponent; a signed integer
-//! - `w`: decimal significand; always nonnegative
-//! - `q`: decimal exponent; a signed integer
+//! - `m`：二進位尾數；始終非負
+//! - `p`：二進位指數；帶符號整數
+//! - `w`：十進位有效數；始終非負
+//! - `q`：十進位指數；帶符號整數
 //!
-//! This gives `m * 2^p` for the binary floating-point number, with `w * 10^q` as the decimal
-//! equivalent.
+//! 這給出二進位浮點數 `m * 2^p`，對應十進位等價為 `w * 10^q`。
 
 #![doc(hidden)]
 #![unstable(
@@ -113,29 +101,28 @@ macro_rules! from_str_float_impl {
         impl FromStr for $t {
             type Err = ParseFloatError;
 
-            /// Converts a string in base 10 to a float.
-            /// Accepts an optional decimal exponent.
+            /// 將十進位（基數為 10）的字串轉換為浮點數。
+            /// 接受可選的十進位指數。
             ///
-            /// This function accepts strings such as
+            /// 此函式接受如下格式的字串：
             ///
             /// * '3.14'
             /// * '-3.14'
-            /// * '2.5E10', or equivalently, '2.5e10'
+            /// * '2.5E10'，或等效地，'2.5e10'
             /// * '2.5E-10'
             /// * '5.'
-            /// * '.5', or, equivalently, '0.5'
+            /// * '.5'，或等效地，'0.5'
             /// * '7'
             /// * '007'
             /// * 'inf', '-inf', '+infinity', 'NaN'
             ///
-            /// Note that alphabetical characters are not case-sensitive.
+            /// 注意，字母字元不區分大小寫。
             ///
-            /// Leading and trailing whitespace represent an error.
+            /// 開頭或結尾有空白字元表示錯誤。
             ///
-            /// # Grammar
+            /// # 語法
             ///
-            /// All strings that adhere to the following [EBNF] grammar when
-            /// lowercased will result in an [`Ok`] being returned:
+            /// 所有轉為小寫後符合以下 [EBNF] 語法的字串都將回傳 [`Ok`]：
             ///
             /// ```txt
             /// Float  ::= Sign? ( 'inf' | 'infinity' | 'nan' | Number )
@@ -149,17 +136,15 @@ macro_rules! from_str_float_impl {
             ///
             /// [EBNF]: https://www.w3.org/TR/REC-xml/#sec-notation
             ///
-            /// # Arguments
+            /// # 參數
             ///
-            /// * src - A string
+            /// * src - 一個字串
             ///
-            /// # Return value
+            /// # 回傳值
             ///
-            /// `Err(ParseFloatError)` if the string did not represent a valid
-            /// number. Otherwise, `Ok(n)` where `n` is the closest
-            /// representable floating-point number to the number represented
-            /// by `src` (following the same rules for rounding as for the
-            /// results of primitive operations).
+            /// 若字串不表示有效數字，回傳 `Err(ParseFloatError)`。
+            /// 否則，回傳 `Ok(n)`，其中 `n` 是最接近 `src` 所表示數字的
+            /// 可表示浮點數（遵循與原始操作結果相同的捨入規則）。
             // We add the `#[inline(never)]` attribute, since its content will
             // be filled with that of `dec2flt`, which has #[inline(always)].
             // Since `dec2flt` is generic, a normal inline attribute on this function
@@ -192,12 +177,11 @@ impl FromStr for f16 {
     }
 }
 
-/// An error which can be returned when parsing a float.
+/// 解析浮點數時可能回傳的錯誤型別。
 ///
-/// This error is used as the error type for the [`FromStr`] implementation
-/// for [`f32`] and [`f64`].
+/// 此錯誤用作 [`f32`] 和 [`f64`] 的 [`FromStr`] 實作的錯誤型別。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// use std::str::FromStr;
@@ -244,14 +228,14 @@ pub fn pfe_invalid() -> ParseFloatError {
     ParseFloatError { kind: FloatErrorKind::Invalid }
 }
 
-/// Converts a `BiasedFp` to the closest machine float type.
+/// 將 `BiasedFp` 轉換為最接近的機器浮點型別。
 fn biased_fp_to_float<F: RawFloat>(x: BiasedFp) -> F {
     let mut word = x.m;
     word |= (x.p_biased as u64) << F::SIG_BITS;
     F::from_u64_bits(word)
 }
 
-/// Converts a decimal string into a floating point number.
+/// 將十進位字串轉換為浮點數。
 #[inline(always)] // Will be inlined into a function with `#[inline(never)]`, see above
 pub fn dec2flt<F: RawFloat>(s: &str) -> Result<F, ParseFloatError> {
     let mut s = s.as_bytes();

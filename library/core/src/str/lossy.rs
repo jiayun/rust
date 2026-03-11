@@ -6,15 +6,15 @@ use crate::fmt::{Formatter, Write};
 use crate::iter::FusedIterator;
 
 impl [u8] {
-    /// Creates an iterator over the contiguous valid UTF-8 ranges of this
-    /// slice, and the non-UTF-8 fragments in between.
+    /// 建立一個迭代器，用於迭代此切片中連續的有效 UTF-8 範圍，
+    /// 以及其中夾雜的非 UTF-8 片段。
     ///
-    /// See the [`Utf8Chunk`] type for documentation of the items yielded by this iterator.
+    /// 關於此迭代器產生的項目的說明文件，請參閱 [`Utf8Chunk`] 型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// This function formats arbitrary but mostly-UTF-8 bytes into Rust source
-    /// code in the form of a C-string literal (`c"..."`).
+    /// 此函式將任意但大多為 UTF-8 的位元組格式化為 Rust 原始碼，
+    /// 以 C 字串字面值（`c"..."`）的形式呈現。
     ///
     /// ```
     /// use std::fmt::Write as _;
@@ -47,12 +47,11 @@ impl [u8] {
     }
 }
 
-/// An item returned by the [`Utf8Chunks`] iterator.
+/// [`Utf8Chunks`] 迭代器回傳的項目。
 ///
-/// A `Utf8Chunk` stores a sequence of [`u8`] up to the first broken character
-/// when decoding a UTF-8 string.
+/// `Utf8Chunk` 儲存解碼 UTF-8 字串時，直到第一個損壞字元為止的 [`u8`] 序列。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// // An invalid UTF-8 string
@@ -75,30 +74,27 @@ pub struct Utf8Chunk<'a> {
 }
 
 impl<'a> Utf8Chunk<'a> {
-    /// Returns the next validated UTF-8 substring.
+    /// 回傳下一個已驗證的 UTF-8 子字串。
     ///
-    /// This substring can be empty at the start of the string or between
-    /// broken UTF-8 characters.
+    /// 此子字串可以在字串開頭或損壞的 UTF-8 字元之間為空。
     #[must_use]
     #[stable(feature = "utf8_chunks", since = "1.79.0")]
     pub fn valid(&self) -> &'a str {
         self.valid
     }
 
-    /// Returns the invalid sequence that caused a failure.
+    /// 回傳導致失敗的無效序列。
     ///
-    /// The returned slice will have a maximum length of 3 and starts after the
-    /// substring given by [`valid`]. Decoding will resume after this sequence.
+    /// 回傳的切片最大長度為 3，從 [`valid`][Self::valid] 給定的子字串之後開始。
+    /// 解碼將在此序列之後繼續。
     ///
-    /// If empty, this is the last chunk in the string. If non-empty, an
-    /// unexpected byte was encountered or the end of the input was reached
-    /// unexpectedly.
+    /// 若為空，則這是字串中的最後一個區塊。若非空，則遇到了意外的位元組，
+    /// 或輸入意外結束。
     ///
-    /// Lossy decoding would replace this sequence with [`U+FFFD REPLACEMENT
-    /// CHARACTER`].
+    /// 有損解碼會將此序列替換為 [`U+FFFD 替換字元`][U+FFFD REPLACEMENT CHARACTER]。
     ///
     /// [`valid`]: Self::valid
-    /// [`U+FFFD REPLACEMENT CHARACTER`]: crate::char::REPLACEMENT_CHARACTER
+    /// [U+FFFD REPLACEMENT CHARACTER]: crate::char::REPLACEMENT_CHARACTER
     #[must_use]
     #[stable(feature = "utf8_chunks", since = "1.79.0")]
     pub fn invalid(&self) -> &'a [u8] {
@@ -149,23 +145,23 @@ impl fmt::Debug for Debug<'_> {
     }
 }
 
-/// An iterator used to decode a slice of mostly UTF-8 bytes to string slices
-/// ([`&str`]) and byte slices ([`&[u8]`][byteslice]).
+/// 用於將大多為 UTF-8 的位元組切片解碼為字串切片（[`&str`]）
+/// 和位元組切片（[`&[u8]`][byteslice]）的迭代器。
 ///
-/// This struct is created by the [`utf8_chunks`] method on bytes slices.
-/// If you want a simple conversion from UTF-8 byte slices to string slices,
-/// [`from_utf8`] is easier to use.
+/// 此結構體由位元組切片上的 [`utf8_chunks`][utf8_chunks] 方法建立。
+/// 若需要將 UTF-8 位元組切片簡單轉換為字串切片，
+/// [`from_utf8`][from_utf8] 更易於使用。
 ///
-/// See the [`Utf8Chunk`] type for documentation of the items yielded by this iterator.
+/// 關於此迭代器產生的項目的說明文件，請參閱 [`Utf8Chunk`] 型別。
 ///
 /// [byteslice]: slice
-/// [`utf8_chunks`]: slice::utf8_chunks
-/// [`from_utf8`]: super::from_utf8
+/// [utf8_chunks]: slice::utf8_chunks
+/// [from_utf8]: super::from_utf8
 ///
-/// # Examples
+/// # 範例
 ///
-/// This can be used to create functionality similar to
-/// [`String::from_utf8_lossy`] without allocating heap memory:
+/// 這可用來實作類似 [`String::from_utf8_lossy`][String::from_utf8_lossy]
+/// 的功能，而無需配置堆積記憶體：
 ///
 /// ```
 /// fn from_utf8_lossy<F>(input: &[u8], mut push: F) where F: FnMut(&str) {
@@ -179,7 +175,7 @@ impl fmt::Debug for Debug<'_> {
 /// }
 /// ```
 ///
-/// [`String::from_utf8_lossy`]: ../../std/string/struct.String.html#method.from_utf8_lossy
+/// [String::from_utf8_lossy]: ../../std/string/struct.String.html#method.from_utf8_lossy
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "utf8_chunks", since = "1.79.0")]
 #[derive(Clone)]

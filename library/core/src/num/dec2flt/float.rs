@@ -1,4 +1,4 @@
-//! Helper trait for generic float types.
+//! 泛型浮點型別的輔助 trait。
 
 use core::f64;
 
@@ -6,12 +6,12 @@ use crate::fmt::{Debug, LowerExp};
 use crate::num::FpCategory;
 use crate::ops::{self, Add, Div, Mul, Neg};
 
-/// Lossy `as` casting between two types.
+/// 兩個型別之間的有損 `as` 轉型。
 pub trait CastInto<T: Copy>: Copy {
     fn cast(self) -> T;
 }
 
-/// Collection of traits that allow us to be generic over integer size.
+/// 允許我們對整數大小進行泛型化的 trait 集合。
 pub trait Integer:
     Sized
     + Clone
@@ -47,11 +47,11 @@ macro_rules! int {
 
 int!(u16, u32, u64);
 
-/// A helper trait to avoid duplicating basically all the conversion code for IEEE floats.
+/// 用於避免重複幾乎所有 IEEE 浮點數轉換程式碼的輔助 trait。
 ///
-/// See the parent module's doc comment for why this is necessary.
+/// 有關為何需要此 trait，請參閱父模組的文件注釋。
 ///
-/// Should **never ever** be implemented for other types or be used outside the `dec2flt` module.
+/// **絕對不應**為其他型別實作，也不應在 `dec2flt` 模組外使用。
 #[doc(hidden)]
 pub trait RawFloat:
     Sized
@@ -67,44 +67,43 @@ pub trait RawFloat:
     + Copy
     + Debug
 {
-    /// The unsigned integer with the same size as the float
+    /// 與浮點數大小相同的無號整數
     type Int: Integer + Into<u64>;
 
-    /* general constants */
+    /* 一般常數 */
 
     const INFINITY: Self;
     const NEG_INFINITY: Self;
     const NAN: Self;
     const NEG_NAN: Self;
 
-    /// Bit width of the float
+    /// 浮點數的位元寬度
     const BITS: u32;
 
-    /// The number of bits in the significand, *including* the hidden bit.
+    /// 有效數中的位元數，*包含*隱含位元。
     const SIG_TOTAL_BITS: u32;
 
     const EXP_MASK: Self::Int;
     const SIG_MASK: Self::Int;
 
-    /// The number of bits in the significand, *excluding* the hidden bit.
+    /// 有效數中的位元數，*不含*隱含位元。
     const SIG_BITS: u32 = Self::SIG_TOTAL_BITS - 1;
 
-    /// Number of bits in the exponent.
+    /// 指數中的位元數。
     const EXP_BITS: u32 = Self::BITS - Self::SIG_BITS - 1;
 
-    /// The saturated (maximum bitpattern) value of the exponent, i.e. the infinite
-    /// representation.
+    /// 指數的飽和（最大位元模式）值，即無窮大的表示形式。
     ///
-    /// This shifted fully right, use `EXP_MASK` for the shifted value.
+    /// 此值完全右移，移位後的值使用 `EXP_MASK`。
     const EXP_SAT: u32 = (1 << Self::EXP_BITS) - 1;
 
-    /// Signed version of `EXP_SAT` since we convert a lot.
+    /// `EXP_SAT` 的有號版本，因為我們需要頻繁轉換。
     const INFINITE_POWER: i32 = Self::EXP_SAT as i32;
 
-    /// The exponent bias value. This is also the maximum value of the exponent.
+    /// 指數偏置值。這也是指數的最大值。
     const EXP_BIAS: u32 = Self::EXP_SAT >> 1;
 
-    /// Minimum exponent value of normal values.
+    /// 正規值的最小指數值。
     const EXP_MIN: i32 = -(Self::EXP_BIAS as i32 - 1);
 
     /// Round-to-even only happens for negative values of q
@@ -128,75 +127,72 @@ pub trait RawFloat:
     const MIN_EXPONENT_ROUND_TO_EVEN: i32;
     const MAX_EXPONENT_ROUND_TO_EVEN: i32;
 
-    /* limits related to Fast pathing */
+    /* 與快速路徑相關的限制 */
 
-    /// Largest decimal exponent for a non-infinite value.
+    /// 非無窮大值的最大十進位指數。
     ///
-    /// This is the max exponent in binary converted to the max exponent in decimal. Allows fast
-    /// pathing anything larger than `10^LARGEST_POWER_OF_TEN`, which will round to infinity.
+    /// 這是二進位最大指數轉換為十進位最大指數的結果。允許對任何大於
+    /// `10^LARGEST_POWER_OF_TEN` 的值進行快速路徑處理，這些值將四捨五入為無窮大。
     const LARGEST_POWER_OF_TEN: i32 = {
         let largest_pow2 = Self::EXP_BIAS + 1;
         pow2_to_pow10(largest_pow2 as i64) as i32
     };
 
-    /// Smallest decimal exponent for a non-zero value. This allows for fast pathing anything
-    /// smaller than `10^SMALLEST_POWER_OF_TEN`, which will round to zero.
+    /// 非零值的最小十進位指數。允許對任何小於 `10^SMALLEST_POWER_OF_TEN`
+    /// 的值進行快速路徑處理，這些值將四捨五入為零。
     ///
-    /// The smallest power of ten is represented by `⌊log10(2^-n / (2^64 - 1))⌋`, where `n` is
-    /// the smallest power of two. The `2^64 - 1)` denominator comes from the number of values
-    /// that are representable by the intermediate storage format. I don't actually know _why_
-    /// the storage format is relevant here.
+    /// 最小十次方由 `⌊log10(2^-n / (2^64 - 1))⌋` 表示，其中 `n` 是
+    /// 最小的二次方。`2^64 - 1)` 分母來自中間儲存格式可表示的值的數量。
+    /// 我實際上不知道儲存格式為何與此相關。
     ///
     /// The values may be calculated using the formula. Unfortunately we cannot calculate them at
     /// compile time since intermediates exceed the range of an `f64`.
     const SMALLEST_POWER_OF_TEN: i32;
 
-    /// Maximum exponent for a fast path case, or `⌊(SIG_BITS+1)/log2(5)⌋`
-    // assuming FLT_EVAL_METHOD = 0
+    /// 快速路徑情況的最大指數，即 `⌊(SIG_BITS+1)/log2(5)⌋`
+    // 假設 FLT_EVAL_METHOD = 0
     const MAX_EXPONENT_FAST_PATH: i64 = {
         let log2_5 = f64::consts::LOG2_10 - 1.0;
         (Self::SIG_TOTAL_BITS as f64 / log2_5) as i64
     };
 
-    /// Minimum exponent for a fast path case, or `-⌊(SIG_BITS+1)/log2(5)⌋`
+    /// 快速路徑情況的最小指數，即 `-⌊(SIG_BITS+1)/log2(5)⌋`
     const MIN_EXPONENT_FAST_PATH: i64 = -Self::MAX_EXPONENT_FAST_PATH;
 
-    /// Maximum exponent that can be represented for a disguised-fast path case.
-    /// This is `MAX_EXPONENT_FAST_PATH + ⌊(SIG_BITS+1)/log2(10)⌋`
+    /// 偽裝快速路徑情況下可表示的最大指數。
+    /// 即 `MAX_EXPONENT_FAST_PATH + ⌊(SIG_BITS+1)/log2(10)⌋`
     const MAX_EXPONENT_DISGUISED_FAST_PATH: i64 =
         Self::MAX_EXPONENT_FAST_PATH + (Self::SIG_TOTAL_BITS as f64 / f64::consts::LOG2_10) as i64;
 
-    /// Maximum mantissa for the fast-path (`1 << 53` for f64).
+    /// 快速路徑的最大尾數（f64 為 `1 << 53`）。
     const MAX_MANTISSA_FAST_PATH: u64 = 1 << Self::SIG_TOTAL_BITS;
 
-    /// Converts integer into float through an as cast.
-    /// This is only called in the fast-path algorithm, and therefore
-    /// will not lose precision, since the value will always have
-    /// only if the value is <= Self::MAX_MANTISSA_FAST_PATH.
+    /// 透過 as 轉型將整數轉換為浮點數。
+    /// 此函式僅在快速路徑演算法中呼叫，因此不會失去精度，
+    /// 因為值始終滿足 value <= Self::MAX_MANTISSA_FAST_PATH 的條件。
     fn from_u64(v: u64) -> Self;
 
-    /// Performs a raw transmutation from an integer.
+    /// 從整數執行原始 transmutation。
     fn from_u64_bits(v: u64) -> Self;
 
-    /// Gets a small power-of-ten for fast-path multiplication.
+    /// 取得用於快速路徑乘法的小十次方值。
     fn pow10_fast_path(exponent: usize) -> Self;
 
-    /// Returns the category that this number falls into.
+    /// 回傳此數字所屬的分類。
     fn classify(self) -> FpCategory;
 
-    /// Transmute to the integer representation
+    /// Transmute 為整數表示形式
     fn to_bits(self) -> Self::Int;
 
-    /// Returns the mantissa, exponent and sign as integers.
+    /// 以整數形式回傳尾數、指數和符號。
     ///
-    /// This returns `(m, p, s)` such that `s * m * 2^p` represents the original float. For 0, the
-    /// exponent will be `-(EXP_BIAS + SIG_BITS)`, which is the minimum subnormal power. For
-    /// infinity or NaN, the exponent will be `EXP_SAT - EXP_BIAS - SIG_BITS`.
+    /// 回傳 `(m, p, s)`，使得 `s * m * 2^p` 表示原始浮點數。對於 0，
+    /// 指數將為 `-(EXP_BIAS + SIG_BITS)`，即最小次正規幂。對於無窮大或 NaN，
+    /// 指數將為 `EXP_SAT - EXP_BIAS - SIG_BITS`。
     ///
-    /// If subnormal, the mantissa will be shifted one bit to the left. Otherwise, it is returned
-    /// with the explicit bit set but otherwise unshifted
+    /// 若為次正規數，尾數將向左移位一個位元。否則，尾數設定了顯式位元但不移位。
     ///
-    /// `s` is only ever +/-1.
+    /// `s` 只會是 +/-1。
     fn integer_decode(self) -> (u64, i16, i8) {
         let bits = self.to_bits();
         let sign: i8 = if bits >> (Self::BITS - 1) == Self::Int::ZERO { 1 } else { -1 };
@@ -212,7 +208,7 @@ pub trait RawFloat:
     }
 }
 
-/// Solve for `b` in `10^b = 2^a`
+/// 求解 `10^b = 2^a` 中的 `b`
 const fn pow2_to_pow10(a: i64) -> i64 {
     let res = (a as f64) / f64::consts::LOG2_10;
     res as i64

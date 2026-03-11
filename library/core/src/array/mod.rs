@@ -1,6 +1,6 @@
-//! Utilities for the array primitive type.
+//! 陣列原始型別的工具函式。
 //!
-//! *[See also the array primitive type](array).*
+//! *[另請參閱陣列原始型別](array)。*
 
 #![stable(feature = "core_array", since = "1.35.0")]
 
@@ -29,18 +29,15 @@ mod iter;
 #[stable(feature = "array_value_iter", since = "1.51.0")]
 pub use iter::IntoIter;
 
-/// Creates an array of type `[T; N]` by repeatedly cloning a value.
+/// 透過反覆複製一個值來建立型別為 `[T; N]` 的陣列。
 ///
-/// This is the same as `[val; N]`, but it also works for types that do not
-/// implement [`Copy`].
+/// 這與 `[val; N]` 相同，但也適用於未實作 [`Copy`] 的型別。
 ///
-/// The provided value will be used as an element of the resulting array and
-/// will be cloned N - 1 times to fill up the rest. If N is zero, the value
-/// will be dropped.
+/// 提供的值將用作結果陣列的元素，並將被複製 N - 1 次來填充其餘部分。若 N 為零，該值將被丟棄。
 ///
-/// # Example
+/// # 範例
 ///
-/// Creating multiple copies of a `String`:
+/// 建立 `String` 的多個副本：
 /// ```rust
 /// use std::array;
 ///
@@ -55,18 +52,18 @@ pub fn repeat<T: Clone, const N: usize>(val: T) -> [T; N] {
     from_trusted_iterator(repeat_n(val, N))
 }
 
-/// Creates an array where each element is produced by calling `f` with
-/// that element's index while walking forward through the array.
+/// 透過以每個元素的索引呼叫 `f` 來建立陣列，
+/// 在陣列中從前向後遍歷。
 ///
-/// This is essentially the same as writing
+/// 這本質上等同於寫：
 /// ```text
 /// [f(0), f(1), f(2), …, f(N - 2), f(N - 1)]
 /// ```
-/// and is similar to `(0..i).map(f)`, just for arrays not iterators.
+/// 類似於 `(0..i).map(f)`，但適用於陣列而非迭代器。
 ///
-/// If `N == 0`, this produces an empty array without ever calling `f`.
+/// 若 `N == 0`，這會產生一個空陣列，而不會呼叫 `f`。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```rust
 /// // type inference is helping us here, the way `from_fn` knows how many
@@ -87,8 +84,8 @@ pub fn repeat<T: Clone, const N: usize>(val: T) -> [T; N] {
 /// assert_eq!(bool_arr, [true, false, true, false, true]);
 /// ```
 ///
-/// You can also capture things, for example to create an array full of clones
-/// where you can't just use `[item; N]` because it's not `Copy`:
+/// 您也可以捕獲變數，例如建立一個充滿複製品的陣列，
+/// 當您不能使用 `[item; N]` 因為它不是 `Copy` 時：
 /// ```
 /// # // TBH `array::repeat` would be better for this, but it's not stable yet.
 /// let my_string = String::from("Hello");
@@ -96,8 +93,8 @@ pub fn repeat<T: Clone, const N: usize>(val: T) -> [T; N] {
 /// assert!(clones.iter().all(|x| *x == my_string));
 /// ```
 ///
-/// The array is generated in ascending index order, starting from the front
-/// and going towards the back, so you can use closures with mutable state:
+/// 陣列按升序索引順序生成，從前面開始向後，
+/// 因此您可以使用帶有可變狀態的閉包：
 /// ```
 /// let mut state = 1;
 /// let a = std::array::from_fn(|_| { let x = state; state *= 2; x });
@@ -113,19 +110,18 @@ where
     try_from_fn(NeverShortCircuit::wrap_mut_1(f)).0
 }
 
-/// Creates an array `[T; N]` where each fallible array element `T` is returned by the `cb` call.
-/// Unlike [`from_fn`], where the element creation can't fail, this version will return an error
-/// if any element creation was unsuccessful.
+/// 建立一個 `[T; N]` 陣列，其中每個可失敗的陣列元素 `T` 由 `cb` 呼叫回傳。
+/// 與 [`from_fn`] 不同（其中元素建立不會失敗），此版本將在任何元素建立失敗時回傳錯誤。
 ///
-/// The return type of this function depends on the return type of the closure.
-/// If you return `Result<T, E>` from the closure, you'll get a `Result<[T; N], E>`.
-/// If you return `Option<T>` from the closure, you'll get an `Option<[T; N]>`.
+/// 此函式的回傳型別取決於閉包的回傳型別。
+/// 若您從閉包回傳 `Result<T, E>`，您將得到 `Result<[T; N], E>`。
+/// 若您從閉包回傳 `Option<T>`，您將得到 `Option<[T; N]>`。
 ///
-/// # Arguments
+/// # 參數
 ///
-/// * `cb`: Callback where the passed argument is the current array index.
+/// * `cb`：回呼函式，傳入的參數是當前的陣列索引。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```rust
 /// #![feature(array_try_from_fn)]
@@ -160,7 +156,7 @@ where
     }
 }
 
-/// Converts a reference to `T` into a reference to an array of length 1 (without copying).
+/// 將 `T` 的參考轉換為長度為 1 的陣列的參考（不進行複製）。
 #[stable(feature = "array_from_ref", since = "1.53.0")]
 #[rustc_const_stable(feature = "const_array_from_ref_shared", since = "1.63.0")]
 pub const fn from_ref<T>(s: &T) -> &[T; 1] {
@@ -168,7 +164,7 @@ pub const fn from_ref<T>(s: &T) -> &[T; 1] {
     unsafe { &*(s as *const T).cast::<[T; 1]>() }
 }
 
-/// Converts a mutable reference to `T` into a mutable reference to an array of length 1 (without copying).
+/// 將 `T` 的可變參考轉換為長度為 1 的陣列的可變參考（不進行複製）。
 #[stable(feature = "array_from_ref", since = "1.53.0")]
 #[rustc_const_stable(feature = "const_array_from_ref", since = "1.83.0")]
 pub const fn from_mut<T>(s: &mut T) -> &mut [T; 1] {
@@ -176,7 +172,7 @@ pub const fn from_mut<T>(s: &mut T) -> &mut [T; 1] {
     unsafe { &mut *(s as *mut T).cast::<[T; 1]>() }
 }
 
-/// The error type returned when a conversion from a slice to an array fails.
+/// 從切片轉換為陣列失敗時回傳的錯誤型別。
 #[stable(feature = "try_from", since = "1.34.0")]
 #[derive(Debug, Copy, Clone)]
 pub struct TryFromSliceError(());
@@ -234,8 +230,8 @@ impl<T, const N: usize> const BorrowMut<[T]> for [T; N] {
     }
 }
 
-/// Tries to create an array `[T; N]` by copying from a slice `&[T]`.
-/// Succeeds if `slice.len() == N`.
+/// 嘗試透過從切片 `&[T]` 複製來建立陣列 `[T; N]`。
+/// 若 `slice.len() == N` 則成功。
 ///
 /// ```
 /// let bytes: [u8; 3] = [1, 0, 2];
@@ -260,8 +256,8 @@ where
     }
 }
 
-/// Tries to create an array `[T; N]` by copying from a mutable slice `&mut [T]`.
-/// Succeeds if `slice.len() == N`.
+/// 嘗試透過從可變切片 `&mut [T]` 複製來建立陣列 `[T; N]`。
+/// 若 `slice.len() == N` 則成功。
 ///
 /// ```
 /// let mut bytes: [u8; 3] = [1, 0, 2];
@@ -286,8 +282,8 @@ where
     }
 }
 
-/// Tries to create an array ref `&[T; N]` from a slice ref `&[T]`. Succeeds if
-/// `slice.len() == N`.
+/// 嘗試從切片參考 `&[T]` 建立陣列參考 `&[T; N]`。
+/// 若 `slice.len() == N` 則成功。
 ///
 /// ```
 /// let bytes: [u8; 3] = [1, 0, 2];
@@ -309,8 +305,8 @@ impl<'a, T, const N: usize> const TryFrom<&'a [T]> for &'a [T; N] {
     }
 }
 
-/// Tries to create a mutable array ref `&mut [T; N]` from a mutable slice ref
-/// `&mut [T]`. Succeeds if `slice.len() == N`.
+/// 嘗試從可變切片參考 `&mut [T]` 建立可變陣列參考 `&mut [T; N]`。
+/// 若 `slice.len() == N` 則成功。
 ///
 /// ```
 /// let mut bytes: [u8; 3] = [1, 0, 2];
@@ -332,8 +328,8 @@ impl<'a, T, const N: usize> const TryFrom<&'a mut [T]> for &'a mut [T; N] {
     }
 }
 
-/// The hash of an array is the same as that of the corresponding slice,
-/// as required by the `Borrow` implementation.
+/// 陣列的雜湊值與對應切片的雜湊值相同，
+/// 這是 `Borrow` 實作所要求的。
 ///
 /// ```
 /// use std::hash::BuildHasher;
@@ -403,7 +399,7 @@ where
     }
 }
 
-/// Implements comparison of arrays [lexicographically](Ord#lexicographical-comparison).
+/// 實作陣列的[字典序](Ord#lexicographical-comparison)比較。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: PartialOrd, const N: usize> PartialOrd for [T; N] {
     #[inline]
@@ -428,7 +424,7 @@ impl<T: PartialOrd, const N: usize> PartialOrd for [T; N] {
     }
 }
 
-/// Implements comparison of arrays [lexicographically](Ord#lexicographical-comparison).
+/// 實作陣列的[字典序](Ord#lexicographical-comparison)比較。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<T: Ord, const N: usize> Ord for [T; N] {
     #[inline]
@@ -507,32 +503,27 @@ macro_rules! array_impl_default {
 array_impl_default! {32, T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T T}
 
 impl<T, const N: usize> [T; N] {
-    /// Returns an array of the same size as `self`, with function `f` applied to each element
-    /// in order.
+    /// 回傳與 `self` 大小相同的陣列，對每個元素按順序套用函式 `f`。
     ///
-    /// If you don't necessarily need a new fixed-size array, consider using
-    /// [`Iterator::map`] instead.
+    /// 如果您不一定需要新的固定大小陣列，請考慮改用 [`Iterator::map`]。
     ///
     ///
-    /// # Note on performance and stack usage
+    /// # 關於效能和堆疊用量的注意事項
     ///
-    /// Unfortunately, usages of this method are currently not always optimized
-    /// as well as they could be. This mainly concerns large arrays, as mapping
-    /// over small arrays seem to be optimized just fine. Also note that in
-    /// debug mode (i.e. without any optimizations), this method can use a lot
-    /// of stack space (a few times the size of the array or more).
+    /// 遺憾的是，此方法的使用目前並不總是能夠最佳化到最佳狀態。
+    /// 這主要影響大型陣列，因為對小型陣列的映射似乎優化得相當好。
+    /// 另請注意，在除錯模式下（即沒有任何最佳化），此方法可能會使用大量
+    /// 堆疊空間（陣列大小的幾倍或更多）。
     ///
-    /// Therefore, in performance-critical code, try to avoid using this method
-    /// on large arrays or check the emitted code. Also try to avoid chained
-    /// maps (e.g. `arr.map(...).map(...)`).
+    /// 因此，在效能關鍵程式碼中，盡量避免在大型陣列上使用此方法，
+    /// 或檢查生成的程式碼。也盡量避免連鎖映射（例如 `arr.map(...).map(...)`）。
     ///
-    /// In many cases, you can instead use [`Iterator::map`] by calling `.iter()`
-    /// or `.into_iter()` on your array. `[T; N]::map` is only necessary if you
-    /// really need a new array of the same size as the result. Rust's lazy
-    /// iterators tend to get optimized very well.
+    /// 在許多情況下，您可以透過在陣列上呼叫 `.iter()` 或 `.into_iter()`
+    /// 改用 [`Iterator::map`]。`[T; N]::map` 僅在您確實需要
+    /// 與結果相同大小的新陣列時才有必要。Rust 的惰性迭代器往往優化得非常好。
     ///
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = [1, 2, 3];
@@ -560,14 +551,14 @@ impl<T, const N: usize> [T; N] {
         self.try_map(NeverShortCircuit::wrap_mut_1(f)).0
     }
 
-    /// A fallible function `f` applied to each element on array `self` in order to
-    /// return an array the same size as `self` or the first error encountered.
+    /// 對陣列 `self` 的每個元素套用可失敗的函式 `f`，
+    /// 以回傳與 `self` 大小相同的陣列或遇到的第一個錯誤。
     ///
-    /// The return type of this function depends on the return type of the closure.
-    /// If you return `Result<T, E>` from the closure, you'll get a `Result<[T; N], E>`.
-    /// If you return `Option<T>` from the closure, you'll get an `Option<[T; N]>`.
+    /// 此函式的回傳型別取決於閉包的回傳型別。
+    /// 若您從閉包回傳 `Result<T, E>`，您將得到 `Result<[T; N], E>`。
+    /// 若您從閉包回傳 `Option<T>`，您將得到 `Option<[T; N]>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(array_try_map)]
@@ -606,26 +597,24 @@ impl<T, const N: usize> [T; N] {
         try_from_fn(&mut f)
     }
 
-    /// Returns a slice containing the entire array. Equivalent to `&s[..]`.
+    /// 回傳包含整個陣列的切片。等效於 `&s[..]`。
     #[stable(feature = "array_as_slice", since = "1.57.0")]
     #[rustc_const_stable(feature = "array_as_slice", since = "1.57.0")]
     pub const fn as_slice(&self) -> &[T] {
         self
     }
 
-    /// Returns a mutable slice containing the entire array. Equivalent to
-    /// `&mut s[..]`.
+    /// 回傳包含整個陣列的可變切片。等效於 `&mut s[..]`。
     #[stable(feature = "array_as_slice", since = "1.57.0")]
     #[rustc_const_stable(feature = "const_array_as_mut_slice", since = "1.89.0")]
     pub const fn as_mut_slice(&mut self) -> &mut [T] {
         self
     }
 
-    /// Borrows each element and returns an array of references with the same
-    /// size as `self`.
+    /// 借用每個元素並回傳與 `self` 大小相同的參考陣列。
     ///
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let floats = [3.1, 2.7, -1.0];
@@ -633,9 +622,8 @@ impl<T, const N: usize> [T; N] {
     /// assert_eq!(float_refs, [&3.1, &2.7, &-1.0]);
     /// ```
     ///
-    /// This method is particularly useful if combined with other methods, like
-    /// [`map`](#method.map). This way, you can avoid moving the original
-    /// array if its elements are not [`Copy`].
+    /// 此方法在與其他方法（如 [`map`](#method.map)）結合使用時特別有用。
+    /// 這樣，若陣列的元素不是 [`Copy`]，您可以避免移動原始陣列。
     ///
     /// ```
     /// let strings = ["Ferris".to_string(), "♥".to_string(), "Rust".to_string()];
@@ -662,11 +650,10 @@ impl<T, const N: usize> [T; N] {
         unsafe { transmute_unchecked(buf) }
     }
 
-    /// Borrows each element mutably and returns an array of mutable references
-    /// with the same size as `self`.
+    /// 可變地借用每個元素並回傳與 `self` 大小相同的可變參考陣列。
     ///
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     ///
@@ -693,17 +680,16 @@ impl<T, const N: usize> [T; N] {
         unsafe { transmute_unchecked(buf) }
     }
 
-    /// Divides one array reference into two at an index.
+    /// 在某個索引處將一個陣列參考分為兩個。
     ///
-    /// The first will contain all indices from `[0, M)` (excluding
-    /// the index `M` itself) and the second will contain all
-    /// indices from `[M, N)` (excluding the index `N` itself).
+    /// 第一個將包含 `[0, M)` 中的所有索引（不包括索引 `M` 本身），
+    /// 第二個將包含 `[M, N)` 中的所有索引（不包括索引 `N` 本身）。
     ///
     /// # Panics
     ///
-    /// Panics if `M > N`.
+    /// 若 `M > N`，則引發 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(split_array)]
@@ -738,17 +724,16 @@ impl<T, const N: usize> [T; N] {
         self.split_first_chunk::<M>().unwrap()
     }
 
-    /// Divides one mutable array reference into two at an index.
+    /// 在某個索引處將一個可變陣列參考分為兩個。
     ///
-    /// The first will contain all indices from `[0, M)` (excluding
-    /// the index `M` itself) and the second will contain all
-    /// indices from `[M, N)` (excluding the index `N` itself).
+    /// 第一個將包含 `[0, M)` 中的所有索引（不包括索引 `M` 本身），
+    /// 第二個將包含 `[M, N)` 中的所有索引（不包括索引 `N` 本身）。
     ///
     /// # Panics
     ///
-    /// Panics if `M > N`.
+    /// 若 `M > N`，則引發 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(split_array)]
@@ -771,17 +756,16 @@ impl<T, const N: usize> [T; N] {
         self.split_first_chunk_mut::<M>().unwrap()
     }
 
-    /// Divides one array reference into two at an index from the end.
+    /// 從末尾在某個索引處將一個陣列參考分為兩個。
     ///
-    /// The first will contain all indices from `[0, N - M)` (excluding
-    /// the index `N - M` itself) and the second will contain all
-    /// indices from `[N - M, N)` (excluding the index `N` itself).
+    /// 第一個將包含 `[0, N - M)` 中的所有索引（不包括索引 `N - M` 本身），
+    /// 第二個將包含 `[N - M, N)` 中的所有索引（不包括索引 `N` 本身）。
     ///
     /// # Panics
     ///
-    /// Panics if `M > N`.
+    /// 若 `M > N`，則引發 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(split_array)]
@@ -816,17 +800,16 @@ impl<T, const N: usize> [T; N] {
         self.split_last_chunk::<M>().unwrap()
     }
 
-    /// Divides one mutable array reference into two at an index from the end.
+    /// 從末尾在某個索引處將一個可變陣列參考分為兩個。
     ///
-    /// The first will contain all indices from `[0, N - M)` (excluding
-    /// the index `N - M` itself) and the second will contain all
-    /// indices from `[N - M, N)` (excluding the index `N` itself).
+    /// 第一個將包含 `[0, N - M)` 中的所有索引（不包括索引 `N - M` 本身），
+    /// 第二個將包含 `[N - M, N)` 中的所有索引（不包括索引 `N` 本身）。
     ///
     /// # Panics
     ///
-    /// Panics if `M > N`.
+    /// 若 `M > N`，則引發 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(split_array)]
@@ -850,14 +833,14 @@ impl<T, const N: usize> [T; N] {
     }
 }
 
-/// Populate an array from the first `N` elements of `iter`
+/// 從 `iter` 的前 `N` 個元素填充陣列。
 ///
 /// # Panics
 ///
-/// If the iterator doesn't actually have enough items.
+/// 若迭代器實際上沒有足夠的項目，則引發 panic。
 ///
-/// By depending on `TrustedLen`, however, we can do that check up-front (where
-/// it easily optimizes away) so it doesn't impact the loop that fills the array.
+/// 然而，透過依賴 `TrustedLen`，我們可以提前進行此檢查（這樣可以輕鬆最佳化掉），
+/// 因此不會影響填充陣列的迴圈。
 #[inline]
 fn from_trusted_iterator<T, const N: usize>(iter: impl UncheckedIterator<Item = T>) -> [T; N] {
     try_from_trusted_iterator(iter.map(NeverShortCircuit)).0
@@ -883,19 +866,16 @@ where
     try_from_fn(next(iter))
 }
 
-/// Version of [`try_from_fn`] using a passed-in slice in order to avoid
-/// needing to monomorphize for every array length.
+/// [`try_from_fn`] 的版本，使用傳入的切片以避免對每個陣列長度都進行單態化。
 ///
-/// This takes a generator rather than an iterator so that *at the type level*
-/// it never needs to worry about running out of items.  When combined with
-/// an infallible `Try` type, that means the loop canonicalizes easily, allowing
-/// it to optimize well.
+/// 此函式接受生成器而非迭代器，因此*在型別層面上*它不需要擔心耗盡項目。
+/// 與不可失敗的 `Try` 型別結合使用時，這意味著迴圈可以輕鬆規範化，
+/// 從而得到良好的最佳化。
 ///
-/// It would be *possible* to unify this and [`iter_next_chunk_erased`] into one
-/// function that does the union of both things, but last time it was that way
-/// it resulted in poor codegen from the "are there enough source items?" checks
-/// not optimizing away.  So if you give it a shot, make sure to watch what
-/// happens in the codegen tests.
+/// *理論上*可以將此函式與 [`iter_next_chunk_erased`] 合併為一個函式，
+/// 處理兩者的聯集，但上次那樣做時，「來源項目是否足夠？」的檢查
+/// 沒有被最佳化掉，導致程式碼生成品質不佳。
+/// 因此，如果您嘗試這樣做，請務必觀察程式碼生成測試中的結果。
 #[inline]
 #[rustc_const_unstable(feature = "array_try_from_fn", issue = "89379")]
 const fn try_from_fn_erased<R: [const] Try<Output: [const] Destruct>>(
@@ -915,30 +895,29 @@ const fn try_from_fn_erased<R: [const] Try<Output: [const] Destruct>>(
     ControlFlow::Continue(())
 }
 
-/// Panic guard for incremental initialization of arrays.
+/// 用於陣列增量初始化的 panic 防護。
 ///
-/// Disarm the guard with `mem::forget` once the array has been initialized.
+/// 陣列初始化完成後，使用 `mem::forget` 解除防護。
 ///
 /// # Safety
 ///
-/// All write accesses to this structure are unsafe and must maintain a correct
-/// count of `initialized` elements.
+/// 對此結構的所有寫入存取都是不安全的，必須維護 `initialized` 元素的正確計數。
 ///
-/// To minimize indirection, fields are still pub but callers should at least use
-/// `push_unchecked` to signal that something unsafe is going on.
+/// 為了減少間接性，欄位仍然是 pub，但呼叫者至少應使用 `push_unchecked`
+/// 以表明正在進行不安全的操作。
 struct Guard<'a, T> {
-    /// The array to be initialized.
+    /// 待初始化的陣列。
     pub array_mut: &'a mut [MaybeUninit<T>],
-    /// The number of items that have been initialized so far.
+    /// 目前已初始化的項目數量。
     pub initialized: usize,
 }
 
 impl<T> Guard<'_, T> {
-    /// Adds an item to the array and updates the initialized item counter.
+    /// 向陣列添加一個項目並更新已初始化項目的計數器。
     ///
     /// # Safety
     ///
-    /// No more than N elements must be initialized.
+    /// 已初始化的元素不得超過 N 個。
     #[inline]
     #[rustc_const_unstable(feature = "array_try_from_fn", issue = "89379")]
     pub(crate) const unsafe fn push_unchecked(&mut self, item: T) {
@@ -964,18 +943,15 @@ impl<T: [const] Destruct> const Drop for Guard<'_, T> {
     }
 }
 
-/// Pulls `N` items from `iter` and returns them as an array. If the iterator
-/// yields fewer than `N` items, `Err` is returned containing an iterator over
-/// the already yielded items.
+/// 從 `iter` 中取出 `N` 個項目並以陣列形式回傳。
+/// 若迭代器產生的項目少於 `N` 個，則回傳 `Err`，其中包含已產生項目的迭代器。
 ///
-/// Since the iterator is passed as a mutable reference and this function calls
-/// `next` at most `N` times, the iterator can still be used afterwards to
-/// retrieve the remaining items.
+/// 由於迭代器是以可變參考傳入，且此函式最多呼叫 `N` 次 `next`，
+/// 之後仍可使用迭代器來取得剩餘的項目。
 ///
-/// If `iter.next()` panics, all items already yielded by the iterator are
-/// dropped.
+/// 若 `iter.next()` 引發 panic，所有已由迭代器產生的項目都會被釋放。
 ///
-/// Used for [`Iterator::next_chunk`].
+/// 用於 [`Iterator::next_chunk`]。
 #[inline]
 pub(crate) fn iter_next_chunk<T, const N: usize>(
     iter: &mut impl Iterator<Item = T>,
@@ -994,11 +970,10 @@ pub(crate) fn iter_next_chunk<T, const N: usize>(
     }
 }
 
-/// Version of [`iter_next_chunk`] using a passed-in slice in order to avoid
-/// needing to monomorphize for every array length.
+/// [`iter_next_chunk`] 的版本，使用傳入的切片以避免對每個陣列長度都進行單態化。
 ///
-/// Unfortunately this loop has two exit conditions, the buffer filling up
-/// or the iterator running out of items, making it tend to optimize poorly.
+/// 不幸的是，此迴圈有兩個退出條件：緩衝區填滿或迭代器耗盡項目，
+/// 這使得它往往最佳化效果不佳。
 #[inline]
 fn iter_next_chunk_erased<T>(
     buffer: &mut [MaybeUninit<T>],

@@ -1,4 +1,4 @@
-//! Numeric traits and functions for the built-in numeric types.
+//! 內建數值型別的數值 trait 和函式。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -87,9 +87,8 @@ macro_rules! u8_xe_bytes_doc {
     () => {
         "
 
-**Note**: This function is meaningless on `u8`. Byte order does not exist as a
-concept for byte-sized integers. This function is only provided in symmetry
-with larger integer types.
+**注意**：此函式對 `u8` 毫無意義。位元組序作為概念不適用於單位元組整數。
+提供此函式僅為與較大整數型別保持對稱。
 
 "
     };
@@ -99,10 +98,9 @@ macro_rules! i8_xe_bytes_doc {
     () => {
         "
 
-**Note**: This function is meaningless on `i8`. Byte order does not exist as a
-concept for byte-sized integers. This function is only provided in symmetry
-with larger integer types. You can cast from and to `u8` using
-[`cast_signed`](u8::cast_signed) and [`cast_unsigned`](Self::cast_unsigned).
+**注意**：此函式對 `i8` 毫無意義。位元組序作為概念不適用於單位元組整數。
+提供此函式僅為與較大整數型別保持對稱。您可以使用
+[`cast_signed`](u8::cast_signed) 和 [`cast_unsigned`](Self::cast_unsigned) 與 `u8` 互相轉型。
 
 "
     };
@@ -112,8 +110,7 @@ macro_rules! usize_isize_to_xe_bytes_doc {
     () => {
         "
 
-**Note**: This function returns an array of length 2, 4 or 8 bytes
-depending on the target pointer size.
+**注意**：此函式根據目標指標大小回傳長度為 2、4 或 8 個位元組的陣列。
 
 "
     };
@@ -123,8 +120,7 @@ macro_rules! usize_isize_from_xe_bytes_doc {
     () => {
         "
 
-**Note**: This function takes an array of length 2, 4 or 8 bytes
-depending on the target pointer size.
+**注意**：此函式根據目標指標大小接受長度為 2、4 或 8 個位元組的陣列。
 
 "
     };
@@ -132,13 +128,12 @@ depending on the target pointer size.
 
 macro_rules! midpoint_impl {
     ($SelfT:ty, unsigned) => {
-        /// Calculates the midpoint (average) between `self` and `rhs`.
+        /// 計算 `self` 和 `rhs` 的中間點（平均值）。
         ///
-        /// `midpoint(a, b)` is `(a + b) / 2` as if it were performed in a
-        /// sufficiently-large unsigned integral type. This implies that the result is
-        /// always rounded towards zero and that no overflow will ever occur.
+        /// `midpoint(a, b)` 是 `(a + b) / 2`，就像在足夠大的無號整數型別中執行一樣。
+        /// 這意味著結果始終向零方向取整，且不會發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0", stringify!($SelfT), ".midpoint(4), 2);")]
@@ -158,13 +153,12 @@ macro_rules! midpoint_impl {
         }
     };
     ($SelfT:ty, signed) => {
-        /// Calculates the midpoint (average) between `self` and `rhs`.
+        /// 計算 `self` 和 `rhs` 的中間點（平均值）。
         ///
-        /// `midpoint(a, b)` is `(a + b) / 2` as if it were performed in a
-        /// sufficiently-large signed integral type. This implies that the result is
-        /// always rounded towards zero and that no overflow will ever occur.
+        /// `midpoint(a, b)` 是 `(a + b) / 2`，就像在足夠大的有號整數型別中執行一樣。
+        /// 這意味著結果始終向零方向取整，且不會發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0", stringify!($SelfT), ".midpoint(4), 2);")]
@@ -191,13 +185,12 @@ macro_rules! midpoint_impl {
         }
     };
     ($SelfT:ty, $WideT:ty, unsigned) => {
-        /// Calculates the midpoint (average) between `self` and `rhs`.
+        /// 計算 `self` 和 `rhs` 的中間點（平均值）。
         ///
-        /// `midpoint(a, b)` is `(a + b) / 2` as if it were performed in a
-        /// sufficiently-large unsigned integral type. This implies that the result is
-        /// always rounded towards zero and that no overflow will ever occur.
+        /// `midpoint(a, b)` 是 `(a + b) / 2`，就像在足夠大的無號整數型別中執行一樣。
+        /// 這意味著結果始終向零方向取整，且不會發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0", stringify!($SelfT), ".midpoint(4), 2);")]
@@ -215,13 +208,12 @@ macro_rules! midpoint_impl {
         }
     };
     ($SelfT:ty, $WideT:ty, signed) => {
-        /// Calculates the midpoint (average) between `self` and `rhs`.
+        /// 計算 `self` 和 `rhs` 的中間點（平均值）。
         ///
-        /// `midpoint(a, b)` is `(a + b) / 2` as if it were performed in a
-        /// sufficiently-large signed integral type. This implies that the result is
-        /// always rounded towards zero and that no overflow will ever occur.
+        /// `midpoint(a, b)` 是 `(a + b) / 2`，就像在足夠大的有號整數型別中執行一樣。
+        /// 這意味著結果始終向零方向取整，且不會發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         #[doc = concat!("assert_eq!(0", stringify!($SelfT), ".midpoint(4), 2);")]
@@ -441,7 +433,7 @@ impl isize {
     midpoint_impl! { isize, signed }
 }
 
-/// If the bit selected by this mask is set, ascii is lower case.
+/// 若此遮罩選取的位元被設置，則 ASCII 為小寫。
 const ASCII_CASE_MASK: u8 = 0b0010_0000;
 
 impl u8 {
@@ -469,9 +461,9 @@ impl u8 {
     }
     midpoint_impl! { u8, u16, unsigned }
 
-    /// Checks if the value is within the ASCII range.
+    /// 檢查值是否在 ASCII 範圍內。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let ascii = 97u8;
@@ -488,8 +480,7 @@ impl u8 {
         *self <= 127
     }
 
-    /// If the value of this byte is within the ASCII range, returns it as an
-    /// [ASCII character](ascii::Char).  Otherwise, returns `None`.
+    /// 若此位元組的值在 ASCII 範圍內，則以 [ASCII 字元][ascii::Char] 形式回傳。否則回傳 `None`。
     #[must_use]
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
@@ -497,12 +488,11 @@ impl u8 {
         ascii::Char::from_u8(*self)
     }
 
-    /// Converts this byte to an [ASCII character](ascii::Char), without
-    /// checking whether or not it's valid.
+    /// 不檢查其是否有效地將此位元組轉換為 [ASCII 字元][ascii::Char]。
     ///
     /// # Safety
     ///
-    /// This byte must be valid ASCII, or else this is UB.
+    /// 此位元組必須是有效的 ASCII，否則這是未定義行為（UB）。
     #[must_use]
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
@@ -517,14 +507,14 @@ impl u8 {
         unsafe { ascii::Char::from_u8_unchecked(*self) }
     }
 
-    /// Makes a copy of the value in its ASCII upper case equivalent.
+    /// 建立值的 ASCII 大寫等效副本。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To uppercase the value in-place, use [`make_ascii_uppercase`].
+    /// 若要就地將值轉換為大寫，請使用 [`make_ascii_uppercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let lowercase_a = 97u8;
@@ -542,14 +532,14 @@ impl u8 {
         *self ^ ((self.is_ascii_lowercase() as u8) * ASCII_CASE_MASK)
     }
 
-    /// Makes a copy of the value in its ASCII lower case equivalent.
+    /// 建立值的 ASCII 小寫等效副本。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To lowercase the value in-place, use [`make_ascii_lowercase`].
+    /// 若要就地將值轉換為小寫，請使用 [`make_ascii_lowercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = 65u8;
@@ -567,17 +557,17 @@ impl u8 {
         *self | (self.is_ascii_uppercase() as u8 * ASCII_CASE_MASK)
     }
 
-    /// Assumes self is ascii
+    /// 假設 self 是 ASCII
     #[inline]
     pub(crate) const fn ascii_change_case_unchecked(&self) -> u8 {
         *self ^ ASCII_CASE_MASK
     }
 
-    /// Checks that two values are an ASCII case-insensitive match.
+    /// 檢查兩個值是否為 ASCII 不區分大小寫的匹配。
     ///
-    /// This is equivalent to `to_ascii_lowercase(a) == to_ascii_lowercase(b)`.
+    /// 這等效於 `to_ascii_lowercase(a) == to_ascii_lowercase(b)`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let lowercase_a = 97u8;
@@ -592,13 +582,12 @@ impl u8 {
         self.to_ascii_lowercase() == other.to_ascii_lowercase()
     }
 
-    /// Converts this value to its ASCII upper case equivalent in-place.
+    /// 就地將此值轉換為其 ASCII 大寫等效值。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new uppercased value without modifying the existing one, use
-    /// [`to_ascii_uppercase`].
+    /// 若要不修改現有值而回傳新的大寫值，請使用 [`to_ascii_uppercase`]。
     ///
     /// # Examples
     ///
@@ -618,13 +607,12 @@ impl u8 {
         *self = self.to_ascii_uppercase();
     }
 
-    /// Converts this value to its ASCII lower case equivalent in-place.
+    /// 就地將此值轉換為其 ASCII 小寫等效值。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new lowercased value without modifying the existing one, use
-    /// [`to_ascii_lowercase`].
+    /// 若要不修改現有值而回傳新的小寫值，請使用 [`to_ascii_lowercase`]。
     ///
     /// # Examples
     ///
@@ -644,12 +632,12 @@ impl u8 {
         *self = self.to_ascii_lowercase();
     }
 
-    /// Checks if the value is an ASCII alphabetic character:
+    /// 檢查值是否為 ASCII 字母字元：
     ///
-    /// - U+0041 'A' ..= U+005A 'Z', or
-    /// - U+0061 'a' ..= U+007A 'z'.
+    /// - U+0041 'A' ..= U+005A 'Z'，或
+    /// - U+0061 'a' ..= U+007A 'z'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -680,10 +668,10 @@ impl u8 {
         matches!(*self, b'A'..=b'Z' | b'a'..=b'z')
     }
 
-    /// Checks if the value is an ASCII uppercase character:
-    /// U+0041 'A' ..= U+005A 'Z'.
+    /// 檢查值是否為 ASCII 大寫字元：
+    /// U+0041 'A' ..= U+005A 'Z'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -714,10 +702,10 @@ impl u8 {
         matches!(*self, b'A'..=b'Z')
     }
 
-    /// Checks if the value is an ASCII lowercase character:
-    /// U+0061 'a' ..= U+007A 'z'.
+    /// 檢查值是否為 ASCII 小寫字元：
+    /// U+0061 'a' ..= U+007A 'z'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -748,13 +736,13 @@ impl u8 {
         matches!(*self, b'a'..=b'z')
     }
 
-    /// Checks if the value is an ASCII alphanumeric character:
+    /// 檢查值是否為 ASCII 字母數字字元：
     ///
-    /// - U+0041 'A' ..= U+005A 'Z', or
-    /// - U+0061 'a' ..= U+007A 'z', or
-    /// - U+0030 '0' ..= U+0039 '9'.
+    /// - U+0041 'A' ..= U+005A 'Z'，或
+    /// - U+0061 'a' ..= U+007A 'z'，或
+    /// - U+0030 '0' ..= U+0039 '9'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -785,10 +773,10 @@ impl u8 {
         matches!(*self, b'0'..=b'9') | matches!(*self, b'A'..=b'Z') | matches!(*self, b'a'..=b'z')
     }
 
-    /// Checks if the value is an ASCII decimal digit:
-    /// U+0030 '0' ..= U+0039 '9'.
+    /// 檢查值是否為 ASCII 十進位數字：
+    /// U+0030 '0' ..= U+0039 '9'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -819,10 +807,10 @@ impl u8 {
         matches!(*self, b'0'..=b'9')
     }
 
-    /// Checks if the value is an ASCII octal digit:
-    /// U+0030 '0' ..= U+0037 '7'.
+    /// 檢查值是否為 ASCII 八進位數字：
+    /// U+0030 '0' ..= U+0037 '7'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(is_ascii_octdigit)]
@@ -850,13 +838,13 @@ impl u8 {
         matches!(*self, b'0'..=b'7')
     }
 
-    /// Checks if the value is an ASCII hexadecimal digit:
+    /// 檢查值是否為 ASCII 十六進位數字：
     ///
-    /// - U+0030 '0' ..= U+0039 '9', or
-    /// - U+0041 'A' ..= U+0046 'F', or
-    /// - U+0061 'a' ..= U+0066 'f'.
+    /// - U+0030 '0' ..= U+0039 '9'，或
+    /// - U+0041 'A' ..= U+0046 'F'，或
+    /// - U+0061 'a' ..= U+0066 'f'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -887,14 +875,14 @@ impl u8 {
         matches!(*self, b'0'..=b'9') | matches!(*self, b'A'..=b'F') | matches!(*self, b'a'..=b'f')
     }
 
-    /// Checks if the value is an ASCII punctuation character:
+    /// 檢查值是否為 ASCII 標點字元：
     ///
-    /// - U+0021 ..= U+002F `! " # $ % & ' ( ) * + , - . /`, or
-    /// - U+003A ..= U+0040 `: ; < = > ? @`, or
-    /// - U+005B ..= U+0060 `` [ \ ] ^ _ ` ``, or
+    /// - U+0021 ..= U+002F `! " # $ % & ' ( ) * + , - . /`，或
+    /// - U+003A ..= U+0040 `: ; < = > ? @`，或
+    /// - U+005B ..= U+0060 `` [ \ ] ^ _ ` ``，或
     /// - U+007B ..= U+007E `{ | } ~`
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -928,10 +916,10 @@ impl u8 {
             | matches!(*self, b'{'..=b'~')
     }
 
-    /// Checks if the value is an ASCII graphic character:
-    /// U+0021 '!' ..= U+007E '~'.
+    /// 檢查值是否為 ASCII 圖形字元：
+    /// U+0021 '!' ..= U+007E '~'。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -962,27 +950,22 @@ impl u8 {
         matches!(*self, b'!'..=b'~')
     }
 
-    /// Checks if the value is an ASCII whitespace character:
-    /// U+0020 SPACE, U+0009 HORIZONTAL TAB, U+000A LINE FEED,
-    /// U+000C FORM FEED, or U+000D CARRIAGE RETURN.
+    /// 檢查值是否為 ASCII 空白字元：
+    /// U+0020 SPACE（空格）、U+0009 HORIZONTAL TAB（水平定位符號）、U+000A LINE FEED（換行符號）、
+    /// U+000C FORM FEED（換頁符號）或 U+000D CARRIAGE RETURN（歸位符號）。
     ///
-    /// Rust uses the WhatWG Infra Standard's [definition of ASCII
-    /// whitespace][infra-aw]. There are several other definitions in
-    /// wide use. For instance, [the POSIX locale][pct] includes
-    /// U+000B VERTICAL TAB as well as all the above characters,
-    /// but—from the very same specification—[the default rule for
-    /// "field splitting" in the Bourne shell][bfs] considers *only*
-    /// SPACE, HORIZONTAL TAB, and LINE FEED as whitespace.
+    /// Rust 使用 WhatWG Infra 標準的 [ASCII 空白的定義][infra-aw]。目前廣泛使用幾種其他定義。
+    /// 例如，[POSIX locale][pct] 除了上述所有字元外，還包含 U+000B VERTICAL TAB（垂直定位符號），
+    /// 但——根據同一規範——[Bourne shell 的「字段分割」預設規則][bfs] 僅將
+    /// SPACE、HORIZONTAL TAB 和 LINE FEED 視為空白。
     ///
-    /// If you are writing a program that will process an existing
-    /// file format, check what that format's definition of whitespace is
-    /// before using this function.
+    /// 如果您正在編寫處理現有檔案格式的程式，在使用此函式前請先確認該格式的空白定義。
     ///
     /// [infra-aw]: https://infra.spec.whatwg.org/#ascii-whitespace
     /// [pct]: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap07.html#tag_07_03_01
     /// [bfs]: https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html#tag_18_06_05
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -1013,12 +996,11 @@ impl u8 {
         matches!(*self, b'\t' | b'\n' | b'\x0C' | b'\r' | b' ')
     }
 
-    /// Checks if the value is an ASCII control character:
-    /// U+0000 NUL ..= U+001F UNIT SEPARATOR, or U+007F DELETE.
-    /// Note that most ASCII whitespace characters are control
-    /// characters, but SPACE is not.
+    /// 檢查值是否為 ASCII 控制字元：
+    /// U+0000 NUL ..= U+001F UNIT SEPARATOR，或 U+007F DELETE。
+    /// 請注意，大多數 ASCII 空白字元都是控制字元，但 SPACE（空格）不是。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let uppercase_a = b'A';
@@ -1049,12 +1031,12 @@ impl u8 {
         matches!(*self, b'\0'..=b'\x1F' | b'\x7F')
     }
 
-    /// Returns an iterator that produces an escaped version of a `u8`,
-    /// treating it as an ASCII character.
+    /// 回傳一個迭代器，產生 `u8` 的轉義版本，
+    /// 將其視為 ASCII 字元處理。
     ///
-    /// The behavior is identical to [`ascii::escape_default`].
+    /// 其行為與 [`ascii::escape_default`] 相同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!("0", b'0'.escape_ascii().to_string());
@@ -1106,9 +1088,9 @@ impl u16 {
     }
     midpoint_impl! { u16, u32, unsigned }
 
-    /// Checks if the value is a Unicode surrogate code point, which are disallowed values for [`char`].
+    /// 檢查值是否為 Unicode 代理碼位，這些是 [`char`] 的禁止值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(utf16_extra)]
@@ -1293,13 +1275,13 @@ impl usize {
 }
 
 impl usize {
-    /// Returns an `usize` where every byte is equal to `x`.
+    /// 回傳每個位元組均等於 `x` 的 `usize`。
     #[inline]
     pub(crate) const fn repeat_u8(x: u8) -> usize {
         usize::from_ne_bytes([x; size_of::<usize>()])
     }
 
-    /// Returns an `usize` where every byte pair is equal to `x`.
+    /// 回傳每個位元組對均等於 `x` 的 `usize`。
     #[inline]
     pub(crate) const fn repeat_u16(x: u16) -> usize {
         let mut r = 0usize;
@@ -1313,12 +1295,12 @@ impl usize {
     }
 }
 
-/// A classification of floating point numbers.
+/// 浮點數的分類。
 ///
-/// This `enum` is used as the return type for [`f32::classify`] and [`f64::classify`]. See
-/// their documentation for more.
+/// 此 `enum` 用作 [`f32::classify`] 和 [`f64::classify`] 的回傳型別。
+/// 詳情請參閱其文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::num::FpCategory;
@@ -1338,49 +1320,42 @@ impl usize {
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub enum FpCategory {
-    /// NaN (not a number): this value results from calculations like `(-1.0).sqrt()`.
+    /// NaN（非數字）：此值來自如 `(-1.0).sqrt()` 之類的計算。
     ///
-    /// See [the documentation for `f32`](f32) for more information on the unusual properties
-    /// of NaN.
+    /// 有關 NaN 的異常特性的詳細資訊，請參閱 [`f32` 的文件](f32)。
     #[stable(feature = "rust1", since = "1.0.0")]
     Nan,
 
-    /// Positive or negative infinity, which often results from dividing a nonzero number
-    /// by zero.
+    /// 正無窮大或負無窮大，通常是非零數除以零的結果。
     #[stable(feature = "rust1", since = "1.0.0")]
     Infinite,
 
-    /// Positive or negative zero.
+    /// 正零或負零。
     ///
-    /// See [the documentation for `f32`](f32) for more information on the signedness of zeroes.
+    /// 有關零的符號性的詳細資訊，請參閱 [`f32` 的文件](f32)。
     #[stable(feature = "rust1", since = "1.0.0")]
     Zero,
 
-    /// “Subnormal” or “denormal” floating point representation (less precise, relative to
-    /// their magnitude, than [`Normal`]).
+    /// 「次正規」（subnormal）或「非正規」（denormal）浮點表示（相對於其大小，精度低於 [`Normal`]）。
     ///
-    /// Subnormal numbers are larger in magnitude than [`Zero`] but smaller in magnitude than all
-    /// [`Normal`] numbers.
+    /// 次正規數的大小大於 [`Zero`]，但小於所有 [`Normal`] 數。
     ///
     /// [`Normal`]: Self::Normal
     /// [`Zero`]: Self::Zero
     #[stable(feature = "rust1", since = "1.0.0")]
     Subnormal,
 
-    /// A regular floating point number, not any of the exceptional categories.
+    /// 普通浮點數，不屬於任何例外類別。
     ///
-    /// The smallest positive normal numbers are [`f32::MIN_POSITIVE`] and [`f64::MIN_POSITIVE`],
-    /// and the largest positive normal numbers are [`f32::MAX`] and [`f64::MAX`]. (Unlike signed
-    /// integers, floating point numbers are symmetric in their range, so negating any of these
-    /// constants will produce their negative counterpart.)
+    /// 最小的正正規數是 [`f32::MIN_POSITIVE`] 和 [`f64::MIN_POSITIVE`]，
+    /// 最大的正正規數是 [`f32::MAX`] 和 [`f64::MAX`]。（與有號整數不同，
+    /// 浮點數在其範圍內是對稱的，因此對任何這些常數取反將產生其負對應值。）
     #[stable(feature = "rust1", since = "1.0.0")]
     Normal,
 }
 
-/// Determines if a string of text of that length of that radix could be guaranteed to be
-/// stored in the given type T.
-/// Note that if the radix is known to the compiler, it is just the check of digits.len that
-/// is done at runtime.
+/// 確定給定基數的指定長度文字字串是否可以保證儲存在給定型別 T 中。
+/// 請注意，若基數在編譯期已知，則在執行期只需進行 digits.len 的檢查。
 #[doc(hidden)]
 #[inline(always)]
 #[unstable(issue = "none", feature = "std_internals")]
@@ -1407,34 +1382,33 @@ macro_rules! from_str_int_impl {
         impl const FromStr for $int_ty {
             type Err = ParseIntError;
 
-            /// Parses an integer from a string slice with decimal digits.
+            /// 從帶有十進位數字的字串切片解析整數。
             ///
-            /// The characters are expected to be an optional
+            /// 字元應為可選的
             #[doc = sign_dependent_expr!{
                 $signedness ?
                 if signed {
-                    " `+` or `-` "
+                    " `+` 或 `-` "
                 }
                 if unsigned {
                     " `+` "
                 }
             }]
-            /// sign followed by only digits. Leading and trailing non-digit characters (including
-            /// whitespace) represent an error. Underscores (which are accepted in Rust literals)
-            /// also represent an error.
+            /// 符號，後跟純數字。前導和尾部的非數字字元（包括空白字元）表示錯誤。
+            /// 底線（在 Rust 字面值中被接受）也表示錯誤。
             ///
-            /// # See also
-            /// For parsing numbers in other bases, such as binary or hexadecimal,
-            /// see [`from_str_radix`][Self::from_str_radix].
+            /// # 另請參閱
+            /// 若要解析其他進位的數字（如二進位或十六進位），
+            /// 請參閱 [`from_str_radix`][Self::from_str_radix]。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// use std::str::FromStr;
             ///
             #[doc = concat!("assert_eq!(", stringify!($int_ty), "::from_str(\"+10\"), Ok(10));")]
             /// ```
-            /// Trailing space returns error:
+            /// 尾部空格回傳錯誤：
             /// ```
             /// # use std::str::FromStr;
             /// #
@@ -1447,45 +1421,44 @@ macro_rules! from_str_int_impl {
         }
 
         impl $int_ty {
-            /// Parses an integer from a string slice with digits in a given base.
+            /// 從給定基數的數字字串切片解析整數。
             ///
-            /// The string is expected to be an optional
+            /// 字串應為可選的
             #[doc = sign_dependent_expr!{
                 $signedness ?
                 if signed {
-                    " `+` or `-` "
+                    " `+` 或 `-` "
                 }
                 if unsigned {
                     " `+` "
                 }
             }]
-            /// sign followed by only digits. Leading and trailing non-digit characters (including
-            /// whitespace) represent an error. Underscores (which are accepted in Rust literals)
-            /// also represent an error.
+            /// 符號，後跟純數字。前導和尾部的非數字字元（包括空白字元）表示錯誤。
+            /// 底線（在 Rust 字面值中被接受）也表示錯誤。
             ///
-            /// Digits are a subset of these characters, depending on `radix`:
+            /// 根據 `radix`，數字是以下字元的子集：
             /// * `0-9`
             /// * `a-z`
             /// * `A-Z`
             ///
             /// # Panics
             ///
-            /// This function panics if `radix` is not in the range from 2 to 36.
+            /// 若 `radix` 不在 2 到 36 的範圍內，此函式會引發 panic。
             ///
-            /// # See also
-            /// If the string to be parsed is in base 10 (decimal),
-            /// [`from_str`] or [`str::parse`] can also be used.
+            /// # 另請參閱
+            /// 若要解析的字串是以 10 為基數（十進位），
+            /// 也可以使用 [`from_str`] 或 [`str::parse`]。
             ///
             // FIXME(#122566): These HTML links work around a rustdoc-json test failure.
             /// [`from_str`]: #method.from_str
             /// [`str::parse`]: primitive.str.html#method.parse
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             #[doc = concat!("assert_eq!(", stringify!($int_ty), "::from_str_radix(\"A\", 16), Ok(10));")]
             /// ```
-            /// Trailing space returns error:
+            /// 尾部空格回傳錯誤：
             /// ```
             #[doc = concat!("assert!(", stringify!($int_ty), "::from_str_radix(\"1 \", 10).is_err());")]
             /// ```
@@ -1496,30 +1469,29 @@ macro_rules! from_str_int_impl {
                 <$int_ty>::from_ascii_radix(src.as_bytes(), radix)
             }
 
-            /// Parses an integer from an ASCII-byte slice with decimal digits.
+            /// 從帶有十進位數字的 ASCII 位元組切片解析整數。
             ///
-            /// The characters are expected to be an optional
+            /// 字元應為可選的
             #[doc = sign_dependent_expr!{
                 $signedness ?
                 if signed {
-                    " `+` or `-` "
+                    " `+` 或 `-` "
                 }
                 if unsigned {
                     " `+` "
                 }
             }]
-            /// sign followed by only digits. Leading and trailing non-digit characters (including
-            /// whitespace) represent an error. Underscores (which are accepted in Rust literals)
-            /// also represent an error.
+            /// 符號，後跟純數字。前導和尾部的非數字字元（包括空白字元）表示錯誤。
+            /// 底線（在 Rust 字面值中被接受）也表示錯誤。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(int_from_ascii)]
             ///
             #[doc = concat!("assert_eq!(", stringify!($int_ty), "::from_ascii(b\"+10\"), Ok(10));")]
             /// ```
-            /// Trailing space returns error:
+            /// 尾部空格回傳錯誤：
             /// ```
             /// # #![feature(int_from_ascii)]
             /// #
@@ -1531,39 +1503,38 @@ macro_rules! from_str_int_impl {
                 <$int_ty>::from_ascii_radix(src, 10)
             }
 
-            /// Parses an integer from an ASCII-byte slice with digits in a given base.
+            /// 從給定基數的數字 ASCII 位元組切片解析整數。
             ///
-            /// The characters are expected to be an optional
+            /// 字元應為可選的
             #[doc = sign_dependent_expr!{
                 $signedness ?
                 if signed {
-                    " `+` or `-` "
+                    " `+` 或 `-` "
                 }
                 if unsigned {
                     " `+` "
                 }
             }]
-            /// sign followed by only digits. Leading and trailing non-digit characters (including
-            /// whitespace) represent an error. Underscores (which are accepted in Rust literals)
-            /// also represent an error.
+            /// 符號，後跟純數字。前導和尾部的非數字字元（包括空白字元）表示錯誤。
+            /// 底線（在 Rust 字面值中被接受）也表示錯誤。
             ///
-            /// Digits are a subset of these characters, depending on `radix`:
+            /// 根據 `radix`，數字是以下字元的子集：
             /// * `0-9`
             /// * `a-z`
             /// * `A-Z`
             ///
             /// # Panics
             ///
-            /// This function panics if `radix` is not in the range from 2 to 36.
+            /// 若 `radix` 不在 2 到 36 的範圍內，此函式會引發 panic。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(int_from_ascii)]
             ///
             #[doc = concat!("assert_eq!(", stringify!($int_ty), "::from_ascii_radix(b\"A\", 16), Ok(10));")]
             /// ```
-            /// Trailing space returns error:
+            /// 尾部空格回傳錯誤：
             /// ```
             /// # #![feature(int_from_ascii)]
             /// #

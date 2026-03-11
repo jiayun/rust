@@ -1,19 +1,17 @@
-//! These functions use the [Karatsuba square root algorithm][1] to compute the
-//! [integer square root](https://en.wikipedia.org/wiki/Integer_square_root)
-//! for the primitive integer types.
+//! 這些函式使用 [Karatsuba 平方根演算法][1] 來計算
+//! 原始整數型別的[整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 //!
-//! The signed integer functions can only handle **nonnegative** inputs, so
-//! that must be checked before calling those.
+//! 有號整數函式只能處理**非負**輸入，
+//! 因此在呼叫這些函式之前必須進行檢查。
 //!
 //! [1]: <https://web.archive.org/web/20230511212802/https://inria.hal.science/inria-00072854v1/file/RR-3805.pdf>
 //! "Paul Zimmermann. Karatsuba Square Root. \[Research Report\] RR-3805,
 //! INRIA. 1999, pp.8. (inria-00072854)"
 
-/// This array stores the [integer square roots](
-/// https://en.wikipedia.org/wiki/Integer_square_root) and remainders of each
-/// [`u8`](prim@u8) value. For example, `U8_ISQRT_WITH_REMAINDER[17]` will be
-/// `(4, 1)` because the integer square root of 17 is 4 and because 17 is 1
-/// higher than 4 squared.
+/// 此陣列儲存每個 [`u8`](prim@u8) 值的[整數平方根](
+/// https://en.wikipedia.org/wiki/Integer_square_root)和餘數。
+/// 例如，`U8_ISQRT_WITH_REMAINDER[17]` 將為 `(4, 1)`，
+/// 因為 17 的整數平方根為 4，且 17 比 4 的平方高 1。
 const U8_ISQRT_WITH_REMAINDER: [(u8, u8); 256] = {
     let mut result = [(0, 0); 256];
 
@@ -31,9 +29,8 @@ const U8_ISQRT_WITH_REMAINDER: [(u8, u8); 256] = {
     result
 };
 
-/// Returns the [integer square root](
-/// https://en.wikipedia.org/wiki/Integer_square_root) of any [`u8`](prim@u8)
-/// input.
+/// 回傳任意 [`u8`](prim@u8) 輸入的
+/// [整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 #[must_use = "this returns the result of the operation, \
               without modifying the original"]
 #[inline]
@@ -41,20 +38,17 @@ pub(super) const fn u8(n: u8) -> u8 {
     U8_ISQRT_WITH_REMAINDER[n as usize].0
 }
 
-/// Generates an `i*` function that returns the [integer square root](
-/// https://en.wikipedia.org/wiki/Integer_square_root) of any **nonnegative**
-/// input of a specific signed integer type.
+/// 產生一個 `i*` 函式，回傳特定有號整數型別的任意**非負**輸入的
+/// [整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 macro_rules! signed_fn {
     ($SignedT:ident, $UnsignedT:ident) => {
-        /// Returns the [integer square root](
-        /// https://en.wikipedia.org/wiki/Integer_square_root) of any
-        /// **nonnegative**
+        /// 回傳任意**非負**
         #[doc = concat!("[`", stringify!($SignedT), "`](prim@", stringify!($SignedT), ")")]
-        /// input.
+        /// 輸入的[整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
         ///
         /// # Safety
         ///
-        /// This results in undefined behavior when the input is negative.
+        /// 當輸入為負數時，此函式會產生未定義行為。
         #[must_use = "this returns the result of the operation, \
                       without modifying the original"]
         #[inline]
@@ -71,15 +65,13 @@ signed_fn!(i32, u32);
 signed_fn!(i64, u64);
 signed_fn!(i128, u128);
 
-/// Generates a `u*` function that returns the [integer square root](
-/// https://en.wikipedia.org/wiki/Integer_square_root) of any input of
-/// a specific unsigned integer type.
+/// 產生一個 `u*` 函式，回傳特定無號整數型別的任意輸入的
+/// [整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 macro_rules! unsigned_fn {
     ($UnsignedT:ident, $HalfBitsT:ident, $stages:ident) => {
-        /// Returns the [integer square root](
-        /// https://en.wikipedia.org/wiki/Integer_square_root) of any
+        /// 回傳任意
         #[doc = concat!("[`", stringify!($UnsignedT), "`](prim@", stringify!($UnsignedT), ")")]
-        /// input.
+        /// 輸入的[整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
         #[must_use = "this returns the result of the operation, \
                       without modifying the original"]
         #[inline]
@@ -248,24 +240,24 @@ macro_rules! last_stage {
     }};
 }
 
-/// Takes the normalized [`u16`](prim@u16) input and gets its normalized
-/// [integer square root](https://en.wikipedia.org/wiki/Integer_square_root).
+/// 接受標準化的 [`u16`](prim@u16) 輸入並取得其標準化的
+/// [整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 ///
 /// # Safety
 ///
-/// `n` must be nonzero.
+/// `n` 必須非零。
 #[inline]
 const fn u16_stages(n: u16) -> u16 {
     let (s, r) = first_stage!(16, n);
     last_stage!(u16, n, s, r)
 }
 
-/// Takes the normalized [`u32`](prim@u32) input and gets its normalized
-/// [integer square root](https://en.wikipedia.org/wiki/Integer_square_root).
+/// 接受標準化的 [`u32`](prim@u32) 輸入並取得其標準化的
+/// [整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 ///
 /// # Safety
 ///
-/// `n` must be nonzero.
+/// `n` 必須非零。
 #[inline]
 const fn u32_stages(n: u32) -> u32 {
     let (s, r) = first_stage!(32, n);
@@ -273,12 +265,12 @@ const fn u32_stages(n: u32) -> u32 {
     last_stage!(u32, n, s, r)
 }
 
-/// Takes the normalized [`u64`](prim@u64) input and gets its normalized
-/// [integer square root](https://en.wikipedia.org/wiki/Integer_square_root).
+/// 接受標準化的 [`u64`](prim@u64) 輸入並取得其標準化的
+/// [整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 ///
 /// # Safety
 ///
-/// `n` must be nonzero.
+/// `n` 必須非零。
 #[inline]
 const fn u64_stages(n: u64) -> u64 {
     let (s, r) = first_stage!(64, n);
@@ -287,12 +279,12 @@ const fn u64_stages(n: u64) -> u64 {
     last_stage!(u64, n, s, r)
 }
 
-/// Takes the normalized [`u128`](prim@u128) input and gets its normalized
-/// [integer square root](https://en.wikipedia.org/wiki/Integer_square_root).
+/// 接受標準化的 [`u128`](prim@u128) 輸入並取得其標準化的
+/// [整數平方根](https://en.wikipedia.org/wiki/Integer_square_root)。
 ///
 /// # Safety
 ///
-/// `n` must be nonzero.
+/// `n` 必須非零。
 #[inline]
 const fn u128_stages(n: u128) -> u128 {
     let (s, r) = first_stage!(128, n);
@@ -307,8 +299,7 @@ unsigned_fn!(u32, u16, u32_stages);
 unsigned_fn!(u64, u32, u64_stages);
 unsigned_fn!(u128, u64, u128_stages);
 
-/// Instantiate this panic logic once, rather than for all the isqrt methods
-/// on every single primitive type.
+/// 僅實例化一次此 panic 邏輯，而非對每個原始型別的所有 isqrt 方法都實例化。
 #[cold]
 #[track_caller]
 pub(super) const fn panic_for_negative_argument() -> ! {

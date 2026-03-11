@@ -1,4 +1,4 @@
-//! Definitions of integer that is known not to equal zero.
+//! 已知不等於零的整數定義。
 
 use super::{IntErrorKind, ParseIntError};
 use crate::clone::{TrivialClone, UseCloned};
@@ -10,21 +10,21 @@ use crate::panic::{RefUnwindSafe, UnwindSafe};
 use crate::str::FromStr;
 use crate::{fmt, intrinsics, ptr, ub_checks};
 
-/// A marker trait for primitive types which can be zero.
+/// 可以為零的原始型別的標記 trait。
 ///
-/// This is an implementation detail for <code>[NonZero]\<T></code> which may disappear or be replaced at any time.
+/// 這是 <code>[NonZero]\<T></code> 的實作細節，可能隨時消失或被替換。
 ///
 /// # Safety
 ///
-/// Types implementing this trait must be primitives that are valid when zeroed.
+/// 實作此 trait 的型別必須是在歸零時有效的原始型別。
 ///
-/// The associated `Self::NonZeroInner` type must have the same size+align as `Self`,
-/// but with a niche and bit validity making it so the following `transmutes` are sound:
+/// 關聯的 `Self::NonZeroInner` 型別必須與 `Self` 具有相同的大小和對齊，
+/// 但帶有一個 niche 和位元有效性，使以下 `transmutes` 成為合法：
 ///
-/// - `Self::NonZeroInner` to `Option<Self::NonZeroInner>`
-/// - `Option<Self::NonZeroInner>` to `Self`
+/// - `Self::NonZeroInner` 轉換為 `Option<Self::NonZeroInner>`
+/// - `Option<Self::NonZeroInner>` 轉換為 `Self`
 ///
-/// (And, consequently, `Self::NonZeroInner` to `Self`.)
+/// （因此，也包括 `Self::NonZeroInner` 轉換為 `Self`。）
 #[unstable(
     feature = "nonzero_internals",
     reason = "implementation detail which may disappear or be replaced at any time",
@@ -82,10 +82,10 @@ impl_zeroable_primitive!(
     NonZeroCharInner(char),
 );
 
-/// A value that is known not to equal zero.
+/// 已知不等於零的值。
 ///
-/// This enables some memory layout optimization.
-/// For example, `Option<NonZero<u32>>` is the same size as `u32`:
+/// 這啟用了一些記憶體佈局優化。
+/// 例如，`Option<NonZero<u32>>` 與 `u32` 大小相同：
 ///
 /// ```
 /// use core::{num::NonZero};
@@ -93,15 +93,14 @@ impl_zeroable_primitive!(
 /// assert_eq!(size_of::<Option<NonZero<u32>>>(), size_of::<u32>());
 /// ```
 ///
-/// # Layout
+/// # 佈局
 ///
-/// `NonZero<T>` is guaranteed to have the same layout and bit validity as `T`
-/// with the exception that the all-zero bit pattern is invalid.
-/// `Option<NonZero<T>>` is guaranteed to be compatible with `T`, including in
-/// FFI.
+/// `NonZero<T>` 保證與 `T` 具有相同的佈局和位元有效性，
+/// 但全零位元模式無效除外。
+/// `Option<NonZero<T>>` 保證與 `T` 相容，包括在 FFI 中。
 ///
-/// Thanks to the [null pointer optimization], `NonZero<T>` and
-/// `Option<NonZero<T>>` are guaranteed to have the same size and alignment:
+/// 由於[空指標最佳化][null pointer optimization]，`NonZero<T>` 和
+/// `Option<NonZero<T>>` 保證具有相同的大小和對齊：
 ///
 /// ```
 /// use std::num::NonZero;
@@ -112,14 +111,13 @@ impl_zeroable_primitive!(
 ///
 /// [null pointer optimization]: crate::option#representation
 ///
-/// # Note on generic usage
+/// # 關於泛型使用的注意事項
 ///
-/// `NonZero<T>` can only be used with some standard library primitive types
-/// (such as `u8`, `i32`, and etc.). The type parameter `T` must implement the
-/// internal trait [`ZeroablePrimitive`], which is currently permanently unstable
-/// and cannot be implemented by users. Therefore, you cannot use `NonZero<T>`
-/// with your own types, nor can you implement traits for all `NonZero<T>`,
-/// only for concrete types.
+/// `NonZero<T>` 只能與部分標準函式庫原始型別一起使用
+/// （例如 `u8`、`i32` 等）。型別參數 `T` 必須實作
+/// 內部 trait [`ZeroablePrimitive`]，該 trait 目前永久不穩定，
+/// 使用者無法實作。因此，您無法將 `NonZero<T>` 與自訂型別一起使用，
+/// 也無法為所有 `NonZero<T>` 實作 trait，只能為具體型別實作。
 #[stable(feature = "generic_nonzero", since = "1.79.0")]
 #[repr(transparent)]
 #[rustc_nonnull_optimization_guaranteed]
@@ -393,7 +391,7 @@ impl<T> NonZero<T>
 where
     T: ZeroablePrimitive,
 {
-    /// Creates a non-zero if the given value is not zero.
+    /// 若給定值不為零，則建立一個非零值。
     #[stable(feature = "nonzero", since = "1.28.0")]
     #[rustc_const_stable(feature = "const_nonzero_int_methods", since = "1.47.0")]
     #[must_use]
@@ -404,12 +402,12 @@ where
         unsafe { intrinsics::transmute_unchecked(n) }
     }
 
-    /// Creates a non-zero without checking whether the value is non-zero.
-    /// This results in undefined behavior if the value is zero.
+    /// 不檢查值是否非零地建立一個非零值。
+    /// 若值為零，這會導致未定義行為。
     ///
     /// # Safety
     ///
-    /// The value must not be zero.
+    /// 值不能為零。
     #[stable(feature = "nonzero", since = "1.28.0")]
     #[rustc_const_stable(feature = "nonzero", since = "1.28.0")]
     #[must_use]
@@ -432,8 +430,7 @@ where
         }
     }
 
-    /// Converts a reference to a non-zero mutable reference
-    /// if the referenced value is not zero.
+    /// 若參考值不為零，則將參考轉換為非零的可變參考。
     #[unstable(feature = "nonzero_from_mut", issue = "106290")]
     #[must_use]
     #[inline]
@@ -445,13 +442,12 @@ where
         opt_n.as_mut()
     }
 
-    /// Converts a mutable reference to a non-zero mutable reference
-    /// without checking whether the referenced value is non-zero.
-    /// This results in undefined behavior if the referenced value is zero.
+    /// 不檢查參考值是否非零地將可變參考轉換為非零的可變參考。
+    /// 若參考值為零，這會導致未定義行為。
     ///
     /// # Safety
     ///
-    /// The referenced value must not be zero.
+    /// 參考值不能為零。
     #[unstable(feature = "nonzero_from_mut", issue = "106290")]
     #[must_use]
     #[inline]
@@ -473,7 +469,7 @@ where
         }
     }
 
-    /// Returns the contained value as a primitive type.
+    /// 以原始型別回傳所包含的值。
     #[stable(feature = "nonzero", since = "1.28.0")]
     #[rustc_const_stable(feature = "const_nonzero_get", since = "1.34.0")]
     #[inline]
@@ -527,23 +523,23 @@ macro_rules! nonzero_integer {
             }
         }]
         ///
-        /// This enables some memory layout optimization.
-        #[doc = concat!("For example, `Option<", stringify!($Ty), ">` is the same size as `", stringify!($Int), "`:")]
+        /// 這啟用了一些記憶體佈局優化。
+        #[doc = concat!("例如，`Option<", stringify!($Ty), ">` 與 `", stringify!($Int), "` 大小相同：")]
         ///
         /// ```rust
         #[doc = concat!("assert_eq!(size_of::<Option<core::num::", stringify!($Ty), ">>(), size_of::<", stringify!($Int), ">());")]
         /// ```
         ///
-        /// # Layout
+        /// # 佈局
         ///
-        #[doc = concat!("`", stringify!($Ty), "` is guaranteed to have the same layout and bit validity as `", stringify!($Int), "`")]
-        /// with the exception that `0` is not a valid instance.
-        #[doc = concat!("`Option<", stringify!($Ty), ">` is guaranteed to be compatible with `", stringify!($Int), "`,")]
-        /// including in FFI.
+        #[doc = concat!("`", stringify!($Ty), "` 保證與 `", stringify!($Int), "` 具有相同的佈局和位元有效性，")]
+        /// 但 `0` 不是有效的實例。
+        #[doc = concat!("`Option<", stringify!($Ty), ">` 保證與 `", stringify!($Int), "` 相容，")]
+        /// 包括在 FFI 中。
         ///
-        /// Thanks to the [null pointer optimization],
-        #[doc = concat!("`", stringify!($Ty), "` and `Option<", stringify!($Ty), ">`")]
-        /// are guaranteed to have the same size and alignment:
+        /// 由於[空指標最佳化][null pointer optimization]，
+        #[doc = concat!("`", stringify!($Ty), "` 和 `Option<", stringify!($Ty), ">`")]
+        /// 保證具有相同的大小和對齊：
         ///
         /// ```
         #[doc = concat!("use std::num::", stringify!($Ty), ";")]
@@ -552,12 +548,12 @@ macro_rules! nonzero_integer {
         #[doc = concat!("assert_eq!(align_of::<", stringify!($Ty), ">(), align_of::<Option<", stringify!($Ty), ">>());")]
         /// ```
         ///
-        /// # Compile-time creation
+        /// # 編譯期建立
         ///
-        /// Since both [`Option::unwrap()`] and [`Option::expect()`] are `const`, it is possible to
-        /// define a new
+        /// 由於 [`Option::unwrap()`] 和 [`Option::expect()`] 都是 `const`，可以在
+        /// 編譯期通過以下方式定義新的
         #[doc = concat!("`", stringify!($Ty), "`")]
-        /// at compile time via:
+        /// ：
         /// ```
         #[doc = concat!("use std::num::", stringify!($Ty), ";")]
         ///
@@ -569,11 +565,11 @@ macro_rules! nonzero_integer {
         pub type $Ty = NonZero<$Int>;
 
         impl NonZero<$Int> {
-            /// The size of this non-zero integer type in bits.
+            /// 此非零整數型別的位元寬度。
             ///
-            #[doc = concat!("This value is equal to [`", stringify!($Int), "::BITS`].")]
+            #[doc = concat!("此值等於 [`", stringify!($Int), "::BITS`]。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -583,11 +579,11 @@ macro_rules! nonzero_integer {
             #[stable(feature = "nonzero_bits", since = "1.67.0")]
             pub const BITS: u32 = <$Int>::BITS;
 
-            /// Returns the number of leading zeros in the binary representation of `self`.
+            /// 回傳 `self` 的二進位表示中前導零的數量。
             ///
-            /// On many architectures, this function can perform better than `leading_zeros()` on the underlying integer type, as special handling of zero can be avoided.
+            /// 在許多架構上，此函式的效能優於底層整數型別的 `leading_zeros()`，因為可以避免對零的特殊處理。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -612,12 +608,11 @@ macro_rules! nonzero_integer {
                 }
             }
 
-            /// Returns the number of trailing zeros in the binary representation
-            /// of `self`.
+            /// 回傳 `self` 的二進位表示中尾部零的數量。
             ///
-            /// On many architectures, this function can perform better than `trailing_zeros()` on the underlying integer type, as special handling of zero can be avoided.
+            /// 在許多架構上，此函式的效能優於底層整數型別的 `trailing_zeros()`，因為可以避免對零的特殊處理。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -642,9 +637,9 @@ macro_rules! nonzero_integer {
                 }
             }
 
-            /// Returns `self` with only the most significant bit set.
+            /// 回傳只設置最高有效位元的 `self`。
             ///
-            /// # Example
+            /// # 範例
             ///
             /// ```
             /// #![feature(isolate_most_least_significant_one)]
@@ -675,9 +670,9 @@ macro_rules! nonzero_integer {
                 }
             }
 
-            /// Returns `self` with only the least significant bit set.
+            /// 回傳只設置最低有效位元的 `self`。
             ///
-            /// # Example
+            /// # 範例
             ///
             /// ```
             /// #![feature(isolate_most_least_significant_one)]
@@ -705,9 +700,9 @@ macro_rules! nonzero_integer {
                 unsafe { NonZero::new_unchecked(n) }
             }
 
-            /// Returns the index of the highest bit set to one in `self`.
+            /// 回傳 `self` 中設置為一的最高位元的索引。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(int_lowest_highest_one)]
@@ -729,9 +724,9 @@ macro_rules! nonzero_integer {
                 Self::BITS - 1 - self.leading_zeros()
             }
 
-            /// Returns the index of the lowest bit set to one in `self`.
+            /// 回傳 `self` 中設置為一的最低位元的索引。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(int_lowest_highest_one)]
@@ -753,9 +748,9 @@ macro_rules! nonzero_integer {
                 self.trailing_zeros()
             }
 
-            /// Returns the number of ones in the binary representation of `self`.
+            /// 回傳 `self` 的二進位表示中一的數量。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -785,12 +780,12 @@ macro_rules! nonzero_integer {
                 unsafe { NonZero::new_unchecked(self.get().count_ones()) }
             }
 
-            /// Shifts the bits to the left by a specified amount, `n`,
-            /// wrapping the truncated bits to the end of the resulting integer.
+            /// 將位元向左移動指定數量 `n`，
+            /// 將截斷的位元環繞到結果整數的末尾。
             ///
-            /// Please note this isn't the same operation as the `<<` shifting operator!
+            /// 請注意，這與 `<<` 移位運算子的操作不同！
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -815,13 +810,12 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(result) }
             }
 
-            /// Shifts the bits to the right by a specified amount, `n`,
-            /// wrapping the truncated bits to the beginning of the resulting
-            /// integer.
+            /// 將位元向右移動指定數量 `n`，
+            /// 將截斷的位元環繞到結果整數的開頭。
             ///
-            /// Please note this isn't the same operation as the `>>` shifting operator!
+            /// 請注意，這與 `>>` 移位運算子的操作不同！
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -846,9 +840,9 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(result) }
             }
 
-            /// Reverses the byte order of the integer.
+            /// 反轉整數的位元組順序。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -873,10 +867,10 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(result) }
             }
 
-            /// Reverses the order of bits in the integer. The least significant bit becomes the most significant bit,
-            /// second least-significant bit becomes second most-significant bit, etc.
+            /// 反轉整數中位元的順序。最低有效位元成為最高有效位元，
+            /// 第二低有效位元成為第二高有效位元，依此類推。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -901,12 +895,11 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(result) }
             }
 
-            /// Converts an integer from big endian to the target's endianness.
+            /// 將整數從大端序轉換為目標的位元組序。
             ///
-            /// On big endian this is a no-op. On little endian the bytes are
-            /// swapped.
+            /// 在大端序系統上，這是空操作。在小端序系統上，位元組會被交換。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -934,12 +927,11 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(result) }
             }
 
-            /// Converts an integer from little endian to the target's endianness.
+            /// 將整數從小端序轉換為目標的位元組序。
             ///
-            /// On little endian this is a no-op. On big endian the bytes are
-            /// swapped.
+            /// 在小端序系統上，這是空操作。在大端序系統上，位元組會被交換。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -967,12 +959,11 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(result) }
             }
 
-            /// Converts `self` to big endian from the target's endianness.
+            /// 將 `self` 從目標的位元組序轉換為大端序。
             ///
-            /// On big endian this is a no-op. On little endian the bytes are
-            /// swapped.
+            /// 在大端序系統上，這是空操作。在小端序系統上，位元組會被交換。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -1000,12 +991,11 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(result) }
             }
 
-            /// Converts `self` to little endian from the target's endianness.
+            /// 將 `self` 從目標的位元組序轉換為小端序。
             ///
-            /// On little endian this is a no-op. On big endian the bytes are
-            /// swapped.
+            /// 在小端序系統上，這是空操作。在大端序系統上，位元組會被交換。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// #![feature(nonzero_bitwise)]
@@ -1039,11 +1029,11 @@ macro_rules! nonzero_integer {
                 UnsignedPrimitive = $Uint,
             }
 
-            /// Multiplies two non-zero integers together.
-            /// Checks for overflow and returns [`None`] on overflow.
-            /// As a consequence, the result cannot wrap to zero.
+            /// 將兩個非零整數相乘。
+            /// 檢查溢位，若發生溢位則回傳 [`None`]。
+            /// 因此，結果不能環繞到零。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -1079,10 +1069,10 @@ macro_rules! nonzero_integer {
                 }
             }
 
-            /// Multiplies two non-zero integers together.
-            #[doc = concat!("Return [`NonZero::<", stringify!($Int), ">::MAX`] on overflow.")]
+            /// 將兩個非零整數相乘。
+            #[doc = concat!("溢位時回傳 [`NonZero::<", stringify!($Int), ">::MAX`]。")]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -1115,11 +1105,10 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(self.get().saturating_mul(other.get())) }
             }
 
-            /// Multiplies two non-zero integers together,
-            /// assuming overflow cannot occur.
-            /// Overflow is unchecked, and it is undefined behavior to overflow
-            /// *even if the result would wrap to a non-zero value*.
-            /// The behavior is undefined as soon as
+            /// 將兩個非零整數相乘，
+            /// 假設不會發生溢位。
+            /// 溢位是未檢查的，且即使結果會環繞到非零值，溢位也是未定義行為。
+            /// 一旦發生以下情況，行為就是未定義的：
             #[doc = sign_dependent_expr!{
                 $signedness ?
                 if signed {
@@ -1156,11 +1145,11 @@ macro_rules! nonzero_integer {
                 unsafe { Self::new_unchecked(self.get().unchecked_mul(other.get())) }
             }
 
-            /// Raises non-zero value to an integer power.
-            /// Checks for overflow and returns [`None`] on overflow.
-            /// As a consequence, the result cannot wrap to zero.
+            /// 將非零值提升到整數次方。
+            /// 檢查溢位，若發生溢位則回傳 [`None`]。
+            /// 因此，結果不能環繞到零。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -1196,19 +1185,19 @@ macro_rules! nonzero_integer {
                 }
             }
 
-            /// Raise non-zero value to an integer power.
+            /// 將非零值提升到整數次方。
             #[doc = sign_dependent_expr!{
                 $signedness ?
                 if signed {
-                    concat!("Return [`NonZero::<", stringify!($Int), ">::MIN`] ",
-                                "or [`NonZero::<", stringify!($Int), ">::MAX`] on overflow.")
+                    concat!("溢位時回傳 [`NonZero::<", stringify!($Int), ">::MIN`] ",
+                                "或 [`NonZero::<", stringify!($Int), ">::MAX`]。")
                 }
                 if unsigned {
-                    concat!("Return [`NonZero::<", stringify!($Int), ">::MAX`] on overflow.")
+                    concat!("溢位時回傳 [`NonZero::<", stringify!($Int), ">::MAX`]。")
                 }
             }]
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -1320,11 +1309,10 @@ macro_rules! nonzero_integer_signedness_dependent_impls {
         impl const Div<NonZero<$Int>> for $Int {
             type Output = $Int;
 
-            /// Same as `self / other.get()`, but because `other` is a `NonZero<_>`,
-            /// there's never a runtime check for division-by-zero.
+            /// 與 `self / other.get()` 相同，但由於 `other` 是 `NonZero<_>`，
+            /// 不需要在執行期檢查除以零。
             ///
-            /// This operation rounds towards zero, truncating any fractional
-            /// part of the exact result, and cannot panic.
+            /// 此操作向零捨入，截斷精確結果的任何小數部分，且不會引發 panic。
             #[doc(alias = "unchecked_div")]
             #[inline]
             fn div(self, other: NonZero<$Int>) -> $Int {
@@ -1337,11 +1325,10 @@ macro_rules! nonzero_integer_signedness_dependent_impls {
         #[stable(feature = "nonzero_div_assign", since = "1.79.0")]
         #[rustc_const_unstable(feature = "const_ops", issue = "143802")]
         impl const DivAssign<NonZero<$Int>> for $Int {
-            /// Same as `self /= other.get()`, but because `other` is a `NonZero<_>`,
-            /// there's never a runtime check for division-by-zero.
+            /// 與 `self /= other.get()` 相同，但由於 `other` 是 `NonZero<_>`，
+            /// 不需要在執行期檢查除以零。
             ///
-            /// This operation rounds towards zero, truncating any fractional
-            /// part of the exact result, and cannot panic.
+            /// 此操作向零捨入，截斷精確結果的任何小數部分，且不會引發 panic。
             #[inline]
             fn div_assign(&mut self, other: NonZero<$Int>) {
                 *self = *self / other;
@@ -1353,7 +1340,7 @@ macro_rules! nonzero_integer_signedness_dependent_impls {
         impl const Rem<NonZero<$Int>> for $Int {
             type Output = $Int;
 
-            /// This operation satisfies `n % d == n - (n / d) * d`, and cannot panic.
+            /// 此操作滿足 `n % d == n - (n / d) * d`，且不會引發 panic。
             #[inline]
             fn rem(self, other: NonZero<$Int>) -> $Int {
                 // SAFETY: Remainder by zero is checked because `other` is non-zero,
@@ -1365,7 +1352,7 @@ macro_rules! nonzero_integer_signedness_dependent_impls {
         #[stable(feature = "nonzero_div_assign", since = "1.79.0")]
         #[rustc_const_unstable(feature = "const_ops", issue = "143802")]
         impl const RemAssign<NonZero<$Int>> for $Int {
-            /// This operation satisfies `n % d == n - (n / d) * d`, and cannot panic.
+            /// 此操作滿足 `n % d == n - (n / d) * d`，且不會引發 panic。
             #[inline]
             fn rem_assign(&mut self, other: NonZero<$Int>) {
                 *self = *self % other;
@@ -1373,11 +1360,11 @@ macro_rules! nonzero_integer_signedness_dependent_impls {
         }
 
         impl NonZero<$Int> {
-            /// Calculates the quotient of `self` and `rhs`, rounding the result towards positive infinity.
+            /// 計算 `self` 和 `rhs` 的商，將結果向正無窮大方向捨入。
             ///
-            /// The result is guaranteed to be non-zero.
+            /// 結果保證為非零。
             ///
-            /// # Examples
+            /// # 範例
             ///
             /// ```
             /// # use std::num::NonZero;
@@ -1429,10 +1416,9 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
         SignedPrimitive = $Sint:ty,
         UnsignedPrimitive = $Uint:ty,
     ) => {
-        /// The smallest value that can be represented by this non-zero
-        /// integer type, 1.
+        /// 此非零整數型別可以表示的最小值，為 1。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1442,11 +1428,10 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
         #[stable(feature = "nonzero_min_max", since = "1.70.0")]
         pub const MIN: Self = Self::new(1).unwrap();
 
-        /// The largest value that can be represented by this non-zero
-        /// integer type,
-        #[doc = concat!("equal to [`", stringify!($Int), "::MAX`].")]
+        /// 此非零整數型別可以表示的最大值，
+        #[doc = concat!("等於 [`", stringify!($Int), "::MAX`]。")]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1456,12 +1441,12 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
         #[stable(feature = "nonzero_min_max", since = "1.70.0")]
         pub const MAX: Self = Self::new(<$Int>::MAX).unwrap();
 
-        /// Adds an unsigned integer to a non-zero value.
-        /// Checks for overflow and returns [`None`] on overflow.
-        /// As a consequence, the result cannot wrap to zero.
+        /// 向非零值加上一個無號整數。
+        /// 檢查溢位，若發生溢位則回傳 [`None`]。
+        /// 因此，結果不能環繞到零。
         ///
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1497,10 +1482,10 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             }
         }
 
-        /// Adds an unsigned integer to a non-zero value.
-        #[doc = concat!("Return [`NonZero::<", stringify!($Int), ">::MAX`] on overflow.")]
+        /// 向非零值加上一個無號整數。
+        #[doc = concat!("溢位時回傳 [`NonZero::<", stringify!($Int), ">::MAX`]。")]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1532,14 +1517,13 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(self.get().saturating_add(other)) }
         }
 
-        /// Adds an unsigned integer to a non-zero value,
-        /// assuming overflow cannot occur.
-        /// Overflow is unchecked, and it is undefined behavior to overflow
-        /// *even if the result would wrap to a non-zero value*.
-        /// The behavior is undefined as soon as
-        #[doc = concat!("`self + rhs > ", stringify!($Int), "::MAX`.")]
+        /// 向非零值加上一個無號整數，
+        /// 假設不會發生溢位。
+        /// 溢位是未檢查的，且即使結果會環繞到非零值，溢位也是未定義行為。
+        /// 一旦
+        #[doc = concat!("`self + rhs > ", stringify!($Int), "::MAX`，行為就是未定義的。")]
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(nonzero_ops)]
@@ -1564,12 +1548,11 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(self.get().unchecked_add(other)) }
         }
 
-        /// Returns the smallest power of two greater than or equal to `self`.
-        /// Checks for overflow and returns [`None`]
-        /// if the next power of two is greater than the type’s maximum value.
-        /// As a consequence, the result cannot wrap to zero.
+        /// 回傳大於或等於 `self` 的最小二次方。
+        /// 檢查溢位，若下一個二次方大於型別的最大值則回傳 [`None`]。
+        /// 因此，結果不能環繞到零。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1602,14 +1585,15 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             }
         }
 
-        /// Returns the base 2 logarithm of the number, rounded down.
+        /// 回傳數字的以 2 為底的對數，向下取整。
         ///
-        /// This is the same operation as
-        #[doc = concat!("[`", stringify!($Int), "::ilog2`],")]
-        /// except that it has no failure cases to worry about
-        /// since this value can never be zero.
+        /// 這與
+        #[doc = concat!("[`", stringify!($Int), "::ilog2`]")]
+        /// 操作相同，
+        /// 但不需要擔心失敗情況，
+        /// 因為此值永遠不會為零。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1631,14 +1615,15 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             Self::BITS - 1 - self.leading_zeros()
         }
 
-        /// Returns the base 10 logarithm of the number, rounded down.
+        /// 回傳數字的以 10 為底的對數，向下取整。
         ///
-        /// This is the same operation as
-        #[doc = concat!("[`", stringify!($Int), "::ilog10`],")]
-        /// except that it has no failure cases to worry about
-        /// since this value can never be zero.
+        /// 這與
+        #[doc = concat!("[`", stringify!($Int), "::ilog10`]")]
+        /// 操作相同，
+        /// 但不需要擔心失敗情況，
+        /// 因為此值永遠不會為零。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1660,13 +1645,12 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             super::int_log10::$Int(self)
         }
 
-        /// Calculates the midpoint (average) between `self` and `rhs`.
+        /// 計算 `self` 和 `rhs` 的中間點（平均值）。
         ///
-        /// `midpoint(a, b)` is `(a + b) >> 1` as if it were performed in a
-        /// sufficiently-large signed integral type. This implies that the result is
-        /// always rounded towards negative infinity and that no overflow will ever occur.
+        /// `midpoint(a, b)` 是 `(a + b) >> 1`，就像在足夠大的有號整數型別中執行一樣。
+        /// 這意味著結果始終向負無窮大方向取整，且不會發生溢位。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1697,12 +1681,11 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(self.get().midpoint(rhs.get())) }
         }
 
-        /// Returns `true` if and only if `self == (1 << k)` for some `k`.
+        /// 當且僅當 `self == (1 << k)` 對某個 `k` 成立時回傳 `true`。
         ///
-        /// On many architectures, this function can perform better than `is_power_of_two()`
-        /// on the underlying integer type, as special handling of zero can be avoided.
+        /// 在許多架構上，此函式的效能優於底層整數型別的 `is_power_of_two()`，因為可以避免對零的特殊處理。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1729,9 +1712,9 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             intrinsics::ctpop(self.get()) < 2
         }
 
-        /// Returns the square root of the number, rounded down.
+        /// 回傳數字的平方根，向下取整。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1761,9 +1744,9 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(result) }
         }
 
-        /// Returns the bit pattern of `self` reinterpreted as a signed integer of the same size.
+        /// 回傳 `self` 的位元模式，重新解釋為相同大小的有號整數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1782,9 +1765,9 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { NonZero::new_unchecked(self.get().cast_signed()) }
         }
 
-        /// Returns the minimum number of bits required to represent `self`.
+        /// 回傳表示 `self` 所需的最少位元數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// #![feature(uint_bit_width)]
@@ -1816,15 +1799,13 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
         SignedPrimitive = $Sint:ty,
         UnsignedPrimitive = $Uint:ty,
     ) => {
-        /// The smallest value that can be represented by this non-zero
-        /// integer type,
-        #[doc = concat!("equal to [`", stringify!($Int), "::MIN`].")]
+        /// 此非零整數型別可以表示的最小值，
+        #[doc = concat!("等於 [`", stringify!($Int), "::MIN`]。")]
         ///
-        /// Note: While most integer types are defined for every whole
-        /// number between `MIN` and `MAX`, signed non-zero integers are
-        /// a special case. They have a "gap" at 0.
+        /// 注意：雖然大多數整數型別對 `MIN` 和 `MAX` 之間的每個整數都有定義，
+        /// 但有號非零整數是特殊情況。它們在 0 處有一個「缺口」。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1834,15 +1815,13 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
         #[stable(feature = "nonzero_min_max", since = "1.70.0")]
         pub const MIN: Self = Self::new(<$Int>::MIN).unwrap();
 
-        /// The largest value that can be represented by this non-zero
-        /// integer type,
-        #[doc = concat!("equal to [`", stringify!($Int), "::MAX`].")]
+        /// 此非零整數型別可以表示的最大值，
+        #[doc = concat!("等於 [`", stringify!($Int), "::MAX`]。")]
         ///
-        /// Note: While most integer types are defined for every whole
-        /// number between `MIN` and `MAX`, signed non-zero integers are
-        /// a special case. They have a "gap" at 0.
+        /// 注意：雖然大多數整數型別對 `MIN` 和 `MAX` 之間的每個整數都有定義，
+        /// 但有號非零整數是特殊情況。它們在 0 處有一個「缺口」。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1852,11 +1831,10 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
         #[stable(feature = "nonzero_min_max", since = "1.70.0")]
         pub const MAX: Self = Self::new(<$Int>::MAX).unwrap();
 
-        /// Computes the absolute value of self.
-        #[doc = concat!("See [`", stringify!($Int), "::abs`]")]
-        /// for documentation on overflow behavior.
+        /// 計算 self 的絕對值。
+        #[doc = concat!("有關溢位行為的文件，請參閱 [`", stringify!($Int), "::abs`]。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1881,12 +1859,12 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(self.get().abs()) }
         }
 
-        /// Checked absolute value.
-        /// Checks for overflow and returns [`None`] if
-        #[doc = concat!("`self == NonZero::<", stringify!($Int), ">::MIN`.")]
-        /// The result cannot be zero.
+        /// 檢查絕對值。
+        /// 檢查溢位，若
+        #[doc = concat!("`self == NonZero::<", stringify!($Int), ">::MIN` 則回傳 [`None`]。")]
+        /// 結果不能為零。
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1916,11 +1894,11 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             }
         }
 
-        /// Computes the absolute value of self,
-        /// with overflow information, see
-        #[doc = concat!("[`", stringify!($Int), "::overflowing_abs`].")]
+        /// 計算 self 的絕對值，
+        /// 帶有溢位資訊，請參閱
+        #[doc = concat!("[`", stringify!($Int), "::overflowing_abs`]。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1951,10 +1929,10 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             )
         }
 
-        /// Saturating absolute value, see
-        #[doc = concat!("[`", stringify!($Int), "::saturating_abs`].")]
+        /// 飽和絕對值，請參閱
+        #[doc = concat!("[`", stringify!($Int), "::saturating_abs`]。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -1984,10 +1962,10 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(self.get().saturating_abs()) }
         }
 
-        /// Wrapping absolute value, see
-        #[doc = concat!("[`", stringify!($Int), "::wrapping_abs`].")]
+        /// 環繞絕對值，請參閱
+        #[doc = concat!("[`", stringify!($Int), "::wrapping_abs`]。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2016,10 +1994,10 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(self.get().wrapping_abs()) }
         }
 
-        /// Computes the absolute value of self
-        /// without any wrapping or panicking.
+        /// 計算 self 的絕對值，
+        /// 不進行任何環繞或引發 panic。
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2048,10 +2026,9 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { NonZero::new_unchecked(self.get().unsigned_abs()) }
         }
 
-        /// Returns `true` if `self` is positive and `false` if the
-        /// number is negative.
+        /// 若 `self` 為正數則回傳 `true`，若數字為負數則回傳 `false`。
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2074,10 +2051,9 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             self.get().is_positive()
         }
 
-        /// Returns `true` if `self` is negative and `false` if the
-        /// number is positive.
+        /// 若 `self` 為負數則回傳 `true`，若數字為正數則回傳 `false`。
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2100,10 +2076,10 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             self.get().is_negative()
         }
 
-        /// Checked negation. Computes `-self`,
-        #[doc = concat!("returning `None` if `self == NonZero::<", stringify!($Int), ">::MIN`.")]
+        /// 檢查取反。計算 `-self`，
+        #[doc = concat!("若 `self == NonZero::<", stringify!($Int), ">::MIN` 則回傳 `None`。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2130,12 +2106,11 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             None
         }
 
-        /// Negates self, overflowing if this is equal to the minimum value.
+        /// 對 self 取反，若等於最小值則會溢位。
         ///
-        #[doc = concat!("See [`", stringify!($Int), "::overflowing_neg`]")]
-        /// for documentation on overflow behavior.
+        #[doc = concat!("有關溢位行為的文件，請參閱 [`", stringify!($Int), "::overflowing_neg`]。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2160,12 +2135,11 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             ((unsafe { Self::new_unchecked(result) }), overflow)
         }
 
-        /// Saturating negation. Computes `-self`,
-        #[doc = concat!("returning [`NonZero::<", stringify!($Int), ">::MAX`]")]
-        #[doc = concat!("if `self == NonZero::<", stringify!($Int), ">::MIN`")]
-        /// instead of overflowing.
+        /// 飽和取反。計算 `-self`，
+        #[doc = concat!("若 `self == NonZero::<", stringify!($Int), ">::MIN` 則回傳 [`NonZero::<", stringify!($Int), ">::MAX`]，")]
+        #[doc = concat!("而不是溢位。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2194,13 +2168,11 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             Self::MAX
         }
 
-        /// Wrapping (modular) negation. Computes `-self`, wrapping around at the boundary
-        /// of the type.
+        /// 環繞（模數）取反。計算 `-self`，在型別邊界處環繞。
         ///
-        #[doc = concat!("See [`", stringify!($Int), "::wrapping_neg`]")]
-        /// for documentation on overflow behavior.
+        #[doc = concat!("有關溢位行為的文件，請參閱 [`", stringify!($Int), "::wrapping_neg`]。")]
         ///
-        /// # Example
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;
@@ -2225,9 +2197,9 @@ macro_rules! nonzero_integer_signedness_dependent_methods {
             unsafe { Self::new_unchecked(result) }
         }
 
-        /// Returns the bit pattern of `self` reinterpreted as an unsigned integer of the same size.
+        /// 回傳 `self` 的位元模式，重新解釋為相同大小的無號整數。
         ///
-        /// # Examples
+        /// # 範例
         ///
         /// ```
         /// # use std::num::NonZero;

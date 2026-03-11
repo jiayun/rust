@@ -1,21 +1,20 @@
-//! Defines utf8 error type.
+//! 定義 UTF-8 錯誤型別。
 
 use crate::error::Error;
 use crate::fmt;
 
-/// Errors which can occur when attempting to interpret a sequence of [`u8`]
-/// as a string.
+/// 嘗試將 [`u8`] 序列解讀為字串時可能發生的錯誤。
 ///
-/// As such, the `from_utf8` family of functions and methods for both [`String`]s
-/// and [`&str`]s make use of this error, for example.
+/// 因此，適用於 [`String`] 和 [`&str`] 的 `from_utf8` 系列函式和方法
+/// 都會使用此錯誤，例如。
 ///
 /// [`String`]: ../../std/string/struct.String.html#method.from_utf8
 /// [`&str`]: super::from_utf8
 ///
-/// # Examples
+/// # 範例
 ///
-/// This error type’s methods can be used to create functionality
-/// similar to `String::from_utf8_lossy` without allocating heap memory:
+/// 此錯誤型別的方法可用來實作類似 `String::from_utf8_lossy` 的功能，
+/// 而無需配置堆積記憶體：
 ///
 /// ```
 /// fn from_utf8_lossy<F>(mut input: &[u8], mut push: F) where F: FnMut(&str) {
@@ -50,15 +49,13 @@ pub struct Utf8Error {
 }
 
 impl Utf8Error {
-    /// Returns the index in the given string up to which valid UTF-8 was
-    /// verified.
+    /// 回傳給定字串中已驗證有效 UTF-8 的索引位置。
     ///
-    /// It is the maximum index such that `from_utf8(&input[..index])`
-    /// would return `Ok(_)`.
+    /// 這是使 `from_utf8(&input[..index])` 回傳 `Ok(_)` 的最大索引值。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::str;
@@ -80,19 +77,17 @@ impl Utf8Error {
         self.valid_up_to
     }
 
-    /// Provides more information about the failure:
+    /// 提供關於失敗的更多資訊：
     ///
-    /// * `None`: the end of the input was reached unexpectedly.
-    ///   `self.valid_up_to()` is 1 to 3 bytes from the end of the input.
-    ///   If a byte stream (such as a file or a network socket) is being decoded incrementally,
-    ///   this could be a valid `char` whose UTF-8 byte sequence is spanning multiple chunks.
+    /// * `None`：輸入意外結束。
+    ///   `self.valid_up_to()` 距離輸入末尾 1 到 3 個位元組。
+    ///   若正在逐步解碼位元組串流（例如檔案或網路 socket），
+    ///   這可能是 UTF-8 位元組序列跨越多個區塊的有效 `char`。
     ///
-    /// * `Some(len)`: an unexpected byte was encountered.
-    ///   The length provided is that of the invalid byte sequence
-    ///   that starts at the index given by `valid_up_to()`.
-    ///   Decoding should resume after that sequence
-    ///   (after inserting a [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD]) in case of
-    ///   lossy decoding.
+    /// * `Some(len)`：遇到意外的位元組。
+    ///   提供的長度是從 `valid_up_to()` 給定的索引開始的無效位元組序列的長度。
+    ///   解碼應在該序列之後繼續
+    ///   （在有損解碼的情況下，需先插入 [`U+FFFD 替換字元`][U+FFFD]）。
     ///
     /// [U+FFFD]: ../../std/char/constant.REPLACEMENT_CHARACTER.html
     #[stable(feature = "utf8_error_error_len", since = "1.20.0")]
@@ -126,7 +121,7 @@ impl fmt::Display for Utf8Error {
 #[stable(feature = "rust1", since = "1.0.0")]
 impl Error for Utf8Error {}
 
-/// An error returned when parsing a `bool` using [`from_str`] fails
+/// 使用 [`from_str`][from_str] 解析 `bool` 失敗時回傳的錯誤
 ///
 /// [`from_str`]: super::FromStr::from_str
 #[derive(Debug, Clone, PartialEq, Eq)]
