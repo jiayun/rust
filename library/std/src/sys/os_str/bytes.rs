@@ -1,5 +1,5 @@
-//! The underlying OsString/OsStr implementation on Unix and many other
-//! systems: just a `Vec<u8>`/`[u8]`.
+//! Unix 及許多其他系統上 OsString/OsStr 的底層實作：
+//! 就是一個 `Vec<u8>`/`[u8]`。
 
 use core::clone::CloneToUninit;
 
@@ -216,26 +216,22 @@ impl Buf {
         self.as_slice().into_rc()
     }
 
-    /// Provides plumbing to `Vec::truncate` without giving full mutable access
-    /// to the `Vec`.
+    /// 提供 `Vec::truncate` 的底層配管，而不賦予對 `Vec` 的完整可變存取權。
     ///
     /// # Safety
     ///
-    /// The length must be at an `OsStr` boundary, according to
-    /// `Slice::check_public_boundary`.
+    /// 長度必須位於 `OsStr` 的邊界上，依據 `Slice::check_public_boundary` 的定義。
     #[inline]
     pub unsafe fn truncate_unchecked(&mut self, len: usize) {
         self.inner.truncate(len);
     }
 
-    /// Provides plumbing to `Vec::extend_from_slice` without giving full
-    /// mutable access to the `Vec`.
+    /// 提供 `Vec::extend_from_slice` 的底層配管，而不賦予對 `Vec` 的完整可變存取權。
     ///
     /// # Safety
     ///
-    /// The slice must be valid for the platform encoding (as described in
-    /// `OsStr::from_encoded_bytes_unchecked`). This encoding has no safety
-    /// requirements.
+    /// 切片必須對平台編碼有效（如 `OsStr::from_encoded_bytes_unchecked` 所述）。
+    /// 此編碼沒有任何安全性要求。
     #[inline]
     pub unsafe fn extend_from_slice_unchecked(&mut self, other: &[u8]) {
         self.inner.extend_from_slice(other);
@@ -267,10 +263,9 @@ impl Slice {
 
         slow_path(&self.inner, index);
 
-        /// We're betting that typical splits will involve an ASCII character.
+        /// 我們預期典型的分割操作會涉及 ASCII 字元。
         ///
-        /// Putting the expensive checks in a separate function generates notably
-        /// better assembly.
+        /// 將昂貴的檢查放在獨立函式中能產生明顯更好的組合語言輸出。
         #[track_caller]
         #[inline(never)]
         fn slow_path(bytes: &[u8], index: usize) {

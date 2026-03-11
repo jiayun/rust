@@ -1,75 +1,74 @@
-//! ABI for μITRON derivatives
+//! μITRON 衍生系統的 ABI
 pub type int_t = crate::os::raw::c_int;
 pub type uint_t = crate::os::raw::c_uint;
 pub type bool_t = int_t;
 
-/// Kernel object ID
+/// 核心物件 ID
 pub type ID = int_t;
 
-/// The current task.
+/// 當前任務。
 pub const TSK_SELF: ID = 0;
 
-/// Relative time
+/// 相對時間
 pub type RELTIM = u32;
 
-/// Timeout (a valid `RELTIM` value or `TMO_FEVR`)
+/// 逾時（有效的 `RELTIM` 值或 `TMO_FEVR`）
 pub type TMO = u32;
 
-/// The infinite timeout value
+/// 無限逾時值
 pub const TMO_FEVR: TMO = TMO::MAX;
 
-/// The maximum valid value of `RELTIM`
+/// `RELTIM` 的最大有效值
 pub const TMAX_RELTIM: RELTIM = 4_000_000_000;
 
-/// System time
+/// 系統時間
 pub type SYSTIM = u64;
 
-/// Error code type
+/// 錯誤碼型別
 pub type ER = int_t;
 
-/// Error code type, `ID` on success
+/// 錯誤碼型別，成功時為 `ID`
 pub type ER_ID = int_t;
 
-/// Service call operational mode
+/// 服務呼叫操作模式
 pub type MODE = uint_t;
 
-/// OR waiting condition for an eventflag
+/// 事件旗標的 OR 等待條件
 pub const TWF_ORW: MODE = 0x01;
 
-/// Object attributes
+/// 物件屬性
 pub type ATR = uint_t;
 
-/// FIFO wait order
+/// FIFO 等待順序
 pub const TA_FIFO: ATR = 0;
-/// Only one task is allowed to be in the waiting state for the eventflag
+/// 只允許一個任務處於事件旗標的等待狀態
 pub const TA_WSGL: ATR = 0;
-/// The eventflag’s bit pattern is cleared when a task is released from the
-/// waiting state for that eventflag.
+/// 當任務從事件旗標的等待狀態釋放時，事件旗標的位元模式會被清除。
 pub const TA_CLR: ATR = 0x04;
 
-/// Bit pattern of an eventflag
+/// 事件旗標的位元模式
 pub type FLGPTN = uint_t;
 
-/// Task or interrupt priority
+/// 任務或中斷優先權
 pub type PRI = int_t;
 
-/// The special value of `PRI` representing the current task's priority.
+/// 代表當前任務優先權的 `PRI` 特殊值。
 pub const TPRI_SELF: PRI = 0;
 
-/// Use the priority inheritance protocol
+/// 使用優先權繼承協定
 #[cfg(target_os = "solid_asp3")]
 pub const TA_INHERIT: ATR = 0x02;
 
-/// Activate the task on creation
+/// 在建立時啟動任務
 pub const TA_ACT: ATR = 0x01;
 
-/// The maximum count of a semaphore
+/// 號誌的最大計數值
 pub const TMAX_MAXSEM: uint_t = uint_t::MAX;
 
-/// Callback parameter
+/// 回呼參數
 pub type EXINF = isize;
 
-/// Task entrypoint
+/// 任務進入點
 pub type TASK = Option<unsafe extern "C" fn(EXINF)>;
 
 // Error codes

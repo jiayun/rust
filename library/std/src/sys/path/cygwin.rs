@@ -10,10 +10,9 @@ pub fn is_sep_byte(b: u8) -> bool {
     b == b'/' || b == b'\\'
 }
 
-/// Cygwin always prefers `/` over `\`, and it always converts all `/` to `\`
-/// internally when calling Win32 APIs. Therefore, the server component of path
-/// `\\?\UNC\localhost/share` is `localhost/share` on Win32, but `localhost`
-/// on Cygwin.
+/// Cygwin 始終偏好 `/` 而非 `\`，且在呼叫 Win32 API 時，
+/// 內部將所有 `/` 轉換為 `\`。因此，路徑 `\\?\UNC\localhost/share`
+/// 的伺服器元件在 Win32 上為 `localhost/share`，但在 Cygwin 上為 `localhost`。
 #[inline]
 pub fn is_verbatim_sep(b: u8) -> bool {
     b == b'/' || b == b'\\'
@@ -44,7 +43,7 @@ unsafe extern "C" {
 
 const CCP_WIN_A_TO_POSIX: libc::c_uint = 2;
 
-/// Make a POSIX path absolute.
+/// 將 POSIX 路徑轉換為絕對路徑。
 pub(crate) fn absolute(path: &Path) -> io::Result<PathBuf> {
     run_path_with_cstr(path, &|path| {
         let conv = CCP_WIN_A_TO_POSIX;

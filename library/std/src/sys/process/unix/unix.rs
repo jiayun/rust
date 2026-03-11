@@ -946,7 +946,7 @@ impl Command {
 // Processes
 ////////////////////////////////////////////////////////////////////////////////
 
-/// The unique ID of the process (this should never be negative).
+/// 行程的唯一 ID（此值絕不應為負數）。
 pub struct Process {
     pid: pid_t,
     status: Option<ExitStatus>,
@@ -960,10 +960,10 @@ pub struct Process {
 
 impl Process {
     #[cfg(target_os = "linux")]
-    /// # Safety
+    /// # 安全性
     ///
-    /// `pidfd` must either be -1 (representing no file descriptor) or a valid, exclusively owned file
-    /// descriptor (See [I/O Safety]).
+    /// `pidfd` 必須為 -1（代表無檔案描述符）或一個有效的、獨佔所有的檔案描述符
+    /// （請參閱 [I/O 安全性][I/O Safety]）。
     ///
     /// [I/O Safety]: crate::io#io-safety
     unsafe fn new(pid: pid_t, pidfd: pid_t) -> Self {
@@ -1042,7 +1042,7 @@ impl Process {
     }
 }
 
-/// Unix exit statuses
+/// Unix 結束狀態
 //
 // This is not actually an "exit status" in Unix terminology.  Rather, it is a "wait status".
 // See the discussion in comments and doc comments for `std::process::ExitStatus`.
@@ -1115,19 +1115,18 @@ impl ExitStatus {
     }
 }
 
-/// Converts a raw `c_int` to a type-safe `ExitStatus` by wrapping it without copying.
+/// 將原始 `c_int` 包裝成型別安全的 `ExitStatus`，不進行複製。
 impl From<c_int> for ExitStatus {
     fn from(a: c_int) -> ExitStatus {
         ExitStatus(a)
     }
 }
 
-/// Converts a signal number to a readable, searchable name.
+/// 將訊號編號轉換為可讀、可搜尋的名稱。
 ///
-/// This string should be displayed right after the signal number.
-/// If a signal is unrecognized, it returns the empty string, so that
-/// you just get the number like "0". If it is recognized, you'll get
-/// something like "9 (SIGKILL)".
+/// 此字串應顯示在訊號編號之後。
+/// 若訊號無法識別，則回傳空字串，如此你只會看到像 "0" 這樣的數字。
+/// 若可識別，你會看到像 "9 (SIGKILL)" 這樣的結果。
 fn signal_string(signal: i32) -> &'static str {
     match signal {
         libc::SIGHUP => " (SIGHUP)",

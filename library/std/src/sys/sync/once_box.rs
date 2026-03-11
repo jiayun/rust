@@ -1,7 +1,7 @@
-//! A racily-initialized alternative to `OnceLock<Box<T>>`.
+//! `OnceLock<Box<T>>` 的競爭初始化替代方案。
 //!
-//! This is used to implement synchronization primitives that need allocation,
-//! like the pthread versions.
+//! 此模組用於實作需要記憶體配置的同步原語，
+//! 例如 pthread 版本的同步原語。
 
 #![allow(dead_code)] // Only used on some platforms.
 
@@ -21,23 +21,23 @@ impl<T> OnceBox<T> {
         Self { ptr: AtomicPtr::new(null_mut()) }
     }
 
-    /// Gets access to the value, assuming it is already initialized and this
-    /// initialization has been observed by the current thread.
+    /// 假設值已初始化且當前執行緒已觀察到此初始化，
+    /// 取得對該值的存取權。
     ///
-    /// Since all modifications to the pointer have already been observed, the
-    /// pointer load in this function can be performed with relaxed ordering,
-    /// potentially allowing the optimizer to turn code like this:
+    /// 由於對指標的所有修改均已被觀察到，此函數中的指標載入
+    /// 可以使用寬鬆序（relaxed ordering）執行，這可能允許最佳化器
+    /// 將如下程式碼：
     /// ```rust, ignore
     /// once_box.get_or_init(|| Box::pin(42));
     /// unsafe { once_box.get_unchecked() }
     /// ```
-    /// into
+    /// 最佳化為：
     /// ```rust, ignore
     /// once_box.get_or_init(|| Box::pin(42))
     /// ```
     ///
-    /// # Safety
-    /// This causes undefined behavior if the assumption above is violated.
+    /// # 安全性
+    /// 若違反上述假設，將導致未定義行為。
     #[inline]
     pub unsafe fn get_unchecked(&self) -> Pin<&T> {
         unsafe { Pin::new_unchecked(&*self.ptr.load(Relaxed)) }

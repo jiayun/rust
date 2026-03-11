@@ -5,10 +5,10 @@ const SECS_IN_MINUTE: u64 = 60;
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
 pub struct Instant(Duration);
 
-/// When a Timezone is specified, the stored Duration is in UTC. If timezone is unspecified, then
-/// the timezone is assumed to be in UTC.
+/// 當指定時區時，儲存的 Duration 為 UTC 時間。如果時區未指定，
+/// 則假設時區為 UTC。
 ///
-/// UEFI SystemTime is stored as Duration from 1900-01-01-00:00:00 with timezone -1440 as anchor
+/// UEFI SystemTime 以從 1900-01-01-00:00:00（時區 -1440 為錨點）起的 Duration 儲存。
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
 pub struct SystemTime(Duration);
 
@@ -108,8 +108,8 @@ impl SystemTime {
         }
     }
 
-    /// Create UEFI Time with the closest timezone (minute offset) that still allows the time to be
-    /// represented.
+    /// 建立具有最接近時區（分鐘偏移量）的 UEFI 時間，
+    /// 且該時區仍允許時間被表示。
     pub(crate) fn to_uefi_loose(self, timezone: i16, daylight: u8) -> r_efi::efi::Time {
         match self.to_uefi(timezone, daylight) {
             Ok(x) => x,
@@ -164,11 +164,11 @@ pub(crate) mod system_time_internal {
         unsafe { t.assume_init() }
     }
 
-    /// This algorithm is a modified form of the one described in the post
+    /// 此演算法是以下文章所描述算法的修改形式：
     /// https://blog.reverberate.org/2020/05/12/optimizing-date-algorithms.html
     ///
-    /// The changes are to use 1900-01-01-00:00:00 with timezone -1440 as anchor instead of UNIX
-    /// epoch used in the original algorithm.
+    /// 修改之處是使用 1900-01-01-00:00:00（時區 -1440 為錨點），
+    /// 而非原始算法中使用的 UNIX 紀元。
     pub(crate) const fn from_uefi(t: &Time) -> Option<Duration> {
         if !(t.month <= 12
             && t.month != 0
@@ -215,11 +215,11 @@ pub(crate) mod system_time_internal {
         Some(Duration::new(epoch, t.nanosecond))
     }
 
-    /// This algorithm is a modified version of the one described in the post:
+    /// 此演算法是以下文章所描述算法的修改版本：
     /// https://howardhinnant.github.io/date_algorithms.html#clive_from_days
     ///
-    /// The changes are to use 1900-01-01-00:00:00 with timezone -1440 as anchor instead of UNIX
-    /// epoch used in the original algorithm.
+    /// 修改之處是使用 1900-01-01-00:00:00（時區 -1440 為錨點），
+    /// 而非原始算法中使用的 UNIX 紀元。
     pub(crate) const fn to_uefi(dur: &Duration, timezone: i16, daylight: u8) -> Result<Time, i16> {
         const MIN_IN_HOUR: u64 = 60;
         const MIN_IN_DAY: u64 = MIN_IN_HOUR * 24;

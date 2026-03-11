@@ -13,35 +13,29 @@ use crate::ptr::{self, NonNull};
 use crate::slice::SliceIndex;
 use crate::{cmp, intrinsics, slice};
 
-/// A type that can be safely read from or written to userspace.
+/// 可以安全地從使用者空間讀取或寫入的型別。
 ///
-/// Non-exhaustive list of specific requirements for reading and writing:
-/// * **Type is `Copy`** (and therefore also not `Drop`). Copies will be
-///   created when copying from/to userspace. Destructors will not be called.
-/// * **No references or Rust-style owned pointers** (`Vec`, `Arc`, etc.). When
-///   reading from userspace, references into enclave memory must not be
-///   created. Also, only enclave memory is considered managed by the Rust
-///   compiler's static analysis. When reading from userspace, there can be no
-///   guarantee that the value correctly adheres to the expectations of the
-///   type. When writing to userspace, memory addresses of data in enclave
-///   memory must not be leaked for confidentiality reasons. `User` and
-///   `UserRef` are also not allowed for the same reasons.
-/// * **No fat pointers.** When reading from userspace, the size or vtable
-///   pointer could be automatically interpreted and used by the code. When
-///   writing to userspace, memory addresses of data in enclave memory (such
-///   as vtable pointers) must not be leaked for confidentiality reasons.
+/// 關於讀取和寫入的具體要求（非完整列表）：
+/// * **型別為 `Copy`**（因此也不實作 `Drop`）。從使用者空間複製資料時會建立副本，
+///   解構子不會被呼叫。
+/// * **沒有參照或 Rust 風格的擁有指標**（`Vec`、`Arc` 等）。從使用者空間讀取時，
+///   不得建立指向 enclave 記憶體的參照。此外，只有 enclave 記憶體才被 Rust
+///   編譯器的靜態分析所管理。從使用者空間讀取時，無法保證值正確符合型別的期望。
+///   寫入使用者空間時，出於機密性考量，不得洩漏 enclave 記憶體中資料的記憶體位址。
+///   基於相同原因，`User` 和 `UserRef` 也不允許使用。
+/// * **沒有胖指標。** 從使用者空間讀取時，大小或虛表指標可能被程式碼自動解讀並使用。
+///   寫入使用者空間時，出於機密性考量，不得洩漏 enclave 記憶體中資料的記憶體位址
+///   （例如虛表指標）。
 ///
-/// Non-exhaustive list of specific requirements for reading from userspace:
-/// * **Any bit pattern is valid** for this type (no `enum`s). There can be no
-///   guarantee that the value correctly adheres to the expectations of the
-///   type, so any value must be valid for this type.
+/// 關於從使用者空間讀取的具體要求（非完整列表）：
+/// * **此型別的任何位元模式均有效**（沒有 `enum`）。無法保證值正確符合型別的期望，
+///   因此此型別的任何值都必須有效。
 ///
-/// Non-exhaustive list of specific requirements for writing to userspace:
-/// * **No pointers to enclave memory.** Memory addresses of data in enclave
-///   memory must not be leaked for confidentiality reasons.
-/// * **No internal padding.** Padding might contain previously-initialized
-///   secret data stored at that memory location and must not be leaked for
-///   confidentiality reasons.
+/// 關於寫入使用者空間的具體要求（非完整列表）：
+/// * **沒有指向 enclave 記憶體的指標。** 出於機密性考量，不得洩漏 enclave
+///   記憶體中資料的記憶體位址。
+/// * **沒有內部填充。** 填充位元組可能包含先前初始化的、儲存在該記憶體位置的機密資料，
+///   出於機密性考量不得洩漏。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub unsafe trait UserSafeSized: Copy + Sized {}
 
@@ -60,38 +54,38 @@ unsafe impl UserSafeSized for Cancel {}
 #[unstable(feature = "sgx_platform", issue = "56975")]
 unsafe impl<T: UserSafeSized> UserSafeSized for [T; 2] {}
 
-/// A type that can be represented in memory as one or more `UserSafeSized`s.
+/// 可在記憶體中以一個或多個 `UserSafeSized` 表示的型別。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub unsafe trait UserSafe {
-    /// Equivalent to `align_of::<Self>`.
+    /// 等同於 `align_of::<Self>`。
     fn align_of() -> usize;
 
-    /// Constructs a pointer to `Self` given a memory range in user space.
+    /// 根據使用者空間中的記憶體範圍建構一個指向 `Self` 的指標。
     ///
-    /// N.B., this takes a size, not a length!
+    /// 注意：此函式接受的是大小（size），而非長度（length）！
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must ensure the memory range is in user memory, is the
-    /// correct size and is correctly aligned and points to the right type.
+    /// 呼叫者必須確保記憶體範圍在使用者記憶體中、大小正確、對齊正確，
+    /// 且指向正確的型別。
     unsafe fn from_raw_sized_unchecked(ptr: *mut u8, size: usize) -> *mut Self;
 
-    /// Constructs a pointer to `Self` given a memory range.
+    /// 根據記憶體範圍建構一個指向 `Self` 的指標。
     ///
-    /// N.B., this takes a size, not a length!
+    /// 注意：此函式接受的是大小（size），而非長度（length）！
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must ensure the memory range points to the correct type.
+    /// 呼叫者必須確保記憶體範圍指向正確的型別。
     ///
     /// # Panics
     ///
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * the pointer is not aligned.
-    /// * the pointer is null.
-    /// * the pointed-to range does not fit in the address space.
-    /// * the pointed-to range is not in user memory.
+    /// * 指標未對齊。
+    /// * 指標為 null。
+    /// * 所指向的範圍不在位址空間內。
+    /// * 所指向的範圍不在使用者記憶體中。
     unsafe fn from_raw_sized(ptr: *mut u8, size: usize) -> NonNull<Self> {
         assert!(ptr.wrapping_add(size) >= ptr);
         // SAFETY: The caller has guaranteed the pointer is valid
@@ -102,20 +96,19 @@ pub unsafe trait UserSafe {
         }
     }
 
-    /// Checks if a pointer may point to `Self` in user memory.
+    /// 檢查指標是否可能指向使用者記憶體中的 `Self`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must ensure the memory range points to the correct type and
-    /// length (if this is a slice).
+    /// 呼叫者必須確保記憶體範圍指向正確的型別以及正確的長度（若為切片）。
     ///
     /// # Panics
     ///
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * the pointer is not aligned.
-    /// * the pointer is null.
-    /// * the pointed-to range is not in user memory.
+    /// * 指標未對齊。
+    /// * 指標為 null。
+    /// * 所指向的範圍不在使用者記憶體中。
     unsafe fn check_ptr(ptr: *const Self) {
         let is_aligned = |p: *const u8| -> bool { p.is_aligned_to(Self::align_of()) };
 
@@ -145,9 +138,9 @@ unsafe impl<T: UserSafeSized> UserSafe for [T] {
 
     /// # Panics
     ///
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * the element size is not a factor of the size
+    /// * 元素大小不是 size 的因數
     unsafe fn from_raw_sized_unchecked(ptr: *mut u8, size: usize) -> *mut Self {
         let elem_size = size_of::<T>();
         assert_eq!(size % elem_size, 0);
@@ -156,25 +149,20 @@ unsafe impl<T: UserSafeSized> UserSafe for [T] {
     }
 }
 
-/// A reference to some type in userspace memory. `&UserRef<T>` is equivalent
-/// to `&T` in enclave memory. Access to the memory is only allowed by copying
-/// to avoid TOCTTOU issues. After copying, code should make sure to completely
-/// check the value before use.
+/// 對使用者空間記憶體中某型別的參照。`&UserRef<T>` 等同於 enclave 記憶體中的 `&T`。
+/// 對記憶體的存取只允許透過複製來進行，以避免 TOCTTOU 問題。複製後，程式碼應確保在
+/// 使用前完整檢查該值。
 ///
-/// It is also possible to obtain a mutable reference `&mut UserRef<T>`. Unlike
-/// regular mutable references, these are not exclusive. Userspace may always
-/// write to the backing memory at any time, so it can't be assumed that there
-/// the pointed-to memory is uniquely borrowed. The two different reference types
-/// are used solely to indicate intent: a mutable reference is for writing to
-/// user memory, an immutable reference for reading from user memory.
+/// 也可以取得可變參照 `&mut UserRef<T>`。與一般的可變參照不同，這些參照並非獨佔的。
+/// 使用者空間可以隨時寫入底層記憶體，因此無法假設所指向的記憶體是唯一借用的。
+/// 兩種不同的參照型別僅用於表示意圖：可變參照用於寫入使用者記憶體，
+/// 不可變參照用於從使用者記憶體讀取。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 #[repr(transparent)]
 pub struct UserRef<T: ?Sized>(UnsafeCell<T>);
-/// An owned type in userspace memory. `User<T>` is equivalent to `Box<T>` in
-/// enclave memory. Access to the memory is only allowed by copying to avoid
-/// TOCTTOU issues. The user memory will be freed when the value is dropped.
-/// After copying, code should make sure to completely check the value before
-/// use.
+/// 使用者空間記憶體中的擁有型別。`User<T>` 等同於 enclave 記憶體中的 `Box<T>`。
+/// 對記憶體的存取只允許透過複製來進行，以避免 TOCTTOU 問題。當值被丟棄時，
+/// 使用者記憶體將被釋放。複製後，程式碼應確保在使用前完整檢查該值。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct User<T: UserSafe + ?Sized>(NonNull<UserRef<T>>);
 
@@ -202,14 +190,14 @@ impl<T: ?Sized> NewUserRef<NonNull<T>> for NonNull<UserRef<T>> {
     }
 }
 
-/// A type which can a destination for safely copying from userspace.
+/// 可作為從使用者空間安全複製目的地的型別。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Requires that `T` and `Self` have identical layouts.
+/// 要求 `T` 和 `Self` 具有相同的記憶體佈局。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub unsafe trait UserSafeCopyDestination<T: ?Sized> {
-    /// Returns a pointer for writing to the value.
+    /// 回傳用於寫入值的指標。
     fn as_mut_ptr(&mut self) -> *mut T;
 }
 
@@ -268,7 +256,7 @@ where
         }
     }
 
-    /// Copies `val` into freshly allocated space in user memory.
+    /// 將 `val` 複製到使用者記憶體中新配置的空間。
     pub fn new_from_enclave(val: &T) -> Self {
         unsafe {
             let mut user = Self::new_uninit_bytes(size_of_val(val));
@@ -277,26 +265,25 @@ where
         }
     }
 
-    /// Creates an owned `User<T>` from a raw pointer.
+    /// 從原始指標建立擁有的 `User<T>`。
     ///
-    /// # Safety
-    /// The caller must ensure `ptr` points to `T`, is freeable with the `free`
-    /// usercall and the alignment of `T`, and is uniquely owned.
+    /// # 安全性
+    /// 呼叫者必須確保 `ptr` 指向 `T`，可以用 `free` usercall 和 `T` 的對齊方式釋放，
+    /// 且是唯一擁有的。
     ///
     /// # Panics
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * The pointer is not aligned
-    /// * The pointer is null
-    /// * The pointed-to range is not in user memory
+    /// * 指標未對齊
+    /// * 指標為 null
+    /// * 所指向的範圍不在使用者記憶體中
     pub unsafe fn from_raw(ptr: *mut T) -> Self {
         // SAFETY: the caller must uphold the safety contract for `from_raw`.
         unsafe { T::check_ptr(ptr) };
         User(unsafe { NonNull::new_userref(ptr) })
     }
 
-    /// Converts this value into a raw pointer. The value will no longer be
-    /// automatically freed.
+    /// 將此值轉換為原始指標。該值將不再自動被釋放。
     pub fn into_raw(self) -> *mut T {
         ManuallyDrop::new(self).0.as_ptr() as _
     }
@@ -307,7 +294,7 @@ impl<T> User<T>
 where
     T: UserSafe,
 {
-    /// Allocates space for `T` in user memory.
+    /// 在使用者記憶體中配置 `T` 的空間。
     pub fn uninitialized() -> Self {
         Self::new_uninit_bytes(size_of::<T>())
     }
@@ -318,40 +305,36 @@ impl<T> User<[T]>
 where
     [T]: UserSafe,
 {
-    /// Allocates space for a `[T]` of `n` elements in user memory.
+    /// 在使用者記憶體中配置包含 `n` 個元素的 `[T]` 的空間。
     pub fn uninitialized(n: usize) -> Self {
         Self::new_uninit_bytes(n * size_of::<T>())
     }
 
-    /// Creates an owned `User<[T]>` from a raw thin pointer and a slice length.
+    /// 從原始瘦指標和切片長度建立擁有的 `User<[T]>`。
     ///
-    /// # Safety
-    /// The caller must ensure `ptr` points to `len` elements of `T`, is
-    /// freeable with the `free` usercall and the alignment of `T`, and is
-    /// uniquely owned.
+    /// # 安全性
+    /// 呼叫者必須確保 `ptr` 指向 `len` 個 `T` 元素，可以用 `free` usercall 和 `T`
+    /// 的對齊方式釋放，且是唯一擁有的。
     ///
     /// # Panics
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * The pointer is not aligned
-    /// * The pointer is null
-    /// * The pointed-to range does not fit in the address space
-    /// * The pointed-to range is not in user memory
+    /// * 指標未對齊
+    /// * 指標為 null
+    /// * 所指向的範圍不在位址空間內
+    /// * 所指向的範圍不在使用者記憶體中
     pub unsafe fn from_raw_parts(ptr: *mut T, len: usize) -> Self {
         User(unsafe { NonNull::new_userref(<[T]>::from_raw_sized(ptr as _, len * size_of::<T>())) })
     }
 }
 
-/// Divide the slice `(ptr, len)` into three parts, where the middle part is
-/// aligned to `u64`.
+/// 將切片 `(ptr, len)` 分割為三個部分，其中中間部分對齊到 `u64`。
 ///
-/// The return values `(prefix_len, mid_len, suffix_len)` add back up to `len`.
-/// The return values are such that the memory region `(ptr + prefix_len,
-/// mid_len)` is the largest possible region where `ptr + prefix_len` is aligned
-/// to `u64` and `mid_len` is a multiple of the byte size of `u64`. This means
-/// that `prefix_len` and `suffix_len` are guaranteed to be less than the byte
-/// size of `u64`, and that `(ptr, prefix_len)` and `(ptr + prefix_len +
-/// mid_len, suffix_len)` don't straddle an alignment boundary.
+/// 回傳值 `(prefix_len, mid_len, suffix_len)` 加起來等於 `len`。
+/// 回傳值使得記憶體區域 `(ptr + prefix_len, mid_len)` 是最大可能的區域，
+/// 其中 `ptr + prefix_len` 對齊到 `u64`，且 `mid_len` 是 `u64` 位元組大小的倍數。
+/// 這表示 `prefix_len` 和 `suffix_len` 保證小於 `u64` 的位元組大小，
+/// 且 `(ptr, prefix_len)` 和 `(ptr + prefix_len + mid_len, suffix_len)` 不跨越對齊邊界。
 // Standard Rust functions such as `<[u8]>::align_to::<u64>` and
 // `<*const u8>::align_offset` aren't _guaranteed_ to compute the largest
 // possible middle region, and as such can't be used.
@@ -385,26 +368,25 @@ unsafe fn copy_quadwords(src: *const u8, dst: *mut u8, len: usize) {
     }
 }
 
-/// Copies `len` bytes of data from enclave pointer `src` to userspace `dst`
+/// 將 `len` 個位元組的資料從 enclave 指標 `src` 複製到使用者空間 `dst`
 ///
-/// This function mitigates stale data vulnerabilities by ensuring all writes to untrusted memory are either:
-///  - preceded by the VERW instruction and followed by the MFENCE; LFENCE instruction sequence
-///  - or are in multiples of 8 bytes, aligned to an 8-byte boundary
+/// 此函式透過確保所有對不可信記憶體的寫入滿足以下條件之一來緩解過時資料漏洞：
+///  - 在 VERW 指令之前，並在 MFENCE; LFENCE 指令序列之後
+///  - 或是以 8 位元組的倍數進行，且對齊到 8 位元組邊界
 ///
 /// # Panics
-/// This function panics if:
+/// 在以下情況下此函式會 panic：
 ///
-/// * The `src` pointer is null
-/// * The `dst` pointer is null
-/// * The `src` memory range is not in enclave memory
-/// * The `dst` memory range is not in user memory
+/// * `src` 指標為 null
+/// * `dst` 指標為 null
+/// * `src` 記憶體範圍不在 enclave 記憶體中
+/// * `dst` 記憶體範圍不在使用者記憶體中
 ///
 /// # References
 ///  - https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00615.html
 ///  - https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/technical-documentation/processor-mmio-stale-data-vulnerabilities.html#inpage-nav-3-2-2
 pub(crate) unsafe fn copy_to_userspace(src: *const u8, dst: *mut u8, len: usize) {
-    /// Like `ptr::copy(src, dst, len)`, except it uses the Intel-recommended
-    /// instruction sequence for unaligned writes.
+    /// 類似 `ptr::copy(src, dst, len)`，但使用 Intel 建議的非對齊寫入指令序列。
     unsafe fn write_bytewise_to_userspace(src: *const u8, dst: *mut u8, len: usize) {
         if intrinsics::likely(len == 0) {
             return;
@@ -449,26 +431,26 @@ pub(crate) unsafe fn copy_to_userspace(src: *const u8, dst: *mut u8, len: usize)
     }
 }
 
-/// Copies `len` bytes of data from userspace pointer `src` to enclave pointer `dst`
+/// 將 `len` 個位元組的資料從使用者空間指標 `src` 複製到 enclave 指標 `dst`
 ///
-/// This function mitigates AEPIC leak vulnerabilities by ensuring all reads from untrusted memory are 8-byte aligned
+/// 此函式透過確保所有從不可信記憶體的讀取都是 8 位元組對齊來緩解 AEPIC 洩漏漏洞
 ///
 /// # Panics
-/// This function panics if:
+/// 在以下情況下此函式會 panic：
 ///
-/// * The `src` pointer is null
-/// * The `dst` pointer is null
-/// * The `src` memory range is not in user memory
-/// * The `dst` memory range is not in enclave memory
+/// * `src` 指標為 null
+/// * `dst` 指標為 null
+/// * `src` 記憶體範圍不在使用者記憶體中
+/// * `dst` 記憶體範圍不在 enclave 記憶體中
 ///
 /// # References
 ///  - https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00657.html
 ///  - https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/advisory-guidance/stale-data-read-from-xapic.html
 pub(crate) unsafe fn copy_from_userspace(src: *const u8, dst: *mut u8, len: usize) {
-    /// Like `ptr::copy(src, dst, len)`, except it uses only u64-aligned reads.
+    /// 類似 `ptr::copy(src, dst, len)`，但只使用 u64 對齊的讀取。
     ///
-    /// # Safety
-    /// The source memory region must not straddle an alignment boundary.
+    /// # 安全性
+    /// 來源記憶體區域不得跨越對齊邊界。
     unsafe fn read_misaligned_from_userspace(src: *const u8, dst: *mut u8, len: usize) {
         if intrinsics::likely(len == 0) {
             return;
@@ -520,46 +502,45 @@ impl<T: ?Sized> UserRef<T>
 where
     T: UserSafe,
 {
-    /// Creates a `&UserRef<[T]>` from a raw pointer.
+    /// 從原始指標建立 `&UserRef<[T]>`。
     ///
-    /// # Safety
-    /// The caller must ensure `ptr` points to `T`.
+    /// # 安全性
+    /// 呼叫者必須確保 `ptr` 指向 `T`。
     ///
     /// # Panics
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * The pointer is not aligned
-    /// * The pointer is null
-    /// * The pointed-to range is not in user memory
+    /// * 指標未對齊
+    /// * 指標為 null
+    /// * 所指向的範圍不在使用者記憶體中
     pub unsafe fn from_ptr<'a>(ptr: *const T) -> &'a Self {
         // SAFETY: The caller must uphold the safety contract for `from_ptr`.
         unsafe { T::check_ptr(ptr) };
         unsafe { &*(ptr as *const Self) }
     }
 
-    /// Creates a `&mut UserRef<[T]>` from a raw pointer. See the struct
-    /// documentation for the nuances regarding a `&mut UserRef<T>`.
+    /// 從原始指標建立 `&mut UserRef<[T]>`。關於 `&mut UserRef<T>` 的細節，
+    /// 請參閱結構體文件。
     ///
-    /// # Safety
-    /// The caller must ensure `ptr` points to `T`.
+    /// # 安全性
+    /// 呼叫者必須確保 `ptr` 指向 `T`。
     ///
     /// # Panics
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * The pointer is not aligned
-    /// * The pointer is null
-    /// * The pointed-to range is not in user memory
+    /// * 指標未對齊
+    /// * 指標為 null
+    /// * 所指向的範圍不在使用者記憶體中
     pub unsafe fn from_mut_ptr<'a>(ptr: *mut T) -> &'a mut Self {
         // SAFETY: The caller must uphold the safety contract for `from_mut_ptr`.
         unsafe { T::check_ptr(ptr) };
         unsafe { &mut *(ptr as *mut Self) }
     }
 
-    /// Copies `val` into user memory.
+    /// 將 `val` 複製到使用者記憶體。
     ///
     /// # Panics
-    /// This function panics if the destination doesn't have the same size as
-    /// the source. This can happen for dynamically-sized types such as slices.
+    /// 如果目的地與來源大小不同，此函式會 panic。這可能發生在動態大小型別（如切片）中。
     pub fn copy_from_enclave(&mut self, val: &T) {
         unsafe {
             assert_eq!(size_of_val(val), size_of_val(&*self.0.get()));
@@ -571,11 +552,10 @@ where
         }
     }
 
-    /// Copies the value from user memory and place it into `dest`.
+    /// 從使用者記憶體複製值並放入 `dest`。
     ///
     /// # Panics
-    /// This function panics if the destination doesn't have the same size as
-    /// the source. This can happen for dynamically-sized types such as slices.
+    /// 如果目的地與來源大小不同，此函式會 panic。這可能發生在動態大小型別（如切片）中。
     pub fn copy_to_enclave<U: ?Sized + UserSafeCopyDestination<T>>(&self, dest: &mut U) {
         unsafe {
             assert_eq!(size_of_val(dest), size_of_val(&*self.0.get()));
@@ -587,12 +567,12 @@ where
         }
     }
 
-    /// Obtain a raw pointer from this reference.
+    /// 從此參照取得原始指標。
     pub fn as_raw_ptr(&self) -> *const T {
         self as *const _ as _
     }
 
-    /// Obtain a raw pointer from this reference.
+    /// 從此參照取得原始指標。
     pub fn as_raw_mut_ptr(&mut self) -> *mut T {
         self as *mut _ as _
     }
@@ -603,7 +583,7 @@ impl<T> UserRef<T>
 where
     T: UserSafe,
 {
-    /// Copies the value from user memory into enclave memory.
+    /// 將使用者記憶體中的值複製到 enclave 記憶體。
     pub fn to_enclave(&self) -> T {
         unsafe {
             let mut data = mem::MaybeUninit::uninit();
@@ -618,37 +598,36 @@ impl<T> UserRef<[T]>
 where
     [T]: UserSafe,
 {
-    /// Creates a `&UserRef<[T]>` from a raw thin pointer and a slice length.
+    /// 從原始瘦指標和切片長度建立 `&UserRef<[T]>`。
     ///
-    /// # Safety
-    /// The caller must ensure `ptr` points to `n` elements of `T`.
+    /// # 安全性
+    /// 呼叫者必須確保 `ptr` 指向 `n` 個 `T` 元素。
     ///
     /// # Panics
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * The pointer is not aligned
-    /// * The pointer is null
-    /// * The pointed-to range does not fit in the address space
-    /// * The pointed-to range is not in user memory
+    /// * 指標未對齊
+    /// * 指標為 null
+    /// * 所指向的範圍不在位址空間內
+    /// * 所指向的範圍不在使用者記憶體中
     pub unsafe fn from_raw_parts<'a>(ptr: *const T, len: usize) -> &'a Self {
         // SAFETY: The caller must uphold the safety contract for `from_raw_parts`.
         unsafe { &*(<[T]>::from_raw_sized(ptr as _, len * size_of::<T>()).as_ptr() as *const Self) }
     }
 
-    /// Creates a `&mut UserRef<[T]>` from a raw thin pointer and a slice length.
-    /// See the struct documentation for the nuances regarding a
-    /// `&mut UserRef<T>`.
+    /// 從原始瘦指標和切片長度建立 `&mut UserRef<[T]>`。關於 `&mut UserRef<T>` 的細節，
+    /// 請參閱結構體文件。
     ///
-    /// # Safety
-    /// The caller must ensure `ptr` points to `n` elements of `T`.
+    /// # 安全性
+    /// 呼叫者必須確保 `ptr` 指向 `n` 個 `T` 元素。
     ///
     /// # Panics
-    /// This function panics if:
+    /// 在以下情況下此函式會 panic：
     ///
-    /// * The pointer is not aligned
-    /// * The pointer is null
-    /// * The pointed-to range does not fit in the address space
-    /// * The pointed-to range is not in user memory
+    /// * 指標未對齊
+    /// * 指標為 null
+    /// * 所指向的範圍不在位址空間內
+    /// * 所指向的範圍不在使用者記憶體中
     pub unsafe fn from_raw_parts_mut<'a>(ptr: *mut T, len: usize) -> &'a mut Self {
         // SAFETY: The caller must uphold the safety contract for `from_raw_parts_mut`.
         unsafe {
@@ -656,22 +635,22 @@ where
         }
     }
 
-    /// Obtain a raw pointer to the first element of this user slice.
+    /// 取得指向此使用者切片第一個元素的原始指標。
     pub fn as_ptr(&self) -> *const T {
         self.0.get() as _
     }
 
-    /// Obtain a raw pointer to the first element of this user slice.
+    /// 取得指向此使用者切片第一個元素的原始指標。
     pub fn as_mut_ptr(&mut self) -> *mut T {
         self.0.get() as _
     }
 
-    /// Obtain the number of elements in this user slice.
+    /// 取得此使用者切片的元素數量。
     pub fn len(&self) -> usize {
         unsafe { self.0.get().len() }
     }
 
-    /// Copies the value from user memory and appends it to `dest`.
+    /// 從使用者記憶體複製值並附加到 `dest`。
     pub fn append_to_enclave_vec(&self, dest: &mut Vec<T>) {
         dest.reserve(self.len());
         self.copy_to_enclave(&mut dest.spare_capacity_mut()[..self.len()]);
@@ -679,14 +658,14 @@ where
         unsafe { dest.set_len(dest.len() + self.len()) };
     }
 
-    /// Copies the value from user memory into a vector in enclave memory.
+    /// 從使用者記憶體複製值到 enclave 記憶體中的向量。
     pub fn to_enclave(&self) -> Vec<T> {
         let mut ret = Vec::with_capacity(self.len());
         self.append_to_enclave_vec(&mut ret);
         ret
     }
 
-    /// Returns an iterator over the slice.
+    /// 回傳對切片的迭代器。
     pub fn iter(&self) -> Iter<'_, T>
     where
         T: UserSafe, // FIXME: should be implied by [T]: UserSafe?
@@ -694,7 +673,7 @@ where
         unsafe { Iter((&*self.as_raw_ptr()).iter()) }
     }
 
-    /// Returns an iterator that allows modifying each value.
+    /// 回傳允許修改每個值的迭代器。
     pub fn iter_mut(&mut self) -> IterMut<'_, T>
     where
         T: UserSafe, // FIXME: should be implied by [T]: UserSafe?
@@ -703,9 +682,9 @@ where
     }
 }
 
-/// Immutable user slice iterator
+/// 不可變使用者切片迭代器
 ///
-/// This struct is created by the `iter` method on `UserRef<[T]>`.
+/// 此結構體由 `UserRef<[T]>` 上的 `iter` 方法建立。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct Iter<'a, T: 'a + UserSafe>(slice::Iter<'a, T>);
 
@@ -719,9 +698,9 @@ impl<'a, T: UserSafe> Iterator for Iter<'a, T> {
     }
 }
 
-/// Mutable user slice iterator
+/// 可變使用者切片迭代器
 ///
-/// This struct is created by the `iter_mut` method on `UserRef<[T]>`.
+/// 此結構體由 `UserRef<[T]>` 上的 `iter_mut` 方法建立。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct IterMut<'a, T: 'a + UserSafe>(slice::IterMut<'a, T>);
 
@@ -818,15 +797,14 @@ where
 
 #[unstable(feature = "sgx_platform", issue = "56975")]
 impl UserRef<super::raw::ByteBuffer> {
-    /// Copies the user memory range pointed to by the user `ByteBuffer` to
-    /// enclave memory.
+    /// 將使用者 `ByteBuffer` 所指向的使用者記憶體範圍複製到 enclave 記憶體。
     ///
     /// # Panics
-    /// This function panics if, in the user `ByteBuffer`:
+    /// 如果在使用者 `ByteBuffer` 中：
     ///
-    /// * The pointer is null
-    /// * The pointed-to range does not fit in the address space
-    /// * The pointed-to range is not in user memory
+    /// * 指標為 null
+    /// * 所指向的範圍不在位址空間內
+    /// * 所指向的範圍不在使用者記憶體中
     pub fn copy_user_buffer(&self) -> Vec<u8> {
         unsafe {
             let buf = self.to_enclave();

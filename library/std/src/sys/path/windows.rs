@@ -13,19 +13,19 @@ pub const HAS_PREFIXES: bool = true;
 pub const MAIN_SEP_STR: &str = "\\";
 pub const MAIN_SEP: char = '\\';
 
-/// A null terminated wide string.
+/// 以 null 結尾的寬字元字串。
 #[repr(transparent)]
 pub struct WCStr([u16]);
 
 impl WCStr {
-    /// Convert a slice to a WCStr without checks.
+    /// 不做檢查地將切片轉換為 WCStr。
     ///
-    /// Though it is memory safe, the slice should also not contain interior nulls
-    /// as this may lead to unwanted truncation.
+    /// 雖然記憶體是安全的，但切片也不應包含內部 null，
+    /// 因為這可能導致非預期的截斷。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The slice must end in a null.
+    /// 切片必須以 null 結尾。
     pub unsafe fn from_wchars_with_null_unchecked(s: &[u16]) -> &Self {
         unsafe { &*(s as *const [u16] as *const Self) }
     }
@@ -61,7 +61,7 @@ pub fn is_verbatim(path: &[u16]) -> bool {
     path.starts_with(utf16!(r"\\?\")) || path.starts_with(utf16!(r"\??\"))
 }
 
-/// Returns true if `path` looks like a lone filename.
+/// 若 `path` 看起來像一個獨立的檔案名稱則回傳 true。
 pub(crate) fn is_file_name(path: &OsStr) -> bool {
     !path.as_encoded_bytes().iter().copied().any(is_sep_byte)
 }
@@ -71,31 +71,29 @@ pub(crate) fn has_trailing_slash(path: &OsStr) -> bool {
     if let Some(&c) = path.as_encoded_bytes().last() { is_separator(c) } else { false }
 }
 
-/// Appends a suffix to a path.
+/// 在路徑後附加一個後綴。
 ///
-/// Can be used to append an extension without removing an existing extension.
+/// 可用於在不移除現有副檔名的情況下附加副檔名。
 pub(crate) fn append_suffix(path: PathBuf, suffix: &OsStr) -> PathBuf {
     let mut path = OsString::from(path);
     path.push(suffix);
     path.into()
 }
 
-/// Returns a UTF-16 encoded path capable of bypassing the legacy `MAX_PATH` limits.
+/// 回傳一個能夠繞過舊版 `MAX_PATH` 限制的 UTF-16 編碼路徑。
 ///
-/// This path may or may not have a verbatim prefix.
+/// 此路徑可能有也可能沒有逐字前綴（verbatim prefix）。
 pub(crate) fn maybe_verbatim(path: &Path) -> io::Result<Vec<u16>> {
     let path = to_u16s(path)?;
     get_long_path(path, true)
 }
 
-/// Gets a normalized absolute path that can bypass path length limits.
+/// 取得可繞過路徑長度限制的標準化絕對路徑。
 ///
-/// Setting prefer_verbatim to true suggests a stronger preference for verbatim
-/// paths even when not strictly necessary. This allows the Windows API to avoid
-/// repeating our work. However, if the path may be given back to users or
-/// passed to other application then it's preferable to use non-verbatim paths
-/// when possible. Non-verbatim paths are better understood by users and handled
-/// by more software.
+/// 將 prefer_verbatim 設定為 true 表示即使在非嚴格必要時也更傾向使用逐字路徑。
+/// 這使 Windows API 得以避免重複我們的工作。然而，若路徑可能會回傳給使用者
+/// 或傳遞給其他應用程式，則在可能的情況下最好使用非逐字路徑。
+/// 非逐字路徑更易被使用者理解，也受更多軟體支援。
 pub(crate) fn get_long_path(mut path: Vec<u16>, prefer_verbatim: bool) -> io::Result<Vec<u16>> {
     // Normally the MAX_PATH is 260 UTF-16 code units (including the NULL).
     // However, for APIs such as CreateDirectory[1], the limit is 248.
@@ -186,7 +184,7 @@ pub(crate) fn get_long_path(mut path: Vec<u16>, prefer_verbatim: bool) -> io::Re
     Ok(path)
 }
 
-/// Make a Windows path absolute.
+/// 將 Windows 路徑轉換為絕對路徑。
 pub(crate) fn absolute(path: &Path) -> io::Result<PathBuf> {
     let path = path.as_os_str();
     let prefix = parse_prefix(path);
@@ -217,16 +215,15 @@ pub(crate) fn is_absolute(path: &Path) -> bool {
     path.has_root() && path.prefix().is_some()
 }
 
-/// Test that the path is absolute, fully qualified and unchanged when processed by the Windows API.
+/// 測試路徑是否為絕對路徑、完整限定路徑，且在由 Windows API 處理時保持不變。
 ///
-/// For example:
+/// 例如：
 ///
-/// - `C:\path\to\file` will return true.
-/// - `C:\path\to\nul` returns false because the Windows API will convert it to \\.\NUL
-/// - `C:\path\to\..\file` returns false because it will be resolved to `C:\path\file`.
+/// - `C:\path\to\file` 將回傳 true。
+/// - `C:\path\to\nul` 回傳 false，因為 Windows API 將其轉換為 \\.\NUL。
+/// - `C:\path\to\..\file` 回傳 false，因為它將被解析為 `C:\path\file`。
 ///
-/// This is a useful property because it means the path can be converted from and to and verbatim
-/// path just by changing the prefix.
+/// 這是一個有用的性質，因為這意味著只需更改前綴即可在該路徑與逐字路徑之間互相轉換。
 pub(crate) fn is_absolute_exact(path: &[u16]) -> bool {
     // This is implemented by checking that passing the path through
     // GetFullPathNameW does not change the path in any way.

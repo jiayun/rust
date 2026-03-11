@@ -14,13 +14,12 @@ pub unsafe fn register(t: *mut u8, dtor: unsafe extern "C" fn(*mut u8)) {
     dtors.push((t, dtor));
 }
 
-/// The [`guard`] module contains platform-specific functions which will run this
-/// function on thread exit if [`guard::enable`] has been called.
+/// [`guard`][guard] 模組包含平台相關函式，若 [`guard::enable`][guard::enable] 已被呼叫，
+/// 則會在執行緒結束時執行此函式。
 ///
 /// # Safety
 ///
-/// May only be run on thread exit to guarantee that there are no live references
-/// to TLS variables while they are destroyed.
+/// 只能在執行緒結束時執行，以確保 TLS 變數在被銷毀時不存在任何活躍的引用。
 pub unsafe fn run() {
     loop {
         let mut dtors = DTORS.borrow_mut();

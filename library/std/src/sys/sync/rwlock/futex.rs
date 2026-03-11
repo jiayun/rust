@@ -103,9 +103,9 @@ impl RwLock {
         }
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// The `RwLock` must be read-locked (N readers) in order to call this.
+    /// 呼叫此方法時，`RwLock` 必須處於讀鎖定狀態（N 個讀取者）。
     #[inline]
     pub unsafe fn read_unlock(&self) {
         let state = self.state.fetch_sub(READ_LOCKED, Release) - READ_LOCKED;
@@ -175,9 +175,9 @@ impl RwLock {
         }
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// The `RwLock` must be write-locked (single writer) in order to call this.
+    /// 呼叫此方法時，`RwLock` 必須處於寫鎖定狀態（單一寫入者）。
     #[inline]
     pub unsafe fn write_unlock(&self) {
         let state = self.state.fetch_sub(WRITE_LOCKED, Release) - WRITE_LOCKED;
@@ -189,9 +189,9 @@ impl RwLock {
         }
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// The `RwLock` must be write-locked (single writer) in order to call this.
+    /// 呼叫此方法時，`RwLock` 必須處於寫鎖定狀態（單一寫入者）。
     #[inline]
     pub unsafe fn downgrade(&self) {
         // Removes all write bits and adds a single read bit.
@@ -261,10 +261,10 @@ impl RwLock {
         }
     }
 
-    /// Wakes up waiting threads after unlocking.
+    /// 解鎖後喚醒等待中的執行緒。
     ///
-    /// If both are waiting, this will wake up only one writer, but will fall
-    /// back to waking up readers if there was no writer to wake up.
+    /// 若讀取者與寫入者皆在等待，此方法僅喚醒一個寫入者；
+    /// 若沒有寫入者可喚醒，則退而喚醒讀取者。
     #[cold]
     fn wake_writer_or_readers(&self, mut state: Primitive) {
         assert!(is_unlocked(state));
@@ -315,11 +315,9 @@ impl RwLock {
         }
     }
 
-    /// This wakes one writer and returns true if we woke up a writer that was
-    /// blocked on futex_wait.
+    /// 喚醒一個寫入者，若成功喚醒了一個阻塞在 futex_wait 的寫入者則回傳 true。
     ///
-    /// If this returns false, it might still be the case that we notified a
-    /// writer that was about to go to sleep.
+    /// 若回傳 false，仍有可能通知到了一個即將進入睡眠的寫入者。
     fn wake_writer(&self) -> bool {
         self.writer_notify.fetch_add(1, Release);
         futex_wake(&self.writer_notify)
@@ -329,7 +327,7 @@ impl RwLock {
         // well in case both readers and writers were waiting.
     }
 
-    /// Spin for a while, but stop directly at the given condition.
+    /// 自旋一段時間，但在滿足給定條件時立即停止。
     #[inline]
     fn spin_until(&self, f: impl Fn(Primitive) -> bool) -> Primitive {
         let mut spin = 100; // Chosen by fair dice roll.

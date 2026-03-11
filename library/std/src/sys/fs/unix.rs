@@ -978,14 +978,14 @@ impl Iterator for ReadDir {
     }
 }
 
-/// Aborts the process if a file desceriptor is not open, if debug asserts are enabled
+/// 若啟用了除錯斷言，且檔案描述符未開啟，則中止處理程序。
 ///
-/// Many IO syscalls can't be fully trusted about EBADF error codes because those
-/// might get bubbled up from a remote FUSE server rather than the file descriptor
-/// in the current process being invalid.
+/// 許多 IO 系統呼叫對 EBADF 錯誤碼無法完全信任，
+/// 因為這些錯誤碼可能來自遠端 FUSE 伺服器，
+/// 而非當前處理程序中的檔案描述符無效所致。
 ///
-/// So we check file flags instead which live on the file descriptor and not the underlying file.
-/// The downside is that it costs an extra syscall, so we only do it for debug.
+/// 因此我們改為檢查位於檔案描述符上（而非底層檔案上）的檔案旗標。
+/// 缺點是這需要額外的系統呼叫，所以僅在除錯時執行。
 #[inline]
 pub(crate) fn debug_assert_fd_is_open(fd: RawFd) {
     use crate::sys::io::errno;

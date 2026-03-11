@@ -1,7 +1,7 @@
-//! The Windows command line is just a string
+//! Windows 命令列就只是一個字串
 //! <https://docs.microsoft.com/en-us/archive/blogs/larryosterman/the-windows-command-line-is-just-a-string>
 //!
-//! This module implements the parsing necessary to turn that string into a list of arguments.
+//! 此模組實作了將該字串轉換為參數列表所需的解析邏輯。
 
 #[cfg(test)]
 mod tests;
@@ -31,26 +31,25 @@ pub fn args() -> Args {
     }
 }
 
-/// Implements the Windows command-line argument parsing algorithm.
+/// 實作 Windows 命令列參數解析演算法。
 ///
-/// Microsoft's documentation for the Windows CLI argument format can be found at
+/// Microsoft 對 Windows CLI 參數格式的文件可在此處找到：
 /// <https://docs.microsoft.com/en-us/cpp/cpp/main-function-command-line-args?view=msvc-160#parsing-c-command-line-arguments>
 ///
-/// A more in-depth explanation is here:
+/// 更深入的說明請見：
 /// <https://daviddeley.com/autohotkey/parameters/parameters.htm#WIN>
 ///
-/// Windows includes a function to do command line parsing in shell32.dll.
-/// However, this is not used for two reasons:
+/// Windows 在 shell32.dll 中包含一個用於解析命令列的函式。
+/// 然而，出於以下兩個原因未使用它：
 ///
-/// 1. Linking with that DLL causes the process to be registered as a GUI application.
-/// GUI applications add a bunch of overhead, even if no windows are drawn. See
-/// <https://randomascii.wordpress.com/2018/12/03/a-not-called-function-can-cause-a-5x-slowdown/>.
+/// 1. 與該 DLL 連結會導致程序被註冊為 GUI 應用程式。
+/// 即使不繪製任何視窗，GUI 應用程式也會增加大量額外開銷。請參閱
+/// <https://randomascii.wordpress.com/2018/12/03/a-not-called-function-can-cause-a-5x-slowdown/>。
 ///
-/// 2. It does not follow the modern C/C++ argv rules outlined in the first two links above.
+/// 2. 它不遵循上述前兩個連結中所說明的現代 C/C++ argv 規則。
 ///
-/// This function was tested for equivalence to the C/C++ parsing rules using an
-/// extensive test suite available at
-/// <https://github.com/ChrisDenton/winarg/tree/std>.
+/// 此函式已使用以下位置的完整測試套件驗證其與 C/C++ 解析規則的等效性：
+/// <https://github.com/ChrisDenton/winarg/tree/std>。
 fn parse_lp_cmd_line<'a, F: Fn() -> OsString>(
     lp_cmd_line: Option<WStrUnits<'a>>,
     exe_name: F,
@@ -155,9 +154,9 @@ fn parse_lp_cmd_line<'a, F: Fn() -> OsString>(
 
 #[derive(Debug)]
 pub(crate) enum Arg {
-    /// Add quotes (if needed)
+    /// 新增引號（如有需要）
     Regular(OsString),
-    /// Append raw string without quoting
+    /// 不加引號直接附加原始字串
     Raw(OsString),
 }
 
@@ -345,9 +344,9 @@ pub(crate) fn make_bat_command_line(
     Ok(cmd)
 }
 
-/// Takes a path and tries to return a non-verbatim path.
+/// 接受一個路徑並嘗試回傳非逐字路徑（non-verbatim path）。
 ///
-/// This is necessary because cmd.exe does not support verbatim paths.
+/// 此操作是必要的，因為 cmd.exe 不支援逐字路徑（verbatim path）。
 pub(crate) fn to_user_path(path: &Path) -> io::Result<Vec<u16>> {
     from_wide_to_user_path(to_u16s(path)?)
 }

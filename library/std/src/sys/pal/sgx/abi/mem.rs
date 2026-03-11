@@ -18,12 +18,12 @@ unsafe extern "C" {
     static HEAP_SIZE: usize;
 }
 
-/// Returns the base memory address of the heap
+/// 回傳堆積的基底記憶體位址
 pub(crate) fn heap_base() -> *const u8 {
     unsafe { rel_ptr_mut(HEAP_BASE) }
 }
 
-/// Returns the size of the heap
+/// 回傳堆積的大小
 pub(crate) fn heap_size() -> usize {
     unsafe { HEAP_SIZE }
 }
@@ -31,7 +31,7 @@ pub(crate) fn heap_size() -> usize {
 // Do not remove inline: will result in relocation failure
 // For the same reason we use inline ASM here instead of an extern static to
 // locate the base
-/// Returns address at which current enclave is loaded.
+/// 回傳當前飛地載入的位址。
 #[inline(always)]
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn image_base() -> u64 {
@@ -46,10 +46,10 @@ pub fn image_base() -> u64 {
     base
 }
 
-/// Returns `true` if the specified memory range is in the enclave.
+/// 若指定的記憶體範圍在飛地中，則回傳 `true`。
 ///
-/// For safety, this function also checks whether the range given overflows,
-/// returning `false` if so.
+/// 為了安全起見，此函式也會檢查給定的範圍是否溢位，
+/// 若溢位則回傳 `false`。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn is_enclave_range(p: *const u8, len: usize) -> bool {
     let start = p as usize;
@@ -69,10 +69,10 @@ pub fn is_enclave_range(p: *const u8, len: usize) -> bool {
     start >= base && end <= base + (unsafe { ENCLAVE_SIZE } - 1) // unsafe ok: link-time constant
 }
 
-/// Returns `true` if the specified memory range is in userspace.
+/// 若指定的記憶體範圍在使用者空間中，則回傳 `true`。
 ///
-/// For safety, this function also checks whether the range given overflows,
-/// returning `false` if so.
+/// 為了安全起見，此函式也會檢查給定的範圍是否溢位，
+/// 若溢位則回傳 `false`。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn is_user_range(p: *const u8, len: usize) -> bool {
     let start = p as usize;

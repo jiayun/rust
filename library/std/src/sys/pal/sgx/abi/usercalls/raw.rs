@@ -14,16 +14,16 @@ unsafe extern "C" {
     -> UsercallReturn;
 }
 
-/// Performs the raw usercall operation as defined in the ABI calling convention.
+/// 依照 ABI 呼叫慣例執行原始使用者呼叫操作。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The caller must ensure to pass parameters appropriate for the usercall `nr`
-/// and to observe all requirements specified in the ABI.
+/// 呼叫者必須確保傳入適合使用者呼叫 `nr` 的參數，
+/// 並遵守 ABI 中規定的所有要求。
 ///
 /// # Panics
 ///
-/// Panics if `nr` is `0`.
+/// 若 `nr` 為 `0` 則會 panic。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 #[inline]
 pub unsafe fn do_usercall(
@@ -38,29 +38,29 @@ pub unsafe fn do_usercall(
     (a, b)
 }
 
-/// A value passed or returned in a CPU register.
+/// 在 CPU 暫存器中傳遞或回傳的值。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub type Register = u64;
 
-/// Translate a type from/to Register to be used as an argument.
+/// 將型別與 Register 之間互相轉換，以用作參數。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub trait RegisterArgument {
-    /// Translate a Register to Self.
+    /// 將 Register 轉換為 Self。
     fn from_register(_: Register) -> Self;
-    /// Translate self to a Register.
+    /// 將 self 轉換為 Register。
     fn into_register(self) -> Register;
 }
 
-/// Translate a pair of Registers to the raw usercall return value.
+/// 將一對 Register 轉換為原始使用者呼叫回傳值。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub trait ReturnValue {
-    /// Translate a pair of Registers to the raw usercall return value.
+    /// 將一對 Register 轉換為原始使用者呼叫回傳值。
     fn from_registers(call: &'static str, regs: (Register, Register)) -> Self;
 }
 
 macro_rules! define_usercalls {
     ($(fn $f:ident($($n:ident: $t:ty),*) $(-> $r:tt)*; )*) => {
-        /// Usercall numbers as per the ABI.
+        /// 依照 ABI 的使用者呼叫編號。
         #[repr(u64)]
         #[unstable(feature = "sgx_platform", issue = "56975")]
         #[derive(Copy, Clone, Hash, PartialEq, Eq, Debug)]
@@ -189,8 +189,7 @@ macro_rules! return_type_is_abort {
 macro_rules! enclave_usercalls_internal_define_usercalls {
     (def fn $f:ident($n1:ident: $t1:ty, $n2:ident: $t2:ty,
                      $n3:ident: $t3:ty, $n4:ident: $t4:ty) -> $r:tt) => (
-        /// This is the raw function definition, see the ABI documentation for
-        /// more information.
+        /// 這是原始函式定義，詳細資訊請參閱 ABI 文件。
         #[unstable(feature = "sgx_platform", issue = "56975")]
         #[inline(always)]
         pub unsafe fn $f($n1: $t1, $n2: $t2, $n3: $t3, $n4: $t4) -> $r {
@@ -205,8 +204,7 @@ macro_rules! enclave_usercalls_internal_define_usercalls {
         }
     );
     (def fn $f:ident($n1:ident: $t1:ty, $n2:ident: $t2:ty, $n3:ident: $t3:ty) -> $r:tt) => (
-        /// This is the raw function definition, see the ABI documentation for
-        /// more information.
+        /// 這是原始函式定義，詳細資訊請參閱 ABI 文件。
         #[unstable(feature = "sgx_platform", issue = "56975")]
         #[inline(always)]
         pub unsafe fn $f($n1: $t1, $n2: $t2, $n3: $t3) -> $r {
@@ -221,8 +219,7 @@ macro_rules! enclave_usercalls_internal_define_usercalls {
         }
     );
     (def fn $f:ident($n1:ident: $t1:ty, $n2:ident: $t2:ty) -> $r:tt) => (
-        /// This is the raw function definition, see the ABI documentation for
-        /// more information.
+        /// 這是原始函式定義，詳細資訊請參閱 ABI 文件。
         #[unstable(feature = "sgx_platform", issue = "56975")]
         #[inline(always)]
         pub unsafe fn $f($n1: $t1, $n2: $t2) -> $r {
@@ -236,8 +233,7 @@ macro_rules! enclave_usercalls_internal_define_usercalls {
         }
     );
     (def fn $f:ident($n1:ident: $t1:ty) -> $r:tt) => (
-        /// This is the raw function definition, see the ABI documentation for
-        /// more information.
+        /// 這是原始函式定義，詳細資訊請參閱 ABI 文件。
         #[unstable(feature = "sgx_platform", issue = "56975")]
         #[inline(always)]
         pub unsafe fn $f($n1: $t1) -> $r {
@@ -250,8 +246,7 @@ macro_rules! enclave_usercalls_internal_define_usercalls {
         }
     );
     (def fn $f:ident() -> $r:tt) => (
-        /// This is the raw function definition, see the ABI documentation for
-        /// more information.
+        /// 這是原始函式定義，詳細資訊請參閱 ABI 文件。
         #[unstable(feature = "sgx_platform", issue = "56975")]
         #[inline(always)]
         pub unsafe fn $f() -> $r {

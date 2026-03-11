@@ -1,27 +1,27 @@
 use super::abi;
 use crate::{fmt, io};
 
-/// Wraps a μITRON error code.
+/// 包裝 μITRON 錯誤碼。
 #[derive(Debug, Copy, Clone)]
 pub struct ItronError {
     er: abi::ER,
 }
 
 impl ItronError {
-    /// Constructs `ItronError` from the specified error code. Returns `None` if the
-    /// error code does not represent a failure or warning.
+    /// 從指定的錯誤碼構造 `ItronError`。若錯誤碼不代表失敗或警告，
+    /// 則回傳 `None`。
     #[inline]
     pub fn new(er: abi::ER) -> Option<Self> {
         if er < 0 { Some(Self { er }) } else { None }
     }
 
-    /// Returns `Ok(er)` if `er` represents a success or `Err(_)` otherwise.
+    /// 若 `er` 代表成功則回傳 `Ok(er)`，否則回傳 `Err(_)`。
     #[inline]
     pub fn err_if_negative(er: abi::ER) -> Result<abi::ER, Self> {
         if let Some(error) = Self::new(er) { Err(error) } else { Ok(er) }
     }
 
-    /// Gets the raw error code.
+    /// 取得原始錯誤碼。
     #[inline]
     pub fn as_raw(&self) -> abi::ER {
         self.er
@@ -39,8 +39,7 @@ impl fmt::Display for ItronError {
     }
 }
 
-/// Describe the specified μITRON error code. Returns `None` if it's an
-/// undefined error code.
+/// 描述指定的 μITRON 錯誤碼。若為未定義的錯誤碼，則回傳 `None`。
 pub fn error_name(er: abi::ER) -> Option<&'static str> {
     match er {
         // Success
@@ -119,15 +118,12 @@ pub fn decode_error_kind(er: abi::ER) -> io::ErrorKind {
     }
 }
 
-/// Similar to `ItronError::err_if_negative(er).expect()` except that, while
-/// panicking, it prints the message to `panic_output` and aborts the program
-/// instead. This ensures the error message is not obscured by double
-/// panicking.
+/// 類似於 `ItronError::err_if_negative(er).expect()`，但在 panic 時，
+/// 它會將訊息列印到 `panic_output` 並中止程式，而不是繼續 panic。
+/// 這確保錯誤訊息不會被雙重 panic 所掩蓋。
 ///
-/// This is useful for diagnosing creation failures of synchronization
-/// primitives that are used by `std`'s internal mechanisms. Such failures
-/// are common when the system is mis-configured to provide a too-small pool for
-/// kernel objects.
+/// 這對於診斷 `std` 內部機制所使用的同步原語建立失敗很有用。
+/// 當系統配置錯誤，為核心物件提供過小的記憶體池時，此類失敗很常見。
 #[inline]
 pub fn expect_success(er: abi::ER, msg: &&str) -> abi::ER {
     match ItronError::err_if_negative(er) {
@@ -136,10 +132,9 @@ pub fn expect_success(er: abi::ER, msg: &&str) -> abi::ER {
     }
 }
 
-/// Similar to `ItronError::err_if_negative(er).expect()` but aborts instead.
+/// 類似於 `ItronError::err_if_negative(er).expect()`，但改為中止程式。
 ///
-/// Use this where panicking is not allowed or the effect of the failure
-/// would be persistent.
+/// 在不允許 panic 或失敗效果會持續存在的情況下使用此函式。
 #[inline]
 pub fn expect_success_aborting(er: abi::ER, msg: &&str) -> abi::ER {
     match ItronError::err_if_negative(er) {

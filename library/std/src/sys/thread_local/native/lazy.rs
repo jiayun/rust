@@ -45,15 +45,13 @@ where
         }
     }
 
-    /// Gets a pointer to the TLS value, potentially initializing it with the
-    /// provided parameters. If the TLS variable has been destroyed, a null
-    /// pointer is returned.
+    /// 取得指向 TLS 值的指標，若有需要則以提供的參數進行初始化。
+    /// 若 TLS 變數已被銷毀，則回傳空指標。
     ///
-    /// The resulting pointer may not be used after reentrant inialialization
-    /// or thread destruction has occurred.
+    /// 回傳的指標在重入初始化或執行緒解構發生後不得繼續使用。
     ///
     /// # Safety
-    /// The `self` reference must remain valid until the TLS destructor is run.
+    /// `self` 引用必須在 TLS 解構子執行完畢之前保持有效。
     #[inline]
     pub unsafe fn get_or_init(&self, i: Option<&mut Option<T>>, f: impl FnOnce() -> T) -> *const T {
         if let State::Alive = self.state.get() {
@@ -64,7 +62,7 @@ where
     }
 
     /// # Safety
-    /// The `self` reference must remain valid until the TLS destructor is run.
+    /// `self` 引用必須在 TLS 解構子執行完畢之前保持有效。
     #[cold]
     unsafe fn get_or_init_slow(
         &self,
@@ -102,13 +100,11 @@ where
     }
 }
 
-/// Transition an `Alive` TLS variable into the `Destroyed` state, dropping its
-/// value.
+/// 將一個處於 `Alive` 狀態的 TLS 變數轉換至 `Destroyed` 狀態，並丟棄其值。
 ///
 /// # Safety
-/// * Must only be called at thread destruction.
-/// * `ptr` must point to an instance of `Storage<T, ()>` and be valid for
-///   accessing that instance.
+/// * 只能在執行緒解構時呼叫。
+/// * `ptr` 必須指向 `Storage<T, ()>` 的一個實例，且對該實例的存取必須是有效的。
 unsafe extern "C" fn destroy<T>(ptr: *mut u8) {
     // Print a nice abort message if a panic occurs.
     abort_on_dtor_unwind(|| {

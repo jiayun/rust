@@ -21,26 +21,26 @@ impl Condvar {
         self.inner.get()
     }
 
-    /// # Safety
-    /// `init` must have been called on this instance.
+    /// # 安全性
+    /// 必須已在此實例上呼叫 `init`。
     #[inline]
     pub unsafe fn notify_one(self: Pin<&Self>) {
         let r = unsafe { libc::pthread_cond_signal(self.raw()) };
         debug_assert_eq!(r, 0);
     }
 
-    /// # Safety
-    /// `init` must have been called on this instance.
+    /// # 安全性
+    /// 必須已在此實例上呼叫 `init`。
     #[inline]
     pub unsafe fn notify_all(self: Pin<&Self>) {
         let r = unsafe { libc::pthread_cond_broadcast(self.raw()) };
         debug_assert_eq!(r, 0);
     }
 
-    /// # Safety
-    /// * `init` must have been called on this instance.
-    /// * `mutex` must be locked by the current thread.
-    /// * This condition variable may only be used with the same mutex.
+    /// # 安全性
+    /// * 必須已在此實例上呼叫 `init`。
+    /// * `mutex` 必須被目前執行緒鎖定。
+    /// * 此條件變數只能與同一個互斥鎖一起使用。
     #[inline]
     pub unsafe fn wait(self: Pin<&Self>, mutex: Pin<&Mutex>) {
         let r = unsafe { libc::pthread_cond_wait(self.raw(), mutex.raw()) };
@@ -50,10 +50,10 @@ impl Condvar {
 
 #[cfg(not(target_vendor = "apple"))]
 impl Condvar {
-    /// # Safety
-    /// * `init` must have been called on this instance.
-    /// * `mutex` must be locked by the current thread.
-    /// * This condition variable may only be used with the same mutex.
+    /// # 安全性
+    /// * 必須已在此實例上呼叫 `init`。
+    /// * `mutex` 必須被目前執行緒鎖定。
+    /// * 此條件變數只能與同一個互斥鎖一起使用。
     pub unsafe fn wait_timeout(&self, mutex: Pin<&Mutex>, dur: Duration) -> bool {
         use crate::sys::pal::time::Timespec;
 
@@ -87,10 +87,10 @@ impl Condvar {
 // against wall-clock changes.
 #[cfg(target_vendor = "apple")]
 impl Condvar {
-    /// # Safety
-    /// * `init` must have been called on this instance.
-    /// * `mutex` must be locked by the current thread.
-    /// * This condition variable may only be used with the same mutex.
+    /// # 安全性
+    /// * 必須已在此實例上呼叫 `init`。
+    /// * `mutex` 必須被目前執行緒鎖定。
+    /// * 此條件變數只能與同一個互斥鎖一起使用。
     pub unsafe fn wait_timeout(&self, mutex: Pin<&Mutex>, dur: Duration) -> bool {
         let mutex = mutex.raw();
 
@@ -147,8 +147,8 @@ impl Condvar {
     pub const PRECISE_TIMEOUT: bool = true;
     const CLOCK: libc::clockid_t = libc::CLOCK_MONOTONIC;
 
-    /// # Safety
-    /// May only be called once per instance of `Self`.
+    /// # 安全性
+    /// 每個 `Self` 的實例只能被呼叫一次。
     pub unsafe fn init(self: Pin<&mut Self>) {
         use crate::mem::MaybeUninit;
 
@@ -181,8 +181,8 @@ impl Condvar {
     // based on the monotonic clock.
     pub const PRECISE_TIMEOUT: bool = true;
 
-    /// # Safety
-    /// May only be called once per instance of `Self`.
+    /// # 安全性
+    /// 每個 `Self` 的實例只能被呼叫一次。
     pub unsafe fn init(self: Pin<&mut Self>) {
         // `PTHREAD_COND_INITIALIZER` is fully supported and we don't need to
         // change clocks, so there's nothing to do here.
@@ -202,8 +202,8 @@ impl Condvar {
     pub const PRECISE_TIMEOUT: bool = false;
     const CLOCK: libc::clockid_t = libc::CLOCK_REALTIME;
 
-    /// # Safety
-    /// May only be called once per instance of `Self`.
+    /// # 安全性
+    /// 每個 `Self` 的實例只能被呼叫一次。
     pub unsafe fn init(self: Pin<&mut Self>) {
         if cfg!(any(target_os = "espidf", target_os = "horizon", target_os = "teeos")) {
             // NOTE: ESP-IDF's PTHREAD_COND_INITIALIZER support is not released yet

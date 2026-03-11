@@ -1,5 +1,4 @@
-//! A doubly-linked list where callers are in charge of memory allocation
-//! of the nodes in the list.
+//! 一個雙向連結串列，呼叫者負責管理串列節點的記憶體配置。
 
 #[cfg(test)]
 mod tests;
@@ -34,7 +33,7 @@ impl<T> UnsafeList<T> {
         unsafe { UnsafeList { head_tail: NonNull::new_unchecked(1 as _), head_tail_entry: None } }
     }
 
-    /// # Safety
+    /// # 安全性
     unsafe fn init(&mut self) {
         if self.head_tail_entry.is_none() {
             self.head_tail_entry = Some(UnsafeListEntry::dummy());
@@ -65,14 +64,13 @@ impl<T> UnsafeList<T> {
         }
     }
 
-    /// Pushes an entry onto the back of the list.
+    /// 將一個項目推入串列的末尾。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The entry must remain allocated until the entry is removed from the
-    /// list AND the caller who popped is done using the entry. Special
-    /// care must be taken in the caller of `push` to ensure unwinding does
-    /// not destroy the stack frame containing the entry.
+    /// 該項目必須保持已配置的狀態，直到該項目從串列中移除，
+    /// 且彈出的呼叫者完成使用該項目為止。呼叫 `push` 時必須特別注意，
+    /// 確保堆疊展開不會銷毀包含該項目的堆疊框架。
     pub unsafe fn push<'a>(&mut self, entry: &'a mut UnsafeListEntry<T>) -> &'a T {
         unsafe { self.init() };
 
@@ -96,12 +94,11 @@ impl<T> UnsafeList<T> {
         unsafe { (*entry.as_ptr()).value.as_ref() }.unwrap()
     }
 
-    /// Pops an entry from the front of the list.
+    /// 從串列的前端彈出一個項目。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must make sure to synchronize ending the borrow of the
-    /// return value and deallocation of the containing entry.
+    /// 呼叫者必須確保同步結束對回傳值的借用，以及釋放包含該項目的記憶體。
     pub unsafe fn pop<'a>(&mut self) -> Option<&'a T> {
         unsafe { self.init() };
 
@@ -128,12 +125,12 @@ impl<T> UnsafeList<T> {
         }
     }
 
-    /// Removes an entry from the list.
+    /// 從串列中移除一個項目。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The caller must ensure that `entry` has been pushed onto `self`
-    /// prior to this call and has not moved since then.
+    /// 呼叫者必須確保 `entry` 在此呼叫之前已被推入 `self`，
+    /// 且自那以後未被移動過。
     pub unsafe fn remove(&mut self, entry: &mut UnsafeListEntry<T>) {
         rtassert!(!self.is_empty());
         // BEFORE:

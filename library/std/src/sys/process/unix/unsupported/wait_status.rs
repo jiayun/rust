@@ -1,25 +1,24 @@
-//! Emulated wait status for non-Unix #[cfg(unix) platforms
+//! 針對非 Unix 的 `#[cfg(unix)]` 平台的模擬等待狀態
 //!
-//! Separate module to facilitate testing against a real Unix implementation.
+//! 獨立模組，用以方便對真實 Unix 實作進行測試。
 
 use super::ExitStatusError;
 use crate::ffi::c_int;
 use crate::fmt;
 use crate::num::NonZero;
 
-/// Emulated wait status for use by `unsupported.rs`
+/// 供 `unsupported.rs` 使用的模擬等待狀態
 ///
-/// Uses the "traditional unix" encoding.  For use on platfors which are `#[cfg(unix)]`
-/// but do not actually support subprocesses at all.
+/// 使用「傳統 Unix」編碼。用於那些 `#[cfg(unix)]` 但實際上完全不支援子行程的平台。
 ///
-/// These platforms aren't Unix, but are simply pretending to be for porting convenience.
-/// So, we provide a faithful pretence here.
+/// 這些平台並非 Unix，只是為了移植方便而假裝成 Unix。
+/// 因此，我們在此提供一個忠實的模擬。
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
 pub struct ExitStatus {
     wait_status: c_int,
 }
 
-/// Converts a raw `c_int` to a type-safe `ExitStatus` by wrapping it
+/// 將原始 `c_int` 包裝成型別安全的 `ExitStatus`
 impl From<c_int> for ExitStatus {
     fn from(wait_status: c_int) -> ExitStatus {
         ExitStatus { wait_status }

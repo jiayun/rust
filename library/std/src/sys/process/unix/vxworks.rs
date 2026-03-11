@@ -135,7 +135,7 @@ impl Command {
 // Processes
 ////////////////////////////////////////////////////////////////////////////////
 
-/// The unique id of the process (this should never be negative).
+/// 行程的唯一 ID（此值絕不應為負數）。
 pub struct Process {
     pid: RTP_ID,
     status: Option<ExitStatus>,
@@ -187,7 +187,7 @@ impl Process {
     }
 }
 
-/// Unix exit statuses
+/// Unix 結束狀態
 #[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
 pub struct ExitStatus(c_int);
 
@@ -239,7 +239,7 @@ impl ExitStatus {
     }
 }
 
-/// Converts a raw `c_int` to a type-safe `ExitStatus` by wrapping it without copying.
+/// 將原始 `c_int` 包裝成型別安全的 `ExitStatus`，不進行複製。
 impl From<c_int> for ExitStatus {
     fn from(a: c_int) -> ExitStatus {
         ExitStatus(a)

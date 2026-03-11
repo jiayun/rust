@@ -1,32 +1,26 @@
-//! The Windows implementation of std::fs::remove_dir_all.
+//! std::fs::remove_dir_all 的 Windows 實作。
 //!
-//! This needs to address two issues:
+//! 此實作需要解決兩個問題：
 //!
-//! - It must not be possible to trick this into deleting files outside of
-//!   the parent directory (see CVE-2022-21658).
-//! - It should not fail if many threads or processes call `remove_dir_all`
-//!   on the same path.
+//! - 不得被欺騙成刪除父目錄之外的檔案（請參閱 CVE-2022-21658）。
+//! - 若多個執行緒或處理程序對相同路徑呼叫 `remove_dir_all`，不應失敗。
 //!
-//! The first is handled by using the low-level `NtOpenFile` API to open a file
-//! relative to a parent directory.
+//! 第一個問題透過使用低階 `NtOpenFile` API 相對於父目錄開啟檔案來解決。
 //!
-//! The second is trickier. Deleting a file works by setting its "disposition"
-//! to delete. However, it isn't actually deleted until the file is closed.
-//! During the gap between these two events, the file is in a kind of limbo
-//! state where it still exists in the filesystem but anything trying to open
-//! it fails with an error.
+//! 第二個問題較為棘手。刪除檔案的方式是將其「disposition」設定為刪除。
+//! 然而，直到檔案被關閉之前，實際上並不會真正刪除。
+//! 在這兩個事件之間的間隔期間，檔案處於一種中間狀態，
+//! 它仍然存在於檔案系統中，但任何嘗試開啟它的操作都會失敗並回傳錯誤。
 //!
-//! The mitigations we use here are:
+//! 我們在此使用的緩解措施為：
 //!
-//! - When attempting to open the file, we treat ERROR_DELETE_PENDING as a
-//!   successful delete.
-//! - If the file still hasn't been removed from the filesystem by the time we
-//!   attempt to delete the parent directory, we try to wait for it to finish.
-//!   We can't wait indefinitely though so after some number of spins, we give
-//!   up and return an error.
+//! - 在嘗試開啟檔案時，我們將 ERROR_DELETE_PENDING 視為成功刪除。
+//! - 若在我們嘗試刪除父目錄時檔案仍未從檔案系統中移除，
+//!   我們嘗試等待其完成。但我們不能無限期地等待，
+//!   因此在自旋若干次後，我們放棄並回傳錯誤。
 //!
-//! In short, we can't guarantee this will always succeed in the event of a
-//! race but we do make a best effort such that it *should* do so.
+//! 簡而言之，我們無法保證在發生競爭時始終成功，
+//! 但我們盡力使其*應該*能夠成功。
 
 use core::ptr;
 use core::sync::atomic::{Atomic, AtomicU32, Ordering};
@@ -39,9 +33,9 @@ use crate::thread;
 // The maximum number of times to spin when waiting for deletes to complete.
 const MAX_RETRIES: usize = 50;
 
-/// A wrapper around a raw NtOpenFile call.
+/// 對原始 NtOpenFile 呼叫的包裝器。
 ///
-/// This isn't completely safe because `OBJECT_ATTRIBUTES` contains raw pointers.
+/// 此函數並非完全安全，因為 `OBJECT_ATTRIBUTES` 包含原始指標。
 unsafe fn nt_open_file(
     access: u32,
     object_attribute: &c::OBJECT_ATTRIBUTES,
@@ -70,8 +64,8 @@ unsafe fn nt_open_file(
     }
 }
 
-/// Open the file `path` in the directory `parent`, requesting the given `access` rights.
-/// `options` will be OR'd with `FILE_OPEN_REPARSE_POINT`.
+/// 在目錄 `parent` 中開啟檔案 `path`，請求給定的 `access` 存取權限。
+/// `options` 將與 `FILE_OPEN_REPARSE_POINT` 進行 OR 運算。
 fn open_link_no_reparse(
     parent: &File,
     path: UnicodeStrRef<'_>,
@@ -149,8 +143,8 @@ fn delete(parent: &File, name: UnicodeStrRef<'_>) -> Result<(), WinError> {
     }
 }
 
-/// A simple retry loop that keeps running `f` while it fails with the given
-/// error code or until `MAX_RETRIES` is reached.
+/// 一個簡單的重試迴圈，在 `f` 以給定錯誤碼失敗時持續執行，
+/// 直到達到 `MAX_RETRIES` 次為止。
 fn retry<T: PartialEq>(
     mut f: impl FnMut() -> Result<T, WinError>,
     ignore: WinError,

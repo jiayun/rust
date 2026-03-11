@@ -1,11 +1,10 @@
-//! This module contains constructs to work with 16-bit characters (UCS-2 or UTF-16)
+//! 此模組包含用於處理 16 位元字元（UCS-2 或 UTF-16）的結構。
 
 use crate::marker::PhantomData;
 use crate::num::NonZero;
 use crate::ptr::NonNull;
 
-/// A safe iterator over a LPWSTR
-/// (aka a pointer to a series of UTF-16 code units terminated by a NULL).
+/// 對 LPWSTR（即指向以 NULL 結尾的一系列 UTF-16 編碼單元的指標）進行安全迭代的迭代器。
 pub struct WStrUnits<'a> {
     // The pointer must never be null...
     lpwstr: NonNull<u16>,
@@ -14,10 +13,10 @@ pub struct WStrUnits<'a> {
 }
 
 impl WStrUnits<'_> {
-    /// Creates the iterator. Returns `None` if `lpwstr` is null.
+    /// 建立迭代器。若 `lpwstr` 為空指標則回傳 `None`。
     ///
-    /// SAFETY: `lpwstr` must point to a null-terminated wide string that lives
-    /// at least as long as the lifetime of this struct.
+    /// SAFETY: `lpwstr` 必須指向一個以 NULL 結尾的寬字元字串，
+    /// 且其生命週期至少與此結構體一樣長。
     pub unsafe fn new(lpwstr: *const u16) -> Option<Self> {
         Some(Self { lpwstr: NonNull::new(lpwstr as _)?, lifetime: PhantomData })
     }
@@ -28,8 +27,8 @@ impl WStrUnits<'_> {
         unsafe { NonZero::new(*self.lpwstr.as_ptr()) }
     }
 
-    /// Advance the iterator while `predicate` returns true.
-    /// Returns the number of items it advanced by.
+    /// 在 `predicate` 回傳 true 的期間推進迭代器。
+    /// 回傳推進的項目數量。
     pub fn advance_while<P: FnMut(NonZero<u16>) -> bool>(&mut self, mut predicate: P) -> usize {
         let mut counter = 0;
         while let Some(w) = self.peek() {

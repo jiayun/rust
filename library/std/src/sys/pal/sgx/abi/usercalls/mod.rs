@@ -11,10 +11,10 @@ mod tests;
 
 use self::raw::*;
 
-/// Usercall `read`. See the ABI documentation for more information.
+/// 使用者呼叫 `read`。詳細資訊請參閱 ABI 文件。
 ///
-/// This will do a single `read` usercall and scatter the read data among
-/// `bufs`. To read to a single buffer, just pass a slice of length one.
+/// 這將執行一次 `read` 使用者呼叫，並將讀取的資料分散到
+/// `bufs` 中。若要讀取到單一緩衝區，只需傳入長度為一的切片。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn read(fd: Fd, bufs: &mut [IoSliceMut<'_>]) -> io::Result<usize> {
     unsafe {
@@ -36,8 +36,7 @@ pub fn read(fd: Fd, bufs: &mut [IoSliceMut<'_>]) -> io::Result<usize> {
     }
 }
 
-/// Usercall `read` with an uninitialized buffer. See the ABI documentation for
-/// more information.
+/// 使用未初始化緩衝區的使用者呼叫 `read`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn read_buf(fd: Fd, mut buf: BorrowedCursor<'_>) -> io::Result<()> {
     unsafe {
@@ -49,7 +48,7 @@ pub fn read_buf(fd: Fd, mut buf: BorrowedCursor<'_>) -> io::Result<()> {
     }
 }
 
-/// Usercall `read_alloc`. See the ABI documentation for more information.
+/// 使用者呼叫 `read_alloc`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn read_alloc(fd: Fd) -> io::Result<Vec<u8>> {
     unsafe {
@@ -60,10 +59,10 @@ pub fn read_alloc(fd: Fd) -> io::Result<Vec<u8>> {
     }
 }
 
-/// Usercall `write`. See the ABI documentation for more information.
+/// 使用者呼叫 `write`。詳細資訊請參閱 ABI 文件。
 ///
-/// This will do a single `write` usercall and gather the written data from
-/// `bufs`. To write from a single buffer, just pass a slice of length one.
+/// 這將執行一次 `write` 使用者呼叫，並從 `bufs` 中收集要寫入的資料。
+/// 若要從單一緩衝區寫入，只需傳入長度為一的切片。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn write(fd: Fd, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
     unsafe {
@@ -83,13 +82,13 @@ pub fn write(fd: Fd, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
     }
 }
 
-/// Usercall `flush`. See the ABI documentation for more information.
+/// 使用者呼叫 `flush`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn flush(fd: Fd) -> io::Result<()> {
     unsafe { raw::flush(fd).from_sgx_result() }
 }
 
-/// Usercall `close`. See the ABI documentation for more information.
+/// 使用者呼叫 `close`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn close(fd: Fd) {
     unsafe { raw::close(fd) }
@@ -100,7 +99,7 @@ fn string_from_bytebuffer(buf: &alloc::UserRef<ByteBuffer>, usercall: &str, arg:
         .unwrap_or_else(|_| rtabort!("Usercall {usercall}: expected {arg} to be valid UTF-8"))
 }
 
-/// Usercall `bind_stream`. See the ABI documentation for more information.
+/// 使用者呼叫 `bind_stream`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn bind_stream(addr: &str) -> io::Result<(Fd, String)> {
     unsafe {
@@ -113,7 +112,7 @@ pub fn bind_stream(addr: &str) -> io::Result<(Fd, String)> {
     }
 }
 
-/// Usercall `accept_stream`. See the ABI documentation for more information.
+/// 使用者呼叫 `accept_stream`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn accept_stream(fd: Fd) -> io::Result<(Fd, String, String)> {
     unsafe {
@@ -129,7 +128,7 @@ pub fn accept_stream(fd: Fd) -> io::Result<(Fd, String, String)> {
     }
 }
 
-/// Usercall `connect_stream`. See the ABI documentation for more information.
+/// 使用者呼叫 `connect_stream`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn connect_stream(addr: &str) -> io::Result<(Fd, String, String)> {
     unsafe {
@@ -151,20 +150,20 @@ pub fn connect_stream(addr: &str) -> io::Result<(Fd, String, String)> {
     }
 }
 
-/// Usercall `launch_thread`. See the ABI documentation for more information.
+/// 使用者呼叫 `launch_thread`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub unsafe fn launch_thread() -> io::Result<()> {
     // SAFETY: The caller must uphold the safety contract for `launch_thread`.
     unsafe { raw::launch_thread().from_sgx_result() }
 }
 
-/// Usercall `exit`. See the ABI documentation for more information.
+/// 使用者呼叫 `exit`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn exit(panic: bool) -> ! {
     unsafe { raw::exit(panic) }
 }
 
-/// Usercall `wait`. See the ABI documentation for more information.
+/// 使用者呼叫 `wait`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn wait(event_mask: u64, mut timeout: u64) -> io::Result<u64> {
     if timeout != WAIT_NO && timeout != WAIT_INDEFINITE {
@@ -184,15 +183,13 @@ pub fn wait(event_mask: u64, mut timeout: u64) -> io::Result<u64> {
     unsafe { raw::wait(event_mask, timeout).from_sgx_result() }
 }
 
-/// Makes an effort to wait for a non-spurious event at least as long as
-/// `duration`.
+/// 盡力等待至少 `duration` 時長的非虛假事件。
 ///
-/// Note that in general there is no guarantee about accuracy of time and
-/// timeouts in SGX model. The enclave runner serving usercalls may lie about
-/// current time and/or ignore timeout values.
+/// 請注意，在 SGX 模型中，對時間和逾時的準確性通常沒有保證。
+/// 服務使用者呼叫的飛地執行器可能對當前時間撒謊，以及/或者忽略逾時值。
 ///
-/// Once the event is observed, `should_wake_up` will be used to determine
-/// whether or not the event was spurious.
+/// 一旦觀察到事件，`should_wake_up` 將用於判斷
+/// 該事件是否為虛假事件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn wait_timeout<F>(event_mask: u64, duration: Duration, should_wake_up: F)
 where
@@ -258,20 +255,20 @@ where
     }
 }
 
-/// Usercall `send`. See the ABI documentation for more information.
+/// 使用者呼叫 `send`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn send(event_set: u64, tcs: Option<Tcs>) -> io::Result<()> {
     unsafe { raw::send(event_set, tcs).from_sgx_result() }
 }
 
-/// Usercall `insecure_time`. See the ABI documentation for more information.
+/// 使用者呼叫 `insecure_time`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn insecure_time() -> Duration {
     let t = unsafe { raw::insecure_time().0 };
     Duration::new(t / 1_000_000_000, (t % 1_000_000_000) as _)
 }
 
-/// Usercall `alloc`. See the ABI documentation for more information.
+/// 使用者呼叫 `alloc`。詳細資訊請參閱 ABI 文件。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn alloc(size: usize, alignment: usize) -> io::Result<*mut u8> {
     unsafe { raw::alloc(size, alignment).from_sgx_result() }
@@ -309,13 +306,13 @@ fn check_os_error(err: Result) -> i32 {
     }
 }
 
-/// Translate the raw result of an SGX usercall.
+/// 轉換 SGX 使用者呼叫的原始結果。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub trait FromSgxResult {
-    /// Return type
+    /// 回傳型別
     type Return;
 
-    /// Translate the raw result of an SGX usercall.
+    /// 轉換 SGX 使用者呼叫的原始結果。
     fn from_sgx_result(self) -> io::Result<Self::Return>;
 }
 

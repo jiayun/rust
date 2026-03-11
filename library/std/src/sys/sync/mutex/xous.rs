@@ -4,21 +4,19 @@ use crate::sync::atomic::Ordering::{Acquire, Relaxed, Release};
 use crate::sync::atomic::{Atomic, AtomicBool, AtomicUsize};
 
 pub struct Mutex {
-    /// The "locked" value indicates how many threads are waiting on this
-    /// Mutex. Possible values are:
-    ///     0: The lock is unlocked
-    ///     1: The lock is locked and uncontended
-    ///   >=2: The lock is locked and contended
+    /// 「locked」值表示有多少執行緒正在等待此互斥鎖。可能的值為：
+    ///     0：鎖未被鎖定
+    ///     1：鎖已被鎖定且無競爭
+    ///   >=2：鎖已被鎖定且存在競爭
     ///
-    /// A lock is "contended" when there is more than one thread waiting
-    /// for a lock, or it is locked for long periods of time. Rather than
-    /// spinning, these locks send a Message to the ticktimer server
-    /// requesting that they be woken up when a lock is unlocked.
+    /// 當有超過一個執行緒等待鎖，或鎖被長時間持有時，鎖即為「競爭」狀態。
+    /// 此類鎖不採用自旋等待，而是向 ticktimer 伺服器發送訊息，
+    /// 請求在鎖解除時喚醒它們。
     locked: Atomic<usize>,
 
-    /// Whether this Mutex ever was contended, and therefore made a trip
-    /// to the ticktimer server. If this was never set, then we were never
-    /// on the slow path and can skip deregistering the mutex.
+    /// 此互斥鎖是否曾發生競爭，從而訪問過 ticktimer 伺服器。
+    /// 若此值從未被設定，則表示我們從未走過慢速路徑，
+    /// 可以跳過取消互斥鎖登錄的步驟。
     contended: Atomic<bool>,
 }
 

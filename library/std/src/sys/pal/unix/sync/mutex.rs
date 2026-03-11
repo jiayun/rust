@@ -17,8 +17,8 @@ impl Mutex {
         self.inner.get()
     }
 
-    /// # Safety
-    /// May only be called once per instance of `Self`.
+    /// # 安全性
+    /// 每個 `Self` 的實例只能被呼叫一次。
     pub unsafe fn init(self: Pin<&mut Self>) {
         // Issue #33770
         //
@@ -57,10 +57,9 @@ impl Mutex {
         }
     }
 
-    /// # Safety
-    /// * If `init` was not called on this instance, reentrant locking causes
-    ///   undefined behaviour.
-    /// * Destroying a locked mutex causes undefined behaviour.
+    /// # 安全性
+    /// * 如果未在此實例上呼叫 `init`，重入鎖定會導致未定義行為。
+    /// * 銷毀已鎖定的互斥鎖會導致未定義行為。
     pub unsafe fn lock(self: Pin<&Self>) {
         #[cold]
         #[inline(never)]
@@ -82,16 +81,15 @@ impl Mutex {
         }
     }
 
-    /// # Safety
-    /// * If `init` was not called on this instance, reentrant locking causes
-    ///   undefined behaviour.
-    /// * Destroying a locked mutex causes undefined behaviour.
+    /// # 安全性
+    /// * 如果未在此實例上呼叫 `init`，重入鎖定會導致未定義行為。
+    /// * 銷毀已鎖定的互斥鎖會導致未定義行為。
     pub unsafe fn try_lock(self: Pin<&Self>) -> bool {
         unsafe { libc::pthread_mutex_trylock(self.raw()) == 0 }
     }
 
-    /// # Safety
-    /// The mutex must be locked by the current thread.
+    /// # 安全性
+    /// 互斥鎖必須被目前執行緒鎖定。
     pub unsafe fn unlock(self: Pin<&Self>) {
         let r = unsafe { libc::pthread_mutex_unlock(self.raw()) };
         debug_assert_eq!(r, 0);

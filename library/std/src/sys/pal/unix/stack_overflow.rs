@@ -94,9 +94,9 @@ mod imp {
     // out many large systems and all implementations allow returning from a
     // signal handler to work. For a more detailed explanation see the
     // comments on #26458.
-    /// SIGSEGV/SIGBUS entry point
-    /// # Safety
-    /// Rust doesn't call this, it *gets called*.
+    /// SIGSEGV/SIGBUS 進入點
+    /// # 安全性
+    /// Rust 不呼叫此函式，它*被呼叫*。
     #[forbid(unsafe_op_in_unsafe_fn)]
     unsafe extern "C" fn signal_handler(
         signum: libc::c_int,
@@ -146,8 +146,8 @@ mod imp {
     static MAIN_ALTSTACK: Atomic<*mut libc::c_void> = AtomicPtr::new(ptr::null_mut());
     static NEED_ALTSTACK: Atomic<bool> = AtomicBool::new(false);
 
-    /// # Safety
-    /// Must be called only once
+    /// # 安全性
+    /// 只能被呼叫一次。
     #[forbid(unsafe_op_in_unsafe_fn)]
     pub unsafe fn init() {
         PAGE_SIZE.store(os::page_size(), Ordering::Relaxed);
@@ -190,8 +190,8 @@ mod imp {
         }
     }
 
-    /// # Safety
-    /// Must be called only once
+    /// # 安全性
+    /// 只能被呼叫一次。
     #[forbid(unsafe_op_in_unsafe_fn)]
     pub unsafe fn cleanup() {
         if cfg!(panic = "immediate-abort") {
@@ -244,8 +244,8 @@ mod imp {
         libc::stack_t { ss_sp: stackp, ss_flags: 0, ss_size: sigstack_size }
     }
 
-    /// # Safety
-    /// Mutates the alternate signal stack
+    /// # 安全性
+    /// 修改備用訊號堆疊。
     #[forbid(unsafe_op_in_unsafe_fn)]
     pub unsafe fn make_handler(main_thread: bool) -> Handler {
         if cfg!(panic = "immediate-abort") || !NEED_ALTSTACK.load(Ordering::Acquire) {
@@ -275,11 +275,11 @@ mod imp {
         }
     }
 
-    /// # Safety
-    /// Must be called
-    /// - only with our handler or nullptr
-    /// - only when done with our altstack
-    /// This disables the alternate signal stack!
+    /// # 安全性
+    /// 必須被呼叫
+    /// - 只能使用我們的處理常式或 nullptr
+    /// - 只能在我們的備用堆疊使用完畢後呼叫
+    /// 這將停用備用訊號堆疊！
     #[forbid(unsafe_op_in_unsafe_fn)]
     pub unsafe fn drop_handler(data: *mut libc::c_void) {
         if !data.is_null() {
@@ -304,7 +304,7 @@ mod imp {
         delete_current_info();
     }
 
-    /// Modern kernels on modern hardware can have dynamic signal stack sizes.
+    /// 現代硬體上的現代核心可以具有動態訊號堆疊大小。
     #[cfg(any(target_os = "linux", target_os = "android"))]
     fn sigstack_size() -> usize {
         let dynamic_sigstksz = unsafe { libc::getauxval(libc::AT_MINSIGSTKSZ) };
@@ -314,7 +314,7 @@ mod imp {
         libc::SIGSTKSZ.max(dynamic_sigstksz as _)
     }
 
-    /// Not all OS support hardware where this is needed.
+    /// 並非所有作業系統都支援需要此功能的硬體。
     #[cfg(not(any(target_os = "linux", target_os = "android")))]
     fn sigstack_size() -> usize {
         libc::SIGSTKSZ
@@ -685,7 +685,7 @@ mod imp {
         }
     }
 
-    /// Reserve stack space for use in stack overflow exceptions.
+    /// 為堆疊溢位例外保留堆疊空間。
     fn reserve_stack() {
         let result = unsafe { c::SetThreadStackGuarantee(&mut 0x5000) };
         // Reserving stack space is not critical so we allow it to fail in the released build of libstd.

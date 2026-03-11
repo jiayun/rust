@@ -318,17 +318,17 @@ impl Tcp4 {
         }
     }
 
-    /// Wait for an event to finish. This is checked by an atomic boolean that is supposed to be set
-    /// to true in the event callback.
+    /// 等待事件完成。此操作透過一個原子布林值來檢查，
+    /// 該布林值應在事件回呼中被設定為 true。
     ///
-    /// Optionally, allow specifying a timeout.
+    /// 可選擇性地指定逾時時間。
     ///
-    /// If a timeout is provided, the operation (specified by its `EFI_TCP4_COMPLETION_TOKEN`) is
-    /// canceled and Error of kind TimedOut is returned.
+    /// 若提供了逾時時間，則操作（由其 `EFI_TCP4_COMPLETION_TOKEN` 指定）
+    /// 將被取消，並回傳 TimedOut 類型的錯誤。
     ///
-    /// # SAFETY
+    /// # 安全性
     ///
-    /// Pointer to a valid `EFI_TCP4_COMPLETION_TOKEN`
+    /// 參數須為指向有效 `EFI_TCP4_COMPLETION_TOKEN` 的指標。
     unsafe fn wait_or_cancel(
         &self,
         timeout: Option<Duration>,
@@ -342,15 +342,15 @@ impl Tcp4 {
         Ok(())
     }
 
-    /// Abort an asynchronous connection, listen, transmission or receive request.
+    /// 中止非同步連線、監聽、傳輸或接收請求。
     ///
-    /// If token is NULL, then all pending tokens issued by EFI_TCP4_PROTOCOL.Connect(),
-    /// EFI_TCP4_PROTOCOL.Accept(), EFI_TCP4_PROTOCOL.Transmit() or EFI_TCP4_PROTOCOL.Receive() are
-    /// aborted.
+    /// 若 token 為 NULL，則所有由 EFI_TCP4_PROTOCOL.Connect()、
+    /// EFI_TCP4_PROTOCOL.Accept()、EFI_TCP4_PROTOCOL.Transmit()
+    /// 或 EFI_TCP4_PROTOCOL.Receive() 發出的待處理 token 都將被中止。
     ///
-    /// # SAFETY
+    /// # 安全性
     ///
-    /// Pointer to a valid `EFI_TCP4_COMPLETION_TOKEN` or NULL
+    /// 參數須為指向有效 `EFI_TCP4_COMPLETION_TOKEN` 的指標或 NULL。
     unsafe fn cancel(&self, token: *mut tcp4::CompletionToken) -> io::Result<()> {
         let protocol = self.protocol.as_ptr();
 

@@ -32,7 +32,7 @@ cfg_select! {
 }
 pub mod winsock;
 
-/// Map a [`Result<T, WinError>`] to [`io::Result<T>`].
+/// 將 [`Result<T, WinError>`][Result] 對應至 [`io::Result<T>`]。
 pub trait IoResult<T> {
     fn io_result(self) -> io::Result<T>;
 }
@@ -249,12 +249,11 @@ pub fn dur2timeout(dur: Duration) -> u32 {
         .unwrap_or(c::INFINITE)
 }
 
-/// Use `__fastfail` to abort the process
+/// 使用 `__fastfail` 中止進程。
 ///
-/// In Windows 8 and later, this will terminate the process immediately without
-/// running any in-process exception handlers. In earlier versions of Windows,
-/// this sequence of instructions will be treated as an access violation, which
-/// will still terminate the process but might run some exception handlers.
+/// 在 Windows 8 及更新版本中，這將立即終止進程，
+/// 而不執行任何進程內的例外處理常式。在較早的 Windows 版本中，
+/// 這一系列指令將被視為存取違規，仍會終止進程，但可能執行一些例外處理常式。
 ///
 /// <https://docs.microsoft.com/en-us/cpp/intrinsics/fastfail>
 #[cfg(not(miri))] // inline assembly does not work in Miri
@@ -283,10 +282,9 @@ pub fn abort_internal() -> ! {
     crate::intrinsics::abort();
 }
 
-/// Align the inner value to 8 bytes.
+/// 將內部值對齊至 8 位元組。
 ///
-/// This is enough for almost all of the buffers we're likely to work with in
-/// the Windows APIs we use.
+/// 這對於我們在所使用的 Windows API 中可能處理的幾乎所有緩衝區來說已足夠。
 #[repr(C, align(8))]
 #[derive(Copy, Clone)]
 pub(crate) struct Align8<T: ?Sized>(pub T);

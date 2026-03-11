@@ -1,74 +1,69 @@
-//! # Runtime version checking ABI for other compilers.
+//! # 其他編譯器的執行時期版本檢查 ABI
 //!
-//! The symbols in this file are useful for us to expose to allow linking code written in the
-//! following languages when using their version checking functionality:
-//! - Clang's `__builtin_available` macro.
-//! - Objective-C's `@available`.
-//! - Swift's `#available`,
+//! 此檔案中的符號對我們公開是有用的，可讓使用以下語言撰寫的程式碼在使用版本檢查功能時能夠連結：
+//! - Clang 的 `__builtin_available` 巨集。
+//! - Objective-C 的 `@available`。
+//! - Swift 的 `#available`。
 //!
-//! Without Rust exposing these symbols, the user would encounter a linker error when linking to
-//! C/Objective-C/Swift libraries using these features.
+//! 若 Rust 不公開這些符號，使用者在連結使用這些功能的 C/Objective-C/Swift 函式庫時
+//! 將會遇到連結錯誤。
 //!
-//! The presence of these symbols is mostly considered a quality-of-implementation detail, and
-//! should not be relied upon to be available. The intended effect is that linking with code built
-//! with Clang's `__builtin_available` (or similar) will continue to work. For example, we may
-//! decide to remove `__isOSVersionAtLeast` if support for Clang 11 (Xcode 11) is dropped.
+//! 這些符號的存在主要被視為實作品質的細節，不應依賴其一定可用。
+//! 預期效果是，使用 Clang 的 `__builtin_available`（或類似功能）建置的程式碼仍可繼續連結。
+//! 例如，若放棄對 Clang 11（Xcode 11）的支援，我們可能會決定移除 `__isOSVersionAtLeast`。
 //!
-//! ## Background
+//! ## 背景
 //!
-//! The original discussion of this feature can be found at:
+//! 此功能的原始討論可在以下位置找到：
 //! - <https://lists.llvm.org/pipermail/cfe-dev/2016-July/049851.html>
 //! - <https://reviews.llvm.org/D27827>
 //! - <https://reviews.llvm.org/D30136>
 //!
-//! And the upstream implementation of these can be found in `compiler-rt`:
+//! 這些功能的上游實作可在 `compiler-rt` 中找到：
 //! <https://github.com/llvm/llvm-project/blob/llvmorg-20.1.0/compiler-rt/lib/builtins/os_version_check.c>
 //!
-//! Ideally, these symbols should probably have been a part of Apple's `libSystem.dylib`, both
-//! because their implementation is quite complex, using allocation, environment variables, file
-//! access and dynamic library loading (and emitting all of this into every binary).
+//! 理想情況下，這些符號可能應該是 Apple 的 `libSystem.dylib` 的一部分，
+//! 原因是它們的實作相當複雜，使用了記憶體分配、環境變數、檔案存取和動態函式庫載入
+//!（並將所有這些發射到每個二進位檔中）。
 //!
-//! The reason why Apple chose to not do that originally is lost to the sands of time, but a good
-//! reason would be that implementing it as part of `compiler-rt` allowed them to back-deploy this
-//! to older OSes immediately.
+//! Apple 最初選擇不這樣做的原因已消失在歷史長河中，但一個合理的原因是，
+//! 將其作為 `compiler-rt` 的一部分實作讓他們能夠立即將此功能向舊版作業系統回移植。
 //!
-//! In Rust's case, while we may provide a feature similar to `@available` in the future, we will
-//! probably do so as a macro exposed by `std` (and not as a compiler builtin). So implementing this
-//! in `std` makes sense, since then we can implement it using `std` utilities, and we can avoid
-//! having `compiler-builtins` depend on `libSystem.dylib`.
+//! 在 Rust 的情況下，雖然我們未來可能提供類似 `@available` 的功能，
+//! 但我們可能會以 `std` 公開的巨集形式來實現（而非作為編譯器內建）。
+//! 因此在 `std` 中實作這個功能是合理的，如此我們可以使用 `std` 工具來實作，
+//! 並避免讓 `compiler-builtins` 依賴 `libSystem.dylib`。
 //!
-//! This does mean that users that attempt to link C/Objective-C/Swift code _and_ use `#![no_std]`
-//! in all their crates may get a linker error because these symbols are missing. Using `no_std` is
-//! quite uncommon on Apple systems though, so it's probably fine to not support this use-case.
+//! 這確實意味著，嘗試連結 C/Objective-C/Swift 程式碼_並且_在所有 crate 中使用 `#![no_std]`
+//! 的使用者，可能因為這些符號缺失而遇到連結錯誤。
+//! 不過在 Apple 系統上使用 `no_std` 相當少見，因此可能不需要支援這個使用案例。
 //!
-//! The workaround would be to link `libclang_rt.osx.a` or otherwise use Clang's `compiler-rt`.
+//! 解決方案是連結 `libclang_rt.osx.a` 或以其他方式使用 Clang 的 `compiler-rt`。
 //!
-//! See also discussion in <https://github.com/rust-lang/compiler-builtins/pull/794>.
+//! 另請參閱 <https://github.com/rust-lang/compiler-builtins/pull/794> 中的討論。
 //!
-//! ## Implementation details
+//! ## 實作細節
 //!
-//! NOTE: Since macOS 10.15, `libSystem.dylib` _has_ actually provided the undocumented
-//! `_availability_version_check` via `libxpc` for doing the version lookup (zippered, which is why
-//! it requires a platform parameter to differentiate between macOS and Mac Catalyst), though its
-//! usage may be a bit dangerous, see:
+//! 注意：自 macOS 10.15 起，`libSystem.dylib` _實際上_已透過 `libxpc` 提供未記錄的
+//! `_availability_version_check` 來進行版本查詢（zippered，這就是為什麼它需要平台參數
+//! 來區分 macOS 和 Mac Catalyst），但其使用可能有些危險，請參閱：
 //! - <https://reviews.llvm.org/D150397>
 //! - <https://github.com/llvm/llvm-project/issues/64227>
 //!
-//! Besides, we'd need to implement the version lookup via PList to support older versions anyhow,
-//! so we might as well use that everywhere (since it can also be optimized more after inlining).
+//! 此外，無論如何我們都需要透過 PList 實作版本查詢以支援舊版本，
+//! 因此我們不妨在所有地方都使用它（因為在內嵌後也可以進一步優化）。
 
 #![allow(non_snake_case)]
 
 use super::{current_version, pack_i32_os_version};
 
-/// Whether the current platform's OS version is higher than or equal to the given version.
+/// 目前平台的作業系統版本是否高於或等於給定版本。
 ///
-/// The first argument is the _base_ Mach-O platform (i.e. `PLATFORM_MACOS`, `PLATFORM_IOS`, etc.,
-/// but not `PLATFORM_IOSSIMULATOR` or `PLATFORM_MACCATALYST`) of the invoking binary.
+/// 第一個參數是呼叫二進位檔的_基礎_ Mach-O 平台（即 `PLATFORM_MACOS`、`PLATFORM_IOS` 等，
+/// 但不包括 `PLATFORM_IOSSIMULATOR` 或 `PLATFORM_MACCATALYST`）。
 ///
-/// Arguments are specified statically by Clang. Inlining with LTO should allow the versions to be
-/// combined into a single `u32`, which should make comparisons faster, and should make the
-/// `BASE_TARGET_PLATFORM` check a no-op.
+/// 參數由 Clang 靜態指定。透過 LTO 內嵌應可將版本組合成單一 `u32`，
+/// 從而加快比較速度，並使 `BASE_TARGET_PLATFORM` 檢查成為空操作。
 //
 // SAFETY: The signature is the same as what Clang expects, and we export weakly to allow linking
 // both this and `libclang_rt.*.a`, similar to how `compiler-builtins` does it:
@@ -146,7 +141,7 @@ pub(super) extern "C" fn __isPlatformVersionAtLeast(
     (version <= current_version()) as i32
 }
 
-/// Old entry point for availability. Used when compiling with older Clang versions.
+/// 可用性的舊進入點。在使用較舊的 Clang 版本編譯時使用。
 // SAFETY: Same as for `__isPlatformVersionAtLeast`.
 #[rustc_std_internal_symbol]
 #[linkage = "weak"]

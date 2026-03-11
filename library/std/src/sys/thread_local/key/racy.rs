@@ -1,21 +1,19 @@
-//! A `LazyKey` implementation using racy initialization.
+//! 使用競態初始化的 `LazyKey` 實作。
 //!
-//! Unfortunately, none of the platforms currently supported by `std` allows
-//! creating TLS keys at compile-time. Thus we need a way to lazily create keys.
-//! Instead of blocking API like `OnceLock`, we use racy initialization, which
-//! should be more lightweight and avoids circular dependencies with the rest of
-//! `std`.
+//! 不幸的是，目前 `std` 所支援的平台都不允許在編譯期建立 TLS 鍵。
+//! 因此我們需要一種延遲建立鍵的方式。
+//! 相較於像 `OnceLock` 這樣的阻塞式 API，我們使用競態初始化，
+//! 這樣更輕量，並且避免與 `std` 其他部分產生循環依賴。
 
 use crate::sync::atomic::{Atomic, AtomicUsize, Ordering};
 
-/// A type for TLS keys that are statically allocated.
+/// 用於靜態分配之 TLS 鍵的型別。
 ///
-/// This is basically a `LazyLock<Key>`, but avoids blocking and circular
-/// dependencies with the rest of `std`.
+/// 本質上相當於 `LazyLock<Key>`，但避免了阻塞以及與 `std` 其他部分的循環依賴。
 pub struct LazyKey {
-    /// Inner static TLS key (internals).
+    /// 內部靜態 TLS 鍵（內部實作）。
     key: Atomic<usize>,
-    /// Destructor for the TLS value.
+    /// TLS 值的解構子。
     dtor: Option<unsafe extern "C" fn(*mut u8)>,
 }
 

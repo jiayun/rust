@@ -1,24 +1,23 @@
 cfg_select! {
     target_os = "linux" => {
-        /// Mitigation for <https://github.com/rust-lang/rust/issues/126600>
+        /// <https://github.com/rust-lang/rust/issues/126600> 的緩解措施
         ///
-        /// On glibc, `libc::exit` has been observed to not always be thread-safe.
-        /// It is currently unclear whether that is a glibc bug or allowed by the standard.
-        /// To mitigate this problem, we ensure that only one
-        /// Rust thread calls `libc::exit` (or returns from `main`) by calling this function before
-        /// calling `libc::exit` (or returning from `main`).
+        /// 在 glibc 上，`libc::exit` 被觀察到並非總是執行緒安全的。
+        /// 目前尚不清楚這是 glibc 的 bug 還是標準所允許的。
+        /// 為了緩解此問題，我們確保只有一個 Rust 執行緒呼叫 `libc::exit`
+        /// （或從 `main` 回傳），方法是在呼叫 `libc::exit`（或從 `main` 回傳）
+        /// 之前呼叫此函式。
         ///
-        /// Technically, this is not enough to ensure soundness, since other code directly calling
-        /// `libc::exit` will still race with this.
+        /// 從技術上講，這不足以確保健全性，因為直接呼叫 `libc::exit` 的其他程式碼
+        /// 仍然會與此競爭。
         ///
-        /// *This function does not itself call `libc::exit`.* This is so it can also be used
-        /// to guard returning from `main`.
+        /// *此函式本身不呼叫 `libc::exit`。* 這樣它也可以用於保護從 `main` 回傳。
         ///
-        /// This function will return only the first time it is called in a process.
+        /// 此函式只在行程中第一次被呼叫時回傳。
         ///
-        /// * If it is called again on the same thread as the first call, it will abort.
-        /// * If it is called again on a different thread, it will wait in a loop
-        ///   (waiting for the process to exit).
+        /// * 若在與第一次呼叫相同的執行緒上再次呼叫，它將中止。
+        /// * 若在不同的執行緒上再次呼叫，它將在迴圈中等待
+        ///   （等待行程退出）。
         #[cfg_attr(any(test, doctest), allow(dead_code))]
         pub(crate) fn unique_thread_exit() {
             use crate::ffi::c_int;
@@ -58,10 +57,10 @@ cfg_select! {
         }
     }
     _ => {
-        /// Mitigation for <https://github.com/rust-lang/rust/issues/126600>
+        /// <https://github.com/rust-lang/rust/issues/126600> 的緩解措施
         ///
-        /// Mitigation is ***NOT*** implemented on this platform, either because this platform
-        /// is not affected, or because mitigation is not yet implemented for this platform.
+        /// 緩解措施***未***在此平台上實作，原因是此平台不受影響，
+        /// 或者尚未為此平台實作緩解措施。
         #[cfg_attr(any(test, doctest), allow(dead_code))]
         pub(crate) fn unique_thread_exit() {
             // Mitigation not required on platforms where `exit` is thread-safe.

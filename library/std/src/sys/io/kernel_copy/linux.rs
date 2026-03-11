@@ -1,46 +1,41 @@
-//! This module contains specializations that can offload `io::copy()` operations on file descriptor
-//! containing types (`File`, `TcpStream`, etc.) to more efficient syscalls than `read(2)` and `write(2)`.
+//! 此模組包含針對含有檔案描述符的型別（`File`、`TcpStream` 等）上的 `io::copy()` 操作
+//! 的特化，可將其卸載到比 `read(2)` 和 `write(2)` 更高效的系統呼叫。
 //!
-//! Specialization is only applied to wholly std-owned types so that user code can't observe
-//! that the `Read` and `Write` traits are not used.
+//! 特化只適用於完全由 std 擁有的型別，以便使用者程式碼無法觀察到 `Read` 和 `Write`
+//! trait 未被使用。
 //!
-//! Since a copy operation involves a reader and writer side where each can consist of different types
-//! and also involve generic wrappers (e.g. `Take`, `BufReader`) it is not practical to specialize
-//! a single method on all possible combinations.
+//! 由於複製操作涉及讀者和寫者兩端，每端可能由不同型別組成，並且還可能涉及泛型封裝
+//! （例如 `Take`、`BufReader`），針對所有可能的組合特化單一方法並不實際。
 //!
-//! Instead readers and writers are handled separately by the `CopyRead` and `CopyWrite` specialization
-//! traits and then specialized on by the `Copier::copy` method.
+//! 相反，讀者和寫者由 `CopyRead` 和 `CopyWrite` 特化 trait 分別處理，
+//! 然後由 `Copier::copy` 方法進行特化。
 //!
-//! `Copier` uses the specialization traits to unpack the underlying file descriptors and
-//! additional prerequisites and constraints imposed by the wrapper types.
+//! `Copier` 使用特化 trait 解包底層檔案描述符以及封裝型別施加的額外前提條件和限制。
 //!
-//! Once it has obtained all necessary pieces and brought any wrapper types into a state where they
-//! can be safely bypassed it will attempt to use the `copy_file_range(2)`,
-//! `sendfile(2)` or `splice(2)` syscalls to move data directly between file descriptors.
-//! Since those syscalls have requirements that cannot be fully checked in advance it attempts
-//! to use them one after another (guided by hints) to figure out which one works and
-//! falls back to the generic read-write copy loop if none of them does.
-//! Once a working syscall is found for a pair of file descriptors it will be called in a loop
-//! until the copy operation is completed.
+//! 取得所有必要的部分並將所有封裝型別帶入可以安全繞過的狀態後，它將嘗試使用
+//! `copy_file_range(2)`、`sendfile(2)` 或 `splice(2)` 系統呼叫在檔案描述符之間
+//! 直接移動資料。由於這些系統呼叫的要求無法在事先完全檢查，它會依次嘗試它們
+//! （由提示引導）以找出哪個有效，若都不行則回退到通用的讀寫複製迴圈。
+//! 一旦為一對檔案描述符找到有效的系統呼叫，將在迴圈中呼叫它直到複製操作完成。
 //!
-//! Advantages of using these syscalls:
+//! 使用這些系統呼叫的優點：
 //!
-//! * fewer context switches since reads and writes are coalesced into a single syscall
-//!   and more bytes are transferred per syscall. This translates to higher throughput
-//!   and fewer CPU cycles, at least for sufficiently large transfers to amortize the initial probing.
-//! * `copy_file_range` creates reflink copies on CoW filesystems, thus moving less data and
-//!   consuming less disk space
-//! * `sendfile` and `splice` can perform zero-copy IO under some circumstances while
-//!   a naive copy loop would move every byte through the CPU.
+//! * 更少的上下文切換，因為讀取和寫入被合併為單一系統呼叫，且每個系統呼叫傳輸更多
+//!   位元組。這轉化為更高的吞吐量和更少的 CPU 週期，至少對於足夠大的傳輸量來說
+//!   可以分攤初始探測的成本。
+//! * `copy_file_range` 在 CoW 檔案系統上建立 reflink 副本，從而移動更少的資料並
+//!   消耗更少的磁碟空間
+//! * `sendfile` 和 `splice` 在某些情況下可以執行零複製 IO，而簡單的複製迴圈會透過
+//!   CPU 移動每個位元組。
 //!
-//! Drawbacks:
+//! 缺點：
 //!
-//! * copy operations smaller than the default buffer size can under some circumstances, especially
-//!   on older kernels, incur more syscalls than the naive approach would. As mentioned above
-//!   the syscall selection is guided by hints to minimize this possibility but they are not perfect.
-//! * optimizations only apply to std types. If a user adds a custom wrapper type, e.g. to report
-//!   progress, they can hit a performance cliff.
-//! * complexity
+//! * 小於預設緩衝區大小的複製操作在某些情況下（特別是在較舊的核心上）可能比簡單方法
+//!   產生更多的系統呼叫。如上所述，系統呼叫選擇受提示引導以盡量減少這種可能性，
+//!   但提示並非完美。
+//! * 最佳化只適用於 std 型別。如果使用者添加自訂封裝型別（例如用於報告進度），
+//!   他們可能會遇到效能陡降。
+//! * 複雜性
 
 #[cfg(not(any(all(target_os = "linux", target_env = "gnu"), target_os = "hurd")))]
 use libc::sendfile as sendfile64;
@@ -78,16 +73,14 @@ pub fn kernel_copy<R: Read + ?Sized, W: Write + ?Sized>(
     SpecCopy::copy(copier)
 }
 
-/// This type represents either the inferred `FileType` of a `RawFd` based on the source
-/// type from which it was extracted or the actual metadata
+/// 此型別表示基於提取來源型別推斷的 `RawFd` 的 `FileType`，或實際的元資料
 ///
-/// The methods on this type only provide hints, due to `AsRawFd` and `FromRawFd` the inferred
-/// type may be wrong.
+/// 此型別的方法僅提供提示，由於 `AsRawFd` 和 `FromRawFd`，推斷的型別可能是錯誤的。
 enum FdMeta {
     Metadata(Metadata),
     Socket,
     Pipe,
-    /// We don't have any metadata because the stat syscall failed
+    /// 由於 stat 系統呼叫失敗，我們沒有任何元資料
     NoneObtained,
 }
 
@@ -135,15 +128,14 @@ impl FdMeta {
     }
 }
 
-/// Returns true either if changes made to the source after a sendfile/splice call won't become
-/// visible in the sink or the source has explicitly opted into such behavior (e.g. by splicing
-/// a file into a pipe, the pipe being the source in this case).
+/// 若在 sendfile/splice 呼叫後對來源的變更不會在接收端可見，或來源已明確選擇加入
+/// 此類行為（例如透過將檔案 splice 到管道，此情況下管道為來源），則回傳 true。
 ///
-/// This will prevent File -> Pipe and File -> Socket splicing/sendfile optimizations to uphold
-/// the Read/Write API semantics of io::copy.
+/// 這將防止 File -> Pipe 和 File -> Socket 的 splicing/sendfile 最佳化，以維持
+/// io::copy 的 Read/Write API 語意。
 ///
-/// Note: This is not 100% airtight, the caller can use the RawFd conversion methods to turn a
-/// regular file into a TcpSocket which will be treated as a socket here without checking.
+/// 注意：這不是 100% 密不透風的，呼叫者可以使用 RawFd 轉換方法將一般檔案轉換為
+/// TcpSocket，這將被視為 socket 而不進行檢查。
 fn safe_kernel_copy(source: &FdMeta, sink: &FdMeta) -> bool {
     match (source, sink) {
         // Data arriving from a socket is safe because the sender can't modify the socket buffer.
@@ -267,35 +259,33 @@ impl<R: CopyRead, W: CopyWrite> SpecCopy for Copier<'_, '_, R, W> {
 
 #[rustc_specialization_trait]
 trait CopyRead: Read {
-    /// Implementations that contain buffers (i.e. `BufReader`) must transfer data from their internal
-    /// buffers into `writer` until either the buffers are emptied or `limit` bytes have been
-    /// transferred, whichever occurs sooner.
-    /// If nested buffers are present the outer buffers must be drained first.
+    /// 包含緩衝區的實作（即 `BufReader`）必須將資料從其內部緩衝區傳輸到 `writer`，
+    /// 直到緩衝區被清空或已傳輸 `limit` 個位元組（以先到者為準）。
+    /// 若存在巢狀緩衝區，外部緩衝區必須先被清空。
     ///
-    /// This is necessary to directly bypass the wrapper types while preserving the data order
-    /// when operating directly on the underlying file descriptors.
+    /// 這是在直接操作底層檔案描述符同時保留資料順序、安全繞過封裝型別所必需的。
     fn drain_to<W: Write>(&mut self, _writer: &mut W, _limit: u64) -> Result<u64> {
         Ok(0)
     }
 
-    /// Updates `Take` wrappers to remove the number of bytes copied.
+    /// 更新 `Take` 封裝以移除已複製的位元組數。
     fn taken(&mut self, _bytes: u64) {}
 
-    /// The minimum of the limit of all `Take<_>` wrappers, `u64::MAX` otherwise.
-    /// This method does not account for data `BufReader` buffers and would underreport
-    /// the limit of a `Take<BufReader<Take<_>>>` type. Thus its result is only valid
-    /// after draining the buffers via `drain_to`.
+    /// 所有 `Take<_>` 封裝的限制的最小值，否則為 `u64::MAX`。
+    /// 此方法不考慮 `BufReader` 緩衝區中的資料，因此會低報
+    /// `Take<BufReader<Take<_>>>` 型別的限制。因此其結果只在透過 `drain_to`
+    /// 清空緩衝區後才有效。
     fn min_limit(&self) -> u64 {
         u64::MAX
     }
 
-    /// Extracts the file descriptor and hints/metadata, delegating through wrappers if necessary.
+    /// 提取檔案描述符和提示/元資料，必要時透過封裝器委派。
     fn properties(&self) -> CopyParams;
 }
 
 #[rustc_specialization_trait]
 trait CopyWrite: Write {
-    /// Extracts the file descriptor and hints/metadata, delegating through wrappers if necessary.
+    /// 提取檔案描述符和提示/元資料，必要時透過封裝器委派。
     fn properties(&self) -> CopyParams;
 }
 
@@ -577,19 +567,18 @@ impl CopyResult {
     }
 }
 
-/// Invalid file descriptor.
+/// 無效的檔案描述符。
 ///
-/// Valid file descriptors are guaranteed to be positive numbers (see `open()` manpage)
-/// while negative values are used to indicate errors.
-/// Thus -1 will never be overlap with a valid open file.
+/// 有效的檔案描述符保證為正數（參見 `open()` 手冊頁），而負值用於表示錯誤。
+/// 因此 -1 永遠不會與有效的開啟檔案重疊。
 const INVALID_FD: RawFd = -1;
 
-/// Linux-specific implementation that will attempt to use copy_file_range for copy offloading.
-/// As the name says, it only works on regular files.
+/// Linux 特定的實作，將嘗試使用 copy_file_range 進行複製卸載。
+/// 顧名思義，它只適用於一般檔案。
 ///
-/// Callers must handle fallback to a generic copy loop.
-/// `Fallback` may indicate non-zero number of bytes already written
-/// if one of the files' cursor +`max_len` would exceed u64::MAX (`EOVERFLOW`).
+/// 呼叫者必須處理回退到通用複製迴圈。
+/// 若某個檔案的游標加上 `max_len` 會超過 u64::MAX（`EOVERFLOW`），
+/// `Fallback` 可能表示已有非零數量的位元組被寫入。
 fn copy_regular_files(reader: RawFd, writer: RawFd, max_len: u64) -> CopyResult {
     use crate::cmp;
 
@@ -721,8 +710,8 @@ enum SpliceMode {
     Splice,
 }
 
-/// performs splice or sendfile between file descriptors
-/// Does _not_ fall back to a generic copy loop.
+/// 在檔案描述符之間執行 splice 或 sendfile
+/// _不會_ 回退到通用複製迴圈。
 fn sendfile_splice(mode: SpliceMode, reader: RawFd, writer: RawFd, len: u64) -> CopyResult {
     static HAS_SENDFILE: Atomic<bool> = AtomicBool::new(true);
     static HAS_SPLICE: Atomic<bool> = AtomicBool::new(true);

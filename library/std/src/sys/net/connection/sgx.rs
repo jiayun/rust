@@ -64,22 +64,20 @@ impl fmt::Debug for TcpStream {
     }
 }
 
-/// Converts each address in `addr` into a hostname.
+/// 將 `addr` 中的每個位址轉換為主機名稱。
 ///
-/// SGX doesn't support DNS resolution but rather accepts hostnames in
-/// the same place as socket addresses. So, to make e.g.
+/// SGX 不支援 DNS 解析，而是在 socket 位址的相同位置接受主機名稱。
+/// 因此，為了使例如：
 /// ```rust
 /// TcpStream::connect("example.com:80")`
 /// ```
-/// work, the DNS lookup returns a special error (`NonIpSockAddr`) instead,
-/// which contains the hostname being looked up. When `.to_socket_addrs()`
-/// fails, we inspect the error and try recover the hostname from it. If that
-/// succeeds, we thus continue with the hostname.
+/// 能夠運作，DNS 查詢會回傳一個特殊錯誤（`NonIpSockAddr`），
+/// 其中包含正在查詢的主機名稱。當 `.to_socket_addrs()` 失敗時，
+/// 我們檢查錯誤並嘗試從中恢復主機名稱。若成功，則繼續使用該主機名稱。
 ///
-/// This is a terrible hack and leads to buggy code. For instance, when users
-/// use the result of `.to_socket_addrs()` in their own `ToSocketAddrs`
-/// implementation to select from a list of possible URLs, the only URL used
-/// will be that of the last item tried.
+/// 這是一個糟糕的 hack，且會導致有問題的程式碼。例如，當使用者
+/// 在自己的 `ToSocketAddrs` 實作中使用 `.to_socket_addrs()` 的結果
+/// 從可能的 URL 列表中選擇時，唯一被使用的 URL 將是最後一個嘗試的項目。
 // FIXME: This is a terrible, terrible hack. Fixing this requires Fortanix to
 // add a method for resolving addresses.
 fn each_addr<A: ToSocketAddrs, F, T>(addr: A, mut f: F) -> io::Result<T>

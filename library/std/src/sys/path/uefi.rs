@@ -26,40 +26,38 @@ pub const HAS_PREFIXES: bool = true;
 pub const MAIN_SEP_STR: &str = "\\";
 pub const MAIN_SEP: char = '\\';
 
-/// UEFI paths can be of 4 types:
+/// UEFI 路徑有 4 種類型：
 ///
-/// 1. Absolute Shell Path: Uses shell mappings (eg: `FS0:`). Does not exist if UEFI shell not present.
-///    It can be identified with `:`.
-///    Eg: FS0:\abc\run.efi
+/// 1. 絕對 Shell 路徑：使用 shell 映射（例如：`FS0:`）。若 UEFI shell 不存在則此類型不存在。
+///    可透過 `:` 識別。
+///    例如：FS0:\abc\run.efi
 ///
-/// 2. Absolute Device Path: this is what we want
-///    It can be identified with `/`.
-///    Eg: PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi
+/// 2. 絕對裝置路徑：這是我們所需要的類型。
+///    可透過 `/` 識別。
+///    例如：PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi
 ///
-/// 3: Relative root: path relative to the current volume.
-///    It will start with `\`.
-///    Eg: \abc\run.efi
+/// 3：相對根路徑：相對於當前磁碟區的路徑。
+///    將以 `\` 開頭。
+///    例如：\abc\run.efi
 ///
-/// 4: Relative
-///    Eg: run.efi
+/// 4：相對路徑
+///    例如：run.efi
 ///
-/// The algorithm is mostly taken from edk2 UEFI shell implementation and is
-/// somewhat simple. Check for the path type in order.
+/// 此演算法主要取自 edk2 UEFI shell 實作，相當簡單——按順序檢查路徑類型。
 ///
-/// The volume mapping in Absolute Shell Path (not the rest of the path) can be converted to Device
-/// Path Protocol using `EFI_SHELL->GetDevicePathFromMap`. The rest of the path (Relative root
-/// path), can just be appended to the remaining path.
+/// 絕對 Shell 路徑中的磁碟區映射（不含路徑的其餘部分）可使用
+/// `EFI_SHELL->GetDevicePathFromMap` 轉換為裝置路徑協議。
+/// 路徑的其餘部分（相對根路徑）可直接附加到剩餘路徑。
 ///
-/// For Relative root, we get the current volume (either in Shell Mapping, or Device Path Protocol
-/// form) and join it with the relative root path. We then recurse the function to resolve the Shell
-/// Mapping if present.
+/// 對於相對根路徑，我們取得當前磁碟區（Shell 映射或裝置路徑協議形式），
+/// 並將其與相對根路徑連接。然後遞迴呼叫此函數以解析 Shell 映射（若存在）。
 ///
-/// For Relative paths, we use the current working directory to construct
-/// the new path and recurse the function to resolve the Shell mapping if present.
+/// 對於相對路徑，我們使用當前工作目錄來構建新路徑，
+/// 並遞迴呼叫此函數以解析 Shell 映射（若存在）。
 ///
-/// Finally, at the end, we get the 2nd form, i.e. Absolute Device Path, which can be used in the
-/// normal UEFI APIs such as file, process, etc.
-/// Eg: PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi
+/// 最終，我們得到第 2 種形式，即絕對裝置路徑，可用於一般 UEFI API，
+/// 例如檔案、處理程序等。
+/// 例如：PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi
 pub(crate) fn absolute(path: &Path) -> io::Result<PathBuf> {
     // Absolute Shell Path
     if path.as_os_str().as_encoded_bytes().contains(&COLON) {

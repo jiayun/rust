@@ -1,23 +1,20 @@
-//! A "compatibility layer" for supporting older versions of Windows
+//! 支援舊版 Windows 的「相容層」
 //!
-//! The standard library uses some Windows API functions that are not present
-//! on older versions of Windows.  (Note that the oldest version of Windows
-//! that Rust supports is Windows 7 (client) and Windows Server 2008 (server).)
-//! This module implements a form of delayed DLL import binding, using
-//! `GetModuleHandle` and `GetProcAddress` to look up DLL entry points at
-//! runtime.
+//! 標準函式庫使用了一些在舊版 Windows 上不存在的 Windows API 函式。
+//! （請注意，Rust 支援的最舊 Windows 版本為 Windows 7（用戶端）和
+//! Windows Server 2008（伺服器）。）
+//! 此模組實作了一種延遲 DLL 匯入繫結的形式，使用
+//! `GetModuleHandle` 和 `GetProcAddress` 在執行期查找 DLL 進入點。
 //!
-//! This is implemented simply by storing a function pointer in an atomic.
-//! Loading and calling this function will have little or no overhead
-//! compared with calling any other dynamically imported function.
+//! 實作方式是將函式指標儲存在原子變數中。
+//! 載入並呼叫此函式的開銷將很小或沒有開銷，
+//! 與呼叫任何其他動態匯入函式相比。
 //!
-//! The stored function pointer starts out as an importer function which will
-//! swap itself with the real function when it's called for the first time. If
-//! the real function can't be imported then a fallback function is used in its
-//! place. While this is low cost for the happy path (where the function is
-//! already loaded) it does mean there's some overhead the first time the
-//! function is called. In the worst case, multiple threads may all end up
-//! importing the same function unnecessarily.
+//! 儲存的函式指標最初是一個匯入函式，當第一次被呼叫時，
+//! 它會將自己替換為真正的函式。如果無法匯入真正的函式，
+//! 則改用備用函式。雖然這對一般路徑（函式已載入）來說成本很低，
+//! 但確實意味著第一次呼叫函式時會有一些開銷。
+//! 在最壞的情況下，多個執行緒可能都會不必要地匯入同一個函式。
 
 use crate::ffi::{CStr, c_void};
 use crate::ptr::NonNull;
@@ -42,16 +39,15 @@ use crate::sys::c;
 #[unsafe(link_section = ".CRT$XCT")]
 static INIT_TABLE_ENTRY: unsafe extern "C" fn() = init;
 
-/// Preload some imported functions.
+/// 預先載入一些匯入的函式。
 ///
-/// Note that any functions included here will be unconditionally loaded in
-/// the final binary, regardless of whether or not they're actually used.
+/// 請注意，此處包含的任何函式都將在最終二進位檔中無條件載入，
+/// 無論它們是否實際被使用。
 ///
-/// Therefore, this should be limited to `compat_fn_optional` functions which
-/// must be preloaded or any functions where lazier loading demonstrates a
-/// negative performance impact in practical situations.
+/// 因此，這應該僅限於必須預先載入的 `compat_fn_optional` 函式，
+/// 或在實際情況中延遲載入會產生負面效能影響的函式。
 ///
-/// Currently we only preload `WaitOnAddress` and `WakeByAddressSingle`.
+/// 目前我們只預先載入 `WaitOnAddress` 和 `WakeByAddressSingle`。
 #[cfg(target_vendor = "win7")]
 unsafe extern "C" fn init() {
     // In an exe this code is executed before main() so is single threaded.
@@ -68,19 +64,19 @@ unsafe extern "C" fn init() {
     load_synch_functions();
 }
 
-/// Helper macro for creating CStrs from literals and symbol names.
+/// 從字面量和符號名稱建立 CStr 的輔助巨集。
 macro_rules! ansi_str {
     (sym $ident:ident) => {{ crate::sys::compat::const_cstr_from_bytes(concat!(stringify!($ident), "\0").as_bytes()) }};
     ($lit:literal) => {{ crate::sys::compat::const_cstr_from_bytes(concat!($lit, "\0").as_bytes()) }};
 }
 
-/// Creates a C string wrapper from a byte slice, in a constant context.
+/// 在常數情境中，從位元組切片建立 C 字串包裝器。
 ///
-/// This is a utility function used by the [`ansi_str`] macro.
+/// 這是 [`ansi_str`] 巨集使用的工具函式。
 ///
-/// # Panics
+/// # 恐慌
 ///
-/// Panics if the slice is not null terminated or contains nulls, except as the last item
+/// 如果切片未以空字元結尾，或除最後一個元素外包含空字元，則會恐慌。
 pub(crate) const fn const_cstr_from_bytes(bytes: &'static [u8]) -> &'static CStr {
     if !matches!(bytes.last(), Some(&0)) {
         panic!("A CStr must be null terminated");
@@ -97,19 +93,19 @@ pub(crate) const fn const_cstr_from_bytes(bytes: &'static [u8]) -> &'static CStr
     unsafe { crate::ffi::CStr::from_bytes_with_nul_unchecked(bytes) }
 }
 
-/// Represents a loaded module.
+/// 代表已載入的模組。
 ///
-/// Note that the modules std depends on must not be unloaded.
-/// Therefore a `Module` is always valid for the lifetime of std.
+/// 請注意，std 所依賴的模組不得被卸載。
+/// 因此，`Module` 在 std 的生命週期內始終有效。
 #[derive(Copy, Clone)]
 pub(in crate::sys) struct Module(NonNull<c_void>);
 impl Module {
-    /// Try to get a handle to a loaded module.
+    /// 嘗試取得已載入模組的控制代碼。
     ///
-    /// # SAFETY
+    /// # 安全性
     ///
-    /// This should only be use for modules that exist for the lifetime of std
-    /// (e.g. kernel32 and ntdll).
+    /// 這僅應用於在 std 生命週期內存在的模組
+    ///（例如 kernel32 和 ntdll）。
     pub unsafe fn new(name: &CStr) -> Option<Self> {
         // SAFETY: A CStr is always null terminated.
         unsafe {
@@ -131,7 +127,7 @@ impl Module {
     }
 }
 
-/// Load a function or use a fallback implementation if that fails.
+/// 載入函式，或在失敗時使用備用實作。
 macro_rules! compat_fn_with_fallback {
     (pub static $module:ident: &CStr = $name:expr; $(
         $(#[$meta:meta])*
@@ -150,11 +146,11 @@ macro_rules! compat_fn_with_fallback {
 
             type F = unsafe extern "system" fn($($argtype),*) -> $rettype;
 
-            /// `PTR` contains a function pointer to one of three functions.
-            /// It starts with the `load` function.
-            /// When that is called it attempts to load the requested symbol.
-            /// If it succeeds, `PTR` is set to the address of that symbol.
-            /// If it fails, then `PTR` is set to `fallback`.
+            /// `PTR` 包含指向三個函式之一的函式指標。
+            /// 它從 `load` 函式開始。
+            /// 當被呼叫時，它嘗試載入所請求的符號。
+            /// 如果成功，`PTR` 被設為該符號的位址。
+            /// 如果失敗，則 `PTR` 被設為 `fallback`。
             static PTR: Atomic<*mut c_void> = AtomicPtr::new(load as unsafe extern "system" fn($($argname: $argtype),*) -> $rettype as *mut _);
 
             unsafe extern "system" fn load($($argname: $argtype),*) -> $rettype {
@@ -196,9 +192,9 @@ macro_rules! compat_fn_with_fallback {
     )*)
 }
 
-/// Optionally loaded functions.
+/// 選擇性載入的函式。
 ///
-/// Relies on the functions being pre-loaded elsewhere.
+/// 依賴於函式在別處被預先載入。
 #[cfg(target_vendor = "win7")]
 macro_rules! compat_fn_optional {
     ($(
@@ -231,7 +227,7 @@ macro_rules! compat_fn_optional {
     )
 }
 
-/// Load all needed functions from "api-ms-win-core-synch-l1-2-0".
+/// 從「api-ms-win-core-synch-l1-2-0」載入所有所需函式。
 #[cfg(target_vendor = "win7")]
 pub(super) fn load_synch_functions() {
     fn try_load() -> Option<()> {

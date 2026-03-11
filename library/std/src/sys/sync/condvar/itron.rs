@@ -1,4 +1,4 @@
-//! POSIX conditional variable implementation based on user-space wait queues.
+//! 基於使用者空間等待佇列的 POSIX 條件變數實作。
 
 use crate::mem::replace;
 use crate::ptr::NonNull;
@@ -139,8 +139,7 @@ mod waiter_queue {
 
     pub struct Waiter {
         // These fields are only accessed through `&[mut] WaiterQueue`.
-        /// The waiting task's ID. Will be zeroed when the task is woken up
-        /// and removed from a queue.
+        /// 等待中任務的 ID。當任務被喚醒並從佇列中移除時，此值將被歸零。
         task: abi::ID,
         priority: abi::PRI,
         prev: Option<NonNull<Waiter>>,
@@ -171,14 +170,14 @@ mod waiter_queue {
             Self { head: None }
         }
 
-        /// # Safety
+        /// # 安全性
         ///
-        ///  - The caller must own `*waiter_ptr`. The caller will lose the
-        ///    ownership until `*waiter_ptr` is removed from `self`.
+        ///  - 呼叫者必須擁有 `*waiter_ptr` 的所有權。在 `*waiter_ptr` 從 `self` 中移除之前，
+        ///    呼叫者將失去其所有權。
         ///
-        ///  - `*waiter_ptr` must be valid until it's removed from the queue.
+        ///  - `*waiter_ptr` 在從佇列移除之前必須保持有效。
         ///
-        ///  - `*waiter_ptr` must not have been previously inserted to a `WaiterQueue`.
+        ///  - `*waiter_ptr` 不得曾被插入過 `WaiterQueue`。
         ///
         pub unsafe fn insert(&mut self, mut waiter_ptr: NonNull<Waiter>) {
             unsafe {
@@ -232,8 +231,7 @@ mod waiter_queue {
             }
         }
 
-        /// Given a `Waiter` that was previously inserted to `self`, remove
-        /// it from `self` if it's still there.
+        /// 給定一個先前已插入 `self` 的 `Waiter`，若其仍在 `self` 中，則將其移除。
         #[inline]
         pub unsafe fn remove(&mut self, mut waiter_ptr: NonNull<Waiter>) -> bool {
             unsafe {
@@ -268,8 +266,8 @@ mod waiter_queue {
             }
         }
 
-        /// Given a `Waiter` that was previously inserted to `self`, return a
-        /// flag indicating whether it's still in `self`.
+        /// 給定一個先前已插入 `self` 的 `Waiter`，回傳一個旗標，
+        /// 指示其是否仍在 `self` 中。
         #[inline]
         pub unsafe fn is_queued(&self, waiter: NonNull<Waiter>) -> bool {
             unsafe { waiter.as_ref().task != 0 }

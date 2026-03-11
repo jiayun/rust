@@ -3,8 +3,7 @@ use crate::cell::UnsafeCell;
 use crate::mem::MaybeUninit;
 use crate::sync::atomic::{Atomic, AtomicBool, AtomicUsize, Ordering};
 
-/// A mutex implemented by `dis_dsp` (for intra-core synchronization) and a
-/// spinlock (for inter-core synchronization).
+/// 由 `dis_dsp`（用於核心內同步）和自旋鎖（用於核心間同步）實作的互斥鎖。
 pub struct SpinMutex<T = ()> {
     locked: Atomic<bool>,
     data: UnsafeCell<T>,
@@ -16,7 +15,7 @@ impl<T> SpinMutex<T> {
         Self { locked: AtomicBool::new(false), data: UnsafeCell::new(x) }
     }
 
-    /// Acquire a lock.
+    /// 取得鎖定。
     #[inline]
     pub fn with_locked<R>(&self, f: impl FnOnce(&mut T) -> R) -> R {
         struct SpinMutexGuard<'a>(&'a Atomic<bool>);
@@ -44,11 +43,11 @@ impl<T> SpinMutex<T> {
     }
 }
 
-/// `OnceCell<(abi::ID, T)>` implemented by `dis_dsp` (for intra-core
-/// synchronization) and a spinlock (for inter-core synchronization).
+/// 由 `dis_dsp`（用於核心內同步）和自旋鎖（用於核心間同步）實作的
+/// `OnceCell<(abi::ID, T)>`。
 ///
-/// It's assumed that `0` is not a valid ID, and all kernel
-/// object IDs fall into range `1..=usize::MAX`.
+/// 假設 `0` 不是有效的 ID，且所有核心物件 ID 落在
+/// `1..=usize::MAX` 的範圍內。
 pub struct SpinIdOnceCell<T = ()> {
     id: Atomic<usize>,
     spin: SpinMutex<()>,
@@ -90,8 +89,7 @@ impl<T> SpinIdOnceCell<T> {
         })
     }
 
-    /// Assign the content without checking if it's already initialized or
-    /// being initialized.
+    /// 不檢查是否已初始化或正在初始化，直接賦值內容。
     pub unsafe fn set_unchecked(&self, (id, extra): (abi::ID, T)) {
         debug_assert!(self.get().is_none());
 
@@ -104,12 +102,10 @@ impl<T> SpinIdOnceCell<T> {
         self.id.store(id, Ordering::Release);
     }
 
-    /// Gets the contents of the cell, initializing it with `f` if
-    /// the cell was empty. If the cell was empty and `f` failed, an
-    /// error is returned.
+    /// 取得儲存格的內容，若儲存格為空，則用 `f` 初始化。
+    /// 若儲存格為空且 `f` 失敗，則回傳錯誤。
     ///
-    /// Warning: `f` must not perform a blocking operation, which
-    /// includes panicking.
+    /// 警告：`f` 不得執行阻塞操作，包括 panic。
     #[inline]
     pub fn get_or_try_init<F, E>(&self, f: F) -> Result<(abi::ID, &T), E>
     where

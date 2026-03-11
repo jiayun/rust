@@ -1,13 +1,11 @@
-//! Platform-specific extensions to `std` for UEFI platforms.
+//! UEFI 平台的 `std` 平台特定延伸。
 //!
-//! Provides access to platform-level information on UEFI platforms, and
-//! exposes UEFI-specific functions that would otherwise be inappropriate as
-//! part of the core `std` library.
+//! 提供對 UEFI 平台上平台層級資訊的存取，
+//! 並公開 UEFI 特定函式，這些函式若作為核心 `std` 函式庫的一部分則不適合。
 //!
-//! It exposes more ways to deal with platform-specific strings ([`OsStr`],
-//! [`OsString`]), allows to set permissions more granularly, extract low-level
-//! file descriptors from files and sockets, and has platform-specific helpers
-//! for spawning processes.
+//! 它提供更多處理平台特定字串（[`OsStr`]、[`OsString`]）的方式，
+//! 允許更細緻地設定權限，從檔案和套接字中提取低階檔案描述符，
+//! 並提供用於產生進程的平台特定輔助工具。
 //!
 //! [`OsStr`]: crate::ffi::OsStr
 //! [`OsString`]: crate::ffi::OsString
@@ -28,10 +26,10 @@ use crate::sync::atomic::{Atomic, AtomicPtr, Ordering};
 static EXIT_BOOT_SERVICE_EVENT: Atomic<*mut crate::ffi::c_void> =
     AtomicPtr::new(crate::ptr::null_mut());
 
-/// # SAFETY
-/// - must be called only once during runtime initialization.
-/// - argc must be 2.
-/// - argv must be &[Handle, *mut SystemTable].
+/// # 安全性
+/// - 只能在執行期初始化期間被呼叫一次。
+/// - argc 必須為 2。
+/// - argv 必須為 &[Handle, *mut SystemTable]。
 pub(crate) unsafe fn init(argc: isize, argv: *const *const u8, _sigpipe: u8) {
     assert_eq!(argc, 2);
     let image_handle = unsafe { NonNull::new(*argv as *mut crate::ffi::c_void).unwrap() };
@@ -62,9 +60,9 @@ pub(crate) unsafe fn init(argc: isize, argv: *const *const u8, _sigpipe: u8) {
     }
 }
 
-/// # SAFETY
-/// this is not guaranteed to run, for example when the program aborts.
-/// - must be called only once during runtime cleanup.
+/// # 安全性
+/// 不保證一定執行，例如當程式中止時。
+/// - 只能在執行期清理期間被呼叫一次。
 pub unsafe fn cleanup() {
     if let Some(exit_boot_service_event) =
         NonNull::new(EXIT_BOOT_SERVICE_EVENT.swap(crate::ptr::null_mut(), Ordering::Acquire))
@@ -108,7 +106,7 @@ pub fn abort_internal() -> ! {
     core::intrinsics::abort();
 }
 
-/// Disable access to BootServices if `EVT_SIGNAL_EXIT_BOOT_SERVICES` is signaled
+/// 如果 `EVT_SIGNAL_EXIT_BOOT_SERVICES` 被觸發，則停用對 BootServices 的存取。
 extern "efiapi" fn exit_boot_service_handler(_e: r_efi::efi::Event, _ctx: *mut crate::ffi::c_void) {
     uefi::env::disable_boot_services();
 }

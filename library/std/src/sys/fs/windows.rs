@@ -815,7 +815,7 @@ impl File {
         Ok(())
     }
 
-    /// Gets only basic file information such as attributes and file times.
+    /// 僅取得基本的檔案資訊，例如屬性和檔案時間。
     fn basic_info(&self) -> io::Result<c::FILE_BASIC_INFO> {
         unsafe {
             let mut info: c::FILE_BASIC_INFO = mem::zeroed();
@@ -830,10 +830,9 @@ impl File {
         }
     }
 
-    /// Deletes the file, consuming the file handle to ensure the delete occurs
-    /// as immediately as possible.
-    /// This attempts to use `posix_delete` but falls back to `win32_delete`
-    /// if that is not supported by the filesystem.
+    /// 刪除檔案，消耗（consume）檔案句柄以確保刪除盡快發生。
+    /// 此方法嘗試使用 `posix_delete`，但若檔案系統不支援，
+    /// 則退回使用 `win32_delete`。
     #[allow(unused)]
     fn delete(self) -> Result<(), WinError> {
         // If POSIX delete is not supported for this filesystem then fallback to win32 delete.
@@ -845,14 +844,13 @@ impl File {
         }
     }
 
-    /// Delete using POSIX semantics.
+    /// 使用 POSIX 語意刪除檔案。
     ///
-    /// Files will be deleted as soon as the handle is closed. This is supported
-    /// for Windows 10 1607 (aka RS1) and later. However some filesystem
-    /// drivers will not support it even then, e.g. FAT32.
+    /// 檔案將在句柄關閉後立即被刪除。此功能支援 Windows 10 1607（即 RS1）及更新版本。
+    /// 但即使如此，某些檔案系統驅動程式仍可能不支援，例如 FAT32。
     ///
-    /// If the operation is not supported for this filesystem or OS version
-    /// then errors will be `ERROR_NOT_SUPPORTED` or `ERROR_INVALID_PARAMETER`.
+    /// 若此操作不受該檔案系統或作業系統版本支援，
+    /// 錯誤將為 `ERROR_NOT_SUPPORTED` 或 `ERROR_INVALID_PARAMETER`。
     #[allow(unused)]
     fn posix_delete(&self) -> Result<(), WinError> {
         let info = c::FILE_DISPOSITION_INFO_EX {
@@ -863,28 +861,26 @@ impl File {
         api::set_file_information_by_handle(self.handle.as_raw_handle(), &info)
     }
 
-    /// Delete a file using win32 semantics. The file won't actually be deleted
-    /// until all file handles are closed. However, marking a file for deletion
-    /// will prevent anyone from opening a new handle to the file.
+    /// 使用 win32 語意刪除檔案。在所有檔案句柄關閉之前，檔案不會真正被刪除。
+    /// 但是，將檔案標記為待刪除將阻止任何人開啟該檔案的新句柄。
     #[allow(unused)]
     fn win32_delete(&self) -> Result<(), WinError> {
         let info = c::FILE_DISPOSITION_INFO { DeleteFile: true };
         api::set_file_information_by_handle(self.handle.as_raw_handle(), &info)
     }
 
-    /// Fill the given buffer with as many directory entries as will fit.
-    /// This will remember its position and continue from the last call unless
-    /// `restart` is set to `true`.
+    /// 以盡可能多的目錄項目填充給定的緩衝區。
+    /// 此方法將記住其位置並從上次呼叫繼續，除非 `restart` 被設定為 `true`。
     ///
-    /// The returned bool indicates if there are more entries or not.
-    /// It is an error if `self` is not a directory.
+    /// 回傳的布林值表示是否還有更多項目。
+    /// 若 `self` 不是目錄，則為錯誤。
     ///
-    /// # Symlinks and other reparse points
+    /// # 符號連結與其他重解析點
     ///
-    /// On Windows a file is either a directory or a non-directory.
-    /// A symlink directory is simply an empty directory with some "reparse" metadata attached.
-    /// So if you open a link (not its target) and iterate the directory,
-    /// you will always iterate an empty directory regardless of the target.
+    /// 在 Windows 上，檔案不是目錄就是非目錄。
+    /// 符號連結目錄只是一個附帶一些「重解析」元資料的空目錄。
+    /// 因此，若您開啟連結（而非其目標）並迭代目錄，
+    /// 無論目標為何，您始終會迭代一個空目錄。
     #[allow(unused)]
     fn fill_dir_buff(&self, buffer: &mut DirBuff, restart: bool) -> Result<bool, WinError> {
         let class =
@@ -907,7 +903,7 @@ impl File {
     }
 }
 
-/// A buffer for holding directory entries.
+/// 用於保存目錄項目的緩衝區。
 struct DirBuff {
     buffer: Box<Align8<[MaybeUninit<u8>; Self::BUFFER_SIZE]>>,
 }
@@ -926,7 +922,7 @@ impl DirBuff {
     fn as_mut_ptr(&mut self) -> *mut u8 {
         self.buffer.0.as_mut_ptr().cast()
     }
-    /// Returns a `DirBuffIter`.
+    /// 回傳一個 `DirBuffIter`。
     fn iter(&self) -> DirBuffIter<'_> {
         DirBuffIter::new(self)
     }
@@ -937,9 +933,9 @@ impl AsRef<[MaybeUninit<u8>]> for DirBuff {
     }
 }
 
-/// An iterator over entries stored in a `DirBuff`.
+/// 用於迭代 `DirBuff` 中儲存項目的迭代器。
 ///
-/// Currently only returns file names (UTF-16 encoded).
+/// 目前僅回傳檔案名稱（UTF-16 編碼）。
 struct DirBuffIter<'a> {
     buffer: Option<&'a [MaybeUninit<u8>]>,
     cursor: usize,

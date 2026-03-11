@@ -1,14 +1,14 @@
-//! A simple queue implementation for synchronization primitives.
+//! 一個用於同步原語的簡單佇列實作。
 //!
-//! This queue is used to implement condition variable and mutexes.
+//! 此佇列用於實作條件變數和互斥鎖。
 //!
-//! Users of this API are expected to use the `WaitVariable<T>` type. Since
-//! that type is not `Sync`, it needs to be protected by e.g., a `SpinMutex` to
-//! allow shared access.
+//! 此 API 的使用者應使用 `WaitVariable<T>` 型別。由於
+//! 該型別不是 `Sync`，需要透過例如 `SpinMutex` 來保護，
+//! 以允許共享存取。
 //!
-//! Since userspace may send spurious wake-ups, the wakeup event state is
-//! recorded in the enclave. The wakeup event state is protected by a spinlock.
-//! The queue and associated wait state are stored in a `WaitVariable`.
+//! 由於使用者空間可能發送虛假喚醒，喚醒事件狀態會
+//! 記錄在飛地中。喚醒事件狀態由自旋鎖保護。
+//! 佇列和相關等待狀態儲存在 `WaitVariable` 中。
 
 #[cfg(test)]
 mod tests;
@@ -26,19 +26,18 @@ use crate::ops::{Deref, DerefMut};
 use crate::panic::{self, AssertUnwindSafe};
 use crate::time::Duration;
 
-/// An queue entry in a `WaitQueue`.
+/// `WaitQueue` 中的一個佇列項目。
 struct WaitEntry {
-    /// TCS address of the thread that is waiting
+    /// 正在等待的執行緒的 TCS 位址
     tcs: Tcs,
-    /// Whether this thread has been notified to be awoken
+    /// 此執行緒是否已被通知喚醒
     wake: bool,
 }
 
-/// Data stored with a `WaitQueue` alongside it. This ensures accesses to the
-/// queue and the data are synchronized, since the type itself is not `Sync`.
+/// 與 `WaitQueue` 一起儲存的資料。這確保對佇列和資料的存取是同步的，
+/// 因為該型別本身不是 `Sync`。
 ///
-/// Consumers of this API should use a synchronization primitive for shared
-/// access, such as `SpinMutex`.
+/// 此 API 的使用者應使用同步原語進行共享存取，例如 `SpinMutex`。
 #[derive(Default)]
 pub struct WaitVariable<T> {
     queue: WaitQueue,
@@ -65,20 +64,18 @@ pub enum NotifiedTcs {
     All { _count: NonZero<usize> },
 }
 
-/// An RAII guard that will notify a set of target threads as well as unlock
-/// a mutex on drop.
+/// 一個 RAII 守衛，在釋放時會通知一組目標執行緒並解鎖互斥鎖。
 pub struct WaitGuard<'a, T: 'a> {
     mutex_guard: Option<SpinMutexGuard<'a, WaitVariable<T>>>,
     notified_tcs: NotifiedTcs,
 }
 
-/// A queue of threads that are waiting on some synchronization primitive.
+/// 等待某個同步原語的執行緒佇列。
 ///
-/// `UnsafeList` entries are allocated on the waiting thread's stack. This
-/// avoids any global locking that might happen in the heap allocator. This is
-/// safe because the waiting thread will not return from that stack frame until
-/// after it is notified. The notifying thread ensures to clean up any
-/// references to the list entries before sending the wakeup event.
+/// `UnsafeList` 項目分配在等待執行緒的堆疊上。這
+/// 避免了堆積配置器中可能發生的任何全域鎖定。這是
+/// 安全的，因為等待執行緒在收到通知之前不會從該堆疊框架返回。
+/// 通知執行緒確保在發送喚醒事件之前清理對串列項目的任何引用。
 pub struct WaitQueue {
     // We use an inner Mutex here to protect the data in the face of spurious
     // wakeups.
@@ -122,11 +119,11 @@ impl WaitQueue {
         WaitQueue { inner: UnsafeList::new() }
     }
 
-    /// Adds the calling thread to the `WaitVariable`'s wait queue, then wait
-    /// until a wakeup event.
+    /// 將呼叫執行緒加入 `WaitVariable` 的等待佇列，然後等待
+    /// 直到收到喚醒事件。
     ///
-    /// This function does not return until this thread has been awoken. When `before_wait` panics,
-    /// this function will abort.
+    /// 此函式在此執行緒被喚醒之前不會返回。當 `before_wait` 發生 panic 時，
+    /// 此函式將中止。
     pub fn wait<T, F: FnOnce()>(mut guard: SpinMutexGuard<'_, WaitVariable<T>>, before_wait: F) {
         // very unsafe: check requirements of UnsafeList::push
         unsafe {
@@ -150,10 +147,10 @@ impl WaitQueue {
         }
     }
 
-    /// Adds the calling thread to the `WaitVariable`'s wait queue, then wait
-    /// until a wakeup event or timeout. If event was observed, returns true.
-    /// If not, it will remove the calling thread from the wait queue.
-    /// When `before_wait` panics, this function will abort.
+    /// 將呼叫執行緒加入 `WaitVariable` 的等待佇列，然後等待
+    /// 直到收到喚醒事件或逾時。如果觀察到事件，則回傳 true。
+    /// 否則，將從等待佇列中移除呼叫執行緒。
+    /// 當 `before_wait` 發生 panic 時，此函式將中止。
     pub fn wait_timeout<T, F: FnOnce()>(
         lock: &SpinMutex<WaitVariable<T>>,
         timeout: Duration,
@@ -183,11 +180,10 @@ impl WaitQueue {
         }
     }
 
-    /// Either find the next waiter on the wait queue, or return the mutex
-    /// guard unchanged.
+    /// 找出等待佇列中的下一個等待者，或者原封不動地回傳互斥守衛。
     ///
-    /// If a waiter is found, a `WaitGuard` is returned which will notify the
-    /// waiter when it is dropped.
+    /// 如果找到等待者，則回傳一個 `WaitGuard`，它在釋放時將通知
+    /// 該等待者。
     pub fn notify_one<T>(
         mut guard: SpinMutexGuard<'_, WaitVariable<T>>,
     ) -> Result<WaitGuard<'_, T>, SpinMutexGuard<'_, WaitVariable<T>>> {
@@ -210,11 +206,10 @@ impl WaitQueue {
         }
     }
 
-    /// Either find any and all waiters on the wait queue, or return the mutex
-    /// guard unchanged.
+    /// 找出等待佇列中的所有等待者，或者原封不動地回傳互斥守衛。
     ///
-    /// If at least one waiter is found, a `WaitGuard` is returned which will
-    /// notify all waiters when it is dropped.
+    /// 如果找到至少一個等待者，則回傳一個 `WaitGuard`，它在釋放時
+    /// 將通知所有等待者。
     pub fn notify_all<T>(
         mut guard: SpinMutexGuard<'_, WaitVariable<T>>,
     ) -> Result<WaitGuard<'_, T>, SpinMutexGuard<'_, WaitVariable<T>>> {

@@ -1,13 +1,13 @@
-//! Parsing of GCC-style Language-Specific Data Area (LSDA)
-//! For details see:
+//! 解析 GCC 風格的語言特定資料區（Language-Specific Data Area，LSDA）。
+//! 詳細資訊請參閱：
 //!  * <https://refspecs.linuxfoundation.org/LSB_3.0.0/LSB-PDA/LSB-PDA/ehframechpt.html>
 //!  * <https://refspecs.linuxfoundation.org/LSB_5.0.0/LSB-Core-generic/LSB-Core-generic/dwarfext.html>
 //!  * <https://itanium-cxx-abi.github.io/cxx-abi/exceptions.pdf>
 //!  * <https://www.airs.com/blog/archives/460>
 //!  * <https://www.airs.com/blog/archives/464>
 //!
-//! A reference implementation may be found in the GCC source tree
-//! (`<root>/libgcc/unwind-c.c` as of this writing).
+//! 參考實作可在 GCC 原始碼樹中找到
+//!（撰寫本文時為 `<root>/libgcc/unwind-c.c`）。
 
 #![allow(non_upper_case_globals)]
 #![allow(unused)]
@@ -44,7 +44,7 @@ pub struct EHContext<'a> {
     pub get_data_start: &'a dyn Fn() -> *const u8, // Get pointer to the data section
 }
 
-/// Landing pad.
+/// 著陸墊（Landing pad）。
 type LPad = *const u8;
 pub enum EHAction {
     None,
@@ -54,10 +54,10 @@ pub enum EHAction {
     Terminate,
 }
 
-/// 32-bit ARM Darwin platforms uses SjLj exceptions.
+/// 32 位元 ARM Darwin 平台使用 SjLj 例外處理。
 ///
-/// The exception is watchOS armv7k (specifically that subarchitecture), which
-/// instead uses DWARF Call Frame Information (CFI) unwinding.
+/// 例外情況是 watchOS armv7k（特指該子架構），
+/// 它改用 DWARF 呼叫框架資訊（CFI）展開。
 ///
 /// <https://github.com/llvm/llvm-project/blob/llvmorg-18.1.4/clang/lib/Driver/ToolChains/Darwin.cpp#L3107-L3119>
 pub const USING_SJLJ_EXCEPTIONS: bool =
@@ -176,16 +176,17 @@ fn round_up(unrounded: usize, align: usize) -> Result<usize, ()> {
     if align.is_power_of_two() { Ok((unrounded + align - 1) & !(align - 1)) } else { Err(()) }
 }
 
-/// Reads an offset (`usize`) from `reader` whose encoding is described by `encoding`.
+/// 從 `reader` 讀取一個偏移量（`usize`），其編碼由 `encoding` 描述。
 ///
-/// `encoding` must be a [DWARF Exception Header Encoding as described by the LSB spec][LSB-dwarf-ext].
-/// In addition the upper ("application") part must be zero.
+/// `encoding` 必須符合 [LSB 規範所定義的 DWARF 例外標頭編碼][LSB-dwarf-ext]。
+/// 此外，高位（「應用程式」）部分必須為零。
 ///
 /// # Errors
-/// Returns `Err` if `encoding`
-/// * is not a valid DWARF Exception Header Encoding,
-/// * is `DW_EH_PE_omit`, or
-/// * has a non-zero application part.
+/// 若 `encoding`
+/// * 不是有效的 DWARF 例外標頭編碼，
+/// * 為 `DW_EH_PE_omit`，或
+/// * 應用程式部分不為零，
+/// 則回傳 `Err`。
 ///
 /// [LSB-dwarf-ext]: https://refspecs.linuxfoundation.org/LSB_5.0.0/LSB-Core-generic/LSB-Core-generic/dwarfext.html
 unsafe fn read_encoded_offset(reader: &mut DwarfReader, encoding: u8) -> Result<usize, ()> {
@@ -210,16 +211,17 @@ unsafe fn read_encoded_offset(reader: &mut DwarfReader, encoding: u8) -> Result<
     Ok(result)
 }
 
-/// Reads a pointer from `reader` whose encoding is described by `encoding`.
+/// 從 `reader` 讀取一個指標，其編碼由 `encoding` 描述。
 ///
-/// `encoding` must be a [DWARF Exception Header Encoding as described by the LSB spec][LSB-dwarf-ext].
+/// `encoding` 必須符合 [LSB 規範所定義的 DWARF 例外標頭編碼][LSB-dwarf-ext]。
 ///
 /// # Errors
-/// Returns `Err` if `encoding`
-/// * is not a valid DWARF Exception Header Encoding,
-/// * is `DW_EH_PE_omit`, or
-/// * combines `DW_EH_PE_absptr` or `DW_EH_PE_aligned` application part with an integer encoding
-///   (not `DW_EH_PE_absptr`) in the value format part.
+/// 若 `encoding`
+/// * 不是有效的 DWARF 例外標頭編碼，
+/// * 為 `DW_EH_PE_omit`，或
+/// * 將 `DW_EH_PE_absptr` 或 `DW_EH_PE_aligned` 應用程式部分與值格式部分的整數編碼
+///   （非 `DW_EH_PE_absptr`）組合使用，
+/// 則回傳 `Err`。
 ///
 /// [LSB-dwarf-ext]: https://refspecs.linuxfoundation.org/LSB_5.0.0/LSB-Core-generic/LSB-Core-generic/dwarfext.html
 unsafe fn read_encoded_pointer(

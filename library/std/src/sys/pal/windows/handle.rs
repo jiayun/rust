@@ -9,9 +9,9 @@ use crate::os::windows::io::{
 };
 use crate::sys::{AsInner, FromInner, IntoInner, c, cvt};
 
-/// An owned container for `HANDLE` object, closing them on Drop.
+/// `HANDLE` 物件的擁有容器，在 Drop 時關閉它們。
 ///
-/// All methods are inherited through a `Deref` impl to `RawHandle`
+/// 所有方法均透過 `Deref` 實作繼承自 `RawHandle`。
 #[derive(Debug)]
 pub struct Handle(OwnedHandle);
 
@@ -238,12 +238,12 @@ impl Handle {
         Ok(Self(self.0.as_handle().duplicate(access, inherit, options)?))
     }
 
-    /// Performs a synchronous read.
+    /// 執行同步讀取。
     ///
-    /// If the handle is opened for asynchronous I/O then this abort the process.
-    /// See #81357.
+    /// 如果控制代碼是為非同步 I/O 開啟的，則這將中止進程。
+    /// 請參閱 #81357。
     ///
-    /// If `offset` is `None` then the current file position is used.
+    /// 如果 `offset` 為 `None`，則使用目前的檔案位置。
     unsafe fn synchronous_read(
         &self,
         buf: *mut mem::MaybeUninit<u8>,
@@ -295,12 +295,12 @@ impl Handle {
         }
     }
 
-    /// Performs a synchronous write.
+    /// 執行同步寫入。
     ///
-    /// If the handle is opened for asynchronous I/O then this abort the process.
-    /// See #81357.
+    /// 如果控制代碼是為非同步 I/O 開啟的，則這將中止進程。
+    /// 請參閱 #81357。
     ///
-    /// If `offset` is `None` then the current file position is used.
+    /// 如果 `offset` 為 `None`，則使用目前的檔案位置。
     fn synchronous_write(&self, buf: &[u8], offset: Option<u64>) -> io::Result<usize> {
         let mut io_status = c::IO_STATUS_BLOCK::PENDING;
 

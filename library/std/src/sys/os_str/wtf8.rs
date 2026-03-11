@@ -1,5 +1,5 @@
-//! The underlying OsString/OsStr implementation on Windows is a
-//! wrapper around the "WTF-8" encoding; see the `wtf8` module for more.
+//! Windows 上 OsString/OsStr 的底層實作是對「WTF-8」編碼的包裝；
+//! 詳情請參閱 `wtf8` 模組。
 
 use alloc::wtf8::{Wtf8, Wtf8Buf};
 use core::clone::CloneToUninit;
@@ -197,30 +197,25 @@ impl Buf {
         self.as_slice().into_rc()
     }
 
-    /// Provides plumbing to `Vec::truncate` without giving full mutable access
-    /// to the `Vec`.
+    /// 提供 `Vec::truncate` 的底層配管，而不賦予對 `Vec` 的完整可變存取權。
     ///
     /// # Safety
     ///
-    /// The length must be at an `OsStr` boundary, according to
-    /// `Slice::check_public_boundary`.
+    /// 長度必須位於 `OsStr` 的邊界上，依據 `Slice::check_public_boundary` 的定義。
     #[inline]
     pub unsafe fn truncate_unchecked(&mut self, len: usize) {
         self.inner.truncate(len);
     }
 
-    /// Provides plumbing to `Vec::extend_from_slice` without giving full
-    /// mutable access to the `Vec`.
+    /// 提供 `Vec::extend_from_slice` 的底層配管，而不賦予對 `Vec` 的完整可變存取權。
     ///
     /// # Safety
     ///
-    /// The slice must be valid for the platform encoding (as described in
-    /// `OsStr::from_encoded_bytes_unchecked`). For this encoding, that means
-    /// `other` must be valid WTF-8.
+    /// 切片必須對平台編碼有效（如 `OsStr::from_encoded_bytes_unchecked` 所述）。
+    /// 對於此編碼，`other` 必須是有效的 WTF-8。
     ///
-    /// Additionally, this method bypasses the WTF-8 surrogate joining, so
-    /// either `self` must not end with a leading surrogate half, or `other`
-    /// must not start with a trailing surrogate half.
+    /// 此外，此方法繞過了 WTF-8 代理組合，
+    /// 因此 `self` 必須不以前導代理半字元結尾，或 `other` 必須不以後隨代理半字元開頭。
     #[inline]
     pub unsafe fn extend_from_slice_unchecked(&mut self, other: &[u8]) {
         unsafe {

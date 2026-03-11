@@ -440,14 +440,14 @@ pub fn unlink(p: &Path) -> io::Result<()> {
     }
 }
 
-/// The implementation mirrors `mv` implementation in UEFI shell:
+/// 此實作參照 UEFI shell 中 `mv` 的實作：
 /// https://github.com/tianocore/edk2/blob/66346d5edeac2a00d3cf2f2f3b5f66d423c07b3e/ShellPkg/Library/UefiShellLevel2CommandsLib/Mv.c#L455
 ///
-/// In a nutshell we do the following:
-/// 1. Convert both old and new paths to absolute paths.
-/// 2. Check that both lie in the same disk.
-/// 3. Construct the target path relative to the current disk root.
-/// 4. Set this target path as the file_name in the file_info structure.
+/// 簡而言之，我們執行以下步驟：
+/// 1. 將新舊路徑都轉換為絕對路徑。
+/// 2. 確認兩者位於相同的磁碟。
+/// 3. 構建相對於當前磁碟根目錄的目標路徑。
+/// 4. 將此目標路徑設定為 file_info 結構中的 file_name。
 pub fn rename(old: &Path, new: &Path) -> io::Result<()> {
     let old_absolute = crate::path::absolute(old)?;
     let new_absolute = crate::path::absolute(new)?;
@@ -598,17 +598,16 @@ mod uefi_fs {
             Ok(Self { protocol, path: absolute })
         }
 
-        /// Open Filesystem volume given a devicepath to the volume, or a file/directory in the
-        /// volume. The path provided should be absolute UEFI device path, without any UEFI shell
-        /// mappings.
+        /// 根據指向磁碟區或磁碟區中檔案/目錄的裝置路徑，開啟檔案系統磁碟區。
+        /// 提供的路徑應為絕對 UEFI 裝置路徑，不含任何 UEFI shell 映射。
         ///
-        /// Returns
-        /// 1. The volume as a UEFI File
-        /// 2. Path relative to the volume.
+        /// 回傳：
+        /// 1. 作為 UEFI 檔案的磁碟區
+        /// 2. 相對於磁碟區的路徑
         ///
-        /// For example, given "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi",
-        /// this will open the volume "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)"
-        /// and return the remaining file path "\abc\run.efi".
+        /// 例如，給定 "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi"，
+        /// 此方法將開啟磁碟區 "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)"
+        /// 並回傳剩餘的檔案路徑 "\abc\run.efi"。
         fn open_volume_from_device_path(
             path: helpers::BorrowedDevicePath<'_>,
         ) -> io::Result<(NonNull<file::Protocol>, Box<[u16]>)> {
@@ -821,14 +820,14 @@ mod uefi_fs {
         }
     }
 
-    /// A helper to check that target path is a descendent of source. It is expected to be used with
-    /// absolute UEFI device paths without any UEFI shell mappings.
+    /// 用於檢查目標路徑是否為來源路徑的子孫節點的輔助函數。
+    /// 預期與不含任何 UEFI shell 映射的絕對 UEFI 裝置路徑一起使用。
     ///
-    /// Returns the path relative to source
+    /// 回傳相對於來源的路徑。
     ///
-    /// For example, given "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/" and
-    /// "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi", this will return
-    /// "\abc\run.efi"
+    /// 例如，給定 "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/" 和
+    /// "PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Slave,0x0)/\abc\run.efi"，此函數將回傳
+    /// "\abc\run.efi"。
     fn path_best_match(
         source: &helpers::BorrowedDevicePath<'_>,
         target: &helpers::BorrowedDevicePath<'_>,
@@ -848,8 +847,8 @@ mod uefi_fs {
         }
     }
 
-    /// An implementation of mkdir to allow creating new directory without having to open the
-    /// volume twice (once for checking and once for creating)
+    /// mkdir 的實作，允許在不需要兩次開啟磁碟區的情況下建立新目錄
+    /// （一次用於檢查，一次用於建立）。
     pub(crate) fn mkdir(path: &Path) -> io::Result<()> {
         let absolute = crate::path::absolute(path)?;
 
@@ -875,8 +874,8 @@ mod uefi_fs {
         Ok(())
     }
 
-    /// EDK2 FAT driver uses EFI_UNSPECIFIED_TIMEZONE to represent localtime. So for proper
-    /// conversion to SystemTime, we use the current time to get the timezone in such cases.
+    /// EDK2 FAT 驅動程式使用 EFI_UNSPECIFIED_TIMEZONE 表示本地時間。
+    /// 因此，為了正確轉換為 SystemTime，在此類情況下我們使用當前時間取得時區。
     pub(crate) fn uefi_to_systemtime(mut time: r_efi::efi::Time) -> Option<SystemTime> {
         time.timezone = if time.timezone == r_efi::efi::UNSPECIFIED_TIMEZONE {
             time::system_time_internal::now().timezone
@@ -886,7 +885,7 @@ mod uefi_fs {
         SystemTime::from_uefi(time)
     }
 
-    /// Convert to UEFI Time with the current timezone.
+    /// 使用當前時區轉換為 UEFI 時間。
     pub(crate) fn systemtime_to_uefi(time: SystemTime) -> r_efi::efi::Time {
         let now = time::system_time_internal::now();
         time.to_uefi_loose(now.timezone, now.daylight)

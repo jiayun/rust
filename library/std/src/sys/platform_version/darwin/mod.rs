@@ -16,23 +16,23 @@ mod public_extern;
 #[cfg(test)]
 mod tests;
 
-/// The version of the operating system.
+/// 作業系統的版本。
 ///
-/// We use a packed u32 here to allow for fast comparisons and to match Mach-O's `LC_BUILD_VERSION`.
+/// 我們在此使用壓縮的 u32，以允許快速比較並與 Mach-O 的 `LC_BUILD_VERSION` 相符。
 type OSVersion = u32;
 
-/// Combine parts of a version into an [`OSVersion`].
+/// 將版本各部分組合成一個 [`OSVersion`][OSVersion]。
 ///
-/// The size of the parts are inherently limited by Mach-O's `LC_BUILD_VERSION`.
+/// 各部分的大小受到 Mach-O 的 `LC_BUILD_VERSION` 的固有限制。
 #[inline]
 const fn pack_os_version(major: u16, minor: u8, patch: u8) -> OSVersion {
     let (major, minor, patch) = (major as u32, minor as u32, patch as u32);
     (major << 16) | (minor << 8) | patch
 }
 
-/// [`pack_os_version`], but takes `i32` and saturates.
+/// [`pack_os_version`][pack_os_version]，但接受 `i32` 並進行飽和轉換。
 ///
-/// Instead of using e.g. `major as u16`, which truncates.
+/// 而非使用例如 `major as u16` 這種截斷方式。
 #[inline]
 fn pack_i32_os_version(major: i32, minor: i32, patch: i32) -> OSVersion {
     let major: u16 = major.try_into().unwrap_or(u16::MAX);
@@ -41,24 +41,22 @@ fn pack_i32_os_version(major: i32, minor: i32, patch: i32) -> OSVersion {
     pack_os_version(major, minor, patch)
 }
 
-/// Get the current OS version, packed according to [`pack_os_version`].
+/// 取得目前的作業系統版本，依照 [`pack_os_version`][pack_os_version] 進行壓縮。
 ///
-/// # Semantics
+/// # 語意
 ///
-/// The reported version on macOS might be 10.16 if the SDK version of the binary is less than 11.0.
-/// This is a workaround that Apple implemented to handle applications that assumed that macOS
-/// versions would always start with "10", see:
+/// 若二進位檔的 SDK 版本低於 11.0，macOS 上回報的版本可能是 10.16。
+/// 這是 Apple 為處理假設 macOS 版本始終以 "10" 開頭的應用程式而實作的權宜之計，請參閱：
 /// <https://github.com/apple-oss-distributions/xnu/blob/xnu-11215.81.4/libsyscall/wrappers/system-version-compat.c>
 ///
-/// It _is_ possible to get the real version regardless of the SDK version of the binary, this is
-/// what Zig does:
+/// 無論二進位檔的 SDK 版本為何，_確實_可以取得真實版本，這是 Zig 所做的：
 /// <https://github.com/ziglang/zig/blob/0.13.0/lib/std/zig/system/darwin/macos.zig>
 ///
-/// We choose to not do that, and instead follow Apple's behaviour here, and return 10.16 when
-/// compiled with an older SDK; the user should instead upgrade their tooling.
+/// 我們選擇不這樣做，而是遵循 Apple 的行為，在使用較舊 SDK 編譯時回傳 10.16；
+/// 使用者應改為升級其工具鏈。
 ///
-/// NOTE: `rustc` currently doesn't set the right SDK version when linking with ld64, so this will
-/// have the wrong behaviour with `-Clinker=ld` on x86_64. But that's a `rustc` bug:
+/// 注意：`rustc` 目前在與 ld64 連結時未設定正確的 SDK 版本，
+/// 因此在 x86_64 上使用 `-Clinker=ld` 時會有錯誤的行為。但這是 `rustc` 的 bug：
 /// <https://github.com/rust-lang/rust/issues/129432>
 #[inline]
 fn current_version() -> OSVersion {
@@ -83,14 +81,14 @@ fn current_version() -> OSVersion {
     }
 }
 
-/// Look up the os version.
+/// 查詢作業系統版本。
 ///
-/// # Aborts
+/// # 中止
 ///
-/// Aborts if reading or parsing the version fails (or if the system was out of memory).
+/// 若讀取或解析版本失敗（或系統記憶體不足）時中止。
 ///
-/// We deliberately choose to abort, as having this silently return an invalid OS version would be
-/// impossible for a user to debug.
+/// 我們刻意選擇中止，因為若讓此函式靜默地回傳無效的作業系統版本，
+/// 將使使用者無法除錯。
 // The lookup is costly and should be on the cold path because of the cache in `current_version`.
 #[cold]
 // Micro-optimization: We use `extern "C"` to abort on panic, allowing `current_version` (inlined)
@@ -104,9 +102,9 @@ extern "C" fn lookup_version() -> NonZero<OSVersion> {
     NonZero::new(version).expect("version cannot be 0.0.0")
 }
 
-/// Read the version from `kern.osproductversion` or `kern.iossupportversion`.
+/// 從 `kern.osproductversion` 或 `kern.iossupportversion` 讀取版本。
 ///
-/// This is faster than `version_from_plist`, since it doesn't need to invoke `dlsym`.
+/// 這比 `version_from_plist` 更快，因為不需要呼叫 `dlsym`。
 fn version_from_sysctl() -> Option<OSVersion> {
     // This won't work in the simulator, as `kern.osproductversion` returns the host macOS version,
     // and `kern.iossupportversion` returns the host macOS' iOSSupportVersion (while you can run
@@ -178,22 +176,21 @@ fn version_from_sysctl() -> Option<OSVersion> {
     sysctl_version(c"kern.osproductversion")
 }
 
-/// Look up the current OS version(s) from `/System/Library/CoreServices/SystemVersion.plist`.
+/// 從 `/System/Library/CoreServices/SystemVersion.plist` 查詢目前的作業系統版本。
 ///
-/// More specifically, from the `ProductVersion` and `iOSSupportVersion` keys, and from
-/// `$IPHONE_SIMULATOR_ROOT/System/Library/CoreServices/SystemVersion.plist` on the simulator.
+/// 更具體地說，從 `ProductVersion` 和 `iOSSupportVersion` 鍵查詢，
+/// 以及在模擬器上從 `$IPHONE_SIMULATOR_ROOT/System/Library/CoreServices/SystemVersion.plist` 查詢。
 ///
-/// This file was introduced in macOS 10.3, which is well below the minimum supported version by
-/// `rustc`, which is (at the time of writing) macOS 10.12.
+/// 此檔案在 macOS 10.3 中引入，遠低於 `rustc` 支援的最低版本
+///（截至撰寫時為 macOS 10.12）。
 ///
-/// # Implementation
+/// # 實作
 ///
-/// We do roughly the same thing in here as `compiler-rt`, and dynamically look up CoreFoundation
-/// utilities for parsing PLists (to avoid having to re-implement that in here, as pulling in a full
-/// PList parser into `std` seems costly).
+/// 我們在此大致做與 `compiler-rt` 相同的事，動態查找 CoreFoundation 工具以解析 PList
+///（以避免在此重新實作，因為將完整的 PList 解析器納入 `std` 似乎代價太高）。
 ///
-/// If this is found to be undesirable, we _could_ possibly hack it by parsing the PList manually
-/// (it seems to use the plain-text "xml1" encoding/format in all versions), but that seems brittle.
+/// 若發現這不理想，我們_可能_可以手動解析 PList（所有版本似乎都使用純文字 "xml1" 編碼/格式），
+/// 但那看起來很脆弱。
 fn version_from_plist() -> OSVersion {
     // Read `SystemVersion.plist`. Always present on Apple platforms, reading it cannot fail.
     let path = root_relative("/System/Library/CoreServices/SystemVersion.plist");
@@ -202,9 +199,9 @@ fn version_from_plist() -> OSVersion {
     parse_version_from_plist(&cf_handle, &plist_buffer)
 }
 
-/// Parse OS version from the given PList.
+/// 從給定的 PList 解析作業系統版本。
 ///
-/// Split out from [`version_from_plist`] to allow for testing.
+/// 從 [`version_from_plist`][version_from_plist] 中分離出來以便於測試。
 fn parse_version_from_plist(cf_handle: &CFHandle, plist_buffer: &[u8]) -> OSVersion {
     let plist_data = unsafe {
         cf_handle.CFDataCreateWithBytesNoCopy(
@@ -255,7 +252,7 @@ fn parse_version_from_plist(cf_handle: &CFHandle, plist_buffer: &[u8]) -> OSVers
         .expect("expected ProductVersion in SystemVersion.plist")
 }
 
-/// Look up a string key in a CFDictionary, and convert it to an [`OSVersion`].
+/// 在 CFDictionary 中查詢字串鍵，並將其轉換為 [`OSVersion`][OSVersion]。
 unsafe fn string_version_key(
     cf_handle: &CFHandle,
     plist: CFDictionaryRef,
@@ -310,7 +307,7 @@ unsafe fn string_version_key(
     }))
 }
 
-/// Parse an OS version from a bytestring like b"10.1" or b"14.3.7".
+/// 從位元組字串（如 b"10.1" 或 b"14.3.7"）解析作業系統版本。
 fn parse_os_version(version: &[u8]) -> Result<OSVersion, ParseIntError> {
     if let Some((major, minor)) = version.split_once(|&b| b == b'.') {
         let major = u16::from_ascii(major)?;
@@ -328,7 +325,7 @@ fn parse_os_version(version: &[u8]) -> Result<OSVersion, ParseIntError> {
     }
 }
 
-/// Get a path relative to the root directory in which all files for the current env are located.
+/// 取得相對於當前環境中所有檔案所在根目錄的路徑。
 fn root_relative(path: &str) -> Cow<'_, Path> {
     if cfg!(target_abi = "sim") {
         let mut root = PathBuf::from(env::var_os("IPHONE_SIMULATOR_ROOT").expect(

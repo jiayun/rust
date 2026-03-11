@@ -872,10 +872,9 @@ mod uefi_command_internal {
     }
 }
 
-/// Create a map of environment variable changes. Allows efficient setting and rolling back of
-/// environment variable changes.
+/// 建立環境變數變更的映射表。允許有效率地設定和回滾環境變數的變更。
 ///
-/// Entry: (Old Value, New Value)
+/// 項目：（舊值，新值）
 fn env_changes(env: &CommandEnv) -> Option<BTreeMap<EnvKey, (Option<OsString>, Option<OsString>)>> {
     if env.is_unchanged() {
         return None;

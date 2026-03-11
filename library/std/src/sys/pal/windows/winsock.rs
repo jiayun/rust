@@ -6,8 +6,8 @@ use crate::{io, mem};
 
 static WSA_STARTED: Atomic<bool> = Atomic::<bool>::new(false);
 
-/// Checks whether the Windows socket interface has been started already, and
-/// if not, starts it.
+/// 檢查 Windows 套接字介面是否已啟動，
+/// 若尚未啟動則將其啟動。
 #[inline]
 pub fn startup() {
     if !WSA_STARTED.load(Relaxed) {
@@ -38,7 +38,7 @@ pub fn cleanup() {
     // See #141799.
 }
 
-/// Returns the last error from the Windows socket interface.
+/// 回傳 Windows 套接字介面的最後一個錯誤。
 pub fn last_error() -> io::Error {
     io::Error::from_raw_os_error(unsafe { c::WSAGetLastError() })
 }
@@ -58,19 +58,19 @@ macro_rules! impl_is_minus_one {
 
 impl_is_minus_one! { i8 i16 i32 i64 isize }
 
-/// Checks if the signed integer is the Windows constant `SOCKET_ERROR` (-1)
-/// and if so, returns the last error from the Windows socket interface. This
-/// function must be called before another call to the socket API is made.
+/// 檢查有號整數是否為 Windows 常數 `SOCKET_ERROR` (-1)，
+/// 若是則回傳 Windows 套接字介面的最後一個錯誤。
+/// 此函式必須在下一次呼叫套接字 API 之前被呼叫。
 pub fn cvt<T: IsMinusOne>(t: T) -> io::Result<T> {
     if t.is_minus_one() { Err(last_error()) } else { Ok(t) }
 }
 
-/// A variant of `cvt` for `getaddrinfo` which return 0 for a success.
+/// 適用於 `getaddrinfo` 的 `cvt` 變體，成功時回傳 0。
 pub fn cvt_gai(err: c_int) -> io::Result<()> {
     if err == 0 { Ok(()) } else { Err(last_error()) }
 }
 
-/// Just to provide the same interface as sys/pal/unix/net.rs
+/// 僅為提供與 sys/pal/unix/net.rs 相同的介面。
 pub fn cvt_r<T, F>(mut f: F) -> io::Result<T>
 where
     T: IsMinusOne,

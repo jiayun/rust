@@ -2,25 +2,23 @@ use crate::ffi::{CStr, CString, c_char};
 use crate::ops::Index;
 use crate::{fmt, mem, ptr};
 
-/// Helper type to manage ownership of the strings within a C-style array.
+/// 用於管理 C 風格陣列中字串所有權的輔助型別。
 ///
-/// This type manages an array of C-string pointers terminated by a null
-/// pointer. The pointer to the array (as returned by `as_ptr`) can be used as
-/// a value of `argv` or `environ`.
+/// 此型別管理一個以空指標終止的 C 字串指標陣列。
+/// 指向該陣列的指標（由 `as_ptr` 回傳）可用作 `argv` 或 `environ` 的值。
 pub struct CStringArray {
     ptrs: Vec<*const c_char>,
 }
 
 impl CStringArray {
-    /// Creates a new `CStringArray` with enough capacity to hold `capacity`
-    /// strings.
+    /// 建立一個新的 `CStringArray`，其容量足以容納 `capacity` 個字串。
     pub fn with_capacity(capacity: usize) -> Self {
         let mut result = CStringArray { ptrs: Vec::with_capacity(capacity + 1) };
         result.ptrs.push(ptr::null());
         result
     }
 
-    /// Replace the string at position `index`.
+    /// 替換位置 `index` 處的字串。
     pub fn write(&mut self, index: usize, item: CString) {
         let argc = self.ptrs.len() - 1;
         let ptr = &mut self.ptrs[..argc][index];
@@ -32,7 +30,7 @@ impl CStringArray {
         drop(unsafe { CString::from_raw(old.cast_mut()) });
     }
 
-    /// Push an additional string to the array.
+    /// 向陣列中推入一個額外的字串。
     pub fn push(&mut self, item: CString) {
         let argc = self.ptrs.len() - 1;
         // Replace the null pointer at the end of the array...
@@ -41,12 +39,12 @@ impl CStringArray {
         self.ptrs.push(ptr::null());
     }
 
-    /// Returns a pointer to the C-string array managed by this type.
+    /// 回傳指向此型別所管理的 C 字串陣列的指標。
     pub fn as_ptr(&self) -> *const *const c_char {
         self.ptrs.as_ptr()
     }
 
-    /// Returns an iterator over all `CStr`s contained in this array.
+    /// 回傳一個迭代器，遍歷此陣列中包含的所有 `CStr`。
     pub fn iter(&self) -> CStringIter<'_> {
         CStringIter { iter: self.ptrs[..self.ptrs.len() - 1].iter() }
     }
@@ -85,7 +83,7 @@ impl Drop for CStringArray {
     }
 }
 
-/// An iterator over all `CStr`s contained in a `CStringArray`.
+/// 遍歷 `CStringArray` 中所有 `CStr` 的迭代器。
 #[derive(Clone)]
 pub struct CStringIter<'a> {
     iter: crate::slice::Iter<'a, *const c_char>,

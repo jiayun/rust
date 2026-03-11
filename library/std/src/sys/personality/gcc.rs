@@ -1,40 +1,29 @@
-//! Implementation of panics backed by libgcc/libunwind (in some form).
+//! 由 libgcc/libunwind（某種形式）支援的 panic 實作。
 //!
-//! For background on exception handling and stack unwinding please see
-//! "Exception Handling in LLVM" (llvm.org/docs/ExceptionHandling.html) and
-//! documents linked from it.
-//! These are also good reads:
+//! 關於例外處理和堆疊展開的背景知識，請參閱
+//! "Exception Handling in LLVM"（llvm.org/docs/ExceptionHandling.html）及其連結的文件。
+//! 以下也是很好的閱讀材料：
 //!  * <https://itanium-cxx-abi.github.io/cxx-abi/abi-eh.html>
 //!  * <https://nicolasbrailo.github.io/blog/projects_texts/13exceptionsunderthehood.html>
 //!  * <https://www.airs.com/blog/index.php?s=exception+frames>
 //!
-//! ## A brief summary
+//! ## 簡要摘要
 //!
-//! Exception handling happens in two phases: a search phase and a cleanup
-//! phase.
+//! 例外處理分兩個階段進行：搜尋階段和清理階段。
 //!
-//! In both phases the unwinder walks stack frames from top to bottom using
-//! information from the stack frame unwind sections of the current process's
-//! modules ("module" here refers to an OS module, i.e., an executable or a
-//! dynamic library).
+//! 在兩個階段中，展開器都使用當前行程模組（此處的「模組」指的是作業系統模組，
+//! 即可執行檔或動態函式庫）的堆疊幀展開段中的資訊，從頂部到底部遍歷堆疊幀。
 //!
-//! For each stack frame, it invokes the associated "personality routine", whose
-//! address is also stored in the unwind info section.
+//! 對於每個堆疊幀，它會呼叫相關的「個性例程」，其位址也儲存在展開資訊段中。
 //!
-//! In the search phase, the job of a personality routine is to examine
-//! exception object being thrown, and to decide whether it should be caught at
-//! that stack frame. Once the handler frame has been identified, cleanup phase
-//! begins.
+//! 在搜尋階段，個性例程的工作是檢查被拋出的例外物件，並決定是否應在該堆疊幀中
+//! 捕獲它。一旦識別出處理器幀，清理階段開始。
 //!
-//! In the cleanup phase, the unwinder invokes each personality routine again.
-//! This time it decides which (if any) cleanup code needs to be run for
-//! the current stack frame. If so, the control is transferred to a special
-//! branch in the function body, the "landing pad", which invokes destructors,
-//! frees memory, etc. At the end of the landing pad, control is transferred
-//! back to the unwinder and unwinding resumes.
+//! 在清理階段，展開器再次呼叫每個個性例程。這次它決定當前堆疊幀需要執行哪些
+//! 清理程式碼（如果有的話）。若有，控制權將轉移到函式體中的特殊分支——「著陸墊」，
+//! 它呼叫解構子、釋放記憶體等。在著陸墊結束時，控制權轉回展開器，展開繼續進行。
 //!
-//! Once stack has been unwound down to the handler frame level, unwinding stops
-//! and the last personality routine transfers control to the catch block.
+//! 一旦堆疊被展開到處理器幀層級，展開停止，最後一個個性例程將控制權轉移到 catch 區塊。
 #![forbid(unsafe_op_in_unsafe_fn)]
 
 use unwind as uw;
@@ -99,11 +88,10 @@ cfg_select! {
         not(target_vendor = "apple"),
         not(target_os = "netbsd"),
     ) => {
-        /// personality fn called by [ARM EHABI][armeabi-eh]
+        /// 由 [ARM EHABI][armeabi-eh] 呼叫的個性函式
         ///
-        /// 32-bit ARM on iOS/tvOS/watchOS does not use ARM EHABI, it uses
-        /// either "setjmp-longjmp" unwinding or DWARF CFI unwinding, which is
-        /// handled by the default routine.
+        /// iOS/tvOS/watchOS 上的 32 位元 ARM 不使用 ARM EHABI，它使用
+        /// "setjmp-longjmp" 展開或 DWARF CFI 展開，由預設例程處理。
         ///
         /// [armeabi-eh]: https://web.archive.org/web/20190728160938/https://infocenter.arm.com/help/topic/com.arm.doc.ihi0038b/IHI0038B_ehabi.pdf
         #[lang = "eh_personality"]
@@ -204,8 +192,8 @@ cfg_select! {
         }
     }
     _ => {
-        /// Default personality routine, which is used directly on most targets
-        /// and indirectly on Windows x86_64 and AArch64 via SEH.
+        /// 預設個性例程，在大多數目標上直接使用，在 Windows x86_64 和 AArch64 上
+        /// 透過 SEH 間接使用。
         unsafe extern "C" fn rust_eh_personality_impl(
             version: c_int,
             actions: uw::_Unwind_Action,
@@ -253,10 +241,10 @@ cfg_select! {
                 all(windows, any(target_arch = "aarch64", target_arch = "x86_64"), target_env = "gnu"),
                 target_os = "cygwin",
             ) => {
-                /// personality fn called by [Windows Structured Exception Handling][windows-eh]
+                /// 由 [Windows 結構化例外處理][windows-eh] 呼叫的個性函式
                 ///
-                /// On x86_64 and AArch64 MinGW targets, the unwinding mechanism is SEH,
-                /// however the unwind handler data (aka LSDA) uses GCC-compatible encoding
+                /// 在 x86_64 和 AArch64 MinGW 目標上，展開機制是 SEH，
+                /// 然而展開處理器資料（即 LSDA）使用 GCC 相容的編碼
                 ///
                 /// [windows-eh]: https://learn.microsoft.com/en-us/cpp/cpp/structured-exception-handling-c-cpp?view=msvc-170
                 #[lang = "eh_personality"]
@@ -282,17 +270,14 @@ cfg_select! {
                 }
             }
             _ => {
-                /// personality fn called by [Itanium C++ ABI Exception Handling][itanium-eh]
+                /// 由 [Itanium C++ ABI 例外處理][itanium-eh] 呼叫的個性函式
                 ///
-                /// The personality routine for most non-Windows targets. This will be called by
-                /// the unwinding library:
-                /// - "In the search phase, the framework repeatedly calls the personality routine,
-                ///   with the _UA_SEARCH_PHASE flag as described below, first for the current PC
-                ///   and register state, and then unwinding a frame to a new PC at each step..."
-                /// - "If the search phase reports success, the framework restarts in the cleanup
-                ///    phase. Again, it repeatedly calls the personality routine, with the
-                ///   _UA_CLEANUP_PHASE flag as described below, first for the current PC and
-                ///   register state, and then unwinding a frame to a new PC at each step..."i
+                /// 大多數非 Windows 目標的個性例程。展開函式庫將呼叫此函式：
+                /// - 「在搜尋階段，框架以下述 _UA_SEARCH_PHASE 旗標重複呼叫個性例程，
+                ///   首先針對當前 PC 和暫存器狀態，然後在每一步展開一個幀到新的 PC……」
+                /// - 「如果搜尋階段報告成功，框架在清理階段重新啟動。同樣地，它以
+                ///   下述 _UA_CLEANUP_PHASE 旗標重複呼叫個性例程，首先針對當前 PC 和
+                ///   暫存器狀態，然後在每一步展開一個幀到新的 PC……」
                 ///
                 /// [itanium-eh]: https://itanium-cxx-abi.github.io/cxx-abi/abi-eh.html
                 #[lang = "eh_personality"]

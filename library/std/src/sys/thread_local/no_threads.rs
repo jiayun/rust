@@ -1,5 +1,5 @@
-//! On some targets like wasm there's no threads, so no need to generate
-//! thread locals and we can instead just use plain statics!
+//! 在某些目標平台（如 wasm）上沒有執行緒，因此無需產生執行緒區域變數，
+//! 可以直接使用普通的靜態變數！
 
 use crate::cell::{Cell, UnsafeCell};
 use crate::mem::MaybeUninit;
@@ -73,11 +73,9 @@ impl<T> LazyStorage<T> {
         }
     }
 
-    /// Gets a pointer to the TLS value, potentially initializing it with the
-    /// provided parameters.
+    /// 取得指向 TLS 值的指標，若有需要則以提供的參數進行初始化。
     ///
-    /// The resulting pointer may not be used after reentrant inialialization
-    /// has occurred.
+    /// 回傳的指標在重入初始化發生後不得繼續使用。
     #[inline]
     pub fn get(&'static self, i: Option<&mut Option<T>>, f: impl FnOnce() -> T) -> *const T {
         if self.state.get() == State::Alive {

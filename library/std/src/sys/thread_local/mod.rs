@@ -1,18 +1,15 @@
-//! Implementation of the `thread_local` macro.
+//! `thread_local` 巨集的實作。
 //!
-//! There are three different thread-local implementations:
-//! * Some targets lack threading support, and hence have only one thread, so
-//!   the TLS data is stored in a normal `static`.
-//! * Some targets support TLS natively via the dynamic linker and C runtime.
-//! * On some targets, the OS provides a library-based TLS implementation. The
-//!   TLS data is heap-allocated and referenced using a TLS key.
+//! 有三種不同的執行緒本地實作：
+//! * 某些目標缺乏執行緒支援，因此只有一個執行緒，TLS 資料儲存在普通的 `static` 中。
+//! * 某些目標透過動態連結器和 C 執行時期原生支援 TLS。
+//! * 在某些目標上，作業系統提供基於函式庫的 TLS 實作。
+//!   TLS 資料在堆積上配置，並使用 TLS 鍵來參照。
 //!
-//! Each implementation provides a macro which generates the `LocalKey` `const`
-//! used to reference the TLS variable, along with the necessary helper structs
-//! to track the initialization/destruction state of the variable.
+//! 每個實作都提供一個巨集，生成用於參照 TLS 變數的 `LocalKey` `const`，以及追蹤
+//! 變數初始化/銷毀狀態所需的輔助結構。
 //!
-//! Additionally, this module contains abstractions for the OS interfaces used
-//! for these implementations.
+//! 此外，此模組包含這些實作所用作業系統介面的抽象層。
 
 #![cfg_attr(test, allow(unused))]
 #![doc(hidden)]
@@ -47,13 +44,11 @@ cfg_select! {
     }
 }
 
-/// The native TLS implementation needs a way to register destructors for its data.
-/// This module contains platform-specific implementations of that register.
+/// 原生 TLS 實作需要一種為其資料註冊解構子的方式。
+/// 此模組包含該註冊的平台特定實作。
 ///
-/// It turns out however that most platforms don't have a way to register a
-/// destructor for each variable. On these platforms, we keep track of the
-/// destructors ourselves and register (through the [`guard`] module) only a
-/// single callback that runs all of the destructors in the list.
+/// 然而，事實證明大多數平台沒有辦法為每個變數註冊解構子。在這些平台上，
+/// 我們自己追蹤解構子，並（透過 [`guard`] 模組）只註冊一個執行所有解構子列表的回呼。
 #[cfg(all(target_thread_local, not(all(target_family = "wasm", not(target_feature = "atomics")))))]
 pub(crate) mod destructors {
     cfg_select! {
@@ -79,9 +74,11 @@ pub(crate) mod destructors {
     }
 }
 
-/// This module provides a way to schedule the execution of the destructor list
-/// and the [runtime cleanup](crate::rt::thread_cleanup) function. Calling `enable`
-/// should ensure that these functions are called at the right times.
+/// 此模組提供了一種排程執行解構子列表和[執行時期清理][runtime cleanup]
+/// （`crate::rt::thread_cleanup`）函式的方法。呼叫 `enable` 應確保這些函式
+/// 在正確的時機被呼叫。
+///
+/// [runtime cleanup]: crate::rt::thread_cleanup
 pub(crate) mod guard {
     cfg_select! {
         all(target_thread_local, target_vendor = "apple") => {
@@ -134,12 +131,11 @@ pub(crate) mod guard {
     }
 }
 
-/// `const`-creatable TLS keys.
+/// 可以以 `const` 方式建立的 TLS 鍵。
 ///
-/// Most OSs without native TLS will provide a library-based way to create TLS
-/// storage. For each TLS variable, we create a key, which can then be used to
-/// reference an entry in a thread-local table. This then associates each key
-/// with a pointer which we can get and set to store our data.
+/// 大多數沒有原生 TLS 的作業系統都會提供基於函式庫的方式來建立 TLS 儲存。
+/// 對於每個 TLS 變數，我們建立一個鍵，然後可以用它來參照執行緒本地表中的條目。
+/// 這將每個鍵與一個指標關聯，我們可以取得和設定這個指標來儲存我們的資料。
 pub(crate) mod key {
     cfg_select! {
         any(
@@ -199,9 +195,8 @@ pub(crate) mod key {
     }
 }
 
-/// Run a callback in a scenario which must not unwind (such as a `extern "C"
-/// fn` declared in a user crate). If the callback unwinds anyway, then
-/// `rtabort` with a message about thread local panicking on drop.
+/// 在不能展開的情境中（例如使用者 crate 中宣告的 `extern "C" fn`）執行回呼。
+/// 若回呼無論如何都展開，則以關於執行緒本地在 drop 時 panic 的訊息 `rtabort`。
 #[inline]
 #[allow(dead_code)]
 fn abort_on_dtor_unwind(f: impl FnOnce()) {

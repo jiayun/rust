@@ -1,33 +1,27 @@
-//! Thread local support for platforms with native TLS.
+//! 支援原生 TLS 的平台的執行緒本地支援。
 //!
-//! To achieve the best performance, we choose from four different types for
-//! the TLS variable, depending on the method of initialization used (`const`
-//! or lazy) and the drop requirements of the stored type:
+//! 為了達到最佳效能，我們根據所使用的初始化方法（`const` 或延遲初始化）以及所儲存
+//! 型別的 drop 要求，從四種不同的型別中選擇 TLS 變數：
 //!
 //! |         | `Drop`               | `!Drop`             |
 //! |--------:|:--------------------:|:-------------------:|
 //! | `const` | `EagerStorage<T>`    | `T`                 |
 //! | lazy    | `LazyStorage<T, ()>` | `LazyStorage<T, !>` |
 //!
-//! For `const` initialization and `!Drop` types, we simply use `T` directly,
-//! but for other situations, we implement a state machine to handle
-//! initialization of the variable and its destructor and destruction.
-//! Upon accessing the TLS variable, the current state is compared:
+//! 對於 `const` 初始化和 `!Drop` 型別，我們直接使用 `T`，
+//! 但對於其他情況，我們實作一個狀態機來處理變數的初始化及其解構子和銷毀。
+//! 存取 TLS 變數時，會比較當前狀態：
 //!
-//! 1. If the state is `Initial`, initialize the storage, transition the state
-//!    to `Alive` and (if applicable) register the destructor, and return a
-//!    reference to the value.
-//! 2. If the state is `Alive`, initialization was previously completed, so
-//!    return a reference to the value.
-//! 3. If the state is `Destroyed`, the destructor has been run already, so
-//!    return [`None`].
+//! 1. 若狀態為 `Initial`，初始化儲存，將狀態轉換為 `Alive`，並（若適用）
+//!    註冊解構子，然後回傳值的參照。
+//! 2. 若狀態為 `Alive`，表示初始化之前已完成，回傳值的參照。
+//! 3. 若狀態為 `Destroyed`，解構子已執行，回傳 [`None`]。
 //!
-//! The TLS destructor sets the state to `Destroyed` and drops the current value.
+//! TLS 解構子將狀態設定為 `Destroyed` 並 drop 當前值。
 //!
-//! To simplify the code, we make `LazyStorage` generic over the destroyed state
-//! and use the `!` type (never type) as type parameter for `!Drop` types. This
-//! eliminates the `Destroyed` state for these values, which can allow more niche
-//! optimizations to occur for the `State` enum. For `Drop` types, `()` is used.
+//! 為了簡化程式碼，我們讓 `LazyStorage` 對 destroyed 狀態是泛型的，並使用 `!` 型別
+//! （never 型別）作為 `!Drop` 型別的型別參數。這消除了這些值的 `Destroyed` 狀態，
+//! 可以讓 `State` 列舉進行更多的空位最佳化。對於 `Drop` 型別，使用 `()`。
 
 use crate::cell::Cell;
 use crate::ptr;

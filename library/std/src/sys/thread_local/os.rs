@@ -90,9 +90,8 @@ pub macro thread_local_inner {
     },
 }
 
-/// Use a regular global static to store this key; the state provided will then be
-/// thread-local.
-/// INVARIANT: ALIGN must be a valid alignment, and no less than `value_align::<T>`.
+/// 使用一個普通的全域靜態變數來儲存此鍵；所提供的狀態將會是執行緒區域的。
+/// 不變式：ALIGN 必須是有效的對齊值，且不得小於 `value_align::<T>`。
 #[allow(missing_debug_implementations)]
 pub struct Storage<T, const ALIGN: usize> {
     key: LazyKey,
@@ -113,7 +112,7 @@ pub const fn value_align<T: 'static>() -> usize {
     crate::mem::align_of::<Value<T>>()
 }
 
-/// Equivalent to `Box<Value<T>, System>`, but potentially over-aligned.
+/// 等同於 `Box<Value<T>, System>`，但可能具有更大的對齊要求。
 struct AlignedSystemBox<T: 'static, const ALIGN: usize> {
     ptr: NonNull<Value<T>>,
 }
@@ -174,12 +173,10 @@ impl<T: 'static, const ALIGN: usize> Storage<T, ALIGN> {
         Storage { key: LazyKey::new(Some(destroy_value::<T, ALIGN>)), marker: PhantomData }
     }
 
-    /// Gets a pointer to the TLS value, potentially initializing it with the
-    /// provided parameters. If the TLS variable has been destroyed, a null
-    /// pointer is returned.
+    /// 取得指向 TLS 值的指標，若有需要則以提供的參數進行初始化。
+    /// 若 TLS 變數已被銷毀，則回傳空指標。
     ///
-    /// The resulting pointer may not be used after reentrant inialialization
-    /// or thread destruction has occurred.
+    /// 回傳的指標在重入初始化或執行緒解構發生後不得繼續使用。
     pub fn get(&'static self, i: Option<&mut Option<T>>, f: impl FnOnce() -> T) -> *const T {
         let key = self.key.force();
         let ptr = unsafe { get(key) as *mut Value<T> };
@@ -194,8 +191,8 @@ impl<T: 'static, const ALIGN: usize> Storage<T, ALIGN> {
     }
 
     /// # Safety
-    /// * `key` must be the result of calling `self.key.force()`
-    /// * `ptr` must be the current value associated with `key`.
+    /// * `key` 必須是呼叫 `self.key.force()` 所回傳的結果。
+    /// * `ptr` 必須是目前與 `key` 相關聯的值。
     unsafe fn try_initialize(
         key: Key,
         ptr: *mut Value<T>,

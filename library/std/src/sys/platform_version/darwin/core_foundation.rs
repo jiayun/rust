@@ -1,4 +1,4 @@
-//! Minimal utilities for interfacing with a dynamically loaded CoreFoundation.
+//! 與動態載入的 CoreFoundation 介接的最小工具集。
 #![allow(non_snake_case, non_upper_case_globals)]
 use super::root_relative;
 use crate::ffi::{CStr, c_char, c_void};
@@ -29,14 +29,12 @@ pub(super) const kCFStringEncodingUTF8: CFStringEncoding = 0x08000100;
 // CoreFoundation/CFDictionary.h
 pub(super) type CFDictionaryRef = CFTypeRef;
 
-/// An open handle to the dynamically loaded CoreFoundation framework.
+/// 一個指向動態載入的 CoreFoundation 框架的開放句柄。
 ///
-/// This is `dlopen`ed, and later `dlclose`d. This is done to try to avoid
-/// "leaking" the CoreFoundation symbols to the rest of the user's binary if
-/// they decided to not link CoreFoundation themselves.
+/// 此句柄透過 `dlopen` 開啟，之後以 `dlclose` 關閉。這樣做是為了盡量避免在使用者
+/// 決定不自行連結 CoreFoundation 的情況下，將 CoreFoundation 符號「洩漏」到其二進位檔的其餘部分。
 ///
-/// It is also faster to look up symbols directly via this handle than with
-/// `RTLD_DEFAULT`.
+/// 透過此句柄直接查找符號也比使用 `RTLD_DEFAULT` 更快。
 pub(super) struct CFHandle(*mut c_void);
 
 macro_rules! dlsym_fn {
@@ -71,7 +69,7 @@ macro_rules! dlsym_fn {
 }
 
 impl CFHandle {
-    /// Link to the CoreFoundation dylib, and look up symbols from that.
+    /// 連結至 CoreFoundation 動態函式庫，並從中查找符號。
     pub(super) fn new() -> Self {
         // We explicitly use non-versioned path here, to allow this to work on older iOS devices.
         let cf_path =

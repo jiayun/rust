@@ -145,10 +145,9 @@ fn socket_addr_v6_from_c(addr: c::sockaddr_in6) -> SocketAddrV6 {
     )
 }
 
-/// A type with the same memory layout as `c::sockaddr`. Used in converting Rust level
-/// SocketAddr* types into their system representation. The benefit of this specific
-/// type over using `c::sockaddr_storage` is that this type is exactly as large as it
-/// needs to be and not a lot larger. And it can be initialized more cleanly from Rust.
+/// 與 `c::sockaddr` 具有相同記憶體佈局的型別。用於將 Rust 層級的 SocketAddr* 型別
+/// 轉換為其系統表示形式。相比使用 `c::sockaddr_storage`，此型別的優點在於
+/// 其大小恰好是所需的大小而非更大，且可從 Rust 更乾淨地初始化。
 #[repr(C)]
 union SocketAddrCRepr {
     v4: c::sockaddr_in,
@@ -181,11 +180,10 @@ fn addr_family(addr: &SocketAddr) -> c_int {
     }
 }
 
-/// Converts the C socket address stored in `storage` to a Rust `SocketAddr`.
+/// 將儲存在 `storage` 中的 C socket 位址轉換為 Rust 的 `SocketAddr`。
 ///
-/// # Safety
-/// * `storage` must contain a valid C socket address whose length is no larger
-///   than `len`.
+/// # 安全性
+/// * `storage` 必須包含一個有效的 C socket 位址，其長度不得超過 `len`。
 unsafe fn socket_addr_from_c(
     storage: *const c::sockaddr_storage,
     len: usize,
@@ -211,10 +209,10 @@ unsafe fn socket_addr_from_c(
 // sockaddr and misc bindings
 ////////////////////////////////////////////////////////////////////////////////
 
-/// Sets the value of a socket option.
+/// 設定 socket 選項的值。
 ///
-/// # Safety
-/// `T` must be the type associated with the given socket option.
+/// # 安全性
+/// `T` 必須是與給定 socket 選項相關聯的型別。
 pub unsafe fn setsockopt<T>(
     sock: &Socket,
     level: c_int,
@@ -240,10 +238,10 @@ pub unsafe fn setsockopt<T>(
     Ok(())
 }
 
-/// Gets the value of a socket option.
+/// 取得 socket 選項的值。
 ///
-/// # Safety
-/// `T` must be the type associated with the given socket option.
+/// # 安全性
+/// `T` 必須是與給定 socket 選項相關聯的型別。
 pub unsafe fn getsockopt<T: Copy>(
     sock: &Socket,
     level: c_int,
@@ -272,13 +270,12 @@ pub unsafe fn getsockopt<T: Copy>(
     Ok(unsafe { option_value.assume_init() })
 }
 
-/// Wraps a call to a platform function that returns a socket address.
+/// 包裝對平台函數的呼叫，該函數回傳一個 socket 位址。
 ///
-/// # Safety
-/// * if `f` returns a success (i.e. `cvt` returns `Ok` when called on the
-///   return value), the buffer provided to `f` must have been initialized
-///   with a valid C socket address, the length of which must be written
-///   to the second argument.
+/// # 安全性
+/// * 若 `f` 回傳成功（即對回傳值呼叫 `cvt` 時回傳 `Ok`），
+///   則提供給 `f` 的緩衝區必須已使用有效的 C socket 位址初始化，
+///   且其長度必須已寫入第二個參數。
 unsafe fn sockname<F>(f: F) -> io::Result<SocketAddr>
 where
     F: FnOnce(*mut c::sockaddr, *mut c::socklen_t) -> c_int,

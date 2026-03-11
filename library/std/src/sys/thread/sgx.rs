@@ -55,10 +55,8 @@ mod task_queue {
     }
 }
 
-/// This module provides a synchronization primitive that does not use thread
-/// local variables. This is needed for signaling that a thread has finished
-/// execution. The signal is sent once all TLS destructors have finished at
-/// which point no new thread locals should be created.
+/// 此模組提供一個不使用執行緒區域變數的同步原語。這是為了通知執行緒已完成執行所需的。
+/// 當所有 TLS 解構子完成後，訊號才會被發送，此時不應再建立新的執行緒區域變數。
 pub mod wait_notify {
     use crate::pin::Pin;
     use crate::sync::Arc;
@@ -67,9 +65,8 @@ pub mod wait_notify {
     pub struct Notifier(Arc<Parker>);
 
     impl Notifier {
-        /// Notify the waiter. The waiter is either notified right away (if
-        /// currently blocked in `Waiter::wait()`) or later when it calls the
-        /// `Waiter::wait()` method.
+        /// 通知等待者。等待者要麼立即被通知（若目前正阻塞於 `Waiter::wait()` 中），
+        /// 要麼在其稍後呼叫 `Waiter::wait()` 方法時被通知。
         pub fn notify(self) {
             Pin::new(&*self.0).unpark()
         }
@@ -78,9 +75,8 @@ pub mod wait_notify {
     pub struct Waiter(Arc<Parker>);
 
     impl Waiter {
-        /// Wait for a notification. If `Notifier::notify()` has already been
-        /// called, this will return immediately, otherwise the current thread
-        /// is blocked until notified.
+        /// 等待通知。若 `Notifier::notify()` 已被呼叫，此方法將立即回傳，
+        /// 否則目前執行緒將阻塞直到收到通知。
         pub fn wait(self) {
             // SAFETY:
             // This is only ever called on one thread.

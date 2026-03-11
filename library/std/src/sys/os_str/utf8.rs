@@ -1,4 +1,4 @@
-//! An OsString/OsStr implementation that is guaranteed to be UTF-8.
+//! 保證以 UTF-8 編碼的 OsString/OsStr 實作。
 
 use core::clone::CloneToUninit;
 
@@ -187,26 +187,22 @@ impl Buf {
         self.as_slice().into_rc()
     }
 
-    /// Provides plumbing to `Vec::truncate` without giving full mutable access
-    /// to the `Vec`.
+    /// 提供 `Vec::truncate` 的底層配管，而不賦予對 `Vec` 的完整可變存取權。
     ///
     /// # Safety
     ///
-    /// The length must be at an `OsStr` boundary, according to
-    /// `Slice::check_public_boundary`.
+    /// 長度必須位於 `OsStr` 的邊界上，依據 `Slice::check_public_boundary` 的定義。
     #[inline]
     pub unsafe fn truncate_unchecked(&mut self, len: usize) {
         self.inner.truncate(len);
     }
 
-    /// Provides plumbing to `Vec::extend_from_slice` without giving full
-    /// mutable access to the `Vec`.
+    /// 提供 `Vec::extend_from_slice` 的底層配管，而不賦予對 `Vec` 的完整可變存取權。
     ///
     /// # Safety
     ///
-    /// The slice must be valid for the platform encoding (as described in
-    /// `OsStr::from_encoded_bytes_unchecked`). For this encoding, that means
-    /// `other` must be valid UTF-8.
+    /// 切片必須對平台編碼有效（如 `OsStr::from_encoded_bytes_unchecked` 所述）。
+    /// 對於此編碼，`other` 必須是有效的 UTF-8。
     #[inline]
     pub unsafe fn extend_from_slice_unchecked(&mut self, other: &[u8]) {
         self.inner.push_str(unsafe { str::from_utf8_unchecked(other) });

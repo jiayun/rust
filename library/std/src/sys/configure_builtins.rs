@@ -1,32 +1,28 @@
-//! The configure builtins provides runtime support compiler-builtin features
-//! which require dynamic initialization to work as expected, e.g. aarch64
-//! outline-atomics.
+//! configure_builtins 為需要動態初始化才能正常運作的編譯器內建功能提供執行期支援，
+//! 例如 aarch64 的 outline-atomics。
 
-/// Enable LSE atomic operations at startup, if supported.
+/// 在啟動時啟用 LSE 原子操作（如果支援的話）。
 ///
-/// Linker sections are based on what [`ctor`] does, with priorities to run slightly before user
-/// code:
+/// 連結器節區的設定基於 [`ctor`] 的做法，優先順序設定為略早於使用者程式碼執行：
 ///
-/// - Apple uses the section `__mod_init_func`, `mod_init_funcs` is needed to set
-///   `S_MOD_INIT_FUNC_POINTERS`. There doesn't seem to be a way to indicate priorities.
-/// - Windows uses `.CRT$XCT`, which is run before user constructors (these should use `.CRT$XCU`).
-/// - ELF uses `.init_array` with a priority of 90, which runs before our `ARGV_INIT_ARRAY`
-///   initializer (priority 99). Both are within the 0-100 implementation-reserved range, per docs
-///   for the [`prio-ctor-dtor`] warning, and this matches compiler-rt's `CONSTRUCTOR_PRIORITY`.
+/// - Apple 使用 `__mod_init_func` 節區，需要 `mod_init_funcs` 來設定
+///   `S_MOD_INIT_FUNC_POINTERS`。目前似乎沒有方法指定優先順序。
+/// - Windows 使用 `.CRT$XCT`，在使用者建構子（應使用 `.CRT$XCU`）之前執行。
+/// - ELF 使用優先順序為 90 的 `.init_array`，在我們的 `ARGV_INIT_ARRAY`
+///   初始化器（優先順序 99）之前執行。根據 [`prio-ctor-dtor`] 警告的文件，
+///   兩者都在 0-100 的實作保留範圍內，這也與 compiler-rt 的 `CONSTRUCTOR_PRIORITY` 相符。
 ///
-/// To save startup time, the initializer is only run if outline atomic routines from
-/// compiler-builtins may be used. If LSE is known to be available then the calls are never
-/// emitted, and if we build the C intrinsics then it has its own initializer using the symbol
-/// `__aarch64_have_lse_atomics`.
+/// 為節省啟動時間，只有在可能使用來自 compiler-builtins 的 outline atomic 常式時
+/// 才會執行初始化器。若已知 LSE 可用，則永遠不會產生相關呼叫；
+/// 若我們建置 C intrinsics，則它有自己的初始化器，使用符號 `__aarch64_have_lse_atomics`。
 ///
-/// Initialization is done in a global constructor to so we get the same behavior regardless of
-/// whether Rust's `init` is used, or if we are in a `dylib` or `no_main` situation (as opposed
-/// to doing it as part of pre-main startup). This also matches C implementations.
+/// 初始化在全域建構子中完成，因此無論是否使用 Rust 的 `init`，
+/// 或者處於 `dylib` 或 `no_main` 的情況（相對於作為 pre-main 啟動的一部分），
+/// 行為都是一致的。這也與 C 的實作相符。
 ///
-/// Ideally `core` would have something similar, but detecting the CPU features requires the
-/// auxiliary vector from the OS. We do the initialization in `std` rather than as part of
-/// `compiler-builtins` because a builtins->std dependency isn't possible, and inlining parts of
-/// `std-detect` would be much messier.
+/// 理想情況下 `core` 也會有類似的機制，但偵測 CPU 功能需要來自作業系統的輔助向量。
+/// 我們在 `std` 中進行初始化，而非作為 `compiler-builtins` 的一部分，
+/// 因為 builtins->std 的依賴是不可能的，且內嵌 `std-detect` 的部分會複雜得多。
 ///
 /// [`ctor`]: https://github.com/mmastrac/rust-ctor/blob/63382b833ddcbfb8b064f4e86bfa1ed4026ff356/shared/src/macros/mod.rs#L522-L534
 /// [`prio-ctor-dtor`]: https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html

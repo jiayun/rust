@@ -82,8 +82,7 @@ impl FromRawFd for process::Stdio {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<OwnedFd> for process::Stdio {
-    /// Takes ownership of a file descriptor and returns a [`Stdio`](process::Stdio)
-    /// that can attach a stream to it.
+    /// 取得檔案描述符的所有權，並回傳一個可將串流附加至其上的 [`Stdio`][process::Stdio]。
     #[inline]
     fn from(fd: OwnedFd) -> process::Stdio {
         let fd = sys::fd::FileDesc::from_inner(fd);
@@ -150,17 +149,16 @@ impl AsFd for crate::process::ChildStdin {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStdin> for OwnedFd {
-    /// Takes ownership of a [`ChildStdin`](crate::process::ChildStdin)'s file descriptor.
+    /// 取得 [`ChildStdin`][crate::process::ChildStdin] 的檔案描述符所有權。
     #[inline]
     fn from(child_stdin: crate::process::ChildStdin) -> OwnedFd {
         child_stdin.into_inner().into_inner()
     }
 }
 
-/// Creates a `ChildStdin` from the provided `OwnedFd`.
+/// 從提供的 `OwnedFd` 建立 `ChildStdin`。
 ///
-/// The provided file descriptor must point to a pipe
-/// with the `CLOEXEC` flag set.
+/// 提供的檔案描述符必須指向一個已設定 `CLOEXEC` 旗標的管道。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedFd> for process::ChildStdin {
     #[inline]
@@ -180,17 +178,16 @@ impl AsFd for crate::process::ChildStdout {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStdout> for OwnedFd {
-    /// Takes ownership of a [`ChildStdout`](crate::process::ChildStdout)'s file descriptor.
+    /// 取得 [`ChildStdout`][crate::process::ChildStdout] 的檔案描述符所有權。
     #[inline]
     fn from(child_stdout: crate::process::ChildStdout) -> OwnedFd {
         child_stdout.into_inner().into_inner()
     }
 }
 
-/// Creates a `ChildStdout` from the provided `OwnedFd`.
+/// 從提供的 `OwnedFd` 建立 `ChildStdout`。
 ///
-/// The provided file descriptor must point to a pipe
-/// with the `CLOEXEC` flag set.
+/// 提供的檔案描述符必須指向一個已設定 `CLOEXEC` 旗標的管道。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedFd> for process::ChildStdout {
     #[inline]
@@ -210,17 +207,16 @@ impl AsFd for crate::process::ChildStderr {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::process::ChildStderr> for OwnedFd {
-    /// Takes ownership of a [`ChildStderr`](crate::process::ChildStderr)'s file descriptor.
+    /// 取得 [`ChildStderr`][crate::process::ChildStderr] 的檔案描述符所有權。
     #[inline]
     fn from(child_stderr: crate::process::ChildStderr) -> OwnedFd {
         child_stderr.into_inner().into_inner()
     }
 }
 
-/// Creates a `ChildStderr` from the provided `OwnedFd`.
+/// 從提供的 `OwnedFd` 建立 `ChildStderr`。
 ///
-/// The provided file descriptor must point to a pipe
-/// with the `CLOEXEC` flag set.
+/// 提供的檔案描述符必須指向一個已設定 `CLOEXEC` 旗標的管道。
 #[stable(feature = "child_stream_from_fd", since = "1.74.0")]
 impl From<OwnedFd> for process::ChildStderr {
     #[inline]

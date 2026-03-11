@@ -1,40 +1,34 @@
-//! # Safe(r) wrappers around Windows API functions.
+//! # 對 Windows API 函式的安全（更安全）封裝。
 //!
-//! This module contains fairly thin wrappers around Windows API functions,
-//! aimed at centralising safety instead of having unsafe blocks spread
-//! throughout higher level code. This makes it much easier to audit FFI safety.
+//! 此模組包含對 Windows API 函式的相當薄的封裝，旨在集中安全性而非將 unsafe 區塊
+//! 分散在高層級程式碼中。這使得審計 FFI 安全性更加容易。
 //!
-//! Not all functions can be made completely safe without more context but in
-//! such cases we should still endeavour to reduce the caller's burden of safety
-//! as much as possible.
+//! 並非所有函式都能在沒有更多上下文的情況下完全安全，但在這種情況下，我們仍應盡力
+//! 減少呼叫者的安全性負擔。
 //!
-//! ## Guidelines for wrappers
+//! ## 封裝準則
 //!
-//! Items here should be named similarly to their raw Windows API name, except
-//! that they follow Rust's case conventions. E.g. function names are
-//! lower_snake_case. The idea here is that it should be easy for a Windows
-//! C/C++ programmer to identify the underlying function that's being wrapped
-//! while not looking too out of place in Rust code.
+//! 此處的項目命名應與原始 Windows API 名稱相似，但遵循 Rust 的大小寫慣例。
+//! 例如函式名稱為 lower_snake_case。這樣做的目的是讓 Windows C/C++ 程式設計師
+//! 能夠輕鬆識別被封裝的底層函式，同時在 Rust 程式碼中看起來不會格格不入。
 //!
-//! Every use of an `unsafe` block must have a related SAFETY comment, even if
-//! it's trivially safe (for example, see `get_last_error`). Public unsafe
-//! functions must document what the caller has to do to call them safely.
+//! 每個 `unsafe` 區塊都必須有相關的 SAFETY 註解，即使它是顯而易見的安全
+//! （例如，參見 `get_last_error`）。公開的 unsafe 函式必須說明呼叫者需要做什麼
+//! 才能安全地呼叫它們。
 //!
-//! Avoid unchecked `as` casts. For integers, either assert that the integer
-//! is in range or use `try_into` instead. For pointers, prefer to use
-//! `ptr.cast::<Type>()` when possible.
+//! 避免未經檢查的 `as` 型別轉換。對於整數，要麼斷言整數在範圍內，要麼改用
+//! `try_into`。對於指標，盡可能使用 `ptr.cast::<Type>()`。
 //!
-//! This module must only depend on core and not on std types as the eventual
-//! hope is to have std depend on sys and not the other way around.
-//! However, some amount of glue code may currently be necessary so such code
-//! should go in sys/pal/windows/mod.rs rather than here. See `IoResult` as an example.
+//! 此模組只能依賴 core 而非 std 型別，因為最終目標是讓 std 依賴 sys 而非相反。
+//! 然而，目前可能需要一些黏合程式碼，這類程式碼應放在 sys/pal/windows/mod.rs 中
+//! 而非此處。參見 `IoResult` 作為範例。
 
 use core::ffi::c_void;
 use core::marker::PhantomData;
 
 use super::c;
 
-/// Creates a null-terminated UTF-16 string from a str.
+/// 從 str 建立以 null 結尾的 UTF-16 字串。
 pub macro wide_str($str:literal) {{
     const _: () = {
         if core::slice::memchr::memchr(0, $str.as_bytes()).is_some() {
@@ -44,7 +38,7 @@ pub macro wide_str($str:literal) {{
     crate::sys::pal::windows::api::utf16!(concat!($str, '\0'))
 }}
 
-/// Creates a UTF-16 string from a str without null termination.
+/// 從 str 建立不含 null 結尾的 UTF-16 字串。
 pub macro utf16($str:expr) {{
     const UTF8: &str = $str;
     const UTF16_LEN: usize = crate::sys::pal::windows::api::utf16_len(UTF8);
@@ -55,7 +49,7 @@ pub macro utf16($str:expr) {{
 #[cfg(test)]
 mod tests;
 
-/// Gets the UTF-16 length of a UTF-8 string, for use in the wide_str macro.
+/// 取得 UTF-8 字串的 UTF-16 長度，供 wide_str 巨集使用。
 pub const fn utf16_len(s: &str) -> usize {
     let s = s.as_bytes();
     let mut i = 0;
@@ -75,9 +69,9 @@ pub const fn utf16_len(s: &str) -> usize {
     len
 }
 
-/// Const convert UTF-8 to UTF-16, for use in the wide_str macro.
+/// 常數轉換 UTF-8 為 UTF-16，供 wide_str 巨集使用。
 ///
-/// Note that this is designed for use in const contexts so is not optimized.
+/// 注意，這是為在常數上下文中使用而設計的，因此未做最佳化。
 pub const fn to_utf16<const UTF16_LEN: usize>(s: &str) -> [u16; UTF16_LEN] {
     let mut output = [0_u16; UTF16_LEN];
     let mut pos = 0;
@@ -130,19 +124,17 @@ pub const fn to_utf16<const UTF16_LEN: usize>(s: &str) -> [u16; UTF16_LEN] {
     output
 }
 
-/// Helper method for getting the size of `T` as a u32.
-/// Errors at compile time if the size would overflow.
+/// 取得 `T` 的大小（以 u32 表示）的輔助方法。
+/// 若大小溢出則在編譯時報錯。
 ///
-/// While a type larger than u32::MAX is unlikely, it is possible if only because of a bug.
-/// However, one key motivation for this function is to avoid the temptation to
-/// use frequent `as` casts. This is risky because they are too powerful.
-/// For example, the following will compile today:
+/// 雖然大於 u32::MAX 的型別不太可能存在，但因為 bug 可能發生。
+/// 此函式的一個主要動機是避免頻繁使用 `as` 型別轉換的誘惑。這有風險，因為它們太強大了。
+/// 例如，以下程式碼今天會編譯通過：
 ///
 /// `size_of::<u64> as u32`
 ///
-/// Note that `size_of` is never actually called, instead a function pointer is
-/// converted to a `u32`. Clippy would warn about this but, alas, it's not run
-/// on the standard library.
+/// 注意 `size_of` 從未被實際呼叫，而是將一個函式指標轉換為 `u32`。Clippy 會對此發出
+/// 警告，但遺憾的是它不在標準函式庫上執行。
 const fn win32_size_of<T: Sized>() -> u32 {
     // Const assert that the size does not exceed u32::MAX.
     // Uses a trait to workaround restriction on using generic types in inner items.
@@ -158,28 +150,26 @@ const fn win32_size_of<T: Sized>() -> u32 {
     T::WIN32_SIZE_OF
 }
 
-/// The `SetFileInformationByHandle` function takes a generic parameter by
-/// making the user specify the type (class), a pointer to the data and its
-/// size. This trait allows attaching that information to a Rust type so that
-/// [`set_file_information_by_handle`] can be called safely.
+/// `SetFileInformationByHandle` 函式透過讓使用者指定型別（類別）、指向資料的指標及其大小
+/// 來接受泛型參數。此 trait 允許將這些資訊附加到 Rust 型別上，以便能夠安全地呼叫
+/// [`set_file_information_by_handle`]。
 ///
-/// This trait is designed so that it can support variable sized types.
-/// However, currently Rust's std only uses fixed sized structures.
+/// 此 trait 的設計支援可變大小的型別。但目前 Rust 的 std 只使用固定大小的結構。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// * `as_ptr` must return a pointer to memory that is readable up to `size` bytes.
-/// * `CLASS` must accurately reflect the type pointed to by `as_ptr`. E.g.
-/// the `FILE_BASIC_INFO` structure has the class `FileBasicInfo`.
+/// * `as_ptr` 必須回傳指向可讀取至 `size` 位元組的記憶體的指標。
+/// * `CLASS` 必須準確反映 `as_ptr` 所指向的型別。例如，
+/// `FILE_BASIC_INFO` 結構具有類別 `FileBasicInfo`。
 pub unsafe trait SetFileInformation {
-    /// The type of information to set.
+    /// 要設定的資訊型別。
     const CLASS: i32;
-    /// A pointer to the file information to set.
+    /// 指向要設定的檔案資訊的指標。
     fn as_ptr(&self) -> *const c_void;
-    /// The size of the type pointed to by `as_ptr`.
+    /// `as_ptr` 所指向的型別的大小。
     fn size(&self) -> u32;
 }
-/// Helper trait for implementing `SetFileInformation` for statically sized types.
+/// 為靜態大小型別實作 `SetFileInformation` 的輔助 trait。
 unsafe trait SizedSetFileInformation: Sized {
     const CLASS: i32;
 }
@@ -236,18 +226,17 @@ pub fn set_file_information_by_handle<T: SetFileInformation>(
     unsafe { set_info(handle, T::CLASS, info.as_ptr(), info.size()) }
 }
 
-/// Gets the error from the last function.
-/// This must be called immediately after the function that sets the error to
-/// avoid the risk of another function overwriting it.
+/// 取得最後一個函式的錯誤。
+/// 必須在設定錯誤的函式之後立即呼叫此函式，以避免另一個函式覆蓋它的風險。
 pub fn get_last_error() -> WinError {
     // SAFETY: This just returns a thread-local u32 and has no other effects.
     unsafe { WinError { code: c::GetLastError() } }
 }
 
-/// An error code as returned by [`get_last_error`].
+/// [`get_last_error`] 回傳的錯誤碼。
 ///
-/// This is usually a 16-bit Win32 error code but may be a 32-bit HRESULT or NTSTATUS.
-/// Check the documentation of the Windows API function being called for expected errors.
+/// 這通常是 16 位元的 Win32 錯誤碼，但也可能是 32 位元的 HRESULT 或 NTSTATUS。
+/// 請查看所呼叫的 Windows API 函式的文件以了解預期的錯誤。
 #[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(transparent)]
 pub struct WinError {
@@ -265,9 +254,9 @@ impl WinError {
 // However, they should never be removed as the assumption is they may be useful again in the future.
 #[allow(unused)]
 impl WinError {
-    /// Success is not an error.
-    /// Some Windows APIs do use this to distinguish between a zero return and an error return
-    /// but we should never return this to users as an error.
+    /// 成功不是錯誤。
+    /// 某些 Windows API 確實使用此值來區分零回傳和錯誤回傳，
+    /// 但我們永遠不應將此作為錯誤回傳給使用者。
     pub const SUCCESS: Self = Self::new(c::ERROR_SUCCESS);
     // tidy-alphabetical-start
     pub const ACCESS_DENIED: Self = Self::new(c::ERROR_ACCESS_DENIED);
@@ -293,13 +282,13 @@ impl WinError {
     // tidy-alphabetical-end
 }
 
-/// A wrapper around a UNICODE_STRING that is equivalent to `&[u16]`.
+/// 對 UNICODE_STRING 的封裝，等同於 `&[u16]`。
 ///
-/// It is preferable to use the `unicode_str!` macro as that contains mitigations for  #143078.
+/// 建議使用 `unicode_str!` 巨集，因為它包含對 #143078 的緩解措施。
 ///
-/// If the MaximumLength field of the underlying UNICODE_STRING is greater than
-/// the Length field then you can test if the string is null terminated by inspecting
-/// the u16 directly after the string. You cannot otherwise depend on nul termination.
+/// 如果底層 UNICODE_STRING 的 MaximumLength 欄位大於 Length 欄位，
+/// 則可以透過直接檢查字串後的 u16 來測試字串是否以 null 結尾。
+/// 否則不能依賴 null 結尾。
 #[derive(Copy, Clone)]
 pub struct UnicodeStrRef<'a> {
     s: c::UNICODE_STRING,
@@ -333,25 +322,22 @@ impl UnicodeStrRef<'_> {
         Self::new(slice, false)
     }
 
-    /// Returns a pointer to the underlying UNICODE_STRING
+    /// 回傳指向底層 UNICODE_STRING 的指標
     pub const fn as_ptr(&self) -> *const c::UNICODE_STRING {
         &self.s
     }
 }
 
-/// Create a UnicodeStringRef from a literal str or a u16 array.
+/// 從字串字面值或 u16 陣列建立 UnicodeStringRef。
 ///
-/// To mitigate #143078, when using a literal str the created UNICODE_STRING
-/// will be nul terminated. The MaximumLength field of the UNICODE_STRING will
-/// be set greater than the Length field to indicate that a nul may be present.
+/// 為了緩解 #143078，使用字串字面值時，建立的 UNICODE_STRING 將以 null 結尾。
+/// UNICODE_STRING 的 MaximumLength 欄位將設定為大於 Length 欄位，以表示可能存在 null。
 ///
-/// If using a u16 array, the array is used exactly as provided and you cannot
-/// count on the string being nul terminated.
-/// This should generally be used for strings that come from the OS.
+/// 若使用 u16 陣列，陣列將按原樣使用，無法保證字串以 null 結尾。
+/// 這通常應用於來自作業系統的字串。
 ///
-/// **NOTE:** we lack a UNICODE_STRING builder type as we don't currently have
-/// a use for it. If needing to dynamically build a UNICODE_STRING, the builder
-/// should try to ensure there's a nul one past the end of the string.
+/// **注意：** 我們缺少 UNICODE_STRING 建構器型別，因為目前沒有使用它的需求。
+/// 如果需要動態建立 UNICODE_STRING，建構器應嘗試確保字串末尾後有一個 null。
 pub macro unicode_str {
     ($str:literal) => {const {
         crate::sys::pal::windows::api::UnicodeStrRef::from_slice_with_nul(

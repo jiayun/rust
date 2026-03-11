@@ -16,18 +16,18 @@ pub use unsupported_fs::{
     unlink,
 };
 
-/// VEXos file descriptor.
+/// VEXos 檔案描述符。
 ///
-/// This stores an opaque pointer to a [FatFs file object structure] managed by VEXos
-/// representing an open file on disk.
+/// 此結構儲存一個不透明指標，指向由 VEXos 管理的 [FatFs 檔案物件結構][FatFs file object structure]，
+/// 代表磁碟上一個已開啟的檔案。
 ///
 /// [FatFs file object structure]: https://github.com/Xilinx/embeddedsw/blob/master/lib/sw_services/xilffs/src/include/ff.h?rgh-link-date=2025-09-23T20%3A03%3A43Z#L215
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Since this platform uses a pointer to to an internal filesystem structure with a lifetime
-/// associated with it (rather than a UNIX-style file descriptor table), care must be taken to
-/// ensure that the pointer held by `FileDesc` is valid for as long as it exists.
+/// 由於此平台使用指向具有關聯生命週期的內部檔案系統結構的指標
+/// （而非 UNIX 風格的檔案描述符表），必須謹慎確保
+/// `FileDesc` 所持有的指標在其存在期間始終有效。
 #[derive(Debug)]
 struct FileDesc(*mut vex_sdk::FIL);
 

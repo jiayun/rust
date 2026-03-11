@@ -160,10 +160,10 @@ impl Instant {
 impl Add<Duration> for Instant {
     type Output = Instant;
 
-    /// # Panics
+    /// # 恐慌
     ///
-    /// This function may panic if the resulting point in time cannot be represented by the
-    /// underlying data structure. See [`Instant::checked_add`] for a version without panic.
+    /// 如果結果時間點無法由底層資料結構表示，此函式可能會恐慌。
+    /// 請參閱 [`Instant::checked_add`] 以獲取不會恐慌的版本。
     fn add(self, other: Duration) -> Instant {
         self.checked_add(other).expect("overflow when adding duration to instant")
     }
@@ -192,14 +192,14 @@ impl SubAssign<Duration> for Instant {
 impl Sub<Instant> for Instant {
     type Output = Duration;
 
-    /// Returns the amount of time elapsed from another instant to this one,
-    /// or zero duration if that instant is later than this one.
+    /// 回傳從另一個時間點到此時間點所經過的時間，
+    /// 如果該時間點晚於此時間點，則回傳零持續時間。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Previous Rust versions panicked when `other` was later than `self`. Currently this
-    /// method saturates. Future versions may reintroduce the panic in some circumstances.
-    /// See [Monotonicity].
+    /// 之前的 Rust 版本在 `other` 晚於 `self` 時會恐慌。目前此方法會飽和。
+    /// 未來版本可能在某些情況下重新引入恐慌。
+    /// 請參閱[單調性][Monotonicity]。
     ///
     /// [Monotonicity]: Instant#monotonicity
     fn sub(self, other: Instant) -> Duration {

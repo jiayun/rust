@@ -581,7 +581,7 @@ where
     None
 }
 
-/// Checks if a file exists without following symlinks.
+/// 檢查檔案是否存在，不追蹤符號連結。
 fn program_exists(path: &Path) -> Option<Vec<u16>> {
     unsafe {
         let path = args::to_user_path(path).ok()?;
@@ -676,11 +676,10 @@ impl From<io::Stderr> for Stdio {
 // Processes
 ////////////////////////////////////////////////////////////////////////////////
 
-/// A value representing a child process.
+/// 代表子行程的值。
 ///
-/// The lifetime of this value is linked to the lifetime of the actual
-/// process - the Process destructor calls self.finish() which waits
-/// for the process to terminate.
+/// 此值的生命週期與實際行程的生命週期相關聯——Process 的解構子會呼叫 self.finish()，
+/// 等待行程終止。
 pub struct Process {
     handle: Handle,
     main_thread_handle: Handle,
@@ -760,7 +759,7 @@ impl ExitStatus {
     }
 }
 
-/// Converts a raw `u32` to a type-safe `ExitStatus` by wrapping it without copying.
+/// 將原始 `u32` 包裝成型別安全的 `ExitStatus`，不進行複製。
 impl From<u32> for ExitStatus {
     fn from(u: u32) -> ExitStatus {
         ExitStatus(u)

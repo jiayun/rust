@@ -26,7 +26,7 @@ pub(crate) macro weak {
 }
 
 pub(crate) struct DlsymWeak<F> {
-    /// A pointer to the nul-terminated name of the symbol.
+    /// 指向以 nul 結尾的符號名稱的指標。
     // Use a pointer instead of `&'static CStr` to save space.
     name: *const c_char,
     func: Atomic<*mut libc::c_void>,
@@ -34,11 +34,10 @@ pub(crate) struct DlsymWeak<F> {
 }
 
 impl<F: FnPtr> DlsymWeak<F> {
-    /// # Safety
+    /// # 安全性
     ///
-    /// If the signature of `F` does not match the signature of the symbol (if
-    /// it exists), calling the function pointer returned by `get()` is
-    /// undefined behaviour.
+    /// 如果 `F` 的簽名與符號的簽名（如果存在）不匹配，
+    /// 呼叫由 `get()` 回傳的函式指標將導致未定義行為。
     pub const unsafe fn new(name: &'static CStr) -> Self {
         DlsymWeak {
             name: name.as_ptr(),

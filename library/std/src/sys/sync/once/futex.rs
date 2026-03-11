@@ -7,23 +7,21 @@ use crate::sys::futex::{Futex, Primitive, futex_wait, futex_wake_all};
 // On some platforms, the OS is very nice and handles the waiter queue for us.
 // This means we only need one atomic value with 4 states:
 
-/// No initialization has run yet, and no thread is currently using the Once.
+/// 尚未執行任何初始化，且目前沒有執行緒正在使用此 Once。
 const INCOMPLETE: Primitive = 3;
-/// Some thread has previously attempted to initialize the Once, but it panicked,
-/// so the Once is now poisoned. There are no other threads currently accessing
-/// this Once.
+/// 某個執行緒先前曾嘗試初始化此 Once，但發生了 panic，
+/// 因此此 Once 現在已被毒化（poisoned）。目前沒有其他執行緒正在存取此 Once。
 const POISONED: Primitive = 2;
-/// Some thread is currently attempting to run initialization. It may succeed,
-/// so all future threads need to wait for it to finish.
+/// 某個執行緒目前正在嘗試執行初始化。它可能成功，
+/// 因此所有未來的執行緒都需要等待它完成。
 const RUNNING: Primitive = 1;
-/// Initialization has completed and all future calls should finish immediately.
-/// By choosing this state as the all-zero state the `is_completed` check can be
-/// a bit faster on some platforms.
+/// 初始化已完成，所有後續呼叫應立即完成。
+/// 選擇此狀態作為全零狀態，可使 `is_completed` 的檢查在某些平台上更快。
 const COMPLETE: Primitive = 0;
 
 // An additional bit indicates whether there are waiting threads:
 
-/// May only be set if the state is not COMPLETE.
+/// 僅在狀態不為 COMPLETE 時才可設定。
 const QUEUED: Primitive = 4;
 
 // Threads wait by setting the QUEUED bit and calling `futex_wait` on the state

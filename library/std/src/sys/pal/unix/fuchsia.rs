@@ -29,7 +29,7 @@ unsafe extern "C" {
     pub fn zx_handle_close(handle: zx_handle_t) -> zx_status_t;
 }
 
-/// A safe wrapper around `zx_handle_t`.
+/// `zx_handle_t` 的安全包裝器。
 pub struct Handle {
     raw: zx_handle_t,
 }

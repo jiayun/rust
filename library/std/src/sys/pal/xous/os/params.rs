@@ -1,31 +1,31 @@
-/// Xous passes a pointer to the parameter block as the second argument.
-/// This is used for passing flags such as environment variables. The
-/// format of the argument block is:
+/// Xous 將指向參數區塊的指標作為第二個參數傳入。
+/// 此參數用於傳遞如環境變數等旗標。參數區塊的
+/// 格式如下：
 ///
 /// #[repr(C)]
 /// struct BlockHeader {
-///     /// Magic number that identifies this block. Must be printable ASCII.
+///     /// 識別此區塊的魔術數字。必須是可列印的 ASCII 字元。
 ///     magic: [u8; 4],
 ///
-///     /// The size of the data block. Does not include this header. May be 0.
+///     /// 資料區塊的大小。不包含此標頭。可以為 0。
 ///     size: u32,
 ///
-///     /// The contents of this block. Varies depending on the block type.
+///     /// 此區塊的內容。依區塊型別而異。
 ///     data: [u8; 0],
 /// }
 ///
-/// There is a BlockHeader at the start that has magic `AppP`, and the data
-/// that follows is the number of blocks present:
+/// 開頭有一個魔術數字為 `AppP` 的 BlockHeader，其後跟隨的資料
+/// 是目前存在的區塊數量：
 ///
 /// #[repr(C)]
 /// struct ApplicationParameters {
 ///     magic: b"AppP",
 ///     size: 4u32,
 ///
-///     /// The size of the entire application slice, in bytes, including all headers
+///     /// 整個應用程式切片的大小（以位元組計），包含所有標頭
 ///     length: u32,
 ///
-///     /// Number of application parameters present. Must be at least 1 (this block)
+///     /// 目前存在的應用程式參數數量。至少為 1（此區塊本身）
 ///     entries: (parameter_count as u32).to_bytes_le(),
 /// }
 ///
@@ -33,18 +33,18 @@
 /// struct EnvironmentBlock {
 ///     magic: b"EnvB",
 ///
-///     /// Total number of bytes, excluding this header
+///     /// 總位元組數，不含此標頭
 ///     size: 2+data.len(),
 ///
-///     /// The number of environment variables
+///     /// 環境變數的數量
 ///     count: u16,
 ///
-///     /// Environment variable iteration
+///     /// 環境變數的迭代資料
 ///     data: [u8; 0],
 /// }
 ///
-/// Environment variables are present in an `EnvB` block. The `data` section is
-/// a sequence of bytes of the form:
+/// 環境變數存在於 `EnvB` 區塊中。`data` 區段是
+/// 具有以下形式的位元組序列：
 ///
 ///      (u16 /* key_len */; [0u8; key_len as usize] /* key */,
 ///       u16 /* val_len */ [0u8; val_len as usize])
@@ -53,31 +53,31 @@
 /// struct ArgumentList {
 ///     magic: b"ArgL",
 ///
-///     /// Total number of bytes, excluding this header
+///     /// 總位元組數，不含此標頭
 ///     size: 2+data.len(),
 ///
-///     /// The number of arguments variables
+///     /// 參數變數的數量
 ///     count: u16,
 ///
-///     /// Argument variable iteration
+///     /// 參數變數的迭代資料
 ///     data: [u8; 0],
 /// }
 ///
-/// Args are just an array of strings that represent command line arguments.
-/// They are a sequence of the form:
+/// 參數只是一個代表命令列引數的字串陣列。
+/// 它們是以下形式的序列：
 ///
 ///      (u16 /* val_len */ [0u8; val_len as usize])
 use core::slice;
 
 use crate::ffi::OsString;
 
-/// Magic number indicating we have an environment block
+/// 表示我們擁有環境區塊的魔術數字
 const ENV_MAGIC: [u8; 4] = *b"EnvB";
 
-/// Command line arguments list
+/// 命令列引數串列
 const ARGS_MAGIC: [u8; 4] = *b"ArgL";
 
-/// Magic number indicating the loader has passed application parameters
+/// 表示載入器已傳入應用程式參數的魔術數字
 const PARAMS_MAGIC: [u8; 4] = *b"AppP";
 
 #[cfg(test)]

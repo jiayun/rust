@@ -1,28 +1,22 @@
-//! TLS, but async-signal-safe.
+//! TLS，但非同步訊號安全。
 //!
-//! Unfortunately, because thread local storage isn't async-signal-safe, we
-//! cannot soundly use it in our stack overflow handler. While this works
-//! without problems on most platforms, it can lead to undefined behaviour
-//! on others (such as GNU/Linux). Luckily, the POSIX specification documents
-//! two thread-specific values that can be accessed in asynchronous signal
-//! handlers: the value of `pthread_self()` and the address of `errno`. As
-//! `pthread_t` is an opaque platform-specific type, we use the address of
-//! `errno` here. As it is thread-specific and does not change over the
-//! lifetime of a thread, we can use `&errno` as a key for a `BTreeMap`
-//! that stores thread-specific data.
+//! 遺憾的是，由於執行緒本地儲存並非非同步訊號安全，
+//! 我們無法在堆疊溢位處理常式中安全地使用它。雖然這在大多數平台上
+//! 可以正常運作，但在其他平台（如 GNU/Linux）上可能導致未定義行為。
+//! 幸運的是，POSIX 規範記錄了兩個可在非同步訊號處理常式中存取的
+//! 執行緒特定值：`pthread_self()` 的值和 `errno` 的位址。
+//! 由於 `pthread_t` 是不透明的平台特定型別，我們在這裡使用 `errno` 的位址。
+//! 由於它是執行緒特定的且在執行緒的生命週期內不會改變，
+//! 我們可以使用 `&errno` 作為儲存執行緒特定資料的 `BTreeMap` 的鍵。
 //!
-//! Concurrent access to this map is synchronized by two locks – an outer
-//! [`Mutex`] and an inner spin lock that also remembers the identity of
-//! the lock owner:
-//! * The spin lock is the primary means of synchronization: since it only
-//!   uses native atomics, it can be soundly used inside the signal handle
-//!   as opposed to [`Mutex`], which might not be async-signal-safe.
-//! * The [`Mutex`] prevents busy-waiting in the setup logic, as all accesses
-//!   there are performed with the [`Mutex`] held, which makes the spin-lock
-//!   redundant in the common case.
-//! * Finally, by using the `errno` address as the locked value of the spin
-//!   lock, we can detect cases where a SIGSEGV occurred while the thread
-//!   info is being modified.
+//! 對此映射的並行存取由兩個鎖同步——一個外部 [`Mutex`] 和
+//! 一個也記住鎖擁有者身份的內部自旋鎖：
+//! * 自旋鎖是主要的同步手段：由於它只使用原生原子操作，
+//!   可以在訊號處理常式內安全使用，而 [`Mutex`] 可能不是非同步訊號安全的。
+//! * [`Mutex`] 防止設定邏輯中的忙等待，因為所有存取都在持有
+//!   [`Mutex`] 的情況下執行，這使得自旋鎖在一般情況下是多餘的。
+//! * 最後，透過使用 `errno` 位址作為自旋鎖的鎖定值，
+//!   我們可以偵測在執行緒資訊被修改時發生 SIGSEGV 的情況。
 
 use crate::collections::BTreeMap;
 use crate::hint::spin_loop;
@@ -52,13 +46,12 @@ impl Drop for UnlockOnDrop {
     }
 }
 
-/// Get the current thread's information, if available.
+/// 取得目前執行緒的資訊（如果有的話）。
 ///
-/// Calling this function might freeze other threads if they attempt to modify
-/// their thread information. Thus, the caller should ensure that the process
-/// is aborted shortly after this function is called.
+/// 呼叫此函式可能會凍結其他執行緒，如果它們嘗試修改其執行緒資訊。
+/// 因此，呼叫者應確保在呼叫此函式後不久中止進程。
 ///
-/// This function is guaranteed to be async-signal-safe if `f` is too.
+/// 如果 `f` 也是非同步訊號安全的，此函式保證是非同步訊號安全的。
 pub fn with_current_info<R>(f: impl FnOnce(Option<&ThreadInfo>) -> R) -> R {
     let this = errno_location().addr();
     let mut attempt = 0;

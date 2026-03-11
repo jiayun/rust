@@ -1,25 +1,21 @@
-//! Implementation of `LazyKey` for Windows.
+//! Windows 上 `LazyKey` 的實作。
 //!
-//! Windows has no native support for running destructors so we manage our own
-//! list of destructors to keep track of how to destroy keys. We then install a
-//! callback later to get invoked whenever a thread exits, running all
-//! appropriate destructors (see the [`guard`](guard) module documentation).
+//! Windows 沒有執行解構子的原生支援，因此我們自行管理一份解構子清單，
+//! 以追蹤如何銷毀各個鍵。之後我們會安裝一個回呼函式，在執行緒結束時被呼叫，
+//! 執行所有適當的解構子（詳見 [`guard`][guard] 模組文件）。
 //!
-//! This will likely need to be improved over time, but this module attempts a
-//! "poor man's" destructor callback system. Once we've got a list of what to
-//! run, we iterate over all keys, check their values, and then run destructors
-//! if the values turn out to be non null (setting them to null just beforehand).
-//! We do this a few times in a loop to basically match Unix semantics. If we
-//! don't reach a fixed point after a short while then we just inevitably leak
-//! something.
+//! 這套機制日後可能需要改進，但此模組目前採用一種「簡易版」解構子回呼系統。
+//! 一旦取得待執行的清單，我們會依序遍歷所有鍵、檢查其值，
+//! 若值非空則在設為空之後立即執行解構子。
+//! 我們會在迴圈中重複幾次此流程，以大致符合 Unix 的語意。
+//! 若在短時間內無法達到不動點，則最終將無可避免地洩漏部分資源。
 //!
-//! The list is implemented as an atomic single-linked list of `LazyKey`s and
-//! does not support unregistration. Unfortunately, this means that we cannot
-//! use racy initialization for creating the keys in `LazyKey`, as that could
-//! result in destructors being missed. Hence, we synchronize the creation of
-//! keys with destructors through [`INIT_ONCE`](c::INIT_ONCE) (`std`'s
-//! [`Once`](crate::sync::Once) cannot be used since it might use TLS itself).
-//! For keys without destructors, racy initialization suffices.
+//! 此清單實作為 `LazyKey` 的原子單向鏈結串列，不支援取消註冊。
+//! 不幸的是，這意味著我們無法在 `LazyKey` 中使用競態初始化來建立鍵，
+//! 因為那可能導致遺漏解構子。因此，我們透過 [`INIT_ONCE`][c::INIT_ONCE]
+//! 來同步帶有解構子的鍵的建立（`std` 的 [`Once`][crate::sync::Once]
+//! 無法使用，因為它本身可能使用 TLS）。
+//! 對於沒有解構子的鍵，競態初始化即已足夠。
 
 // FIXME: investigate using a fixed-size array instead, as the maximum number
 //        of keys is [limited to 1088](https://learn.microsoft.com/en-us/windows/win32/ProcThread/thread-local-storage).
@@ -35,15 +31,14 @@ pub type Key = u32;
 type Dtor = unsafe extern "C" fn(*mut u8);
 
 pub struct LazyKey {
-    /// The key value shifted up by one. Since TLS_OUT_OF_INDEXES == u32::MAX
-    /// is not a valid key value, this allows us to use zero as sentinel value
-    /// without risking overflow.
+    /// 鍵值向上偏移一位。由於 TLS_OUT_OF_INDEXES == u32::MAX
+    /// 不是有效的鍵值，這允許我們使用零作為哨兵值而不會有溢位的風險。
     key: Atomic<Key>,
     dtor: Option<Dtor>,
     next: Atomic<*mut LazyKey>,
-    /// Currently, destructors cannot be unregistered, so we cannot use racy
-    /// initialization for keys. Instead, we need synchronize initialization.
-    /// Use the Windows-provided `Once` since it does not require TLS.
+    /// 由於目前解構子無法取消註冊，因此無法對鍵使用競態初始化，
+    /// 必須同步初始化過程。
+    /// 使用 Windows 提供的 `Once`，因為它不需要 TLS。
     once: UnsafeCell<c::INIT_ONCE>,
 }
 
@@ -141,8 +136,7 @@ pub unsafe fn get(key: Key) -> *mut u8 {
 
 static DTORS: Atomic<*mut LazyKey> = AtomicPtr::new(ptr::null_mut());
 
-/// Should only be called once per key, otherwise loops or breaks may occur in
-/// the linked list.
+/// 每個鍵只應呼叫一次，否則鏈結串列中可能出現迴圈或斷裂。
 unsafe fn register_dtor(key: &'static LazyKey) {
     guard::enable();
 
@@ -159,7 +153,7 @@ unsafe fn register_dtor(key: &'static LazyKey) {
     }
 }
 
-/// This will and must only be run by the destructor callback in [`guard`].
+/// 此函式只能且必須由 [`guard`][guard] 中的解構子回呼來執行。
 pub unsafe fn run_dtors() {
     for _ in 0..5 {
         let mut any_run = false;

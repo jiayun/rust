@@ -11,21 +11,21 @@
 use crate::sync::atomic::Atomic;
 use crate::time::Duration;
 
-/// An atomic for use as a futex that is at least 32-bits but may be larger
+/// 用作 futex 的原子型別，至少 32 位元但可能更大。
 pub type Futex = Atomic<Primitive>;
-/// Must be the underlying type of Futex
+/// 必須是 Futex 的底層型別。
 pub type Primitive = u32;
 
-/// An atomic for use as a futex that is at least 8-bits but may be larger.
+/// 用作 futex 的原子型別，至少 8 位元但可能更大。
 pub type SmallFutex = Atomic<SmallPrimitive>;
-/// Must be the underlying type of SmallFutex
+/// 必須是 SmallFutex 的底層型別。
 pub type SmallPrimitive = u32;
 
-/// Waits for a `futex_wake` operation to wake us.
+/// 等待 `futex_wake` 操作喚醒我們。
 ///
-/// Returns directly if the futex doesn't hold the expected value.
+/// 如果 futex 未持有預期值，則直接回傳。
 ///
-/// Returns false on timeout, and true in all other cases.
+/// 超時時回傳 false，其他所有情況回傳 true。
 #[cfg(any(target_os = "linux", target_os = "android", target_os = "freebsd"))]
 pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>) -> bool {
     use super::time::Timespec;
@@ -94,12 +94,12 @@ pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>)
     }
 }
 
-/// Wakes up one thread that's blocked on `futex_wait` on this futex.
+/// 喚醒一個被此 futex 上的 `futex_wait` 阻塞的執行緒。
 ///
-/// Returns true if this actually woke up such a thread,
-/// or false if no thread was waiting on this futex.
+/// 如果確實喚醒了這樣的執行緒則回傳 true，
+/// 如果沒有執行緒在此 futex 上等待則回傳 false。
 ///
-/// On some platforms, this always returns false.
+/// 在某些平台上，這始終回傳 false。
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn futex_wake(futex: &Atomic<u32>) -> bool {
     let ptr = futex as *const Atomic<u32>;
@@ -107,7 +107,7 @@ pub fn futex_wake(futex: &Atomic<u32>) -> bool {
     unsafe { libc::syscall(libc::SYS_futex, ptr, op, 1) > 0 }
 }
 
-/// Wakes up all threads that are waiting on `futex_wait` on this futex.
+/// 喚醒所有在此 futex 上等待 `futex_wait` 的執行緒。
 #[cfg(any(target_os = "linux", target_os = "android"))]
 pub fn futex_wake_all(futex: &Atomic<u32>) {
     let ptr = futex as *const Atomic<u32>;

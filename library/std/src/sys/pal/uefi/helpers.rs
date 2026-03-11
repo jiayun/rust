@@ -1,13 +1,12 @@
-//! Contains most of the shared UEFI specific stuff. Some of this might be moved to `std::os::uefi`
-//! if needed but no point in adding extra public API when there is not Std support for UEFI in the
-//! first place
+//! 包含大多數共用的 UEFI 特定內容。如有需要，其中一些可能會移至 `std::os::uefi`，
+//! 但既然 UEFI 還沒有 Std 支援，就沒有必要添加額外的公開 API。
 //!
-//! Some Nomenclature
-//! * Protocol:
-//! - Protocols serve to enable communication between separately built modules, including drivers.
-//! - Every protocol has a GUID associated with it. The GUID serves as the name for the protocol.
-//! - Protocols are produced and consumed.
-//! - More information about protocols can be found [here](https://edk2-docs.gitbook.io/edk-ii-uefi-driver-writer-s-guide/3_foundation/36_protocols_and_handles)
+//! 術語說明
+//! * 協定（Protocol）：
+//! - 協定用於啟用獨立建構模組（包括驅動程式）之間的通訊。
+//! - 每個協定都有一個與之相關聯的 GUID。GUID 作為協定的名稱。
+//! - 協定被產生和使用。
+//! - 更多關於協定的資訊可以在[這裡](https://edk2-docs.gitbook.io/edk-ii-uefi-driver-writer-s-guide/3_foundation/36_protocols_and_handles)找到。
 
 use r_efi::efi::{self, Guid};
 use r_efi::protocols::{device_path, device_path_to_text, file, service_binding, shell};
@@ -35,11 +34,11 @@ type BootUninstallMultipleProtocolInterfaces =
 const BOOT_SERVICES_UNAVAILABLE: io::Error =
     const_error!(io::ErrorKind::Other, "Boot Services are no longer available");
 
-/// Locates Handles with a particular Protocol GUID.
+/// 定位具有特定協定 GUID 的控制代碼。
 ///
-/// Implemented using `EFI_BOOT_SERVICES.LocateHandles()`.
+/// 使用 `EFI_BOOT_SERVICES.LocateHandles()` 實作。
 ///
-/// Returns an array of [Handles](r_efi::efi::Handle) that support a specified protocol.
+/// 回傳支援指定協定的[控制代碼][r_efi::efi::Handle]陣列。
 pub(crate) fn locate_handles(mut guid: Guid) -> io::Result<Vec<NonNull<crate::ffi::c_void>>> {
     fn inner(
         guid: &mut Guid,
@@ -88,14 +87,14 @@ pub(crate) fn locate_handles(mut guid: Guid) -> io::Result<Vec<NonNull<crate::ff
     }
 }
 
-/// Open Protocol on a handle.
-/// Internally just a call to `EFI_BOOT_SERVICES.OpenProtocol()`.
+/// 在控制代碼上開啟協定。
+/// 內部僅是對 `EFI_BOOT_SERVICES.OpenProtocol()` 的呼叫。
 ///
-/// Queries a handle to determine if it supports a specified protocol. If the protocol is
-/// supported by the handle, it opens the protocol on behalf of the calling agent.
+/// 查詢控制代碼以確定其是否支援指定的協定。如果控制代碼支援該協定，
+/// 則代表呼叫代理開啟協定。
 ///
-/// The protocol is opened with the attribute GET_PROTOCOL, which means the caller is not required
-/// to close the protocol interface with `EFI_BOOT_SERVICES.CloseProtocol()`
+/// 協定以 GET_PROTOCOL 屬性開啟，這意味著呼叫者不需要
+/// 使用 `EFI_BOOT_SERVICES.CloseProtocol()` 關閉協定介面。
 pub(crate) fn open_protocol<T>(
     handle: NonNull<crate::ffi::c_void>,
     mut protocol_guid: Guid,
@@ -124,9 +123,9 @@ pub(crate) fn open_protocol<T>(
     }
 }
 
-/// Gets the Protocol for current system handle.
+/// 取得目前系統控制代碼的協定。
 ///
-/// Note: Some protocols need to be manually freed. It is the caller's responsibility to do so.
+/// 注意：某些協定需要手動釋放。這是呼叫者的責任。
 pub(crate) fn image_handle_protocol<T>(protocol_guid: Guid) -> io::Result<NonNull<T>> {
     let system_handle = uefi::env::try_image_handle()
         .ok_or(io::const_error!(io::ErrorKind::NotFound, "protocol not found in Image handle"))?;
@@ -241,7 +240,7 @@ fn device_node_to_text(path: NonNull<device_path::Protocol>) -> io::Result<OsStr
     Err(io::const_error!(io::ErrorKind::NotFound, "No device path to text protocol found"))
 }
 
-/// Gets RuntimeServices.
+/// 取得 RuntimeServices。
 pub(crate) fn runtime_services() -> Option<NonNull<r_efi::efi::RuntimeServices>> {
     let system_table: NonNull<r_efi::efi::SystemTable> =
         crate::os::uefi::env::try_system_table()?.cast();
@@ -477,7 +476,7 @@ impl<'a> crate::fmt::Debug for DevicePathNode<'a> {
     }
 }
 
-/// Protocols installed by Rust side on a handle.
+/// 由 Rust 端安裝在控制代碼上的協定。
 pub(crate) struct OwnedProtocol<T> {
     guid: r_efi::efi::Guid,
     handle: NonNull<crate::ffi::c_void>,
@@ -598,13 +597,13 @@ impl<T> Drop for OwnedTable<T> {
     }
 }
 
-/// Create OsString from a pointer to NULL terminated UTF-16 string
+/// 從指向以 NULL 結尾的 UTF-16 字串的指標建立 OsString。
 pub(crate) fn os_string_from_raw(ptr: *mut r_efi::efi::Char16) -> Option<OsString> {
     let path_len = unsafe { WStrUnits::new(ptr)?.count() };
     Some(OsString::from_wide(unsafe { slice::from_raw_parts(ptr.cast(), path_len) }))
 }
 
-/// Create NULL terminated UTF-16 string
+/// 建立以 NULL 結尾的 UTF-16 字串。
 pub(crate) fn os_string_to_raw(s: &OsStr) -> Option<Box<[r_efi::efi::Char16]>> {
     let temp = s.encode_wide().chain(Some(0)).collect::<Box<[r_efi::efi::Char16]>>();
     if temp[..temp.len() - 1].contains(&0) { None } else { Some(temp) }
@@ -631,9 +630,9 @@ pub(crate) fn open_shell() -> Option<NonNull<shell::Protocol>> {
     None
 }
 
-/// Get device path protocol associated with shell mapping.
+/// 取得與 shell 對應關係相關聯的裝置路徑協定。
 ///
-/// returns None in case no such mapping is exists
+/// 如果不存在這樣的對應關係，則回傳 None。
 pub(crate) fn get_device_path_from_map(map: &Path) -> io::Result<BorrowedDevicePath<'static>> {
     let shell =
         open_shell().ok_or(io::const_error!(io::ErrorKind::NotFound, "UEFI Shell not found"))?;
@@ -649,14 +648,14 @@ pub(crate) fn get_device_path_from_map(map: &Path) -> io::Result<BorrowedDeviceP
     Ok(BorrowedDevicePath::new(protocol))
 }
 
-/// Helper for UEFI Protocols which are created and destroyed using
-/// [EFI_SERVICE_BINDING_PROTOCOL](https://uefi.org/specs/UEFI/2.11/11_Protocols_UEFI_Driver_Model.html#efi-service-binding-protocol)
+/// 使用 [EFI_SERVICE_BINDING_PROTOCOL](https://uefi.org/specs/UEFI/2.11/11_Protocols_UEFI_Driver_Model.html#efi-service-binding-protocol)
+/// 建立和銷毀的 UEFI 協定的輔助工具。
 ///
-/// # Invariant
-/// - `handle` must always be a valid UEFI handle corresponding to the `service_guid`.
-/// - Copying `ServiceProtocol` is sound as long as `handle` remains valid.
-/// - For most service binding protocols (in edk2 implementations), such handles remain valid
-///   for the lifetime of the UEFI environment — effectively `'static`.
+/// # 不變條件
+/// - `handle` 必須始終是對應於 `service_guid` 的有效 UEFI 控制代碼。
+/// - 只要 `handle` 保持有效，複製 `ServiceProtocol` 就是安全的。
+/// - 對於大多數服務繫結協定（在 edk2 實作中），這樣的控制代碼在
+///   UEFI 環境的生命週期內保持有效——實際上是 `'static`。
 #[derive(Clone, Copy)]
 pub(crate) struct ServiceProtocol {
     service_guid: r_efi::efi::Guid,
@@ -664,7 +663,7 @@ pub(crate) struct ServiceProtocol {
 }
 
 impl ServiceProtocol {
-    /// Open a child handle on a service_binding protocol.
+    /// 在 service_binding 協定上開啟子控制代碼。
     pub(crate) fn open(
         service_guid: r_efi::efi::Guid,
     ) -> io::Result<(Self, NonNull<crate::ffi::c_void>)> {
@@ -749,7 +748,7 @@ impl OwnedEvent {
         r
     }
 
-    /// SAFETY: Assumes that ptr is a non-null valid UEFI event
+    /// 安全性：假設 ptr 是非空的有效 UEFI 事件。
     pub(crate) unsafe fn from_raw(ptr: *mut crate::ffi::c_void) -> Self {
         Self(unsafe { NonNull::new_unchecked(ptr) })
     }
@@ -775,8 +774,8 @@ pub(crate) const fn ipv4_from_r_efi(ip: efi::Ipv4Address) -> crate::net::Ipv4Add
     crate::net::Ipv4Addr::new(ip.addr[0], ip.addr[1], ip.addr[2], ip.addr[3])
 }
 
-/// This type is intended for use with ZSTs. Since such types are unsized, a reference to such types
-/// is not valid in Rust. Thus, only pointers should be used when interacting with such types.
+/// 此型別旨在與零大小型別（ZST）一起使用。由於此類型別是無大小的，
+/// 對此類型別的引用在 Rust 中無效。因此，與此類型別互動時應只使用指標。
 pub(crate) struct UefiBox<T> {
     inner: NonNull<T>,
     size: usize,

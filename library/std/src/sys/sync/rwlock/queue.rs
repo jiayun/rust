@@ -1,78 +1,68 @@
-//! Efficient read-write locking without `pthread_rwlock_t`.
+//! 高效的讀寫鎖定，無需 `pthread_rwlock_t`。
 //!
-//! The readers-writer lock provided by the `pthread` library has a number of problems which make it
-//! a suboptimal choice for `std`:
+//! `pthread` 函式庫提供的讀者-寫者鎖定存在若干問題，使其不適合在 `std` 中使用：
 //!
-//! * It is non-movable, so it needs to be allocated (lazily, to make the constructor `const`).
-//! * `pthread` is an external library, meaning the fast path of acquiring an uncontended lock
-//! cannot be inlined.
-//! * Some platforms (at least glibc before version 2.25) have buggy implementations that can easily
-//! lead to undefined behaviour in safe Rust code when not properly guarded against.
-//! * On some platforms (e.g. macOS), the lock is very slow.
+//! * 它是不可移動的，因此需要配置記憶體（延遲配置以使建構子為 `const`）。
+//! * `pthread` 是外部函式庫，這意味著取得未競爭鎖定的快速路徑無法被內聯。
+//! * 某些平台（至少 2.25 版之前的 glibc）有錯誤的實作，在安全的 Rust 程式碼中
+//!   若未妥善防範，可能輕易導致未定義行為。
+//! * 在某些平台（例如 macOS）上，鎖定非常慢。
 //!
-//! Therefore, we implement our own [`RwLock`]! Naively, one might reach for a spinlock, but those
-//! can be quite [problematic] when the lock is contended.
+//! 因此，我們自己實作了 [`RwLock`]！直覺上，人們可能會想到自旋鎖，但當鎖定被競爭時，
+//! 自旋鎖可能會相當[有問題][problematic]。
 //!
-//! Instead, this [`RwLock`] copies its implementation strategy from the Windows [SRWLOCK] and the
-//! [usync] library implementations.
+//! 相反，此 [`RwLock`] 從 Windows [SRWLOCK] 和 [usync] 函式庫實作中複製其實作策略。
 //!
-//! Spinning is still used for the fast path, but it is bounded: after spinning fails, threads will
-//! locklessly add an information structure ([`Node`]) containing a [`Thread`] handle into a queue
-//! of waiters associated with the lock. The lock owner, upon releasing the lock, will scan through
-//! the queue and wake up threads as appropriate, and the newly-awoken threads will then try to
-//! acquire the lock themselves.
+//! 自旋仍用於快速路徑，但有上限：自旋失敗後，執行緒將以無鎖方式將包含 [`Thread`]
+//! 控制代碼的資訊結構（[`Node`]）添加到與鎖定相關的等待者佇列中。鎖定擁有者在釋放
+//! 鎖定時將掃描佇列並適當地喚醒執行緒，而新喚醒的執行緒將嘗試自己取得鎖定。
 //!
-//! The resulting [`RwLock`] is:
+//! 結果 [`RwLock`] 具有以下特性：
 //!
-//! * adaptive, since it spins before doing any heavyweight parking operations
-//! * allocation-free, modulo the per-thread [`Thread`] handle, which is allocated anyways when
-//! using threads created by `std`
-//! * writer-preferring, even if some readers may still slip through
-//! * unfair, which reduces context-switching and thus drastically improves performance
+//! * 自適應的，因為它在進行任何重量級的暫停操作之前會先自旋
+//! * 無需配置記憶體，除了每個執行緒的 [`Thread`] 控制代碼，這在使用 `std` 建立的
+//!   執行緒時本就會配置
+//! * 寫者優先，即使某些讀者仍可能通過
+//! * 不公平，這減少了上下文切換，從而大幅提升效能
 //!
-//! and also quite fast in most cases.
+//! 在大多數情況下也相當快速。
 //!
 //! [problematic]: https://matklad.github.io/2020/01/02/spinlocks-considered-harmful.html
 //! [SRWLOCK]: https://learn.microsoft.com/en-us/windows/win32/sync/slim-reader-writer--srw--locks
 //! [usync]: https://crates.io/crates/usync
 //!
-//! # Implementation
+//! # 實作
 //!
-//! ## State
+//! ## 狀態
 //!
-//! A single [`AtomicPtr`] is used as state variable. The lowest four bits are used to indicate the
-//! meaning of the remaining bits:
+//! 使用單一 [`AtomicPtr`] 作為狀態變數。最低四個位元用於表示其餘位元的含義：
 //!
-//! | [`LOCKED`] | [`QUEUED`] | [`QUEUE_LOCKED`] | [`DOWNGRADED`] | Remaining    |                                                                                                                             |
+//! | [`LOCKED`] | [`QUEUED`] | [`QUEUE_LOCKED`] | [`DOWNGRADED`] | 其餘位元     |                                                                                                                             |
 //! |------------|:-----------|:-----------------|:---------------|:-------------|:----------------------------------------------------------------------------------------------------------------------------|
-//! | 0          | 0          | 0                | 0              | 0            | The lock is unlocked, no threads are waiting                                                                                |
-//! | 1          | 0          | 0                | 0              | 0            | The lock is write-locked, no threads waiting                                                                                |
-//! | 1          | 0          | 0                | 0              | n > 0        | The lock is read-locked with n readers                                                                                      |
-//! | 0          | 1          | *                | 0              | `*mut Node`  | The lock is unlocked, but some threads are waiting. Only writers may lock the lock                                          |
-//! | 1          | 1          | *                | *              | `*mut Node`  | The lock is locked, but some threads are waiting. If the lock is read-locked, the last queue node contains the reader count |
+//! | 0          | 0          | 0                | 0              | 0            | 鎖定未鎖定，沒有執行緒在等待                                                                                                |
+//! | 1          | 0          | 0                | 0              | 0            | 鎖定被寫者鎖定，沒有執行緒在等待                                                                                            |
+//! | 1          | 0          | 0                | 0              | n > 0        | 鎖定被 n 個讀者鎖定                                                                                                         |
+//! | 0          | 1          | *                | 0              | `*mut Node`  | 鎖定未鎖定，但有執行緒在等待。只有寫者可以鎖定此鎖定                                                                       |
+//! | 1          | 1          | *                | *              | `*mut Node`  | 鎖定已鎖定，但有執行緒在等待。若鎖定被讀者鎖定，則最後一個佇列節點包含讀者計數                                             |
 //!
-//! ## Waiter Queue
+//! ## 等待者佇列
 //!
-//! When threads are waiting on the lock (the `QUEUE` bit is set), the lock state points to a queue
-//! of waiters, which is implemented as a linked list of nodes stored on the stack to avoid memory
-//! allocation.
+//! 當執行緒在鎖定上等待（`QUEUE` 位元被設定）時，鎖定狀態指向一個等待者佇列，
+//! 該佇列被實作為儲存在堆疊上的節點鏈結串列，以避免記憶體配置。
 //!
-//! To enable lock-free enqueuing of new nodes to the queue, the linked list is singly-linked upon
-//! creation.
+//! 為了能夠無鎖地將新節點加入佇列，鏈結串列在建立時是單向鏈結的。
 //!
-//! When the lock is read-locked, the lock count (number of readers) is stored in the last link of
-//! the queue. Threads have to traverse the queue to find the last element upon releasing the lock.
-//! To avoid having to traverse the entire list every time we want to access the reader count, a
-//! pointer to the found tail is cached in the (current) first element of the queue.
+//! 當鎖定被讀者鎖定時，鎖定計數（讀者數量）儲存在佇列最後一個連結中。執行緒在釋放
+//! 鎖定時必須遍歷佇列以找到最後一個元素。為了避免每次想要存取讀者計數時都要遍歷整個
+//! 串列，找到的尾部指標會快取在佇列（當前）第一個元素中。
 //!
-//! Also, while the lock is unfair for performance reasons, it is still best to wake the tail node
-//! first (FIFO ordering). Since we always pop nodes off the tail of the queue, we must store
-//! backlinks to previous nodes so that we can update the `tail` field of the (current) first
-//! element of the queue. Adding backlinks is done at the same time as finding the tail (via the
-//! function [`find_tail_and_add_backlinks`]), and thus encountering a set tail field on a node
-//! indicates that all following nodes in the queue are initialized.
+//! 另外，雖然鎖定出於效能原因是不公平的，但最好先喚醒尾部節點（FIFO 排序）。由於我們
+//! 總是從佇列尾部取出節點，我們必須儲存指向前一個節點的反向連結，以便更新佇列（當前）
+//! 第一個元素的 `tail` 欄位。添加反向連結與找到尾部同時完成（透過函式
+//! [`find_tail_and_add_backlinks`]），因此在節點上遇到已設定的尾部欄位表示佇列中所有
+//! 後續節點都已初始化。
 //!
-//! TLDR: Here's a diagram of what the queue looks like:
+//! 簡而言之，以下是佇列的示意圖：
 //!
 //! ```text
 //! state
@@ -88,27 +78,24 @@
 //!                                  tail
 //! ```
 //!
-//! Invariants:
-//! 1. At least one node must contain a non-null, current `tail` field.
-//! 2. The first non-null `tail` field must be valid and current.
-//! 3. All nodes preceding this node must have a correct, non-null `next` field.
-//! 4. All nodes following this node must have a correct, non-null `prev` field.
+//! 不變量：
+//! 1. 至少一個節點必須包含非 null 的當前 `tail` 欄位。
+//! 2. 第一個非 null 的 `tail` 欄位必須有效且為當前值。
+//! 3. 此節點之前的所有節點必須具有正確的非 null `next` 欄位。
+//! 4. 此節點之後的所有節點必須具有正確的非 null `prev` 欄位。
 //!
-//! Access to the queue is controlled by the `QUEUE_LOCKED` bit. Threads will try to set this bit
-//! in two cases: one is when a thread enqueues itself and eagerly adds backlinks to the queue
-//! (which drastically improves performance), and the other is after a thread unlocks the lock to
-//! wake up the next waiter(s).
+//! 佇列的存取由 `QUEUE_LOCKED` 位元控制。執行緒將在兩種情況下嘗試設定此位元：
+//! 一是執行緒將自身加入佇列並急切地向佇列添加反向連結（這大幅提升效能），
+//! 另一個是執行緒解鎖鎖定後喚醒下一個等待者。
 //!
-//! `QUEUE_LOCKED` is set atomically at the same time as the enqueuing/unlocking operations. The
-//! thread releasing the `QUEUE_LOCKED` bit will check the state of the lock (in particular, whether
-//! a downgrade was requested using the [`DOWNGRADED`] bit) and wake up waiters as appropriate. This
-//! guarantees forward progress even if the unlocking thread could not acquire the queue lock.
+//! `QUEUE_LOCKED` 在加入佇列/解鎖操作的同時以原子方式設定。釋放 `QUEUE_LOCKED`
+//! 位元的執行緒將檢查鎖定狀態（特別是是否使用 [`DOWNGRADED`] 位元請求了降級）
+//! 並適當地喚醒等待者。即使解鎖執行緒無法取得佇列鎖定，這也能保證前向進展。
 //!
-//! ## Memory Orderings
+//! ## 記憶體排序
 //!
-//! To properly synchronize changes to the data protected by the lock, the lock is acquired and
-//! released with [`Acquire`] and [`Release`] ordering, respectively. To propagate the
-//! initialization of nodes, changes to the queue lock are also performed using these orderings.
+//! 為了正確同步受鎖定保護的資料的變更，鎖定的取得和釋放分別使用 [`Acquire`] 和
+//! [`Release`] 排序。為了傳播節點的初始化，佇列鎖定的變更也使用這些排序進行。
 
 #![forbid(unsafe_op_in_unsafe_fn)]
 
@@ -120,9 +107,9 @@ use crate::sync::atomic::Ordering::{AcqRel, Acquire, Relaxed, Release};
 use crate::sync::atomic::{Atomic, AtomicBool, AtomicPtr};
 use crate::thread::{self, Thread};
 
-/// The atomic lock state.
+/// 原子鎖定狀態。
 type AtomicState = Atomic<State>;
-/// The inner lock state.
+/// 內部鎖定狀態。
 type State = *mut ();
 
 const UNLOCKED: State = without_provenance_mut(0);
@@ -134,19 +121,18 @@ const SINGLE: usize = 1 << 4;
 const STATE: usize = DOWNGRADED | QUEUE_LOCKED | QUEUED | LOCKED;
 const NODE_MASK: usize = !STATE;
 
-/// Locking uses exponential backoff. `SPIN_COUNT` indicates how many times the locking operation
-/// will be retried.
+/// 鎖定使用指數退避。`SPIN_COUNT` 表示鎖定操作將被重試的次數。
 ///
-/// In other words, `spin_loop` will be called `2.pow(SPIN_COUNT) - 1` times.
+/// 換句話說，`spin_loop` 將被呼叫 `2.pow(SPIN_COUNT) - 1` 次。
 const SPIN_COUNT: usize = 7;
 
-/// Marks the state as write-locked, if possible.
+/// 若可能，將狀態標記為寫者鎖定。
 #[inline]
 fn write_lock(state: State) -> Option<State> {
     if state.addr() & LOCKED == 0 { Some(state.map_addr(|addr| addr | LOCKED)) } else { None }
 }
 
-/// Marks the state as read-locked, if possible.
+/// 若可能，將狀態標記為讀者鎖定。
 #[inline]
 fn read_lock(state: State) -> Option<State> {
     if state.addr() & QUEUED == 0 && state.addr() != LOCKED {
@@ -156,24 +142,22 @@ fn read_lock(state: State) -> Option<State> {
     }
 }
 
-/// Converts a `State` into a `Node` by masking out the bottom bits of the state, assuming that the
-/// state points to a queue node.
+/// 透過遮罩狀態底部位元將 `State` 轉換為 `Node`，假設狀態指向佇列節點。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The state must contain a valid pointer to a queue node.
+/// 狀態必須包含指向佇列節點的有效指標。
 #[inline]
 unsafe fn to_node(state: State) -> NonNull<Node> {
     unsafe { NonNull::new_unchecked(state.mask(NODE_MASK)).cast() }
 }
 
-/// The representation of a thread waiting on the lock queue.
+/// 在鎖定佇列中等待的執行緒表示。
 ///
-/// We initialize these `Node`s on thread execution stacks to avoid allocation.
+/// 我們在執行緒執行堆疊上初始化這些 `Node`，以避免記憶體配置。
 ///
-/// Note that we need an alignment of 16 to ensure that the last 4 bits of any
-/// pointers to `Node`s are always zeroed (for the bit flags described in the
-/// module-level documentation).
+/// 注意，我們需要 16 的對齊，以確保指向 `Node` 的任何指標的最後 4 個位元始終為零
+/// （用於模組級文件中描述的位元旗標）。
 #[repr(align(16))]
 struct Node {
     next: AtomicLink,
@@ -184,7 +168,7 @@ struct Node {
     completed: Atomic<bool>,
 }
 
-/// An atomic node pointer with relaxed operations.
+/// 具有寬鬆操作的原子節點指標。
 struct AtomicLink(Atomic<*mut Node>);
 
 impl AtomicLink {
@@ -202,7 +186,7 @@ impl AtomicLink {
 }
 
 impl Node {
-    /// Creates a new queue node.
+    /// 建立新的佇列節點。
     fn new(write: bool) -> Node {
         Node {
             next: AtomicLink::new(None),
@@ -214,18 +198,18 @@ impl Node {
         }
     }
 
-    /// Prepare this node for waiting.
+    /// 準備此節點以進行等待。
     fn prepare(&mut self) {
         // Fall back to creating an unnamed `Thread` handle to allow locking in TLS destructors.
         self.thread.get_or_init(thread::current_or_unnamed);
         self.completed = AtomicBool::new(false);
     }
 
-    /// Wait until this node is marked as [`complete`](Node::complete)d by another thread.
+    /// 等待直到此節點被另一個執行緒標記為 [`complete`](Node::complete)d。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// May only be called from the thread that created the node.
+    /// 只能從建立節點的執行緒呼叫。
     unsafe fn wait(&self) {
         while !self.completed.load(Acquire) {
             unsafe {
@@ -234,11 +218,11 @@ impl Node {
         }
     }
 
-    /// Atomically mark this node as completed.
+    /// 以原子方式將此節點標記為已完成。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `node` must point to a valid `Node`, and the node may not outlive this call.
+    /// `node` 必須指向有效的 `Node`，且節點在此呼叫後不得繼續存活。
     unsafe fn complete(node: NonNull<Node>) {
         // Since the node may be destroyed immediately after the completed flag is set, clone the
         // thread handle before that.
@@ -250,16 +234,15 @@ impl Node {
     }
 }
 
-/// Traverse the queue and find the tail, adding backlinks to the queue while traversing.
+/// 遍歷佇列並找到尾部，在遍歷時向佇列添加反向連結。
 ///
-/// This may be called from multiple threads at the same time as long as the queue is not being
-/// modified (this happens when unlocking multiple readers).
+/// 只要佇列未被修改，此函式可以同時被多個執行緒呼叫（這在解鎖多個讀者時發生）。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// * `head` must point to a node in a valid queue.
-/// * `head` must be in front of the previous head node that was used to perform the last removal.
-/// * The part of the queue starting with `head` must not be modified during this call.
+/// * `head` 必須指向有效佇列中的節點。
+/// * `head` 必須位於上次用於執行移除操作的前一個頭部節點之前。
+/// * 從 `head` 開始的佇列部分在此呼叫期間不得被修改。
 unsafe fn find_tail_and_add_backlinks(head: NonNull<Node>) -> NonNull<Node> {
     let mut current = head;
 
@@ -285,12 +268,12 @@ unsafe fn find_tail_and_add_backlinks(head: NonNull<Node>) -> NonNull<Node> {
     }
 }
 
-/// [`complete`](Node::complete)s all threads in the queue ending with `tail`.
+/// [`complete`](Node::complete)s 以 `tail` 結尾的佇列中所有執行緒。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// * `tail` must be a valid tail of a fully linked queue.
-/// * The current thread must have exclusive access to that queue.
+/// * `tail` 必須是完全連結佇列的有效尾部。
+/// * 當前執行緒必須對該佇列具有獨佔存取權。
 unsafe fn complete_all(tail: NonNull<Node>) {
     let mut current = tail;
 
@@ -307,7 +290,7 @@ unsafe fn complete_all(tail: NonNull<Node>) {
     }
 }
 
-/// A type to guard against the unwinds of stacks that nodes are located on due to panics.
+/// 防止因 panic 導致節點所在堆疊展開的守衛型別。
 struct PanicGuard;
 
 impl Drop for PanicGuard {
@@ -316,7 +299,7 @@ impl Drop for PanicGuard {
     }
 }
 
-/// The public inner `RwLock` type.
+/// 公開的內部 `RwLock` 型別。
 pub struct RwLock {
     state: AtomicState,
 }
@@ -474,11 +457,11 @@ impl RwLock {
         }
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// * There must be threads queued on the lock.
-    /// * `state` must be a pointer to a node in a valid queue.
-    /// * There cannot be a `downgrade` in progress.
+    /// * 鎖定上必須有執行緒排隊等待。
+    /// * `state` 必須是指向有效佇列中節點的指標。
+    /// * 不能有進行中的 `downgrade`。
     #[cold]
     unsafe fn read_unlock_contended(&self, state: State) {
         // SAFETY:
@@ -515,12 +498,12 @@ impl RwLock {
         }
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// * The lock must be exclusively owned by this thread.
-    /// * There must be threads queued on the lock.
-    /// * `state` must be a pointer to a node in a valid queue.
-    /// * There cannot be a `downgrade` in progress.
+    /// * 鎖定必須由此執行緒獨佔擁有。
+    /// * 鎖定上必須有執行緒排隊等待。
+    /// * `state` 必須是指向有效佇列中節點的指標。
+    /// * 不能有進行中的 `downgrade`。
     #[cold]
     unsafe fn unlock_contended(&self, state: State) {
         debug_assert_eq!(state.addr() & (DOWNGRADED | QUEUED | LOCKED), QUEUED | LOCKED);
@@ -557,9 +540,9 @@ impl RwLock {
         }
     }
 
-    /// # Safety
+    /// # 安全性
     ///
-    /// * The lock must be write-locked by this thread.
+    /// * 鎖定必須由此執行緒以寫者方式鎖定。
     #[inline]
     pub unsafe fn downgrade(&self) {
         // Optimistically change the state from write-locked with a single writer and no waiters to
@@ -576,18 +559,16 @@ impl RwLock {
         }
     }
 
-    /// Downgrades the lock from write-locked to read-locked in the case that there are threads
-    /// waiting on the wait queue.
+    /// 在有執行緒等待佇列的情況下，將鎖定從寫者鎖定降級為讀者鎖定。
     ///
-    /// This function will either wake up all of the waiters on the wait queue or designate the
-    /// current holder of the queue lock to wake up all of the waiters instead. Once the waiters
-    /// wake up, they will continue in the execution loop of `lock_contended`.
+    /// 此函式將喚醒等待佇列中的所有等待者，或指定當前佇列鎖定持有者代替喚醒所有等待者。
+    /// 等待者醒來後，將在 `lock_contended` 的執行迴圈中繼續。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// * The lock must be write-locked by this thread.
-    /// * `state` must be a pointer to a node in a valid queue.
-    /// * There must be threads queued on the lock.
+    /// * 鎖定必須由此執行緒以寫者方式鎖定。
+    /// * `state` 必須是指向有效佇列中節點的指標。
+    /// * 鎖定上必須有執行緒排隊等待。
     #[cold]
     unsafe fn downgrade_slow(&self, mut state: State) {
         debug_assert_eq!(state.addr() & (DOWNGRADED | QUEUED | LOCKED), QUEUED | LOCKED);
@@ -628,14 +609,13 @@ impl RwLock {
         }
     }
 
-    /// Unlocks the queue. Wakes up all threads if a downgrade was requested, otherwise wakes up the
-    /// next eligible thread(s) if the lock is unlocked.
+    /// 解鎖佇列。若請求了降級則喚醒所有執行緒，否則在鎖定未鎖定時喚醒下一個符合條件的執行緒。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// * The queue lock must be held by the current thread.
-    /// * `state` must be a pointer to a node in a valid queue.
-    /// * There must be threads queued on the lock.
+    /// * 佇列鎖定必須由當前執行緒持有。
+    /// * `state` 必須是指向有效佇列中節點的指標。
+    /// * 鎖定上必須有執行緒排隊等待。
     unsafe fn unlock_queue(&self, mut state: State) {
         debug_assert_eq!(state.addr() & (QUEUED | QUEUE_LOCKED), QUEUED | QUEUE_LOCKED);
 

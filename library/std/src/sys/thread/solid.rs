@@ -1,5 +1,4 @@
-//! Thread implementation backed by μITRON tasks. Assumes `acre_tsk` and
-//! `exd_tsk` are available.
+//! 以 μITRON 任務為後端的執行緒實作。假設 `acre_tsk` 與 `exd_tsk` 可用。
 
 use crate::cell::UnsafeCell;
 use crate::mem::ManuallyDrop;
@@ -15,7 +14,7 @@ use crate::{hint, io};
 pub struct Thread {
     p_inner: NonNull<ThreadInner>,
 
-    /// The ID of the underlying task.
+    /// 底層任務的 ID。
     task: abi::ID,
 }
 
@@ -25,15 +24,12 @@ unsafe impl Send for Thread {}
 // Safety: `Thread` provides no methods that take `&self`.
 unsafe impl Sync for Thread {}
 
-/// State data shared between a parent thread and child thread. It's dropped on
-/// a transition to one of the final states.
+/// 父執行緒與子執行緒之間共享的狀態資料。在轉換至其中一個最終狀態時會被丟棄。
 struct ThreadInner {
-    /// This field is used on thread creation to pass initialization data from
-    /// `Thread::new` to the created task.
+    /// 此欄位在執行緒建立時使用，用於將初始化資料從 `Thread::new` 傳遞給已建立的任務。
     init: UnsafeCell<ManuallyDrop<Box<ThreadInit>>>,
 
-    /// A state machine. Each transition is annotated with `[...]` in the
-    /// source code.
+    /// 一個狀態機。每次轉換都在原始碼中以 `[...]` 標記。
     ///
     /// ```text
     ///
@@ -82,9 +78,9 @@ const LIFECYCLE_EXITED_OR_FINISHED_OR_JOIN_FINALIZE: usize = usize::MAX;
 pub const DEFAULT_MIN_STACK_SIZE: usize = 0x4000 * size_of::<usize>();
 
 impl Thread {
-    /// # Safety
+    /// # 安全性
     ///
-    /// See `thread::Builder::spawn_unchecked` for safety requirements.
+    /// 安全需求請參閱 `thread::Builder::spawn_unchecked`。
     pub unsafe fn new(stack: usize, init: Box<ThreadInit>) -> io::Result<Thread> {
         let inner = Box::new(ThreadInner {
             init: UnsafeCell::new(ManuallyDrop::new(init)),
@@ -289,19 +285,17 @@ impl Drop for Thread {
     }
 }
 
-/// Terminates and deletes the specified task.
+/// 終止並刪除指定的任務。
 ///
-/// This function will abort if `deleted_task` refers to the calling task.
+/// 若 `deleted_task` 指的是呼叫者所在的任務，此函式將中止。
 ///
-/// It is assumed that the specified task is solely managed by the caller -
-/// i.e., other threads must not "resuscitate" the specified task or delete it
-/// prematurely while this function is still in progress. It is allowed for the
-/// specified task to exit by its own.
+/// 假設指定的任務完全由呼叫者管理——即在此函式仍在執行期間，其他執行緒不得「復活」
+/// 或提前刪除指定的任務。允許指定的任務自行結束。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The task must be safe to terminate. This is in general not true
-/// because there might be pinned references to the task's stack.
+/// 任務必須可以安全地終止。一般情況下並非如此，
+/// 因為任務的堆疊上可能存在 pin 住的參考。
 unsafe fn terminate_and_delete_task(deleted_task: abi::ID) {
     // Terminate the task
     // Safety: Upheld by the caller
@@ -318,17 +312,15 @@ unsafe fn terminate_and_delete_task(deleted_task: abi::ID) {
     expect_success_aborting(unsafe { abi::del_tsk(deleted_task) }, &"del_tsk");
 }
 
-/// Terminates and deletes the calling task.
+/// 終止並刪除呼叫任務。
 ///
-/// Atomicity is not required - i.e., it can be assumed that other threads won't
-/// `ter_tsk` the calling task while this function is still in progress. (This
-/// property makes it easy to implement this operation on μITRON-derived kernels
-/// that don't support `exd_tsk`.)
+/// 不需要原子性——即可以假設在此函式仍在執行期間，其他執行緒不會對呼叫任務執行
+/// `ter_tsk`。（此特性使得在不支援 `exd_tsk` 的 μITRON 衍生核心上實作此操作更加容易。）
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The task must be safe to terminate. This is in general not true
-/// because there might be pinned references to the task's stack.
+/// 任務必須可以安全地終止。一般情況下並非如此，
+/// 因為任務的堆疊上可能存在 pin 住的參考。
 unsafe fn terminate_and_delete_current_task() -> ! {
     expect_success_aborting(unsafe { abi::exd_tsk() }, &"exd_tsk");
     // Safety: `exd_tsk` never returns on success

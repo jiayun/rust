@@ -31,14 +31,15 @@ pub fn args() -> Args {
     Args::new(parse_lp_cmd_line(lp_cmd_line).unwrap_or_else(lazy_current_exe))
 }
 
-/// Implements the UEFI command-line argument parsing algorithm.
+/// 實作 UEFI 命令列參數解析演算法。
 ///
-/// This implementation is based on what is defined in Section 3.4 of
-/// [UEFI Shell Specification](https://uefi.org/sites/default/files/resources/UEFI_Shell_Spec_2_0.pdf)
+/// 此實作基於
+/// [UEFI Shell 規範](https://uefi.org/sites/default/files/resources/UEFI_Shell_Spec_2_0.pdf)
+/// 第 3.4 節的定義。
 ///
-/// Returns None in the following cases:
-/// - Invalid UTF-16 (unpaired surrogate)
-/// - Empty/improper arguments
+/// 在以下情況下回傳 None：
+/// - 無效的 UTF-16（未成對的代理字元）
+/// - 空的或不正確的參數
 fn parse_lp_cmd_line(code_units: &[u16]) -> Option<Vec<OsString>> {
     const QUOTE: char = '"';
     const SPACE: char = ' ';

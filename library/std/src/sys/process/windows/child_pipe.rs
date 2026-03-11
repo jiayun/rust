@@ -26,27 +26,22 @@ pub(super) struct Pipes {
     pub theirs: ChildPipe,
 }
 
-/// Creates an anonymous pipe suitable for communication with a child process.
+/// 建立一個適合與子行程通訊的匿名管道。
 ///
-/// Windows unfortunately does not have a way of performing asynchronous operations
-/// on a handle originally created for synchronous operation. As `read_output` can
-/// only be correctly implemented with asynchronous reads but the pipe created by
-/// `CreatePipe` is synchronous, we cannot use it (and thus [`io::pipe`]) to create
-/// a pipe for communicating with a child. Instead, this function uses the NT API
-/// to create a pipe where one pipe handle (`ours`) is asynchronous and one is
-/// synchronous and can be inherited by a child for use as a console handle
-/// (`theirs`).
+/// Windows 遺憾地沒有辦法對原本以同步方式開啟的句柄執行非同步操作。由於 `read_output`
+/// 只能以非同步讀取來正確實作，但 `CreatePipe` 建立的管道是同步的，
+/// 因此我們無法使用它（以及 [`io::pipe`][io::pipe]）來建立與子行程通訊的管道。
+/// 改而使用 NT API 來建立管道，其中一個管道句柄（`ours`）是非同步的，
+/// 另一個是同步的，且可被子行程繼承，用作主控台句柄（`theirs`）。
 ///
-/// The ours/theirs pipes are *not* specifically readable or writable. Each
-/// one only supports a read or a write, but which is which depends on the
-/// boolean flag given. If `ours_readable` is `true`, then `ours` is readable and
-/// `theirs` is writable. Conversely, if `ours_readable` is `false`, then `ours`
-/// is writable and `theirs` is readable.
+/// ours/theirs 管道並*非*特定可讀或可寫。每個管道只支援讀取或寫入其中之一，
+/// 但哪個是哪個取決於給定的布林旗標。若 `ours_readable` 為 `true`，
+/// 則 `ours` 可讀而 `theirs` 可寫。反之，若 `ours_readable` 為 `false`，
+/// 則 `ours` 可寫而 `theirs` 可讀。
 ///
-/// Also note that the `ours` pipe is always a handle opened up in overlapped
-/// mode. This means that technically speaking it should only ever be used
-/// with `OVERLAPPED` instances, but also works out ok if it's only ever used
-/// once at a time (which we do indeed guarantee).
+/// 另請注意，`ours` 管道始終是以重疊模式開啟的句柄。這意味著嚴格來說，
+/// 它應該只與 `OVERLAPPED` 實例一起使用，但若每次只使用一次也沒問題
+///（這是我們確實保證的）。
 // FIXME(joboet): No, we don't guarantee that? E.g. `&Stdout` is both `Read`
 //                and `Sync`, so there could be multiple operations at the same
 //                time. All the functions below that forward to the inner handle
@@ -171,11 +166,9 @@ pub(super) fn child_pipe(ours_readable: bool, their_handle_inheritable: bool) ->
     }
 }
 
-/// Takes an asynchronous source pipe and returns a synchronous pipe suitable
-/// for sending to a child process.
+/// 接受一個非同步來源管道，並回傳一個適合傳送給子行程的同步管道。
 ///
-/// This is achieved by creating a new set of pipes and spawning a thread that
-/// relays messages between the source and the synchronous pipe.
+/// 這是透過建立一組新的管道，並衍生一個執行緒來在來源和同步管道之間轉發訊息來實現的。
 pub(super) fn spawn_pipe_relay(
     source: &ChildPipe,
     ours_readable: bool,
@@ -298,20 +291,20 @@ impl ChildPipe {
         self.inner.is_write_vectored()
     }
 
-    /// Synchronizes asynchronous reads or writes using our anonymous pipe.
+    /// 使用匿名管道同步非同步讀取或寫入。
     ///
-    /// This is a wrapper around [`ReadFileEx`] or [`WriteFileEx`] that uses
-    /// [Asynchronous Procedure Call] (APC) to synchronize reads or writes.
+    /// 這是 [`ReadFileEx`][ReadFileEx] 或 [`WriteFileEx`][WriteFileEx] 的包裝，
+    /// 使用[非同步程序呼叫][Asynchronous Procedure Call]（APC）來同步讀取或寫入。
     ///
-    /// Note: This should not be used for handles we don't create.
+    /// 注意：不應對非由我們建立的句柄使用此函式。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `buf` must be a pointer to a buffer that's valid for reads or writes
-    /// up to `len` bytes. The `AlertableIoFn` must be either `ReadFileEx` or `WriteFileEx`
+    /// `buf` 必須是指向有效緩衝區的指標，該緩衝區可用於最多 `len` 個位元組的讀取或寫入。
+    /// `AlertableIoFn` 必須是 `ReadFileEx` 或 `WriteFileEx`。
     ///
-    /// [`ReadFileEx`]: https://docs.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-readfileex
-    /// [`WriteFileEx`]: https://docs.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-writefileex
+    /// [ReadFileEx]: https://docs.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-readfileex
+    /// [WriteFileEx]: https://docs.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-writefileex
     /// [Asynchronous Procedure Call]: https://docs.microsoft.com/en-us/windows/win32/sync/asynchronous-procedure-calls
     unsafe fn alertable_io_internal(
         &self,
@@ -465,12 +458,11 @@ impl<'a> AsyncPipe<'a> {
         Ok(AsyncPipe { pipe, overlapped, event, dst, state: State::NotReading })
     }
 
-    /// Executes an overlapped read operation.
+    /// 執行重疊讀取操作。
     ///
-    /// Must not currently be reading, and returns whether the pipe is currently
-    /// at EOF or not. If the pipe is not at EOF then `result()` must be called
-    /// to complete the read later on (may block), but if the pipe is at EOF
-    /// then `result()` should not be called as it will just block forever.
+    /// 目前不能正在讀取，並回傳管道是否目前處於 EOF 狀態。
+    /// 若管道不在 EOF，則必須稍後呼叫 `result()` 來完成讀取（可能會阻塞），
+    /// 但若管道已到 EOF，則不應呼叫 `result()`，否則將永久阻塞。
     fn schedule_read(&mut self) -> io::Result<bool> {
         assert_eq!(self.state, State::NotReading);
         let amt = unsafe {
@@ -496,17 +488,14 @@ impl<'a> AsyncPipe<'a> {
         Ok(true)
     }
 
-    /// Wait for the result of the overlapped operation previously executed.
+    /// 等待之前執行的重疊操作的結果。
     ///
-    /// Takes a parameter `wait` which indicates if this pipe is currently being
-    /// read whether the function should block waiting for the read to complete.
+    /// 接受參數 `wait`，指示若此管道目前正在讀取，函式是否應阻塞等待讀取完成。
     ///
-    /// Returns values:
+    /// 回傳值：
     ///
-    /// * `true` - finished any pending read and the pipe is not at EOF (keep
-    ///            going)
-    /// * `false` - finished any pending read and pipe is at EOF (stop issuing
-    ///             reads)
+    /// * `true` — 完成所有待處理的讀取，且管道未到 EOF（繼續）
+    /// * `false` — 完成所有待處理的讀取，且管道已到 EOF（停止發起讀取）
     fn result(&mut self) -> io::Result<bool> {
         let amt = match self.state {
             State::NotReading => return Ok(true),
@@ -521,10 +510,9 @@ impl<'a> AsyncPipe<'a> {
         Ok(amt != 0)
     }
 
-    /// Finishes out reading this pipe entirely.
+    /// 完整讀取此管道中的所有資料。
     ///
-    /// Waits for any pending and schedule read, and then calls `read_to_end`
-    /// if necessary to read all the remaining information.
+    /// 等待所有待處理的排程讀取，然後在必要時呼叫 `read_to_end` 讀取所有剩餘資訊。
     fn finish(&mut self) -> io::Result<()> {
         while self.result()? && self.schedule_read()? {
             // ...

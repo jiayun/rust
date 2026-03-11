@@ -1,4 +1,4 @@
-//! Common code for printing backtraces.
+//! 列印回溯（backtrace）的共用程式碼。
 #![forbid(unsafe_op_in_unsafe_fn)]
 
 use crate::backtrace_rs::{self, BacktraceFmt, BytesOrWideString, PrintFmt};
@@ -8,7 +8,7 @@ use crate::path::{self, Path, PathBuf};
 use crate::sync::{Mutex, MutexGuard, PoisonError};
 use crate::{env, fmt, io};
 
-/// Max number of frames to print.
+/// 最多列印的框架（frame）數量。
 const MAX_NB_FRAMES: usize = 100;
 
 pub(crate) const FULL_BACKTRACE_DEFAULT: bool = cfg_select! {
@@ -25,7 +25,7 @@ pub(crate) fn lock<'a>() -> BacktraceLock<'a> {
 }
 
 impl BacktraceLock<'_> {
-    /// Prints the current backtrace.
+    /// 列印目前的回溯。
     pub(crate) fn print(&mut self, w: &mut dyn Write, format: PrintFmt) -> io::Result<()> {
         // There are issues currently linking libbacktrace into tests, and in
         // general during std's own unit tests we're not testing this path. In
@@ -50,7 +50,7 @@ impl BacktraceLock<'_> {
 
 /// # Safety
 ///
-/// This function is not Sync. The caller must hold a mutex lock, or there must be only one thread in the program.
+/// 此函式不是 Sync。呼叫者必須持有互斥鎖，或程式中只有一個執行緒。
 unsafe fn _print_fmt(fmt: &mut fmt::Formatter<'_>, print_fmt: PrintFmt) -> fmt::Result {
     // Always 'fail' to get the cwd when running under Miri -
     // this allows Miri to display backtraces in isolation mode
@@ -155,9 +155,8 @@ unsafe fn _print_fmt(fmt: &mut fmt::Formatter<'_>, print_fmt: PrintFmt) -> fmt::
     Ok(())
 }
 
-/// Fixed frame used to clean the backtrace with `RUST_BACKTRACE=1`. Note that
-/// this is only inline(never) when backtraces in std are enabled, otherwise
-/// it's fine to optimize away.
+/// 用於在 `RUST_BACKTRACE=1` 時清理回溯的固定框架。注意此函式
+/// 只有在 std 中啟用回溯功能時才會是 inline(never)，否則可以被最佳化掉。
 #[cfg_attr(feature = "backtrace", inline(never))]
 pub fn __rust_begin_short_backtrace<F, T>(f: F) -> T
 where
@@ -171,9 +170,8 @@ where
     result
 }
 
-/// Fixed frame used to clean the backtrace with `RUST_BACKTRACE=1`. Note that
-/// this is only inline(never) when backtraces in std are enabled, otherwise
-/// it's fine to optimize away.
+/// 用於在 `RUST_BACKTRACE=1` 時清理回溯的固定框架。注意此函式
+/// 只有在 std 中啟用回溯功能時才會是 inline(never)，否則可以被最佳化掉。
 #[cfg_attr(feature = "backtrace", inline(never))]
 pub fn __rust_end_short_backtrace<F, T>(f: F) -> T
 where
@@ -187,9 +185,9 @@ where
     result
 }
 
-/// Prints the filename of the backtrace frame.
+/// 列印回溯框架的檔案名稱。
 ///
-/// See also `output`.
+/// 另請參閱 `output`。
 pub fn output_filename(
     fmt: &mut fmt::Formatter<'_>,
     bows: BytesOrWideString<'_>,

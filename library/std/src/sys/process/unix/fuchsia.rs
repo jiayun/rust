@@ -289,7 +289,7 @@ impl ExitStatus {
     }
 }
 
-/// Converts a raw `c_int` to a type-safe `ExitStatus` by wrapping it without copying.
+/// 將原始 `c_int` 包裝成型別安全的 `ExitStatus`，不進行複製。
 impl From<c_int> for ExitStatus {
     fn from(a: c_int) -> ExitStatus {
         ExitStatus(a as i64)
