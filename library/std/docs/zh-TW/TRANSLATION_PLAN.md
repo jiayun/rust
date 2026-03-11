@@ -188,7 +188,7 @@
 | C1-15 | `core/src/iter/sources/once.rs` | 55 | once |
 | C1-16 | `core/src/iter/sources/once_with.rs` | 60 | once_with |
 
-## C2：core 記憶體與指標（約 9,000 行）
+## C2：core 記憶體與指標（約 9,000 行）✅ 已完成
 
 | 編號 | 檔案 | 行數 | 說明 |
 |------|------|------|------|
