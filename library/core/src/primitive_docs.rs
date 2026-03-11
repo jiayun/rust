@@ -1,19 +1,18 @@
 #[rustc_doc_primitive = "bool"]
 #[doc(alias = "true")]
 #[doc(alias = "false")]
-/// The boolean type.
+/// 布林型別。
 ///
-/// The `bool` represents a value, which could only be either [`true`] or [`false`]. If you cast
-/// a `bool` into an integer, [`true`] will be 1 and [`false`] will be 0.
+/// `bool` 代表一個只能是 [`true`] 或 [`false`] 的值。若您將 `bool` 轉型為整數，
+/// [`true`] 將為 1，[`false`] 將為 0。
 ///
-/// # Basic usage
+/// # 基本用法
 ///
-/// `bool` implements various traits, such as [`BitAnd`], [`BitOr`], [`Not`], etc.,
-/// which allow us to perform boolean operations using `&`, `|` and `!`.
+/// `bool` 實作了各種特徵，如 [`BitAnd`]、[`BitOr`]、[`Not`] 等，
+/// 允許我們使用 `&`、`|` 和 `!` 進行布林運算。
 ///
-/// [`if`] requires a `bool` value as its conditional. [`assert!`], which is an
-/// important macro in testing, checks whether an expression is [`true`] and panics
-/// if it isn't.
+/// [`if`] 需要一個 `bool` 值作為條件。[`assert!`] 是測試中的重要巨集，
+/// 它檢查表達式是否為 [`true`]，若不是則 panic。
 ///
 /// ```
 /// let bool_val = true & false | false;
@@ -29,7 +28,7 @@
 ///
 /// # Examples
 ///
-/// A trivial example of the usage of `bool`:
+/// `bool` 用法的簡單範例：
 ///
 /// ```
 /// let praise_the_borrow_checker = true;
@@ -48,10 +47,10 @@
 /// }
 /// ```
 ///
-/// Also, since `bool` implements the [`Copy`] trait, we don't
-/// have to worry about the move semantics (just like the integer and float primitives).
+/// 另外，由於 `bool` 實作了 [`Copy`] 特徵，
+/// 我們不必擔心移動語義（就像整數和浮點數基本型別一樣）。
 ///
-/// Now an example of `bool` cast to integer type:
+/// 以下是 `bool` 轉型為整數型別的範例：
 ///
 /// ```
 /// assert_eq!(true as i32, 1);
@@ -63,14 +62,12 @@ mod prim_bool {}
 #[rustc_doc_primitive = "never"]
 #[doc(alias = "!")]
 //
-/// The `!` type, also called "never".
+/// `!` 型別，也稱為「never」。
 ///
-/// `!` represents the type of computations which never resolve to any value at all. For example,
-/// the [`exit`] function `fn exit(code: i32) -> !` exits the process without ever returning, and
-/// so returns `!`.
+/// `!` 代表永遠不會解析為任何值的計算型別。例如，
+/// [`exit`] 函數 `fn exit(code: i32) -> !` 退出程式而不回傳，因此回傳型別為 `!`。
 ///
-/// `break`, `continue` and `return` expressions also have type `!`. For example we are allowed to
-/// write:
+/// `break`、`continue` 和 `return` 表達式也具有 `!` 型別。例如我們可以這樣寫：
 ///
 /// ```
 /// #![feature(never_type)]
@@ -81,12 +78,11 @@ mod prim_bool {}
 /// # }
 /// ```
 ///
-/// Although the `let` is pointless here, it illustrates the meaning of `!`. Since `x` is never
-/// assigned a value (because `return` returns from the entire function), `x` can be given type
-/// `!`. We could also replace `return 123` with a `panic!` or a never-ending `loop` and this code
-/// would still be valid.
+/// 雖然這裡的 `let` 毫無意義，但它說明了 `!` 的含義。
+/// 由於 `x` 永遠不會被賦值（因為 `return` 從整個函數回傳），`x` 可以被賦予型別 `!`。
+/// 我們也可以用 `panic!` 或無限 `loop` 替換 `return 123`，程式碼仍然有效。
 ///
-/// A more realistic usage of `!` is in this code:
+/// `!` 更現實的用途如下：
 ///
 /// ```
 /// # fn get_a_number() -> Option<u32> { None }
@@ -98,19 +94,18 @@ mod prim_bool {}
 /// # }
 /// ```
 ///
-/// Both match arms must produce values of type [`u32`], but since `break` never produces a value
-/// at all we know it can never produce a value which isn't a [`u32`]. This illustrates another
-/// behavior of the `!` type - expressions with type `!` will coerce into any other type.
+/// 兩個匹配分支都必須產生 [`u32`] 型別的值，但由於 `break` 永遠不產生任何值，
+/// 我們知道它永遠不會產生非 [`u32`] 的值。這說明了 `!` 型別的另一個行為：
+/// 型別為 `!` 的表達式會強制轉型為任何其他型別。
 ///
 /// [`u32`]: prim@u32
 /// [`exit`]: ../std/process/fn.exit.html
 ///
-/// # `!` and generics
+/// # `!` 與泛型
 ///
-/// ## Infallible errors
+/// ## 不可失敗的錯誤
 ///
-/// The main place you'll see `!` used explicitly is in generic code. Consider the [`FromStr`]
-/// trait:
+/// 您最常看到 `!` 明確使用的地方是在泛型程式碼中。考慮 [`FromStr`] 特徵：
 ///
 /// ```
 /// trait FromStr: Sized {
@@ -119,30 +114,28 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// When implementing this trait for [`String`] we need to pick a type for [`Err`]. And since
-/// converting a string into a string will never result in an error, the appropriate type is `!`.
-/// (Currently the type actually used is an enum with no variants, though this is only because `!`
-/// was added to Rust at a later date and it may change in the future.) With an [`Err`] type of
-/// `!`, if we have to call [`String::from_str`] for some reason the result will be a
-/// [`Result<String, !>`] which we can unpack like this:
+/// 當為 [`String`] 實作此特徵時，我們需要為 [`Err`] 選擇一個型別。
+/// 由於將字串轉換為字串永遠不會導致錯誤，因此適合的型別是 `!`。
+/// （目前實際使用的型別是一個無變體的列舉，但這只是因為 `!` 是後來才添加到 Rust 中的，
+/// 未來可能會改變。）當 [`Err`] 型別為 `!` 時，若我們因某原因必須呼叫
+/// [`String::from_str`]，結果將是 [`Result<String, !>`]，我們可以這樣解包：
 ///
 /// ```
 /// use std::str::FromStr;
 /// let Ok(s) = String::from_str("hello");
 /// ```
 ///
-/// Since the [`Err`] variant contains a `!`, it can never occur. This means we can exhaustively
-/// match on [`Result<T, !>`] by just taking the [`Ok`] variant. This illustrates another behavior
-/// of `!` - it can be used to "delete" certain enum variants from generic types like `Result`.
+/// 由於 [`Err`] 變體包含 `!`，它永遠不會發生。這意味著我們只需取 [`Ok`] 變體，
+/// 就能對 [`Result<T, !>`] 進行窮舉匹配。這說明了 `!` 的另一個行為：
+/// 它可以用來「刪除」泛型型別（如 `Result`）中的某些列舉變體。
 ///
-/// ## Infinite loops
+/// ## 無限迴圈
 ///
-/// While [`Result<T, !>`] is very useful for removing errors, `!` can also be used to remove
-/// successes as well. If we think of [`Result<T, !>`] as "if this function returns, it has not
-/// errored," we get a very intuitive idea of [`Result<!, E>`] as well: if the function returns, it
-/// *has* errored.
+/// 雖然 [`Result<T, !>`] 對於移除錯誤非常有用，但 `!` 也可用於移除成功。
+/// 若我們將 [`Result<T, !>`] 理解為「若此函數回傳，則它沒有出錯」，
+/// 我們也能直觀地理解 [`Result<!, E>`]：若函數回傳，它*確實*出錯了。
 ///
-/// For example, consider the case of a simple web server, which can be simplified to:
+/// 例如，考慮一個簡單 Web 伺服器的情況，可以簡化為：
 ///
 /// ```ignore (hypothetical-example)
 /// loop {
@@ -152,8 +145,8 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// Currently, this isn't ideal, because we simply panic whenever we fail to get a new connection.
-/// Instead, we'd like to keep track of this error, like this:
+/// 目前這不理想，因為每當無法獲得新連線時，我們只是 panic。
+/// 相反，我們希望追蹤此錯誤，如下所示：
 ///
 /// ```ignore (hypothetical-example)
 /// loop {
@@ -167,9 +160,8 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// Now, when the server disconnects, we exit the loop with an error instead of panicking. While it
-/// might be intuitive to simply return the error, we might want to wrap it in a [`Result<!, E>`]
-/// instead:
+/// 現在，當伺服器斷線時，我們以錯誤退出迴圈而不是 panic。
+/// 雖然直觀上可能是直接回傳錯誤，但我們可能更希望將其包裝在 [`Result<!, E>`] 中：
 ///
 /// ```ignore (hypothetical-example)
 /// fn server_loop() -> Result<!, ConnectionError> {
@@ -181,20 +173,19 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// Now, we can use `?` instead of `match`, and the return type makes a lot more sense: if the loop
-/// ever stops, it means that an error occurred. We don't even have to wrap the loop in an `Ok`
-/// because `!` coerces to `Result<!, ConnectionError>` automatically.
+/// 現在，我們可以使用 `?` 代替 `match`，回傳型別也更有意義：
+/// 若迴圈停止，則表示發生了錯誤。我們甚至不必將迴圈包裝在 `Ok` 中，
+/// 因為 `!` 會自動強制轉型為 `Result<!, ConnectionError>`。
 ///
 /// [`String::from_str`]: str::FromStr::from_str
 /// [`String`]: ../std/string/struct.String.html
 /// [`FromStr`]: str::FromStr
 ///
-/// # `!` and traits
+/// # `!` 與特徵
 ///
-/// When writing your own traits, `!` should have an `impl` whenever there is an obvious `impl`
-/// which doesn't `panic!`. The reason is that functions returning an `impl Trait` where `!`
-/// does not have an `impl` of `Trait` cannot diverge as their only possible code path. In other
-/// words, they can't return `!` from every code path. As an example, this code doesn't compile:
+/// 在編寫自己的特徵時，只要有一個明顯不會 `panic!` 的實作，`!` 就應該有對應的 `impl`。
+/// 原因是，若 `!` 沒有 `Trait` 的 `impl`，回傳 `impl Trait` 的函數就無法以發散作為其唯一程式碼路徑。
+/// 換句話說，它們無法從每條程式碼路徑回傳 `!`。例如，以下程式碼無法編譯：
 ///
 /// ```compile_fail
 /// use std::ops::Add;
@@ -204,7 +195,7 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// But this code does:
+/// 但以下程式碼可以：
 ///
 /// ```
 /// use std::ops::Add;
@@ -218,16 +209,15 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// The reason is that, in the first example, there are many possible types that `!` could coerce
-/// to, because many types implement `Add<u32>`. However, in the second example,
-/// the `else` branch returns a `0`, which the compiler infers from the return type to be of type
-/// `u32`. Since `u32` is a concrete type, `!` can and will be coerced to it. See issue [#36375]
-/// for more information on this quirk of `!`.
+/// 原因是在第一個範例中，`!` 可以強制轉型為許多可能的型別，
+/// 因為許多型別都實作了 `Add<u32>`。然而，在第二個範例中，
+/// `else` 分支回傳 `0`，編譯器從回傳型別推斷其型別為 `u32`。
+/// 由於 `u32` 是具體型別，`!` 可以且將會強制轉型為它。
+/// 請參閱議題 [#36375] 以了解 `!` 這個特性的更多資訊。
 ///
 /// [#36375]: https://github.com/rust-lang/rust/issues/36375
 ///
-/// As it turns out, though, most traits can have an `impl` for `!`. Take [`Debug`]
-/// for example:
+/// 事實證明，大多數特徵可以為 `!` 提供 `impl`。以 [`Debug`] 為例：
 ///
 /// ```
 /// #![feature(never_type)]
@@ -242,15 +232,13 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// Once again we're using `!`'s ability to coerce into any other type, in this case
-/// [`fmt::Result`]. Since this method takes a `&!` as an argument we know that it can never be
-/// called (because there is no value of type `!` for it to be called with). Writing `*self`
-/// essentially tells the compiler "We know that this code can never be run, so just treat the
-/// entire function body as having type [`fmt::Result`]". This pattern can be used a lot when
-/// implementing traits for `!`. Generally, any trait which only has methods which take a `self`
-/// parameter should have such an impl.
+/// 我們再次使用 `!` 強制轉型為任何其他型別的能力，這裡是 [`fmt::Result`]。
+/// 由於此方法接受 `&!` 作為參數，我們知道它永遠不會被呼叫
+/// （因為沒有 `!` 型別的值可用於呼叫它）。寫 `*self` 本質上告訴編譯器：
+/// 「我們知道這段程式碼永遠不會執行，所以只需將整個函數體視為具有 [`fmt::Result`] 型別」。
+/// 這個模式在為 `!` 實作特徵時非常有用。通常，任何只有接受 `self` 參數方法的特徵都應有這樣的實作。
 ///
-/// On the other hand, one trait which would not be appropriate to implement is [`Default`]:
+/// 另一方面，一個不適合實作的特徵是 [`Default`]：
 ///
 /// ```
 /// trait Default {
@@ -258,18 +246,18 @@ mod prim_bool {}
 /// }
 /// ```
 ///
-/// Since `!` has no values, it has no default value either. It's true that we could write an
-/// `impl` for this which simply panics, but the same is true for any type (we could `impl
-/// Default` for (eg.) [`File`] by just making [`default()`] panic.)
+/// 由於 `!` 沒有值，它也沒有預設值。我們確實可以寫一個簡單 panic 的 `impl`，
+/// 但對任何型別都可以這樣做（例如，我們可以透過讓 [`default()`] panic 來為
+/// [`File`] 實作 `Default`）。
 ///
 /// [`File`]: ../std/fs/struct.File.html
 /// [`Debug`]: fmt::Debug
 /// [`default()`]: Default::default
 ///
-/// # Never type fallback
+/// # Never 型別回退
 ///
-/// When the compiler sees a value of type `!` in a [coercion site], it implicitly inserts a
-/// coercion to allow the type checker to infer any type:
+/// 當編譯器在[強制轉型位置][coercion site]看到 `!` 型別的值時，
+/// 它會隱式插入強制轉型，以允許型別檢查器推斷任何型別：
 ///
 // FIXME: use `core::convert::absurd` here instead, once it's merged
 /// ```rust,ignore (illustrative-and-has-placeholders)
@@ -284,7 +272,7 @@ mod prim_bool {}
 /// fn absurd<T>(_: !) -> T { ... }
 /// ```
 ///
-/// This can lead to compilation errors if the type cannot be inferred:
+/// 如果無法推斷型別，這可能導致編譯錯誤：
 ///
 /// ```compile_fail
 /// // this
@@ -294,22 +282,22 @@ mod prim_bool {}
 /// { absurd(panic!()) }; // error: can't infer the type of `absurd`
 /// ```
 ///
-/// To prevent such errors, the compiler remembers where it inserted `absurd` calls, and
-/// if it can't infer the type, it uses the fallback type instead:
+/// 為了防止此類錯誤，編譯器記住插入 `absurd` 呼叫的位置，
+/// 若無法推斷型別，則改用回退型別：
 /// ```rust, ignore
 /// type Fallback = /* An arbitrarily selected type! */;
 /// { absurd::<Fallback>(panic!()) }
 /// ```
 ///
-/// This is what is known as "never type fallback".
+/// 這就是所謂的「never 型別回退」。
 ///
-/// Historically, the fallback type was [`()`], causing confusing behavior where `!` spontaneously
-/// coerced to `()`, even when it would not infer `()` without the fallback. The fallback was changed
-/// to `!` in the [2024 edition], and will be changed in all editions at a later date.
+/// 從歷史上看，回退型別是 [`()`]，導致令人困惑的行為，`!` 會自發地強制轉型為 `()`，
+/// 即使在沒有回退的情況下不會推斷為 `()`。回退在 [2024 版] 中被更改為 `!`，
+/// 並將在稍後的日期在所有版本中更改。
 ///
 /// [coercion site]: <https://doc.rust-lang.org/reference/type-coercions.html#coercion-sites>
 /// [`()`]: prim@unit
-/// [2024 edition]: <https://doc.rust-lang.org/edition-guide/rust-2024/never-type-fallback.html>
+/// [2024 版]: <https://doc.rust-lang.org/edition-guide/rust-2024/never-type-fallback.html>
 ///
 #[unstable(feature = "never_type", issue = "35121")]
 mod prim_never {}
@@ -321,25 +309,22 @@ impl ! {}
 
 #[rustc_doc_primitive = "char"]
 #[allow(rustdoc::invalid_rust_codeblocks)]
-/// A character type.
+/// 字元型別。
 ///
-/// The `char` type represents a single character. More specifically, since
-/// 'character' isn't a well-defined concept in Unicode, `char` is a '[Unicode
-/// scalar value]'.
+/// `char` 型別代表單一字元。更具體地說，由於「字元」在 Unicode 中不是一個定義明確的概念，
+/// `char` 是「[Unicode 純量值][Unicode scalar value]」。
 ///
-/// This documentation describes a number of methods and trait implementations on the
-/// `char` type. For technical reasons, there is additional, separate
-/// documentation in [the `std::char` module](char/index.html) as well.
+/// 本文件描述了 `char` 型別上的若干方法和特徵實作。由於技術原因，
+/// 在 [`std::char` 模組](char/index.html) 中也有額外的獨立文件。
 ///
-/// # Validity and Layout
+/// # 有效性與佈局
 ///
-/// A `char` is a '[Unicode scalar value]', which is any '[Unicode code point]'
-/// other than a [surrogate code point]. This has a fixed numerical definition:
-/// code points are in the range 0 to 0x10FFFF, inclusive.
-/// Surrogate code points, used by UTF-16, are in the range 0xD800 to 0xDFFF.
+/// `char` 是「[Unicode 純量值][Unicode scalar value]」，即除[代理碼位][surrogate code point]以外的任何
+/// 「[Unicode 碼位][Unicode code point]」。這有固定的數值定義：
+/// 碼位的範圍是 0 到 0x10FFFF（含）。UTF-16 使用的代理碼位範圍是 0xD800 到 0xDFFF。
 ///
-/// No `char` may be constructed, whether as a literal or at runtime, that is not a
-/// Unicode scalar value. Violating this rule causes undefined behavior.
+/// 無論是字面值還是在執行期，都不能建構非 Unicode 純量值的 `char`。
+/// 違反此規則會導致未定義行為。
 ///
 /// ```compile_fail
 /// // Each of these is a compiler error
@@ -356,14 +341,12 @@ impl ! {}
 /// let _ = unsafe { char::from_u32_unchecked(0x110000) };
 /// ```
 ///
-/// Unicode scalar values are also the exact set of values that may be encoded in UTF-8. Because
-/// `char` values are Unicode scalar values and functions may assume [incoming `str` values are
-/// valid UTF-8](primitive.str.html#invariant), it is safe to store any `char` in a `str` or read
-/// any character from a `str` as a `char`.
+/// Unicode 純量值也恰好是可以用 UTF-8 編碼的值集合。
+/// 由於 `char` 值是 Unicode 純量值，且函數可以假設[傳入的 `str` 值是有效的 UTF-8](primitive.str.html#invariant)，
+/// 因此將任何 `char` 儲存在 `str` 中，或從 `str` 中讀取任何字元為 `char`，都是安全的。
 ///
-/// The gap in valid `char` values is understood by the compiler, so in the
-/// below example the two ranges are understood to cover the whole range of
-/// possible `char` values and there is no error for a [non-exhaustive match].
+/// 編譯器理解有效 `char` 值中的空缺，因此在以下範例中，
+/// 兩個範圍被理解為涵蓋所有可能的 `char` 值，並且[非窮舉匹配][non-exhaustive match]不會出錯。
 ///
 /// ```
 /// let c: char = 'a';
@@ -373,13 +356,11 @@ impl ! {}
 /// };
 /// ```
 ///
-/// All Unicode scalar values are valid `char` values, but not all of them represent a real
-/// character. Many Unicode scalar values are not currently assigned to a character, but may be in
-/// the future ("reserved"); some will never be a character ("noncharacters"); and some may be given
-/// different meanings by different users ("private use").
+/// 所有 Unicode 純量值都是有效的 `char` 值，但並非所有值都代表真實字元。
+/// 許多 Unicode 純量值目前未分配給字元，但將來可能會（「保留」）；
+/// 有些永遠不會成為字元（「非字元」）；有些可能被不同使用者賦予不同含義（「私用」）。
 ///
-/// `char` is guaranteed to have the same size, alignment, and function call ABI as `u32` on all
-/// platforms.
+/// 在所有平台上，`char` 保證與 `u32` 具有相同的大小、對齊和函數呼叫 ABI。
 /// ```
 /// use std::alloc::Layout;
 /// assert_eq!(Layout::new::<char>(), Layout::new::<u32>());
@@ -390,10 +371,10 @@ impl ! {}
 /// [non-exhaustive match]: ../book/ch06-02-match.html#matches-are-exhaustive
 /// [surrogate code point]: https://www.unicode.org/glossary/#surrogate_code_point
 ///
-/// # Representation
+/// # 表示方式
 ///
-/// `char` is always four bytes in size. This is a different representation than
-/// a given character would have as part of a [`String`]. For example:
+/// `char` 的大小始終為四個位元組。這與給定字元作為 [`String`] 一部分時的表示方式不同。
+/// 例如：
 ///
 /// ```
 /// let v = vec!['h', 'e', 'l', 'l', 'o'];
@@ -409,9 +390,8 @@ impl ! {}
 ///
 /// [`String`]: ../std/string/struct.String.html
 ///
-/// As always, remember that a human intuition for 'character' might not map to
-/// Unicode's definitions. For example, despite looking similar, the 'é'
-/// character is one Unicode code point while 'é' is two Unicode code points:
+/// 請記住，人類對「字元」的直覺可能無法對映到 Unicode 的定義。
+/// 例如，儘管看起來相似，'é' 字元是一個 Unicode 碼位，而 'é' 是兩個 Unicode 碼位：
 ///
 /// ```
 /// let mut chars = "é".chars();
@@ -419,7 +399,7 @@ impl ! {}
 /// assert_eq!(Some('\u{00e9}'), chars.next());
 /// assert_eq!(None, chars.next());
 ///
-/// let mut chars = "é".chars();
+/// let mut chars = "é".chars();
 /// // U+0065: 'latin small letter e'
 /// assert_eq!(Some('\u{0065}'), chars.next());
 /// // U+0301: 'combining acute accent'
@@ -427,18 +407,16 @@ impl ! {}
 /// assert_eq!(None, chars.next());
 /// ```
 ///
-/// This means that the contents of the first string above _will_ fit into a
-/// `char` while the contents of the second string _will not_. Trying to create
-/// a `char` literal with the contents of the second string gives an error:
+/// 這意味著上面第一個字串的內容*可以*放入 `char` 中，
+/// 而第二個字串的內容*則不能*。嘗試以第二個字串的內容建立 `char` 字面值會給出錯誤：
 ///
 /// ```text
-/// error: character literal may only contain one codepoint: 'é'
-/// let c = 'é';
+/// error: character literal may only contain one codepoint: 'é'
+/// let c = 'é';
 ///         ^^^
 /// ```
 ///
-/// Another implication of the 4-byte fixed size of a `char` is that
-/// per-`char` processing can end up using a lot more memory:
+/// `char` 固定為 4 位元組大小的另一個含義是，按 `char` 處理可能會使用更多記憶體：
 ///
 /// ```
 /// let s = String::from("love: ❤️");
@@ -455,12 +433,10 @@ mod prim_char {}
 #[doc(alias = ")")]
 #[doc(alias = "()")]
 //
-/// The `()` type, also called "unit".
+/// `()` 型別，也稱為「unit」。
 ///
-/// The `()` type has exactly one value `()`, and is used when there
-/// is no other meaningful value that could be returned. `()` is most
-/// commonly seen implicitly: functions without a `-> ...` implicitly
-/// have return type `()`, that is, these are equivalent:
+/// `()` 型別只有一個值 `()`，在沒有其他有意義的回傳值時使用。
+/// `()` 最常隱式出現：沒有 `-> ...` 的函數隱式具有回傳型別 `()`，即以下兩者等價：
 ///
 /// ```rust
 /// fn long() -> () {}
@@ -468,9 +444,8 @@ mod prim_char {}
 /// fn short() {}
 /// ```
 ///
-/// The semicolon `;` can be used to discard the result of an
-/// expression at the end of a block, making the expression (and thus
-/// the block) evaluate to `()`. For example,
+/// 分號 `;` 可用於丟棄區塊末尾表達式的結果，使表達式（以及區塊）求值為 `()`。
+/// 例如：
 ///
 /// ```rust
 /// fn returns_i64() -> i64 {
@@ -502,28 +477,27 @@ impl () {}
 #[doc(alias = "*const")]
 #[doc(alias = "*mut")]
 //
-/// Raw, unsafe pointers, `*const T`, and `*mut T`.
+/// 原始不安全指標，`*const T` 和 `*mut T`。
 ///
-/// *[See also the `std::ptr` module](ptr).*
+/// *[另請參閱 `std::ptr` 模組](ptr)。*
 ///
-/// Working with raw pointers in Rust is uncommon, typically limited to a few patterns. Raw pointers
-/// can be out-of-bounds, unaligned, or [`null`]. However, when loading from or storing to a raw
-/// pointer, it must be [valid] for the given access and aligned. When using a field expression,
-/// tuple index expression, or array/slice index expression on a raw pointer, it follows the rules
-/// of [in-bounds pointer arithmetic][`offset`].
+/// 在 Rust 中使用原始指標並不常見，通常僅限於少數模式。
+/// 原始指標可以越界、未對齊或為 [`null`]。
+/// 但是，在從原始指標載入或儲存時，它必須對給定的存取[有效][valid]且已對齊。
+/// 在原始指標上使用欄位表達式、元組索引表達式或陣列/切片索引表達式時，
+/// 遵循[界內指標運算][`offset`]的規則。
 ///
-/// Storing through a raw pointer using `*ptr = data` calls `drop` on the old value, so
-/// [`write`] must be used if the type has drop glue and memory is not already
-/// initialized - otherwise `drop` would be called on the uninitialized memory.
+/// 使用 `*ptr = data` 透過原始指標儲存時，會對舊值呼叫 `drop`，
+/// 因此若型別有解構子膠水且記憶體尚未初始化，必須使用 [`write`]——
+/// 否則將在未初始化的記憶體上呼叫 `drop`。
 ///
-/// Use the [`null`] and [`null_mut`] functions to create null pointers, and the
-/// [`is_null`] method of the `*const T` and `*mut T` types to check for null.
-/// The `*const T` and `*mut T` types also define the [`offset`] method, for
-/// pointer math.
+/// 使用 [`null`] 和 [`null_mut`] 函數建立空指標，
+/// 使用 `*const T` 和 `*mut T` 型別的 [`is_null`] 方法檢查是否為空。
+/// `*const T` 和 `*mut T` 型別也定義了用於指標運算的 [`offset`] 方法。
 ///
-/// # Common ways to create raw pointers
+/// # 建立原始指標的常用方式
 ///
-/// ## 1. Coerce a reference (`&T`) or mutable reference (`&mut T`).
+/// ## 1. 強制轉型參考（`&T`）或可變參考（`&mut T`）。
 ///
 /// ```
 /// let my_num: i32 = 10;
@@ -532,7 +506,7 @@ impl () {}
 /// let my_speed_ptr: *mut i32 = &mut my_speed;
 /// ```
 ///
-/// To get a pointer to a boxed value, dereference the box:
+/// 若要獲取指向 box 值的指標，請解引用該 box：
 ///
 /// ```
 /// let my_num: Box<i32> = Box::new(10);
@@ -541,14 +515,12 @@ impl () {}
 /// let my_speed_ptr: *mut i32 = &mut *my_speed;
 /// ```
 ///
-/// This does not take ownership of the original allocation
-/// and requires no resource management later,
-/// but you must not use the pointer after its lifetime.
+/// 這不會取得原始分配的擁有權，也不需要後續的資源管理，
+/// 但您不得在指標的生命週期結束後使用它。
 ///
-/// ## 2. Consume a box (`Box<T>`).
+/// ## 2. 消耗一個 box（`Box<T>`）。
 ///
-/// The [`into_raw`] function consumes a box and returns
-/// the raw pointer. It doesn't destroy `T` or deallocate any memory.
+/// [`into_raw`] 函數消耗一個 box 並回傳原始指標。它不會銷毀 `T` 或釋放任何記憶體。
 ///
 /// ```
 /// let my_speed: Box<i32> = Box::new(88);
@@ -561,17 +533,15 @@ impl () {}
 /// }
 /// ```
 ///
-/// Note that here the call to [`drop`] is for clarity - it indicates
-/// that we are done with the given value and it should be destroyed.
+/// 請注意，這裡呼叫 [`drop`] 是為了清晰起見——它表明我們已完成對給定值的操作，
+/// 它應該被銷毀。
 ///
-/// ## 3. Create it using `&raw`
+/// ## 3. 使用 `&raw` 建立
 ///
-/// Instead of coercing a reference to a raw pointer, you can use the raw borrow
-/// operators `&raw const` (for `*const T`) and `&raw mut` (for `*mut T`).
-/// These operators allow you to create raw pointers to fields to which you cannot
-/// create a reference (without causing undefined behavior), such as an
-/// unaligned field. This might be necessary if packed structs or uninitialized
-/// memory is involved.
+/// 除了將參考強制轉型為原始指標，您還可以使用原始借用運算子
+/// `&raw const`（用於 `*const T`）和 `&raw mut`（用於 `*mut T`）。
+/// 這些運算子允許您為無法建立參考的欄位建立原始指標（否則會導致未定義行為），
+/// 例如未對齊的欄位。若涉及緊湊結構體或未初始化的記憶體，這可能是必要的。
 ///
 /// ```
 /// #[derive(Debug, Default, Copy, Clone)]
@@ -584,7 +554,7 @@ impl () {}
 /// let p = &raw const s.unaligned; // not allowed with coercion
 /// ```
 ///
-/// ## 4. Get it from C.
+/// ## 4. 從 C 獲取。
 ///
 /// ```
 /// # mod libc {
@@ -604,9 +574,8 @@ impl () {}
 /// }
 /// ```
 ///
-/// Usually you wouldn't literally use `malloc` and `free` from Rust,
-/// but C APIs hand out a lot of pointers generally, so are a common source
-/// of raw pointers in Rust.
+/// 通常您不會在 Rust 中直接使用 `malloc` 和 `free`，
+/// 但 C API 通常會給出大量指標，因此是 Rust 中原始指標的常見來源。
 ///
 /// [`null`]: ptr::null
 /// [`null_mut`]: ptr::null_mut
@@ -622,57 +591,53 @@ mod prim_pointer {}
 #[doc(alias = "[]")]
 #[doc(alias = "[T;N]")] // unfortunately, rustdoc doesn't have fuzzy search for aliases
 #[doc(alias = "[T; N]")]
-/// A fixed-size array, denoted `[T; N]`, for the element type, `T`, and the
-/// non-negative compile-time constant size, `N`.
+/// 固定大小的陣列，以 `[T; N]` 表示，其中 `T` 為元素型別，`N` 為非負的編譯期常數大小。
 ///
-/// There are two syntactic forms for creating an array:
+/// 建立陣列有兩種語法形式：
 ///
-/// * A list with each element, i.e., `[x, y, z]`.
-/// * A repeat expression `[expr; N]` where `N` is how many times to repeat `expr` in the array. `expr` must either be:
+/// * 列出每個元素，即 `[x, y, z]`。
+/// * 重複表達式 `[expr; N]`，其中 `N` 是 `expr` 在陣列中重複的次數。`expr` 必須是：
 ///
-///   * A value of a type implementing the [`Copy`] trait
-///   * A `const` value
+///   * 實作 [`Copy`] 特徵的型別的值
+///   * 一個 `const` 值
 ///
-/// Note that `[expr; 0]` is allowed, and produces an empty array.
-/// This will still evaluate `expr`, however, and immediately drop the resulting value, so
-/// be mindful of side effects.
+/// 請注意，允許 `[expr; 0]`，並產生空陣列。但這仍然會求值 `expr`，
+/// 並立即丟棄結果值，因此請注意副作用。
 ///
-/// Arrays of *any* size implement the following traits if the element type allows it:
+/// 若元素型別允許，*任意*大小的陣列都實作以下特徵：
 ///
 /// - [`Copy`]
 /// - [`Clone`]
 /// - [`Debug`]
-/// - [`IntoIterator`] (implemented for `[T; N]`, `&[T; N]` and `&mut [T; N]`)
-/// - [`PartialEq`], [`PartialOrd`], [`Eq`], [`Ord`]
+/// - [`IntoIterator`]（為 `[T; N]`、`&[T; N]` 和 `&mut [T; N]` 實作）
+/// - [`PartialEq`]、[`PartialOrd`]、[`Eq`]、[`Ord`]
 /// - [`Hash`]
-/// - [`AsRef`], [`AsMut`]
-/// - [`Borrow`], [`BorrowMut`]
+/// - [`AsRef`]、[`AsMut`]
+/// - [`Borrow`]、[`BorrowMut`]
 ///
-/// Arrays of sizes from 0 to 32 (inclusive) implement the [`Default`] trait
-/// if the element type allows it. As a stopgap, trait implementations are
-/// statically generated up to size 32.
+/// 若元素型別允許，大小從 0 到 32（含）的陣列實作 [`Default`] 特徵。
+/// 作為臨時措施，特徵實作靜態生成至大小 32。
 ///
-/// Arrays of sizes from 1 to 12 (inclusive) implement [`From<Tuple>`], where `Tuple`
-/// is a homogeneous [prim@tuple] of appropriate length.
+/// 大小從 1 到 12（含）的陣列實作 [`From<Tuple>`]，其中 `Tuple` 是適當長度的同質 [prim@tuple]。
 ///
-/// Arrays coerce to [slices (`[T]`)][slice], so a slice method may be called on
-/// an array. Indeed, this provides most of the API for working with arrays.
+/// 陣列強制轉型為[切片（`[T]`）][slice]，因此可以在陣列上呼叫切片方法。
+/// 實際上，這提供了大多數操作陣列的 API。
 ///
-/// Slices have a dynamic size and do not coerce to arrays. Instead, use
-/// `slice.try_into().unwrap()` or `<ArrayType>::try_from(slice).unwrap()`.
+/// 切片具有動態大小，不能強制轉型為陣列。請改用
+/// `slice.try_into().unwrap()` 或 `<ArrayType>::try_from(slice).unwrap()`。
 ///
-/// Array's `try_from(slice)` implementations (and the corresponding `slice.try_into()`
-/// array implementations) succeed if the input slice length is the same as the result
-/// array length. They optimize especially well when the optimizer can easily determine
-/// the slice length, e.g. `<[u8; 4]>::try_from(&slice[4..8]).unwrap()`. Array implements
-/// [TryFrom](crate::convert::TryFrom) returning:
+/// 若輸入切片長度與結果陣列長度相同，
+/// 陣列的 `try_from(slice)` 實作（以及對應的 `slice.try_into()` 陣列實作）會成功。
+/// 當最佳化器可以輕鬆確定切片長度時，它們的最佳化效果尤其好，
+/// 例如 `<[u8; 4]>::try_from(&slice[4..8]).unwrap()`。
+/// 陣列實作 [TryFrom](crate::convert::TryFrom) 回傳：
 ///
-/// - `[T; N]` copies from the slice's elements
-/// - `&[T; N]` references the original slice's elements
-/// - `&mut [T; N]` references the original slice's elements
+/// - `[T; N]` 從切片的元素複製
+/// - `&[T; N]` 參考原始切片的元素
+/// - `&mut [T; N]` 參考原始切片的元素
 ///
-/// You can move elements out of an array with a [slice pattern]. If you want
-/// one element, see [`mem::replace`].
+/// 您可以使用[切片模式][slice pattern]從陣列中移出元素。
+/// 若您只需要一個元素，請參閱 [`mem::replace`]。
 ///
 /// # Examples
 ///
@@ -690,7 +655,7 @@ mod prim_pointer {}
 /// }
 /// ```
 ///
-/// You can also iterate over reference to the array's elements:
+/// 您也可以迭代對陣列元素的參考：
 ///
 /// ```
 /// let array: [i32; 3] = [0; 3];
@@ -698,8 +663,7 @@ mod prim_pointer {}
 /// for x in &array { }
 /// ```
 ///
-/// You can use `<ArrayType>::try_from(slice)` or `slice.try_into()` to get an array from
-/// a slice:
+/// 您可以使用 `<ArrayType>::try_from(slice)` 或 `slice.try_into()` 從切片獲取陣列：
 ///
 /// ```
 /// let bytes: [u8; 3] = [1, 0, 2];
@@ -707,7 +671,7 @@ mod prim_pointer {}
 /// assert_eq!(512, u16::from_le_bytes(bytes[1..3].try_into().unwrap()));
 /// ```
 ///
-/// You can use a [slice pattern] to move elements out of an array:
+/// 您可以使用[切片模式][slice pattern]從陣列中移出元素：
 ///
 /// ```
 /// fn move_away(_: String) { /* Do interesting things. */ }
@@ -717,20 +681,19 @@ mod prim_pointer {}
 /// move_away(roa);
 /// ```
 ///
-/// Arrays can be created from homogeneous tuples of appropriate length:
+/// 可以從適當長度的同質元組建立陣列：
 ///
 /// ```
 /// let tuple: (u32, u32, u32) = (1, 2, 3);
 /// let array: [u32; 3] = tuple.into();
 /// ```
 ///
-/// # Editions
+/// # 版本
 ///
-/// Prior to Rust 1.53, arrays did not implement [`IntoIterator`] by value, so the method call
-/// `array.into_iter()` auto-referenced into a [slice iterator](slice::iter). Right now, the old
-/// behavior is preserved in the 2015 and 2018 editions of Rust for compatibility, ignoring
-/// [`IntoIterator`] by value. In the future, the behavior on the 2015 and 2018 edition
-/// might be made consistent to the behavior of later editions.
+/// 在 Rust 1.53 之前，陣列未按值實作 [`IntoIterator`]，
+/// 因此方法呼叫 `array.into_iter()` 會自動參考為[切片迭代器](slice::iter)。
+/// 目前，舊行為在 Rust 的 2015 和 2018 版本中保留以保持相容性，
+/// 忽略按值的 [`IntoIterator`]。未來，2015 和 2018 版本的行為可能會與後續版本一致。
 ///
 /// ```rust,edition2018
 /// // Rust 2015 and 2018:
@@ -757,8 +720,8 @@ mod prim_pointer {}
 /// }
 /// ```
 ///
-/// Starting in the 2021 edition, `array.into_iter()` uses `IntoIterator` normally to iterate
-/// by value, and `iter()` should be used to iterate by reference like previous editions.
+/// 從 2021 版本開始，`array.into_iter()` 正常使用 `IntoIterator` 按值迭代，
+/// 應使用 `iter()` 按參考迭代，就像以前的版本一樣。
 ///
 /// ```rust,edition2021
 /// // Rust 2021:
@@ -778,16 +741,14 @@ mod prim_pointer {}
 /// }
 /// ```
 ///
-/// Future language versions might start treating the `array.into_iter()`
-/// syntax on editions 2015 and 2018 the same as on edition 2021. So code using
-/// those older editions should still be written with this change in mind, to
-/// prevent breakage in the future. The safest way to accomplish this is to
-/// avoid the `into_iter` syntax on those editions. If an edition update is not
-/// viable/desired, there are multiple alternatives:
-/// * use `iter`, equivalent to the old behavior, creating references
-/// * use [`IntoIterator::into_iter`], equivalent to the post-2021 behavior (Rust 1.53+)
-/// * replace `for ... in array.into_iter() {` with `for ... in array {`,
-///   equivalent to the post-2021 behavior (Rust 1.53+)
+/// 未來的語言版本可能會開始將 2015 和 2018 版本上的 `array.into_iter()` 語法
+/// 視為與 2021 版本相同。因此，使用這些較舊版本的程式碼仍應考慮到此變更，
+/// 以防止未來的破壞性變更。最安全的方法是在這些版本上避免使用 `into_iter` 語法。
+/// 若版本升級不可行/不需要，有多種替代方案：
+/// * 使用 `iter`，等同於舊行為，建立參考
+/// * 使用 [`IntoIterator::into_iter`]，等同於 2021 後的行為（Rust 1.53+）
+/// * 將 `for ... in array.into_iter() {` 替換為 `for ... in array {`，
+///   等同於 2021 後的行為（Rust 1.53+）
 ///
 /// ```rust,edition2018
 /// // Rust 2015 and 2018:
@@ -834,15 +795,13 @@ mod prim_array {}
 #[doc(alias = "[")]
 #[doc(alias = "]")]
 #[doc(alias = "[]")]
-/// A dynamically-sized view into a contiguous sequence, `[T]`.
+/// 連續序列的動態大小視圖，`[T]`。
 ///
-/// Contiguous here means that elements are laid out so that every element is the same
-/// distance from its neighbors.
+/// 連續指元素的排列方式使每個元素與其鄰居的距離相同。
 ///
-/// *[See also the `std::slice` module](crate::slice).*
+/// *[另請參閱 `std::slice` 模組](crate::slice)。*
 ///
-/// Slices are a view into a block of memory represented as a pointer and a
-/// length.
+/// 切片是以指標和長度表示的記憶體塊的視圖。
 ///
 /// ```
 /// // slicing a Vec
@@ -852,10 +811,9 @@ mod prim_array {}
 /// let str_slice: &[&str] = &["one", "two", "three"];
 /// ```
 ///
-/// Slices are either mutable or shared. The shared slice type is `&[T]`,
-/// while the mutable slice type is `&mut [T]`, where `T` represents the element
-/// type. For example, you can mutate the block of memory that a mutable slice
-/// points to:
+/// 切片可以是可變的或共用的。共用切片型別是 `&[T]`，
+/// 可變切片型別是 `&mut [T]`，其中 `T` 代表元素型別。
+/// 例如，您可以修改可變切片所指向的記憶體塊：
 ///
 /// ```
 /// let mut x = [1, 2, 3];
@@ -864,7 +822,7 @@ mod prim_array {}
 /// assert_eq!(x, &[1, 7, 3]);
 /// ```
 ///
-/// It is possible to slice empty subranges of slices by using empty ranges (including `slice.len()..slice.len()`):
+/// 可以透過使用空範圍（包括 `slice.len()..slice.len()`）切片空子範圍：
 /// ```
 /// let x = [1, 2, 3];
 /// let empty = &x[0..0];   // subslice before the first element
@@ -879,16 +837,14 @@ mod prim_array {}
 /// assert_eq!(empty, &[]);
 /// ```
 ///
-/// It is not allowed to use subranges that start with lower bound bigger than `slice.len()`:
+/// 不允許使用下界大於 `slice.len()` 的子範圍：
 /// ```should_panic
 /// let x = vec![1, 2, 3];
 /// let _ = &x[4..4];
 /// ```
 ///
-/// As slices store the length of the sequence they refer to, they have twice
-/// the size of pointers to [`Sized`](marker/trait.Sized.html) types.
-/// Also see the reference on
-/// [dynamically sized types](../reference/dynamically-sized-types.html).
+/// 由於切片儲存它們所參考的序列的長度，它們的大小是指向 [`Sized`](marker/trait.Sized.html)
+/// 型別的指標的兩倍。另請參閱關於[動態大小型別](../reference/dynamically-sized-types.html)的參考。
 ///
 /// ```
 /// # use std::rc::Rc;
@@ -899,15 +855,13 @@ mod prim_array {}
 /// assert_eq!(2 * pointer_size, size_of::<Rc<[u8]>>());
 /// ```
 ///
-/// ## Trait Implementations
+/// ## 特徵實作
 ///
-/// Some traits are implemented for slices if the element type implements
-/// that trait. This includes [`Eq`], [`Hash`] and [`Ord`].
+/// 若元素型別實作了某特徵，則切片也會實作該特徵。包括 [`Eq`]、[`Hash`] 和 [`Ord`]。
 ///
-/// ## Iteration
+/// ## 迭代
 ///
-/// The slices implement `IntoIterator`. The iterator yields references to the
-/// slice elements.
+/// 切片實作了 `IntoIterator`。迭代器產生對切片元素的參考。
 ///
 /// ```
 /// let numbers: &[i32] = &[0, 1, 2];
@@ -916,7 +870,7 @@ mod prim_array {}
 /// }
 /// ```
 ///
-/// The mutable slice yields mutable references to the elements:
+/// 可變切片產生對元素的可變參考：
 ///
 /// ```
 /// let mut scores: &mut [i32] = &mut [7, 8, 9];
@@ -925,14 +879,11 @@ mod prim_array {}
 /// }
 /// ```
 ///
-/// This iterator yields mutable references to the slice's elements, so while
-/// the element type of the slice is `i32`, the element type of the iterator is
-/// `&mut i32`.
+/// 此迭代器產生對切片元素的可變參考，因此雖然切片的元素型別是 `i32`，
+/// 迭代器的元素型別是 `&mut i32`。
 ///
-/// * [`.iter`] and [`.iter_mut`] are the explicit methods to return the default
-///   iterators.
-/// * Further methods that return iterators are [`.split`], [`.splitn`],
-///   [`.chunks`], [`.windows`] and more.
+/// * [`.iter`] 和 [`.iter_mut`] 是回傳預設迭代器的明確方法。
+/// * 回傳迭代器的其他方法有 [`.split`]、[`.splitn`]、[`.chunks`]、[`.windows`] 等。
 ///
 /// [`Hash`]: core::hash::Hash
 /// [`.iter`]: slice::iter
@@ -945,35 +896,33 @@ mod prim_array {}
 mod prim_slice {}
 
 #[rustc_doc_primitive = "str"]
-/// String slices.
+/// 字串切片。
 ///
-/// *[See also the `std::str` module](crate::str).*
+/// *[另請參閱 `std::str` 模組](crate::str)。*
 ///
-/// The `str` type, also called a 'string slice', is the most primitive string
-/// type. It is usually seen in its borrowed form, `&str`. It is also the type
-/// of string literals, `&'static str`.
+/// `str` 型別，也稱為「字串切片」，是最基本的字串型別。
+/// 它通常以借用形式 `&str` 出現，也是字串字面值的型別 `&'static str`。
 ///
-/// # Basic Usage
+/// # 基本用法
 ///
-/// String literals are string slices:
+/// 字串字面值是字串切片：
 ///
 /// ```
 /// let hello_world = "Hello, World!";
 /// ```
 ///
-/// Here we have declared a string slice initialized with a string literal.
-/// String literals have a static lifetime, which means the string `hello_world`
-/// is guaranteed to be valid for the duration of the entire program.
-/// We can explicitly specify `hello_world`'s lifetime as well:
+/// 這裡我們宣告了一個用字串字面值初始化的字串切片。
+/// 字串字面值具有靜態生命週期，這意味著字串 `hello_world` 保證在整個程式期間有效。
+/// 我們也可以明確指定 `hello_world` 的生命週期：
 ///
 /// ```
 /// let hello_world: &'static str = "Hello, world!";
 /// ```
 ///
-/// # Representation
+/// # 表示方式
 ///
-/// A `&str` is made up of two components: a pointer to some bytes, and a
-/// length. You can look at these with the [`as_ptr`] and [`len`] methods:
+/// `&str` 由兩個組件組成：指向某些位元組的指標和長度。
+/// 您可以使用 [`as_ptr`] 和 [`len`] 方法查看它們：
 ///
 /// ```
 /// use std::slice;
@@ -1003,17 +952,15 @@ mod prim_slice {}
 /// [`as_ptr`]: str::as_ptr
 /// [`len`]: str::len
 ///
-/// Note: This example shows the internals of `&str`. `unsafe` should not be
-/// used to get a string slice under normal circumstances. Use `as_str`
-/// instead.
+/// 注意：此範例顯示了 `&str` 的內部機制。在正常情況下，不應使用 `unsafe` 獲取字串切片。
+/// 請改用 `as_str`。
 ///
-/// # Invariant
+/// # 不變性
 ///
-/// Rust libraries may assume that string slices are always valid UTF-8.
+/// Rust 函式庫可以假設字串切片始終是有效的 UTF-8。
 ///
-/// Constructing a non-UTF-8 string slice is not immediate undefined behavior, but any function
-/// called on a string slice may assume that it is valid UTF-8, which means that a non-UTF-8 string
-/// slice can lead to undefined behavior down the road.
+/// 建立非 UTF-8 字串切片並不是立即的未定義行為，但在字串切片上呼叫的任何函式都可以假設它是有效的 UTF-8，
+/// 這意味著非 UTF-8 字串切片可能在之後導致未定義行為。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_str {}
 
@@ -1022,22 +969,19 @@ mod prim_str {}
 #[doc(alias = ")")]
 #[doc(alias = "()")]
 //
-/// A finite heterogeneous sequence, `(T, U, ..)`.
+/// 有限的異質序列，`(T, U, ..)`。
 ///
-/// Let's cover each of those in turn:
+/// 讓我們逐一說明這些特性：
 ///
-/// Tuples are *finite*. In other words, a tuple has a length. Here's a tuple
-/// of length `3`:
+/// 元組是*有限的*。換句話說，元組有長度。以下是一個長度為 `3` 的元組：
 ///
 /// ```
 /// ("hello", 5, 'c');
 /// ```
 ///
-/// 'Length' is also sometimes called 'arity' here; each tuple of a different
-/// length is a different, distinct type.
+/// 「長度」在此有時也稱為「元數」（arity）；每個不同長度的元組都是不同的獨立型別。
 ///
-/// Tuples are *heterogeneous*. This means that each element of the tuple can
-/// have a different type. In that tuple above, it has the type:
+/// 元組是*異質的*。這表示元組的每個元素可以有不同的型別。上面那個元組的型別是：
 ///
 /// ```
 /// # let _:
@@ -1045,8 +989,8 @@ mod prim_str {}
 /// # = ("hello", 5, 'c');
 /// ```
 ///
-/// Tuples are a *sequence*. This means that they can be accessed by position;
-/// this is called 'tuple indexing', and it looks like this:
+/// 元組是*序列*。這表示可以透過位置存取元組中的元素；
+/// 這稱為「元組索引」，看起來像這樣：
 ///
 /// ```rust
 /// let tuple = ("hello", 5, 'c');
@@ -1056,23 +1000,20 @@ mod prim_str {}
 /// assert_eq!(tuple.2, 'c');
 /// ```
 ///
-/// The sequential nature of the tuple applies to its implementations of various
-/// traits. For example, in [`PartialOrd`] and [`Ord`], the elements are compared
-/// sequentially until the first non-equal set is found.
+/// 元組的序列特性也反映在各種特徵的實作上。例如，在 [`PartialOrd`] 和 [`Ord`] 中，
+/// 元素會依序比較，直到找到第一個不相等的一組為止。
 ///
-/// For more about tuples, see [the book](../book/ch03-02-data-types.html#the-tuple-type).
+/// 關於元組的更多資訊，請參閱[書籍](../book/ch03-02-data-types.html#the-tuple-type)。
 ///
 // Hardcoded anchor in src/librustdoc/html/format.rs
 // linked to as `#trait-implementations-1`
-/// # Trait implementations
+/// # 特徵實作
 ///
-/// In this documentation the shorthand `(T₁, T₂, …, Tₙ)` is used to represent tuples of varying
-/// length. When that is used, any trait bound expressed on `T` applies to each element of the
-/// tuple independently. Note that this is a convenience notation to avoid repetitive
-/// documentation, not valid Rust syntax.
+/// 在本文件中，簡寫 `(T₁, T₂, …, Tₙ)` 用來表示不同長度的元組。
+/// 在使用時，對 `T` 表達的任何特徵約束都獨立地適用於元組的每個元素。
+/// 請注意，這是為了避免重複文件的方便記號，並非有效的 Rust 語法。
 ///
-/// Due to a temporary restriction in Rust’s type system, the following traits are only
-/// implemented on tuples of arity 12 or less. In the future, this may change:
+/// 由於 Rust 型別系統的暫時限制，以下特徵只對元數 12 以下的元組實作。未來這可能會改變：
 ///
 /// * [`PartialEq`]
 /// * [`Eq`]
@@ -1087,9 +1028,7 @@ mod prim_str {}
 /// [`Debug`]: fmt::Debug
 /// [`Hash`]: hash::Hash
 ///
-/// The following traits are implemented for tuples of any length. These traits have
-/// implementations that are automatically generated by the compiler, so are not limited by
-/// missing language features.
+/// 以下特徵對任意長度的元組都有實作。這些特徵的實作由編譯器自動產生，因此不受缺少語言特性的限制。
 ///
 /// * [`Clone`]
 /// * [`Copy`]
@@ -1104,7 +1043,7 @@ mod prim_str {}
 ///
 /// # Examples
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// let tuple = ("hello", 5, 'c');
@@ -1112,8 +1051,7 @@ mod prim_str {}
 /// assert_eq!(tuple.0, "hello");
 /// ```
 ///
-/// Tuples are often used as a return type when you want to return more than
-/// one value:
+/// 當你想回傳多個值時，元組常作為回傳型別使用：
 ///
 /// ```
 /// fn calculate_point() -> (i32, i32) {
@@ -1134,7 +1072,7 @@ mod prim_str {}
 /// assert_eq!(y, 5);
 /// ```
 ///
-/// Homogeneous tuples can be created from arrays of appropriate length:
+/// 同質元組可以從適當長度的陣列建立：
 ///
 /// ```
 /// let array: [u32; 3] = [1, 2, 3];
@@ -1151,19 +1089,18 @@ impl<T> (T,) {}
 
 #[rustc_doc_primitive = "f16"]
 #[doc(alias = "half")]
-/// A 16-bit floating-point type (specifically, the "binary16" type defined in IEEE 754-2008).
+/// 16 位元浮點數型別（具體而言，是 IEEE 754-2008 中定義的「binary16」型別）。
 ///
-/// This type is very similar to [`prim@f32`] but has decreased precision because it uses half as many
-/// bits. Please see [the documentation for `f32`](prim@f32) or [Wikipedia on half-precision
-/// values][wikipedia] for more information.
+/// 此型別與 [`prim@f32`] 非常相似，但由於使用的位元數只有一半，精確度較低。
+/// 請參閱 [`f32` 的文件](prim@f32) 或 [Wikipedia 關於半精度值的說明][wikipedia] 以取得更多資訊。
 ///
-/// Note that most common platforms will not support `f16` in hardware without enabling extra target
-/// features, with the notable exception of Apple Silicon (also known as M1, M2, etc.) processors.
-/// Hardware support on x86/x86-64 requires the avx512fp16 or avx10.1 features, while RISC-V requires
-/// Zfh, and Arm/AArch64 requires FEAT_FP16.  Usually the fallback implementation will be to use `f32`
-/// hardware if it exists, and convert between `f16` and `f32` when performing math.
+/// 請注意，大多數常見平台在不啟用額外目標特性的情況下不支援硬體 `f16`，
+/// 值得注意的例外是 Apple Silicon（即 M1、M2 等）處理器。
+/// x86/x86-64 的硬體支援需要 avx512fp16 或 avx10.1 特性，RISC-V 需要 Zfh，
+/// Arm/AArch64 需要 FEAT_FP16。通常的後備實作方式是使用 `f32` 硬體（如果存在），
+/// 並在進行數學運算時在 `f16` 和 `f32` 之間轉換。
 ///
-/// *[See also the `std::f16::consts` module](crate::f16::consts).*
+/// *[另請參閱 `std::f16::consts` 模組](crate::f16::consts)。*
 ///
 /// [wikipedia]: https://en.wikipedia.org/wiki/Half-precision_floating-point_format
 #[unstable(feature = "f16", issue = "116909")]
@@ -1171,142 +1108,108 @@ mod prim_f16 {}
 
 #[rustc_doc_primitive = "f32"]
 #[doc(alias = "single")]
-/// A 32-bit floating-point type (specifically, the "binary32" type defined in IEEE 754-2008).
+/// 32 位元浮點數型別（具體而言，是 IEEE 754-2008 中定義的「binary32」型別）。
 ///
-/// This type can represent a wide range of decimal numbers, like `3.5`, `27`,
-/// `-113.75`, `0.0078125`, `34359738368`, `0`, `-1`. So unlike integer types
-/// (such as `i32`), floating-point types can represent non-integer numbers,
-/// too.
+/// 此型別可以表示廣泛範圍的十進位數字，例如 `3.5`、`27`、
+/// `-113.75`、`0.0078125`、`34359738368`、`0`、`-1`。因此，與整數型別
+///（如 `i32`）不同，浮點數型別也可以表示非整數的數字。
 ///
-/// However, being able to represent this wide range of numbers comes at the
-/// cost of precision: floats can only represent some of the real numbers and
-/// calculation with floats round to a nearby representable number. For example,
-/// `5.0` and `1.0` can be exactly represented as `f32`, but `1.0 / 5.0` results
-/// in `0.20000000298023223876953125` since `0.2` cannot be exactly represented
-/// as `f32`. Note, however, that printing floats with `println` and friends will
-/// often discard insignificant digits: `println!("{}", 1.0f32 / 5.0f32)` will
-/// print `0.2`.
+/// 然而，能夠表示這麼廣泛的數字是以精確度為代價的：浮點數只能表示部分實數，
+/// 浮點數的計算結果會捨入到附近可表示的數字。例如，`5.0` 和 `1.0` 可以精確表示為 `f32`，
+/// 但 `1.0 / 5.0` 的結果是 `0.20000000298023223876953125`，因為 `0.2` 無法精確表示為 `f32`。
+/// 但請注意，用 `println` 等函式列印浮點數時，通常會捨去不重要的位數：
+/// `println!("{}", 1.0f32 / 5.0f32)` 會列印 `0.2`。
 ///
-/// Additionally, `f32` can represent some special values:
+/// 此外，`f32` 可以表示一些特殊值：
 ///
-/// - −0.0: IEEE 754 floating-point numbers have a bit that indicates their sign, so −0.0 is a
-///   possible value. For comparison −0.0 = +0.0, but floating-point operations can carry
-///   the sign bit through arithmetic operations. This means −0.0 × +0.0 produces −0.0 and
-///   a negative number rounded to a value smaller than a float can represent also produces −0.0.
-/// - [∞](#associatedconstant.INFINITY) and
-///   [−∞](#associatedconstant.NEG_INFINITY): these result from calculations
-///   like `1.0 / 0.0`.
-/// - [NaN (not a number)](#associatedconstant.NAN): this value results from
-///   calculations like `(-1.0).sqrt()`. NaN has some potentially unexpected
-///   behavior:
-///   - It is not equal to any float, including itself! This is the reason `f32`
-///     doesn't implement the `Eq` trait.
-///   - It is also neither smaller nor greater than any float, making it
-///     impossible to sort by the default comparison operation, which is the
-///     reason `f32` doesn't implement the `Ord` trait.
-///   - It is also considered *infectious* as almost all calculations where one
-///     of the operands is NaN will also result in NaN. The explanations on this
-///     page only explicitly document behavior on NaN operands if this default
-///     is deviated from.
-///   - Lastly, there are multiple bit patterns that are considered NaN.
-///     Rust does not currently guarantee that the bit patterns of NaN are
-///     preserved over arithmetic operations, and they are not guaranteed to be
-///     portable or even fully deterministic! This means that there may be some
-///     surprising results upon inspecting the bit patterns,
-///     as the same calculations might produce NaNs with different bit patterns.
-///     This also affects the sign of the NaN: checking `is_sign_positive` or `is_sign_negative` on
-///     a NaN is the most common way to run into these surprising results.
-///     (Checking `x >= 0.0` or `x <= 0.0` avoids those surprises, but also how negative/positive
-///     zero are treated.)
-///     See the section below for what exactly is guaranteed about the bit pattern of a NaN.
+/// - −0.0：IEEE 754 浮點數有一個位元表示符號，因此 −0.0 是一個可能的值。
+///   在比較時 −0.0 = +0.0，但浮點數運算可以在算術運算中傳遞符號位元。
+///   這表示 −0.0 × +0.0 產生 −0.0，而四捨五入到浮點數無法表示的值的負數也會產生 −0.0。
+/// - [∞](#associatedconstant.INFINITY) 和
+///   [−∞](#associatedconstant.NEG_INFINITY)：這些來自如 `1.0 / 0.0` 的計算。
+/// - [NaN（非數字）](#associatedconstant.NAN)：此值來自如 `(-1.0).sqrt()` 的計算。
+///   NaN 有一些可能出乎意料的行為：
+///   - 它不等於任何浮點數，包括它自身！這就是 `f32` 不實作 `Eq` 特徵的原因。
+///   - 它也既不小於也不大於任何浮點數，使得無法透過預設比較運算排序，
+///     這就是 `f32` 不實作 `Ord` 特徵的原因。
+///   - 它也被認為是*感染性的*，因為幾乎所有其中一個運算元是 NaN 的計算也會產生 NaN。
+///     本頁的說明只在偏離此預設行為時才明確記錄 NaN 運算元的行為。
+///   - 最後，有多種位元模式被視為 NaN。Rust 目前不保證 NaN 的位元模式在算術運算後保持不變，
+///     也不保證它們是可攜帶的，甚至是完全確定的！這表示在檢查位元模式時可能會有一些意外結果，
+///     因為相同的計算可能產生具有不同位元模式的 NaN。
+///     這也影響 NaN 的符號：在 NaN 上呼叫 `is_sign_positive` 或 `is_sign_negative`
+///     是遇到這些意外結果最常見的方式。
+///     （改用 `x >= 0.0` 或 `x <= 0.0` 可以避免這些意外，但也會影響如何處理負零/正零。）
+///     請參閱下方章節，了解關於 NaN 位元模式的確切保證。
 ///
-/// When a primitive operation (addition, subtraction, multiplication, or
-/// division) is performed on this type, the result is rounded according to the
-/// roundTiesToEven direction defined in IEEE 754-2008. That means:
+/// 當對此型別執行基本運算（加法、減法、乘法或除法）時，結果會根據 IEEE 754-2008 中定義的
+/// roundTiesToEven 方向進行捨入。這表示：
 ///
-/// - The result is the representable value closest to the true value, if there
-///   is a unique closest representable value.
-/// - If the true value is exactly half-way between two representable values,
-///   the result is the one with an even least-significant binary digit.
-/// - If the true value's magnitude is ≥ `f32::MAX` + 2<sup>(`f32::MAX_EXP` −
-///   `f32::MANTISSA_DIGITS` − 1)</sup>, the result is ∞ or −∞ (preserving the
-///   true value's sign).
-/// - If the result of a sum exactly equals zero, the outcome is +0.0 unless
-///   both arguments were negative, then it is -0.0. Subtraction `a - b` is
-///   regarded as a sum `a + (-b)`.
+/// - 若存在唯一最近的可表示值，結果就是最接近真實值的可表示值。
+/// - 若真實值恰好在兩個可表示值的中間，結果是最低有效二進位位元為偶數的那個。
+/// - 若真實值的量級 ≥ `f32::MAX` + 2<sup>(`f32::MAX_EXP` −
+///   `f32::MANTISSA_DIGITS` − 1)</sup>，結果為 ∞ 或 −∞（保留真實值的符號）。
+/// - 若加總結果恰好等於零，結果為 +0.0，除非兩個引數都是負數，則為 -0.0。
+///   減法 `a - b` 視為加總 `a + (-b)`。
 ///
-/// For more information on floating-point numbers, see [Wikipedia][wikipedia].
+/// 關於浮點數的更多資訊，請參閱 [Wikipedia][wikipedia]。
 ///
-/// *[See also the `std::f32::consts` module](crate::f32::consts).*
+/// *[另請參閱 `std::f32::consts` 模組](crate::f32::consts)。*
 ///
 /// [wikipedia]: https://en.wikipedia.org/wiki/Single-precision_floating-point_format
 ///
-/// # NaN bit patterns
+/// # NaN 位元模式
 ///
-/// This section defines the possible NaN bit patterns returned by floating-point operations.
+/// 本節定義浮點數運算回傳的可能 NaN 位元模式。
 ///
-/// The bit pattern of a floating-point NaN value is defined by:
-/// - a sign bit.
-/// - a quiet/signaling bit. Rust assumes that the quiet/signaling bit being set to `1` indicates a
-///   quiet NaN (QNaN), and a value of `0` indicates a signaling NaN (SNaN). In the following we
-///   will hence just call it the "quiet bit".
-/// - a payload, which makes up the rest of the significand (i.e., the mantissa) except for the
-///   quiet bit.
+/// 浮點數 NaN 值的位元模式由以下部分定義：
+/// - 符號位元。
+/// - 靜默/信號位元。Rust 假設靜默/信號位元設定為 `1` 表示靜默 NaN（QNaN），
+///   值為 `0` 表示信號 NaN（SNaN）。以下我們簡稱其為「靜默位元」。
+/// - 酬載，構成有效位數（即尾數）中除靜默位元外的其餘部分。
 ///
-/// The rules for NaN values differ between *arithmetic* and *non-arithmetic* (or "bitwise")
-/// operations. The non-arithmetic operations are unary `-`, `abs`, `copysign`, `signum`,
-/// `{to,from}_bits`, `{to,from}_{be,le,ne}_bytes` and `is_sign_{positive,negative}`. These
-/// operations are guaranteed to exactly preserve the bit pattern of their input except for possibly
-/// changing the sign bit.
+/// NaN 值的規則在*算術*運算和*非算術*（或「位元」）運算之間有所不同。
+/// 非算術運算是一元 `-`、`abs`、`copysign`、`signum`、
+/// `{to,from}_bits`、`{to,from}_{be,le,ne}_bytes` 和 `is_sign_{positive,negative}`。
+/// 這些運算保證完全保留其輸入的位元模式，除了可能改變符號位元。
 ///
-/// The following rules apply when a NaN value is returned from an arithmetic operation:
-/// - The result has a non-deterministic sign.
-/// - The quiet bit and payload are non-deterministically chosen from
-///   the following set of options:
+/// 當算術運算回傳 NaN 值時，適用以下規則：
+/// - 結果有不確定的符號。
+/// - 靜默位元和酬載從以下選項集合中不確定地選擇：
 ///
-///   - **Preferred NaN**: The quiet bit is set and the payload is all-zero.
-///   - **Quieting NaN propagation**: The quiet bit is set and the payload is copied from any input
-///     operand that is a NaN. If the inputs and outputs do not have the same payload size (i.e., for
-///     `as` casts), then
-///     - If the output is smaller than the input, low-order bits of the payload get dropped.
-///     - If the output is larger than the input, the payload gets filled up with 0s in the low-order
-///       bits.
-///   - **Unchanged NaN propagation**: The quiet bit and payload are copied from any input operand
-///     that is a NaN. If the inputs and outputs do not have the same size (i.e., for `as` casts), the
-///     same rules as for "quieting NaN propagation" apply, with one caveat: if the output is smaller
-///     than the input, dropping the low-order bits may result in a payload of 0; a payload of 0 is not
-///     possible with a signaling NaN (the all-0 significand encodes an infinity) so unchanged NaN
-///     propagation cannot occur with some inputs.
-///   - **Target-specific NaN**: The quiet bit is set and the payload is picked from a target-specific
-///     set of "extra" possible NaN payloads. The set can depend on the input operand values.
-///     See the table below for the concrete NaNs this set contains on various targets.
+///   - **優選 NaN**：靜默位元被設定，酬載全為零。
+///   - **靜默 NaN 傳播**：靜默位元被設定，酬載從任何作為 NaN 的輸入運算元複製。
+///     若輸入和輸出的酬載大小不同（即對於 `as` 轉換），則：
+///     - 若輸出小於輸入，酬載的低位位元會被捨棄。
+///     - 若輸出大於輸入，酬載的低位位元會填補 0。
+///   - **不變 NaN 傳播**：靜默位元和酬載從任何作為 NaN 的輸入運算元複製。
+///     若輸入和輸出的大小不同（即對於 `as` 轉換），適用與「靜默 NaN 傳播」相同的規則，
+///     但有一個注意事項：若輸出小於輸入，捨棄低位位元可能導致酬載為 0；
+///     信號 NaN 不可能有值為 0 的酬載（全 0 的有效位數編碼無限大），
+///     因此不變 NaN 傳播對某些輸入不可能發生。
+///   - **目標特定 NaN**：靜默位元被設定，酬載從目標特定的「額外」可能 NaN 酬載集合中選取。
+///     該集合可能取決於輸入運算元的值。
+///     請參閱下表，了解各目標上此集合包含的具體 NaN。
 ///
-/// In particular, if all input NaNs are quiet (or if there are no input NaNs), then the output NaN
-/// is definitely quiet. Signaling NaN outputs can only occur if they are provided as an input
-/// value. Similarly, if all input NaNs are preferred (or if there are no input NaNs) and the target
-/// does not have any "extra" NaN payloads, then the output NaN is guaranteed to be preferred.
+/// 特別是，若所有輸入 NaN 都是靜默的（或者沒有輸入 NaN），則輸出 NaN 肯定是靜默的。
+/// 信號 NaN 輸出只有在作為輸入值提供時才會發生。同樣地，若所有輸入 NaN 都是優選的
+///（或沒有輸入 NaN）且目標沒有任何「額外」NaN 酬載，則輸出 NaN 保證是優選的。
 ///
-/// The non-deterministic choice happens when the operation is executed; i.e., the result of a
-/// NaN-producing floating-point operation is a stable bit pattern (looking at these bits multiple
-/// times will yield consistent results), but running the same operation twice with the same inputs
-/// can produce different results.
+/// 不確定的選擇發生在運算執行時；即產生 NaN 的浮點運算的結果是穩定的位元模式
+///（多次查看這些位元會產生一致的結果），但以相同的輸入執行相同運算兩次可能產生不同的結果。
 ///
-/// These guarantees are neither stronger nor weaker than those of IEEE 754: IEEE 754 guarantees
-/// that an operation never returns a signaling NaN, whereas it is possible for operations like
-/// `SNAN * 1.0` to return a signaling NaN in Rust. Conversely, IEEE 754 makes no statement at all
-/// about which quiet NaN is returned, whereas Rust restricts the set of possible results to the
-/// ones listed above.
+/// 這些保證既不比 IEEE 754 的保證強，也不比其弱：IEEE 754 保證運算永不回傳信號 NaN，
+/// 而在 Rust 中，像 `SNAN * 1.0` 這樣的運算可能回傳信號 NaN。相反地，IEEE 754 對
+/// 回傳哪個靜默 NaN 完全不作任何說明，而 Rust 將可能的結果集合限制在上面列出的那些。
 ///
-/// Unless noted otherwise, the same rules also apply to NaNs returned by other library functions
-/// (e.g. `min`, `minimum`, `max`, `maximum`); other aspects of their semantics and which IEEE 754
-/// operation they correspond to are documented with the respective functions.
+/// 除非另有說明，相同的規則也適用於其他函式庫函式回傳的 NaN
+///（例如 `min`、`minimum`、`max`、`maximum`）；
+/// 其語義的其他方面以及它們對應的 IEEE 754 運算會在各自的函式中記錄。
 ///
-/// When an arithmetic floating-point operation is executed in `const` context, the same rules
-/// apply: no guarantee is made about which of the NaN bit patterns described above will be
-/// returned. The result does not have to match what happens when executing the same code at
-/// runtime, and the result can vary depending on factors such as compiler version and flags.
+/// 當在 `const` 上下文中執行算術浮點運算時，適用相同的規則：不保證上述 NaN 位元模式中的哪一個
+/// 會被回傳。結果不必與在執行期執行相同程式碼時的結果相符，結果可能因編譯器版本和旗標等因素而異。
 ///
-/// ### Target-specific "extra" NaN values
+/// ### 目標特定的「額外」NaN 值
 // FIXME: Is there a better place to put this?
 ///
 /// | `target_arch` | Extra payloads possible on this platform |
@@ -1317,28 +1220,22 @@ mod prim_f16 {}
 /// | `sparc`, `sparc64` | The all-one payload |
 /// | `wasm32`, `wasm64` | If all input NaNs are quiet with all-zero payload: None.<br> Otherwise: all payloads. |
 ///
-/// For targets not in this table, all payloads are possible.
+/// 對於不在此表中的目標，所有酬載都是可能的。
 ///
-/// # Algebraic operators
+/// # 代數運算子
 ///
-/// Algebraic operators of the form `a.algebraic_*(b)` allow the compiler to optimize
-/// floating point operations using all the usual algebraic properties of real numbers --
-/// despite the fact that those properties do *not* hold on floating point numbers.
-/// This can give a great performance boost since it may unlock vectorization.
+/// 形如 `a.algebraic_*(b)` 的代數運算子允許編譯器使用實數的所有常見代數性質來優化浮點運算——
+/// 儘管這些性質對浮點數*不*成立。這可以帶來顯著的效能提升，因為它可能解鎖向量化。
 ///
-/// The exact set of optimizations is unspecified but typically allows combining operations,
-/// rearranging series of operations based on mathematical properties, converting between division
-/// and reciprocal multiplication, and disregarding the sign of zero. This means that the results of
-/// elementary operations may have undefined precision, and "non-mathematical" values
-/// such as NaN, +/-Inf, or -0.0 may behave in unexpected ways, but these operations
-/// will never cause undefined behavior.
+/// 確切的優化集合未指定，但通常允許合併運算、根據數學性質重新排列運算序列、
+/// 在除法和倒數乘法之間轉換，以及忽略零的符號。這表示基本運算的結果精確度可能不確定，
+/// 而 NaN、+/-Inf 或 -0.0 等「非數學」值可能以意想不到的方式行為，但這些運算永遠不會造成未定義行為。
 ///
-/// Because of the unpredictable nature of compiler optimizations, the same inputs may produce
-/// different results even within a single program run. **Unsafe code must not rely on any property
-/// of the return value for soundness.** However, implementations will generally do their best to
-/// pick a reasonable tradeoff between performance and accuracy of the result.
+/// 由於編譯器優化的不可預測性，即使在單次程式執行中，相同的輸入也可能產生不同的結果。
+/// **不安全程式碼不得依賴回傳值的任何性質來確保健全性。**
+/// 然而，實作通常會盡力在效能和結果準確性之間做出合理的權衡。
 ///
-/// For example:
+/// 例如：
 ///
 /// ```
 /// # #![feature(float_algebraic)]
@@ -1351,7 +1248,7 @@ mod prim_f16 {}
 /// x = a.algebraic_add(b).algebraic_add(c).algebraic_add(d);
 /// ```
 ///
-/// May be rewritten as:
+/// 可以被重寫為：
 ///
 /// ```
 /// # #![allow(unused_assignments)]
@@ -1368,13 +1265,12 @@ mod prim_f32 {}
 
 #[rustc_doc_primitive = "f64"]
 #[doc(alias = "double")]
-/// A 64-bit floating-point type (specifically, the "binary64" type defined in IEEE 754-2008).
+/// 64 位元浮點數型別（具體而言，是 IEEE 754-2008 中定義的「binary64」型別）。
 ///
-/// This type is very similar to [`prim@f32`], but has increased precision by using twice as many
-/// bits. Please see [the documentation for `f32`](prim@f32) or [Wikipedia on double-precision
-/// values][wikipedia] for more information.
+/// 此型別與 [`prim@f32`] 非常相似，但使用兩倍的位元數來提高精確度。
+/// 請參閱 [`f32` 的文件](prim@f32) 或 [Wikipedia 關於雙精度值的說明][wikipedia] 以取得更多資訊。
 ///
-/// *[See also the `std::f64::consts` module](crate::f64::consts).*
+/// *[另請參閱 `std::f64::consts` 模組](crate::f64::consts)。*
 ///
 /// [wikipedia]: https://en.wikipedia.org/wiki/Double-precision_floating-point_format
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -1382,22 +1278,20 @@ mod prim_f64 {}
 
 #[rustc_doc_primitive = "f128"]
 #[doc(alias = "quad")]
-/// A 128-bit floating-point type (specifically, the "binary128" type defined in IEEE 754-2008).
+/// 128 位元浮點數型別（具體而言，是 IEEE 754-2008 中定義的「binary128」型別）。
 ///
-/// This type is very similar to [`prim@f32`] and [`prim@f64`], but has increased precision by using twice
-/// as many bits as `f64`. Please see [the documentation for `f32`](prim@f32) or [Wikipedia on
-/// quad-precision values][wikipedia] for more information.
+/// 此型別與 [`prim@f32`] 和 [`prim@f64`] 非常相似，但使用兩倍於 `f64` 的位元數來提高精確度。
+/// 請參閱 [`f32` 的文件](prim@f32) 或 [Wikipedia 關於四倍精度值的說明][wikipedia] 以取得更多資訊。
 ///
-/// Note that no platforms have hardware support for `f128` without enabling target specific features,
-/// as for all instruction set architectures `f128` is considered an optional feature.  Only Power ISA
-/// ("PowerPC") and RISC-V (via the Q extension) specify it, and only certain microarchitectures
-/// actually implement it. For x86-64 and AArch64, ISA support is not even specified, so it will always
-/// be a software implementation significantly slower than `f64`.
+/// 請注意，所有平台在不啟用目標特定特性的情況下都沒有 `f128` 的硬體支援，
+/// 因為對所有指令集架構而言，`f128` 都被視為可選特性。只有 Power ISA（「PowerPC」）
+/// 和 RISC-V（透過 Q 擴充）指定了它，且只有特定微架構實際實作它。
+/// 對於 x86-64 和 AArch64，甚至沒有指定 ISA 支援，因此它始終是比 `f64` 慢得多的軟體實作。
 ///
-/// _Note: `f128` support is incomplete. Many platforms will not be able to link math functions. On
-/// x86 in particular, these functions do link but their results are always incorrect._
+/// _注意：`f128` 支援尚不完整。許多平台將無法連結數學函式。特別是在 x86 上，
+/// 這些函式確實可以連結，但其結果始終不正確。_
 ///
-/// *[See also the `std::f128::consts` module](crate::f128::consts).*
+/// *[另請參閱 `std::f128::consts` 模組](crate::f128::consts)。*
 ///
 /// [wikipedia]: https://en.wikipedia.org/wiki/Quadruple-precision_floating-point_format
 #[unstable(feature = "f128", issue = "116909")]
@@ -1405,95 +1299,92 @@ mod prim_f128 {}
 
 #[rustc_doc_primitive = "i8"]
 //
-/// The 8-bit signed integer type.
+/// 8 位元有號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_i8 {}
 
 #[rustc_doc_primitive = "i16"]
 //
-/// The 16-bit signed integer type.
+/// 16 位元有號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_i16 {}
 
 #[rustc_doc_primitive = "i32"]
 //
-/// The 32-bit signed integer type.
+/// 32 位元有號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_i32 {}
 
 #[rustc_doc_primitive = "i64"]
 //
-/// The 64-bit signed integer type.
+/// 64 位元有號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_i64 {}
 
 #[rustc_doc_primitive = "i128"]
 //
-/// The 128-bit signed integer type.
+/// 128 位元有號整數型別。
 ///
-/// # ABI compatibility
+/// # ABI 相容性
 ///
-/// Rust's `i128` is expected to be ABI-compatible with C's `__int128` on platforms where the type
-/// is available, which includes most 64-bit architectures. If any platforms that do not specify
-/// `__int128` are updated to introduce it, the Rust `i128` ABI on relevant targets will be changed
-/// to match.
+/// Rust 的 `i128` 預期在有此型別的平台上與 C 的 `__int128` 具有 ABI 相容性，
+/// 這包括大多數 64 位元架構。如果任何未指定 `__int128` 的平台更新以引入它，
+/// 相關目標上 Rust `i128` 的 ABI 將會更改以匹配。
 ///
-/// It is important to note that in C, `__int128` is _not_ the same as `_BitInt(128)`, and the two
-/// types are allowed to have different ABIs. In particular, on x86, `__int128` and `_BitInt(128)`
-/// do not use the same alignment. `i128` is intended to always match `__int128` and does not
-/// attempt to match `_BitInt(128)` on platforms without `__int128`.
+/// 重要的是要注意，在 C 中，`__int128` 與 `_BitInt(128)` _不_相同，
+/// 這兩種型別允許有不同的 ABI。特別是在 x86 上，`__int128` 和 `_BitInt(128)`
+/// 使用不同的對齊方式。`i128` 旨在始終匹配 `__int128`，在沒有 `__int128` 的平台上，
+/// 不嘗試匹配 `_BitInt(128)`。
 #[stable(feature = "i128", since = "1.26.0")]
 mod prim_i128 {}
 
 #[rustc_doc_primitive = "u8"]
 //
-/// The 8-bit unsigned integer type.
+/// 8 位元無號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_u8 {}
 
 #[rustc_doc_primitive = "u16"]
 //
-/// The 16-bit unsigned integer type.
+/// 16 位元無號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_u16 {}
 
 #[rustc_doc_primitive = "u32"]
 //
-/// The 32-bit unsigned integer type.
+/// 32 位元無號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_u32 {}
 
 #[rustc_doc_primitive = "u64"]
 //
-/// The 64-bit unsigned integer type.
+/// 64 位元無號整數型別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_u64 {}
 
 #[rustc_doc_primitive = "u128"]
 //
-/// The 128-bit unsigned integer type.
+/// 128 位元無號整數型別。
 ///
-/// Please see [the documentation for `i128`](prim@i128) for information on ABI compatibility.
+/// 關於 ABI 相容性的資訊，請參閱 [`i128` 的文件](prim@i128)。
 #[stable(feature = "i128", since = "1.26.0")]
 mod prim_u128 {}
 
 #[rustc_doc_primitive = "isize"]
 //
-/// The pointer-sized signed integer type.
+/// 指標大小的有號整數型別。
 ///
-/// The size of this primitive is how many bytes it takes to reference any
-/// location in memory. For example, on a 32 bit target, this is 4 bytes
-/// and on a 64 bit target, this is 8 bytes.
+/// 此基本型別的大小是在記憶體中參考任何位置所需的位元組數。
+/// 例如，在 32 位元目標上，這是 4 個位元組；在 64 位元目標上，這是 8 個位元組。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_isize {}
 
 #[rustc_doc_primitive = "usize"]
 //
-/// The pointer-sized unsigned integer type.
+/// 指標大小的無號整數型別。
 ///
-/// The size of this primitive is how many bytes it takes to reference any
-/// location in memory. For example, on a 32 bit target, this is 4 bytes
-/// and on a 64 bit target, this is 8 bytes.
+/// 此基本型別的大小是在記憶體中參考任何位置所需的位元組數。
+/// 例如，在 32 位元目標上，這是 4 個位元組；在 64 位元目標上，這是 8 個位元組。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_usize {}
 
@@ -1501,38 +1392,33 @@ mod prim_usize {}
 #[doc(alias = "&")]
 #[doc(alias = "&mut")]
 //
-/// References, `&T` and `&mut T`.
+/// 參考，`&T` 和 `&mut T`。
 ///
-/// A reference represents a borrow of some owned value. You can get one by using the `&` or `&mut`
-/// operators on a value, or by using a [`ref`](../std/keyword.ref.html) or
-/// <code>[ref](../std/keyword.ref.html) [mut](../std/keyword.mut.html)</code> pattern.
+/// 參考代表對某個擁有值的借用。你可以透過對值使用 `&` 或 `&mut` 運算子，
+/// 或使用 [`ref`](../std/keyword.ref.html) 或
+/// <code>[ref](../std/keyword.ref.html) [mut](../std/keyword.mut.html)</code> 模式來取得參考。
 ///
-/// For those familiar with pointers, a reference is just a pointer that is assumed to be
-/// aligned, not null, and pointing to memory containing a valid value of `T` - for example,
-/// <code>&[bool]</code> can only point to an allocation containing the integer values `1`
-/// ([`true`](../std/keyword.true.html)) or `0` ([`false`](../std/keyword.false.html)), but
-/// creating a <code>&[bool]</code> that points to an allocation containing
-/// the value `3` causes undefined behavior.
-/// In fact, <code>[Option]\<&T></code> has the same memory representation as a
-/// nullable but aligned pointer, and can be passed across FFI boundaries as such.
+/// 對於熟悉指標的人來說，參考只是一個假定為對齊、非空且指向包含有效 `T` 值的記憶體的指標——
+/// 例如，<code>&[bool]</code> 只能指向包含整數值 `1`
+///（[`true`](../std/keyword.true.html)）或 `0`（[`false`](../std/keyword.false.html)）的配置，
+/// 但建立一個指向包含值 `3` 的配置的 <code>&[bool]</code> 會造成未定義行為。
+/// 事實上，<code>[Option]\<&T></code> 與可為 null 但對齊的指標具有相同的記憶體表示，
+/// 並且可以作為這樣的指標跨越 FFI 邊界傳遞。
 ///
-/// In most cases, references can be used much like the original value. Field access, method
-/// calling, and indexing work the same (save for mutability rules, of course). In addition, the
-/// comparison operators transparently defer to the referent's implementation, allowing references
-/// to be compared the same as owned values.
+/// 在大多數情況下，參考可以像原始值一樣使用。欄位存取、方法呼叫和索引的工作方式相同
+///（當然，除了可變性規則）。此外，比較運算子會透明地委派給被參考對象的實作，
+/// 允許參考像擁有值一樣進行比較。
 ///
-/// References have a lifetime attached to them, which represents the scope for which the borrow is
-/// valid. A lifetime is said to "outlive" another one if its representative scope is as long or
-/// longer than the other. The `'static` lifetime is the longest lifetime, which represents the
-/// total life of the program. For example, string literals have a `'static` lifetime because the
-/// text data is embedded into the binary of the program, rather than in an allocation that needs
-/// to be dynamically managed.
+/// 參考有附加的生命週期，代表借用有效的範圍。若一個生命週期的代表範圍與另一個相同或更長，
+/// 則稱其「比另一個存活更久」。`'static` 生命週期是最長的生命週期，代表程式的整個生命期。
+/// 例如，字串字面值有 `'static` 生命週期，因為文字資料被嵌入到程式的二進位檔中，
+/// 而不是在需要動態管理的配置中。
 ///
-/// `&mut T` references can be freely coerced into `&T` references with the same referent type, and
-/// references with longer lifetimes can be freely coerced into references with shorter ones.
+/// `&mut T` 參考可以自由強制轉換為具有相同被參考型別的 `&T` 參考，
+/// 具有較長生命週期的參考可以自由強制轉換為具有較短生命週期的參考。
 ///
-/// [`PartialEq`] will compare referenced values. It is possible to compare the reference address
-/// using reference-pointer coercion and raw pointer equality via [`ptr::eq`].
+/// [`PartialEq`] 將比較被參考的值。可以透過參考轉指標強制轉換和 [`ptr::eq`] 的原始指標相等性
+/// 來比較參考地址。
 ///
 /// ```
 /// use std::ptr;
@@ -1550,17 +1436,16 @@ mod prim_usize {}
 /// assert!(!ptr::eq(five_ref, other_five_ref));
 /// ```
 ///
-/// For more information on how to use references, see [the book's section on "References and
-/// Borrowing"][book-refs].
+/// 關於如何使用參考的更多資訊，請參閱[書籍中關於「參考與借用」的章節][book-refs]。
 ///
 /// [book-refs]: ../book/ch04-02-references-and-borrowing.html
 ///
-/// # Trait implementations
+/// # 特徵實作
 ///
-/// The following traits are implemented for all `&T`, regardless of the type of its referent:
+/// 以下特徵對所有 `&T` 都有實作，無論其被參考型別為何：
 ///
 /// * [`Copy`]
-/// * [`Clone`] \(Note that this will not defer to `T`'s `Clone` implementation if it exists!)
+/// * [`Clone`] \（注意，即使 `T` 存在 `Clone` 實作，這也不會委派給它！）
 /// * [`Deref`]
 /// * [`Borrow`]
 /// * [`fmt::Pointer`]
@@ -1568,9 +1453,8 @@ mod prim_usize {}
 /// [`Deref`]: ops::Deref
 /// [`Borrow`]: borrow::Borrow
 ///
-/// `&mut T` references get all of the above except `Copy` and `Clone` (to prevent creating
-/// multiple simultaneous mutable borrows), plus the following, regardless of the type of its
-/// referent:
+/// `&mut T` 參考獲得上述所有特徵，除了 `Copy` 和 `Clone`（以防止建立多個同時的可變借用），
+/// 此外無論其被參考型別為何，還有以下特徵：
 ///
 /// * [`DerefMut`]
 /// * [`BorrowMut`]
@@ -1579,16 +1463,15 @@ mod prim_usize {}
 /// [`BorrowMut`]: borrow::BorrowMut
 /// [bool]: prim@bool
 ///
-/// The following traits are implemented on `&T` references if the underlying `T` also implements
-/// that trait:
+/// 若底層 `T` 也實作了以下特徵，則 `&T` 參考也實作這些特徵：
 ///
-/// * All the traits in [`std::fmt`] except [`fmt::Pointer`] (which is implemented regardless of the type of its referent) and [`fmt::Write`]
+/// * [`std::fmt`] 中的所有特徵，除了 [`fmt::Pointer`]（無論被參考型別為何都有實作）和 [`fmt::Write`]
 /// * [`PartialOrd`]
 /// * [`Ord`]
 /// * [`PartialEq`]
 /// * [`Eq`]
 /// * [`AsRef`]
-/// * [`Fn`] \(in addition, `&T` references get [`FnMut`] and [`FnOnce`] if `T: Fn`)
+/// * [`Fn`] \（此外，若 `T: Fn`，`&T` 參考也獲得 [`FnMut`] 和 [`FnOnce`]）
 /// * [`Hash`]
 /// * [`ToSocketAddrs`]
 /// * [`Sync`]
@@ -1597,11 +1480,11 @@ mod prim_usize {}
 /// [`Hash`]: hash::Hash
 /// [`ToSocketAddrs`]: ../std/net/trait.ToSocketAddrs.html
 ///
-/// `&mut T` references get all of the above except `ToSocketAddrs`, plus the following, if `T`
-/// implements that trait:
+/// `&mut T` 參考獲得上述所有特徵（除了 `ToSocketAddrs`），此外若 `T` 實作了以下特徵，
+/// 則也有：
 ///
 /// * [`AsMut`]
-/// * [`FnMut`] \(in addition, `&mut T` references get [`FnOnce`] if `T: FnMut`)
+/// * [`FnMut`] \（此外，若 `T: FnMut`，`&mut T` 參考也獲得 [`FnOnce`]）
 /// * [`fmt::Write`]
 /// * [`Iterator`]
 /// * [`DoubleEndedIterator`]
@@ -1621,38 +1504,32 @@ mod prim_usize {}
 /// [`Read`]: ../std/io/trait.Read.html
 /// [`io::Write`]: ../std/io/trait.Write.html
 ///
-/// In addition, `&T` references implement [`Send`] if and only if `T` implements [`Sync`].
+/// 此外，當且僅當 `T` 實作 [`Sync`] 時，`&T` 參考才實作 [`Send`]。
 ///
-/// Note that due to method call deref coercion, simply calling a trait method will act like they
-/// work on references as well as they do on owned values! The implementations described here are
-/// meant for generic contexts, where the final type `T` is a type parameter or otherwise not
-/// locally known.
+/// 請注意，由於方法呼叫的解引用強制轉換，直接呼叫特徵方法的行為就像它們對參考和擁有值都有效！
+/// 這裡描述的實作是針對泛型上下文的，其中最終型別 `T` 是型別參數或未在本地已知。
 ///
 /// # Safety
 ///
-/// For all types, `T: ?Sized`, and for all `t: &T` or `t: &mut T`, when such values cross an API
-/// boundary, the following invariants must generally be upheld:
+/// 對所有型別 `T: ?Sized`，以及所有 `t: &T` 或 `t: &mut T`，當此類值跨越 API 邊界時，
+/// 通常必須維持以下不變性：
 ///
-/// * `t` is non-null
-/// * `t` is aligned to `align_of_val(t)`
-/// * if `size_of_val(t) > 0`, then `t` is dereferenceable for `size_of_val(t)` many bytes
+/// * `t` 非空
+/// * `t` 對齊到 `align_of_val(t)`
+/// * 若 `size_of_val(t) > 0`，則 `t` 對 `size_of_val(t)` 個位元組是可解引用的
 ///
-/// If `t` points at address `a`, being "dereferenceable" for N bytes means that the memory range
-/// `[a, a + N)` is all contained within a single [allocation].
+/// 若 `t` 指向地址 `a`，對 N 個位元組「可解引用」意味著記憶體範圍 `[a, a + N)` 全部包含在
+/// 單一[配置][allocation]中。
 ///
-/// For instance, this means that unsafe code in a safe function may assume these invariants are
-/// ensured of arguments passed by the caller, and it may assume that these invariants are ensured
-/// of return values from any safe functions it calls.
+/// 例如，這意味著安全函式中的不安全程式碼可以假設呼叫者傳遞的引數保證了這些不變性，
+/// 並且可以假設它呼叫的任何安全函式的回傳值都保證了這些不變性。
 ///
-/// For the other direction, things are more complicated: when unsafe code passes arguments
-/// to safe functions or returns values from safe functions, they generally must *at least*
-/// not violate these invariants. The full requirements are stronger, as the reference generally
-/// must point to data that is safe to use as type `T`.
+/// 對於另一個方向，情況更為複雜：當不安全程式碼將引數傳遞給安全函式或從安全函式回傳值時，
+/// 它們通常*至少*不得違反這些不變性。完整的要求更嚴格，因為參考通常必須指向可以安全用作
+/// 型別 `T` 的資料。
 ///
-/// It is not decided yet whether unsafe code may violate these invariants temporarily on internal
-/// data. As a consequence, unsafe code which violates these invariants temporarily on internal data
-/// may be unsound or become unsound in future versions of Rust depending on how this question is
-/// decided.
+/// 尚未決定不安全程式碼是否可以暫時對內部資料違反這些不變性。因此，暫時對內部資料違反這些
+/// 不變性的不安全程式碼可能是不健全的，或者根據此問題的決定方式，在未來版本的 Rust 中變為不健全。
 ///
 /// [allocation]: ptr#allocation
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -1660,23 +1537,20 @@ mod prim_ref {}
 
 #[rustc_doc_primitive = "fn"]
 //
-/// Function pointers, like `fn(usize) -> bool`.
+/// 函式指標，例如 `fn(usize) -> bool`。
 ///
-/// *See also the traits [`Fn`], [`FnMut`], and [`FnOnce`].*
+/// *另請參閱特徵 [`Fn`]、[`FnMut`] 和 [`FnOnce`]。*
 ///
-/// Function pointers are pointers that point to *code*, not data. They can be called
-/// just like functions. Like references, function pointers are, among other things, assumed to
-/// not be null, so if you want to pass a function pointer over FFI and be able to accommodate null
-/// pointers, make your type [`Option<fn()>`](core::option#options-and-pointers-nullable-pointers)
-/// with your required signature.
+/// 函式指標是指向*程式碼*而非資料的指標。它們可以像函式一樣被呼叫。
+/// 像參考一樣，函式指標在許多方面被假定為非空，因此如果你想透過 FFI 傳遞函式指標並能夠
+/// 容納空指標，請將你的型別設為 [`Option<fn()>`](core::option#options-and-pointers-nullable-pointers)
+/// 並附上你所需的簽名。
 ///
-/// Note that FFI requires additional care to ensure that the ABI for both sides of the call match.
-/// The exact requirements are not currently documented.
+/// 請注意，FFI 需要額外注意以確保呼叫兩側的 ABI 匹配。確切的要求目前尚未記錄。
 ///
 /// ### Safety
 ///
-/// Plain function pointers are obtained by casting either plain functions, or closures that don't
-/// capture an environment:
+/// 普通的函式指標是透過轉換普通函式或不捕獲環境的閉包來獲得的：
 ///
 /// ```
 /// fn add_one(x: usize) -> usize {
@@ -1690,9 +1564,8 @@ mod prim_ref {}
 /// assert_eq!(clos(5), 10);
 /// ```
 ///
-/// In addition to varying based on their signature, function pointers come in two flavors: safe
-/// and unsafe. Plain `fn()` function pointers can only point to safe functions,
-/// while `unsafe fn()` function pointers can point to safe or unsafe functions.
+/// 除了因簽名而有所不同之外，函式指標有兩種類型：安全和不安全。
+/// 普通的 `fn()` 函式指標只能指向安全函式，而 `unsafe fn()` 函式指標可以指向安全或不安全的函式。
 ///
 /// ```
 /// fn add_one(x: usize) -> usize {
@@ -1714,40 +1587,32 @@ mod prim_ref {}
 ///
 /// ### ABI
 ///
-/// On top of that, function pointers can vary based on what ABI they use. This
-/// is achieved by adding the `extern` keyword before the type, followed by the
-/// ABI in question. The default ABI is "Rust", i.e., `fn()` is the exact same
-/// type as `extern "Rust" fn()`. A pointer to a function with C ABI would have
-/// type `extern "C" fn()`.
+/// 除此之外，函式指標還可以根據使用的 ABI 而有所不同。這是透過在型別前加上 `extern` 關鍵字，
+/// 後跟相關的 ABI 來實現的。預設的 ABI 是 "Rust"，即 `fn()` 與 `extern "Rust" fn()` 是完全相同的型別。
+/// 指向具有 C ABI 函式的指標型別為 `extern "C" fn()`。
 ///
-/// `extern "ABI" { ... }` blocks declare functions with ABI "ABI". The default
-/// here is "C", i.e., functions declared in an `extern {...}` block have "C"
-/// ABI.
+/// `extern "ABI" { ... }` 區塊宣告具有 ABI "ABI" 的函式。這裡的預設值是 "C"，
+/// 即在 `extern {...}` 區塊中宣告的函式具有 "C" ABI。
 ///
-/// For more information and a list of supported ABIs, see [the nomicon's
-/// section on foreign calling conventions][nomicon-abi].
+/// 關於更多資訊和支援的 ABI 列表，請參閱 [nomicon 中關於外部呼叫慣例的章節][nomicon-abi]。
 ///
 /// [nomicon-abi]: ../nomicon/ffi.html#foreign-calling-conventions
 ///
-/// ### Variadic functions
+/// ### 可變參數函式
 ///
-/// Extern function declarations with the "C" or "cdecl" ABIs can also be *variadic*, allowing them
-/// to be called with a variable number of arguments. Normal Rust functions, even those with an
-/// `extern "ABI"`, cannot be variadic. For more information, see [the nomicon's section on
-/// variadic functions][nomicon-variadic].
+/// 具有 "C" 或 "cdecl" ABI 的外部函式宣告也可以是*可變參數的*，允許以可變數量的引數呼叫它們。
+/// 普通的 Rust 函式，即使具有 `extern "ABI"`，也不能是可變參數的。
+/// 關於更多資訊，請參閱 [nomicon 中關於可變參數函式的章節][nomicon-variadic]。
 ///
 /// [nomicon-variadic]: ../nomicon/ffi.html#variadic-functions
 ///
-/// ### Creating function pointers
+/// ### 建立函式指標
 ///
-/// When `bar` is the name of a function, then the expression `bar` is *not* a
-/// function pointer. Rather, it denotes a value of an unnameable type that
-/// uniquely identifies the function `bar`. The value is zero-sized because the
-/// type already identifies the function. This has the advantage that "calling"
-/// the value (it implements the `Fn*` traits) does not require dynamic
-/// dispatch.
+/// 當 `bar` 是函式的名稱時，表達式 `bar` *不是*函式指標。而是，它表示一個無法命名的型別的值，
+/// 唯一標識函式 `bar`。該值是零大小的，因為型別已經標識了函式。這樣做的好處是
+/// 「呼叫」該值（它實作了 `Fn*` 特徵）不需要動態分派。
 ///
-/// This zero-sized type *coerces* to a regular function pointer. For example:
+/// 這個零大小型別*強制轉換*為普通的函式指標。例如：
 ///
 /// ```rust
 /// fn bar(x: i32) {}
@@ -1761,20 +1626,19 @@ mod prim_ref {}
 /// let footgun = &bar; // this is a shared reference to the zero-sized type identifying `bar`
 /// ```
 ///
-/// The last line shows that `&bar` is not a function pointer either. Rather, it
-/// is a reference to the function-specific ZST. `&bar` is basically never what you
-/// want when `bar` is a function.
+/// 最後一行顯示 `&bar` 也不是函式指標。而是，它是對標識 `bar` 的函式特定 ZST 的參考。
+/// 當 `bar` 是函式時，`&bar` 基本上永遠不是你想要的。
 ///
-/// ### Casting to and from integers
+/// ### 與整數之間的轉換
 ///
-/// You can cast function pointers directly to integers:
+/// 你可以直接將函式指標轉換為整數：
 ///
 /// ```rust
 /// let fnptr: fn(i32) -> i32 = |x| x+2;
 /// let fnptr_addr = fnptr as usize;
 /// ```
 ///
-/// However, a direct cast back is not possible. You need to use `transmute`:
+/// 然而，直接轉換回來是不可能的。你需要使用 `transmute`：
 ///
 /// ```rust
 /// # #[cfg(not(miri))] { // FIXME: use strict provenance APIs once they are stable, then remove this `cfg`
@@ -1786,118 +1650,95 @@ mod prim_ref {}
 /// # }
 /// ```
 ///
-/// Crucially, we `as`-cast to a raw pointer before `transmute`ing to a function pointer.
-/// This avoids an integer-to-pointer `transmute`, which can be problematic.
-/// Transmuting between raw pointers and function pointers (i.e., two pointer types) is fine.
+/// 關鍵是，我們在 `transmute` 為函式指標之前先 `as` 轉換為原始指標。
+/// 這避免了整數到指標的 `transmute`，這可能會有問題。
+/// 在原始指標和函式指標之間（即兩種指標型別）進行轉換是可以的。
 ///
-/// Note that all of this is not portable to platforms where function pointers and data pointers
-/// have different sizes.
+/// 請注意，所有這些都不能移植到函式指標和資料指標大小不同的平台。
 ///
-/// ### ABI compatibility
+/// ### ABI 相容性
 ///
-/// Generally, when a function is declared with one signature and called via a function pointer with
-/// a different signature, the two signatures must be *ABI-compatible* or else calling the function
-/// via that function pointer is Undefined Behavior. ABI compatibility is a lot stricter than merely
-/// having the same memory layout; for example, even if `i32` and `f32` have the same size and
-/// alignment, they might be passed in different registers and hence not be ABI-compatible.
+/// 一般而言，當一個函式以某個簽名宣告，但透過具有不同簽名的函式指標呼叫時，
+/// 兩個簽名必須*ABI 相容*，否則透過該函式指標呼叫函式是未定義行為。
+/// ABI 相容性比僅有相同的記憶體佈局嚴格得多；例如，即使 `i32` 和 `f32` 有相同的大小和對齊方式，
+/// 它們可能在不同的暫存器中傳遞，因此不具 ABI 相容性。
 ///
-/// ABI compatibility as a concern only arises in code that alters the type of function pointers,
-/// and code that imports functions via `extern` blocks. Altering the type of function pointers is
-/// wildly unsafe (as in, a lot more unsafe than even [`transmute_copy`][mem::transmute_copy]), and
-/// should only occur in the most exceptional circumstances. Most Rust code just imports functions
-/// via `use`. So, most likely you do not have to worry about ABI compatibility.
+/// ABI 相容性問題只出現在更改函式指標型別的程式碼，以及透過 `extern` 區塊匯入函式的程式碼中。
+/// 更改函式指標的型別非常不安全（比 [`transmute_copy`][mem::transmute_copy] 還要不安全得多），
+/// 應該只在最特殊的情況下發生。大多數 Rust 程式碼只是透過 `use` 匯入函式。
+/// 因此，你很可能不必擔心 ABI 相容性。
 ///
-/// But assuming such circumstances, what are the rules? For this section, we are only considering
-/// the ABI of direct Rust-to-Rust calls (with both definition and callsite visible to the
-/// Rust compiler), not linking in general -- once functions are imported via `extern` blocks, there
-/// are more things to consider that we do not go into here. Note that this also applies to
-/// passing/calling functions across language boundaries via function pointers.
+/// 但假設有這樣的情況，規則是什麼？對於本節，我們只考慮直接的 Rust 到 Rust 呼叫的 ABI
+///（定義和呼叫位置都對 Rust 編譯器可見），而不是一般的連結——一旦函式透過 `extern` 區塊匯入，
+/// 就有更多需要考慮的事情，這裡不展開。請注意，這也適用於透過函式指標跨語言邊界傳遞/呼叫函式。
 ///
-/// **Nothing in this section should be taken as a guarantee for non-Rust-to-Rust calls, even with
-/// types from `core::ffi` or `libc`**.
+/// **本節中的任何內容都不應被視為非 Rust 到 Rust 呼叫的保證，即使使用了 `core::ffi` 或 `libc` 的型別。**
 ///
-/// For two signatures to be considered *ABI-compatible*, they must use a compatible ABI string,
-/// must take the same number of arguments, and the individual argument types and the return types
-/// must be ABI-compatible. The ABI string is declared via `extern "ABI" fn(...) -> ...`; note that
-/// `fn name(...) -> ...` implicitly uses the `"Rust"` ABI string and `extern fn name(...) -> ...`
-/// implicitly uses the `"C"` ABI string.
+/// 要使兩個簽名被視為*ABI 相容*，它們必須使用相容的 ABI 字串，必須接受相同數量的引數，
+/// 且各個引數型別和回傳型別必須 ABI 相容。ABI 字串透過 `extern "ABI" fn(...) -> ...` 宣告；
+/// 請注意，`fn name(...) -> ...` 隱式使用 `"Rust"` ABI 字串，
+/// 而 `extern fn name(...) -> ...` 隱式使用 `"C"` ABI 字串。
 ///
-/// The ABI strings are guaranteed to be compatible if they are the same, or if the caller ABI
-/// string is `$X-unwind` and the callee ABI string is `$X`, where `$X` is one of the following:
-/// "C", "aapcs", "fastcall", "stdcall", "system", "sysv64", "thiscall", "vectorcall", "win64".
+/// 若 ABI 字串相同，或者呼叫者的 ABI 字串是 `$X-unwind` 而被呼叫者的 ABI 字串是 `$X`，
+/// 則保證 ABI 字串相容，其中 `$X` 是以下之一：
+/// "C"、"aapcs"、"fastcall"、"stdcall"、"system"、"sysv64"、"thiscall"、"vectorcall"、"win64"。
 ///
-/// The following types are guaranteed to be ABI-compatible:
+/// 以下型別保證 ABI 相容：
 ///
-/// - `*const T`, `*mut T`, `&T`, `&mut T`, `Box<T>` (specifically, only `Box<T, Global>`), and
-///   `NonNull<T>` are all ABI-compatible with each other for all `T`. They are also ABI-compatible
-///   with each other for _different_ `T` if they have the same metadata type (`<T as
-///   Pointee>::Metadata`).
-/// - `usize` is ABI-compatible with the `uN` integer type of the same size, and likewise `isize` is
-///   ABI-compatible with the `iN` integer type of the same size.
-/// - `char` is ABI-compatible with `u32`.
-/// - Any two `fn` (function pointer) types are ABI-compatible with each other if they have the same
-///   ABI string or the ABI string only differs in a trailing `-unwind`, independent of the rest of
-///   their signature. (This means you can pass `fn()` to a function expecting `fn(i32)`, and the
-///   call will be valid ABI-wise. The callee receives the result of transmuting the function pointer
-///   from `fn()` to `fn(i32)`; that transmutation is itself a well-defined operation, it's just
-///   almost certainly UB to later call that function pointer.)
-/// - Any two types with size 0 and alignment 1 are ABI-compatible.
-/// - A `repr(transparent)` type `T` is ABI-compatible with its unique non-trivial field, i.e., the
-///   unique field that doesn't have size 0 and alignment 1 (if there is such a field).
-/// - `i32` is ABI-compatible with `NonZero<i32>`, and similar for all other integer types.
-/// - If `T` is guaranteed to be subject to the [null pointer
-///   optimization](option/index.html#representation), and `E` is an enum satisfying the following
-///   requirements, then `T` and `E` are ABI-compatible. Such an enum `E` is called "option-like".
-///   - The enum `E` uses the [`Rust` representation], and is not modified by the `align` or
-///     `packed` representation modifiers.
-///   - The enum `E` has exactly two variants.
-///   - One variant has exactly one field, of type `T`.
-///   - All fields of the other variant are zero-sized with 1-byte alignment.
+/// - `*const T`、`*mut T`、`&T`、`&mut T`、`Box<T>`（具體而言，只有 `Box<T, Global>`）和
+///   `NonNull<T>` 對所有 `T` 相互之間都具 ABI 相容性。若不同的 `T` 具有相同的元資料型別
+///   （`<T as Pointee>::Metadata`），它們也相互具 ABI 相容性。
+/// - `usize` 與相同大小的 `uN` 整數型別具 ABI 相容性，同樣地 `isize` 與相同大小的 `iN` 整數型別具 ABI 相容性。
+/// - `char` 與 `u32` 具 ABI 相容性。
+/// - 任何兩種 `fn`（函式指標）型別若具有相同的 ABI 字串或 ABI 字串只在尾部的 `-unwind` 不同，
+///   則相互之間具 ABI 相容性，與其餘簽名無關。（這表示你可以將 `fn()` 傳遞給期望 `fn(i32)` 的函式，
+///   呼叫在 ABI 上是有效的。被呼叫者接收到將函式指標從 `fn()` 轉換為 `fn(i32)` 的結果；
+///   那個轉換本身是定義良好的操作，只是之後呼叫那個函式指標幾乎肯定是未定義行為。）
+/// - 任何兩種大小為 0 且對齊為 1 的型別具 ABI 相容性。
+/// - `repr(transparent)` 型別 `T` 與其唯一的非平凡欄位具 ABI 相容性，
+///   即唯一大小不為 0 且對齊不為 1 的欄位（如果有這樣的欄位的話）。
+/// - `i32` 與 `NonZero<i32>` 具 ABI 相容性，所有其他整數型別類似。
+/// - 若 `T` 保證受到[空指標優化](option/index.html#representation)的影響，且 `E` 是滿足以下要求的列舉，
+///   則 `T` 和 `E` 具 ABI 相容性。這樣的列舉 `E` 稱為「類 option」。
+///   - 列舉 `E` 使用 [`Rust` 表示方式]，且不被 `align` 或 `packed` 表示方式修飾符修改。
+///   - 列舉 `E` 恰好有兩個變體。
+///   - 一個變體恰好有一個欄位，型別為 `T`。
+///   - 另一個變體的所有欄位大小為零且對齊為 1 個位元組。
 ///
-/// Furthermore, ABI compatibility satisfies the following general properties:
+/// 此外，ABI 相容性滿足以下一般性質：
 ///
-/// - Every type is ABI-compatible with itself.
-/// - If `T1` and `T2` are ABI-compatible and `T2` and `T3` are ABI-compatible, then so are `T1` and
-///   `T3` (i.e., ABI-compatibility is transitive).
-/// - If `T1` and `T2` are ABI-compatible, then so are `T2` and `T1` (i.e., ABI-compatibility is
-///   symmetric).
+/// - 每種型別與自身具 ABI 相容性。
+/// - 若 `T1` 和 `T2` 具 ABI 相容性，且 `T2` 和 `T3` 具 ABI 相容性，則 `T1` 和 `T3` 也具 ABI 相容性
+///   （即 ABI 相容性是傳遞的）。
+/// - 若 `T1` 和 `T2` 具 ABI 相容性，則 `T2` 和 `T1` 也具 ABI 相容性（即 ABI 相容性是對稱的）。
 ///
-/// More signatures can be ABI-compatible on specific targets, but that should not be relied upon
-/// since it is not portable and not a stable guarantee.
+/// 在特定目標上可能有更多簽名具 ABI 相容性，但不應依賴這一點，因為它不可移植且不是穩定的保證。
 ///
-/// Noteworthy cases of types *not* being ABI-compatible in general are:
-/// * `bool` vs `u8`, `i32` vs `u32`, `char` vs `i32`: on some targets, the calling conventions for
-///   these types differ in terms of what they guarantee for the remaining bits in the register that
-///   are not used by the value.
-/// * `i32` vs `f32` are not compatible either, as has already been mentioned above.
-/// * `struct Foo(u32)` and `u32` are not compatible (without `repr(transparent)`) since structs are
-///   aggregate types and often passed in a different way than primitives like `i32`.
+/// 一般而言型別*不*具 ABI 相容性的值得注意的情況：
+/// * `bool` vs `u8`、`i32` vs `u32`、`char` vs `i32`：在某些目標上，這些型別的呼叫慣例
+///   在對暫存器中值未使用的剩餘位元的保證上有所不同。
+/// * `i32` vs `f32` 也不相容，如前所述。
+/// * `struct Foo(u32)` 和 `u32` 不相容（沒有 `repr(transparent)`），因為結構體是聚合型別，
+///   通常以與 `i32` 等基本型別不同的方式傳遞。
 ///
-/// Note that these rules describe when two completely known types are ABI-compatible. When
-/// considering ABI compatibility of a type declared in another crate (including the standard
-/// library), consider that any type that has a private field or the `#[non_exhaustive]` attribute
-/// may change its layout as a non-breaking update unless documented otherwise -- so for instance,
-/// even if such a type is a 1-ZST or `repr(transparent)` right now, this might change with any
-/// library version bump.
+/// 請注意，這些規則描述了兩種完全已知型別何時具 ABI 相容性。在考慮在另一個 crate（包括標準函式庫）
+/// 中宣告的型別的 ABI 相容性時，要考慮任何具有私有欄位或 `#[non_exhaustive]` 屬性的型別
+/// 可能會作為非破壞性更新改變其佈局，除非另有記錄——因此，例如，即使這樣的型別目前是 1-ZST 或
+/// `repr(transparent)`，這也可能隨任何函式庫版本更新而改變。
 ///
-/// If the declared signature and the signature of the function pointer are ABI-compatible, then the
-/// function call behaves as if every argument was [`transmute`d][mem::transmute] from the
-/// type in the function pointer to the type at the function declaration, and the return value is
-/// [`transmute`d][mem::transmute] from the type in the declaration to the type in the
-/// pointer. All the usual caveats and concerns around transmutation apply; for instance, if the
-/// function expects a `NonZero<i32>` and the function pointer uses the ABI-compatible type
-/// `Option<NonZero<i32>>`, and the value used for the argument is `None`, then this call is Undefined
-/// Behavior since transmuting `None::<NonZero<i32>>` to `NonZero<i32>` violates the non-zero
-/// requirement.
+/// 若宣告的簽名和函式指標的簽名具 ABI 相容性，則函式呼叫的行為就像每個引數都從函式指標中的型別
+/// [`transmute`d][mem::transmute] 到函式宣告中的型別，且回傳值從宣告中的型別
+/// [`transmute`d][mem::transmute] 到指標中的型別。所有關於轉換的常規注意事項和考量都適用；
+/// 例如，若函式期望 `NonZero<i32>` 而函式指標使用 ABI 相容型別 `Option<NonZero<i32>>`，
+/// 且用於引數的值是 `None`，則此呼叫是未定義行為，因為將 `None::<NonZero<i32>>` 轉換為
+/// `NonZero<i32>` 違反了非零要求。
 ///
-/// ### Trait implementations
+/// ### 特徵實作
 ///
-/// In this documentation the shorthand `fn(T₁, T₂, …, Tₙ)` is used to represent non-variadic
-/// function pointers of varying length. Note that this is a convenience notation to avoid
-/// repetitive documentation, not valid Rust syntax.
+/// 在本文件中，簡寫 `fn(T₁, T₂, …, Tₙ)` 用來表示不同長度的非可變參數函式指標。
+/// 請注意，這是為了避免重複文件的方便記號，並非有效的 Rust 語法。
 ///
-/// The following traits are implemented for function pointers with any number of arguments and
-/// any ABI.
+/// 以下特徵對具有任意數量引數和任何 ABI 的函式指標都有實作。
 ///
 /// * [`PartialEq`]
 /// * [`Eq`]
@@ -1914,19 +1755,18 @@ mod prim_ref {}
 /// * [`UnwindSafe`]
 /// * [`RefUnwindSafe`]
 ///
-/// Note that while this type implements `PartialEq`, comparing function pointers is unreliable:
-/// pointers to the same function can compare inequal (because functions are duplicated in multiple
-/// codegen units), and pointers to *different* functions can compare equal (since identical
-/// functions can be deduplicated within a codegen unit).
+/// 請注意，雖然此型別實作了 `PartialEq`，但比較函式指標是不可靠的：
+/// 指向相同函式的指標可能比較為不相等（因為函式在多個程式碼生成單元中可能重複），
+/// 而指向*不同*函式的指標可能比較為相等（因為相同的函式可以在程式碼生成單元中去重）。
 ///
 /// [`Hash`]: hash::Hash
 /// [`Pointer`]: fmt::Pointer
 /// [`UnwindSafe`]: panic::UnwindSafe
 /// [`RefUnwindSafe`]: panic::RefUnwindSafe
-/// [`Rust` representation]: <https://doc.rust-lang.org/reference/type-layout.html#the-rust-representation>
+/// [`Rust` 表示方式]: <https://doc.rust-lang.org/reference/type-layout.html#the-rust-representation>
 ///
-/// In addition, all *safe* function pointers implement [`Fn`], [`FnMut`], and [`FnOnce`], because
-/// these traits are specially known to the compiler.
+/// 此外，所有*安全*函式指標都實作了 [`Fn`]、[`FnMut`] 和 [`FnOnce`]，
+/// 因為這些特徵被編譯器特別識別。
 #[stable(feature = "rust1", since = "1.0.0")]
 mod prim_fn {}
 

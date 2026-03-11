@@ -1,14 +1,13 @@
-//! The `Default` trait for types with a default value.
+//! 具有預設值的型別所使用的 `Default` 特徵。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
 use crate::ascii::Char as AsciiChar;
 
-/// A trait for giving a type a useful default value.
+/// 為型別提供有用預設值的特徵。
 ///
-/// Sometimes, you want to fall back to some kind of default value, and
-/// don't particularly care what it is. This comes up often with `struct`s
-/// that define a set of options:
+/// 有時候，你會想要退回到某種預設值，
+/// 而不特別在意那個值是什麼。這種情況在定義一組選項的 `struct` 中很常見：
 ///
 /// ```
 /// # #[allow(dead_code)]
@@ -18,7 +17,7 @@ use crate::ascii::Char as AsciiChar;
 /// }
 /// ```
 ///
-/// How can we define some default values? You can use `Default`:
+/// 我們如何定義一些預設值？你可以使用 `Default`：
 ///
 /// ```
 /// # #[allow(dead_code)]
@@ -33,9 +32,9 @@ use crate::ascii::Char as AsciiChar;
 /// }
 /// ```
 ///
-/// Now, you get all of the default values. Rust implements `Default` for various primitive types.
+/// 現在，你取得了所有的預設值。Rust 為各種基本型別實作了 `Default`。
 ///
-/// If you want to override a particular option, but still retain the other defaults:
+/// 若你想要覆寫某個特定選項，同時保留其他預設值：
 ///
 /// ```
 /// # #[allow(dead_code)]
@@ -49,15 +48,15 @@ use crate::ascii::Char as AsciiChar;
 /// }
 /// ```
 ///
-/// ## Derivable
+/// ## 可衍生性
 ///
-/// This trait can be used with `#[derive]` if all of the type's fields implement
-/// `Default`. When `derive`d, it will use the default value for each field's type.
+/// 若型別的所有欄位都實作了 `Default`，此特徵可搭配 `#[derive]` 使用。
+/// 使用 `derive` 時，會對每個欄位的型別使用其預設值。
 ///
-/// ### `enum`s
+/// ### `enum`（列舉）
 ///
-/// When using `#[derive(Default)]` on an `enum`, you need to choose which unit variant will be
-/// default. You do this by placing the `#[default]` attribute on the variant.
+/// 在列舉上使用 `#[derive(Default)]` 時，你需要選擇哪個單元變體作為預設值。
+/// 做法是在該變體上放置 `#[default]` 屬性。
 ///
 /// ```
 /// #[derive(Default)]
@@ -69,14 +68,13 @@ use crate::ascii::Char as AsciiChar;
 /// }
 /// ```
 ///
-/// You cannot use the `#[default]` attribute on non-unit or non-exhaustive variants.
+/// 你不能在非單元或非窮舉的變體上使用 `#[default]` 屬性。
 ///
-/// The `#[default]` attribute was stabilized in Rust 1.62.0.
+/// `#[default]` 屬性在 Rust 1.62.0 中穩定化。
 ///
-/// ## How can I implement `Default`?
+/// ## 如何實作 `Default`？
 ///
-/// Provide an implementation for the `default()` method that returns the value of
-/// your type that should be the default:
+/// 為 `default()` 方法提供一個實作，回傳你的型別應作為預設值的那個值：
 ///
 /// ```
 /// # #![allow(dead_code)]
@@ -105,14 +103,14 @@ use crate::ascii::Char as AsciiChar;
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 pub const trait Default: Sized {
-    /// Returns the "default value" for a type.
+    /// 回傳型別的「預設值」。
     ///
-    /// Default values are often some kind of initial value, identity value, or anything else that
-    /// may make sense as a default.
+    /// 預設值通常是某種初始值、單位元素值，或其他任何
+    /// 在語義上適合作為預設的值。
     ///
     /// # Examples
     ///
-    /// Using built-in default values:
+    /// 使用內建預設值：
     ///
     /// ```
     /// let i: i8 = Default::default();
@@ -120,7 +118,7 @@ pub const trait Default: Sized {
     /// let (a, b, (c, d)): (i32, u32, (bool, bool)) = Default::default();
     /// ```
     ///
-    /// Making your own:
+    /// 自訂實作：
     ///
     /// ```
     /// # #[allow(dead_code)]
@@ -139,7 +137,7 @@ pub const trait Default: Sized {
     fn default() -> Self;
 }
 
-/// Derive macro generating an impl of the trait `Default`.
+/// 產生 `Default` 特徵實作的衍生巨集。
 #[rustc_builtin_macro(Default, attributes(default))]
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[allow_internal_unstable(core_intrinsics)]

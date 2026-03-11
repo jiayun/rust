@@ -1,123 +1,110 @@
-//! Shareable mutable containers.
+//! 可共享的可變容器。
 //!
-//! Rust memory safety is based on this rule: Given an object `T`, it is only possible to
-//! have one of the following:
+//! Rust 記憶體安全基於以下規則：對於給定的物件 `T`，只能有以下之一：
 //!
-//! - Several immutable references (`&T`) to the object (also known as **aliasing**).
-//! - One mutable reference (`&mut T`) to the object (also known as **mutability**).
+//! - 物件的多個不可變參考（`&T`）（也稱為**別名**）。
+//! - 物件的一個可變參考（`&mut T`）（也稱為**可變性**）。
 //!
-//! This is enforced by the Rust compiler. However, there are situations where this rule is not
-//! flexible enough. Sometimes it is required to have multiple references to an object and yet
-//! mutate it.
+//! 這由 Rust 編譯器強制執行。但是，在某些情況下，此規則不夠靈活。
+//! 有時需要對物件有多個參考，同時還能修改它。
 //!
-//! Shareable mutable containers exist to permit mutability in a controlled manner, even in the
-//! presence of aliasing. [`Cell<T>`], [`RefCell<T>`], and [`OnceCell<T>`] allow doing this in
-//! a single-threaded way—they do not implement [`Sync`]. (If you need to do aliasing and
-//! mutation among multiple threads, [`Mutex<T>`], [`RwLock<T>`], [`OnceLock<T>`] or [`atomic`]
-//! types are the correct data structures to do so).
+//! 可共享的可變容器的存在是為了在受控的方式下允許可變性，即使在別名存在的情況下也是如此。
+//! [`Cell<T>`]、[`RefCell<T>`] 和 [`OnceCell<T>`] 允許以單執行緒方式進行這種操作——
+//! 它們不實作 [`Sync`]。（如果您需要在多個執行緒之間進行別名和修改，
+//! [`Mutex<T>`]、[`RwLock<T>`]、[`OnceLock<T>`] 或 [`atomic`] 型別才是正確的資料結構。）
 //!
-//! Values of the `Cell<T>`, `RefCell<T>`, and `OnceCell<T>` types may be mutated through shared
-//! references (i.e. the common `&T` type), whereas most Rust types can only be mutated through
-//! unique (`&mut T`) references. We say these cell types provide 'interior mutability'
-//! (mutable via `&T`), in contrast with typical Rust types that exhibit 'inherited mutability'
-//! (mutable only via `&mut T`).
+//! `Cell<T>`、`RefCell<T>` 和 `OnceCell<T>` 型別的值可以透過共享參考（即常見的 `&T` 型別）進行修改，
+//! 而大多數 Rust 型別只能透過唯一（`&mut T`）參考進行修改。
+//! 我們說這些 cell 型別提供了「內部可變性」（透過 `&T` 可變），
+//! 與表現出「繼承可變性」（只能透過 `&mut T` 可變）的典型 Rust 型別相對。
 //!
-//! Cell types come in four flavors: `Cell<T>`, `RefCell<T>`, `OnceCell<T>`, and `LazyCell<T>`.
-//! Each provides a different way of providing safe interior mutability.
+//! Cell 型別有四種：`Cell<T>`、`RefCell<T>`、`OnceCell<T>` 和 `LazyCell<T>`。
+//! 每種都提供不同的安全內部可變性方式。
 //!
 //! ## `Cell<T>`
 //!
-//! [`Cell<T>`] implements interior mutability by moving values in and out of the cell. That is, a
-//! `&T` to the inner value can never be obtained, and the value itself cannot be directly
-//! obtained without replacing it with something else. This type provides the following
-//! methods:
+//! [`Cell<T>`] 透過將值移入和移出 cell 來實現內部可變性。
+//! 也就是說，永遠無法獲得對內部值的 `&T`，
+//! 而值本身不能直接獲得而不用其他東西替換它。此型別提供以下方法：
 //!
-//!  - For types that implement [`Copy`], the [`get`](Cell::get) method retrieves the current
-//!    interior value by duplicating it.
-//!  - For types that implement [`Default`], the [`take`](Cell::take) method replaces the current
-//!    interior value with [`Default::default()`] and returns the replaced value.
-//!  - All types have:
-//!    - [`replace`](Cell::replace): replaces the current interior value and returns the replaced
-//!      value.
-//!    - [`into_inner`](Cell::into_inner): this method consumes the `Cell<T>` and returns the
-//!      interior value.
-//!    - [`set`](Cell::set): this method replaces the interior value, dropping the replaced value.
+//!  - 對於實作 [`Copy`] 的型別，[`get`](Cell::get) 方法透過複製來取得當前內部值。
+//!  - 對於實作 [`Default`] 的型別，[`take`](Cell::take) 方法用 [`Default::default()`]
+//!    替換當前內部值並回傳被替換的值。
+//!  - 所有型別都有：
+//!    - [`replace`](Cell::replace)：替換當前內部值並回傳被替換的值。
+//!    - [`into_inner`](Cell::into_inner)：此方法消耗 `Cell<T>` 並回傳內部值。
+//!    - [`set`](Cell::set)：此方法替換內部值，丟棄被替換的值。
 //!
-//! `Cell<T>` is typically used for more simple types where copying or moving values isn't too
-//! resource intensive (e.g. numbers), and should usually be preferred over other cell types when
-//! possible. For larger and non-copy types, `RefCell` provides some advantages.
+//! `Cell<T>` 通常用於複製或移動值不太耗費資源的簡單型別（例如數字），
+//! 並且在可能的情況下通常應優先於其他 cell 型別。
+//! 對於較大的非複製型別，`RefCell` 提供了一些優勢。
 //!
 //! ## `RefCell<T>`
 //!
-//! [`RefCell<T>`] uses Rust's lifetimes to implement "dynamic borrowing", a process whereby one can
-//! claim temporary, exclusive, mutable access to the inner value. Borrows for `RefCell<T>`s are
-//! tracked at _runtime_, unlike Rust's native reference types which are entirely tracked
-//! statically, at compile time.
+//! [`RefCell<T>`] 使用 Rust 的生命週期來實現「動態借用」，
+//! 這是一個可以聲明對內部值的臨時、獨占、可變存取的過程。
+//! `RefCell<T>` 的借用在_執行期_跟蹤，不像完全在編譯期靜態跟蹤的 Rust 原生參考型別。
 //!
-//! An immutable reference to a `RefCell`'s inner value (`&T`) can be obtained with
-//! [`borrow`](`RefCell::borrow`), and a mutable borrow (`&mut T`) can be obtained with
-//! [`borrow_mut`](`RefCell::borrow_mut`). When these functions are called, they first verify that
-//! Rust's borrow rules will be satisfied: any number of immutable borrows are allowed or a
-//! single mutable borrow is allowed, but never both. If a borrow is attempted that would violate
-//! these rules, the thread will panic.
+//! 可以使用 [`borrow`](`RefCell::borrow`) 獲得對 `RefCell` 內部值的不可變參考（`&T`），
+//! 可以使用 [`borrow_mut`](`RefCell::borrow_mut`) 獲得可變借用（`&mut T`）。
+//! 當這些函式被呼叫時，它們首先驗證 Rust 的借用規則是否會被滿足：
+//! 允許任意數量的不可變借用，或允許單一可變借用，但兩者不能同時存在。
+//! 如果嘗試的借用會違反這些規則，執行緒將會 panic。
 //!
-//! The corresponding [`Sync`] version of `RefCell<T>` is [`RwLock<T>`].
+//! `RefCell<T>` 對應的 [`Sync`] 版本是 [`RwLock<T>`]。
 //!
 //! ## `OnceCell<T>`
 //!
-//! [`OnceCell<T>`] is somewhat of a hybrid of `Cell` and `RefCell` that works for values that
-//! typically only need to be set once. This means that a reference `&T` can be obtained without
-//! moving or copying the inner value (unlike `Cell`) but also without runtime checks (unlike
-//! `RefCell`). However, its value can also not be updated once set unless you have a mutable
-//! reference to the `OnceCell`.
+//! [`OnceCell<T>`] 在某種程度上是 `Cell` 和 `RefCell` 的混合，
+//! 適用於通常只需要設置一次的值。
+//! 這意味著可以在不移動或複製內部值的情況下獲得參考 `&T`（不像 `Cell`），
+//! 也無需執行期檢查（不像 `RefCell`）。
+//! 但是，一旦設置，其值也無法更新，除非您持有對 `OnceCell` 的可變參考。
 //!
-//! `OnceCell` provides the following methods:
+//! `OnceCell` 提供以下方法：
 //!
-//! - [`get`](OnceCell::get): obtain a reference to the inner value
-//! - [`set`](OnceCell::set): set the inner value if it is unset (returns a `Result`)
-//! - [`get_or_init`](OnceCell::get_or_init): return the inner value, initializing it if needed
-//! - [`get_mut`](OnceCell::get_mut): provide a mutable reference to the inner value, only available
-//!   if you have a mutable reference to the cell itself.
+//! - [`get`](OnceCell::get)：獲得對內部值的參考
+//! - [`set`](OnceCell::set)：如果未設置則設置內部值（回傳 `Result`）
+//! - [`get_or_init`](OnceCell::get_or_init)：回傳內部值，如有需要則初始化它
+//! - [`get_mut`](OnceCell::get_mut)：提供對內部值的可變參考，僅在您持有對 cell 本身的可變參考時可用。
 //!
-//! The corresponding [`Sync`] version of `OnceCell<T>` is [`OnceLock<T>`].
+//! `OnceCell<T>` 對應的 [`Sync`] 版本是 [`OnceLock<T>`]。
 //!
 //! ## `LazyCell<T, F>`
 //!
-//! A common pattern with OnceCell is, for a given OnceCell, to use the same function on every
-//! call to [`OnceCell::get_or_init`] with that cell. This is what is offered by [`LazyCell`],
-//! which pairs cells of `T` with functions of `F`, and always calls `F` before it yields `&T`.
-//! This happens implicitly by simply attempting to dereference the LazyCell to get its contents,
-//! so its use is much more transparent with a place which has been initialized by a constant.
+//! 使用 OnceCell 的常見模式是，對於給定的 OnceCell，在每次呼叫
+//! [`OnceCell::get_or_init`] 時使用相同的函式。這正是 [`LazyCell`] 所提供的，
+//! 它將 `T` 的 cell 與 `F` 的函式配對，並在產生 `&T` 之前始終呼叫 `F`。
+//! 這透過簡單地嘗試解參考 LazyCell 以獲取其內容來隱式發生，
+//! 因此在已由常量初始化的位置中使用起來更加透明。
 //!
-//! More complicated patterns that don't fit this description can be built on `OnceCell<T>` instead.
+//! 不符合此描述的更複雜的模式可以改為建立在 `OnceCell<T>` 上。
 //!
-//! `LazyCell` works by providing an implementation of `impl Deref` that calls the function,
-//! so you can just use it by dereference (e.g. `*lazy_cell` or `lazy_cell.deref()`).
+//! `LazyCell` 透過提供呼叫函式的 `impl Deref` 實作來工作，
+//! 因此您可以直接透過解參考使用它（例如 `*lazy_cell` 或 `lazy_cell.deref()`）。
 //!
-//! The corresponding [`Sync`] version of `LazyCell<T, F>` is [`LazyLock<T, F>`].
+//! `LazyCell<T, F>` 對應的 [`Sync`] 版本是 [`LazyLock<T, F>`]。
 //!
-//! # When to choose interior mutability
+//! # 何時選擇內部可變性
 //!
-//! The more common inherited mutability, where one must have unique access to mutate a value, is
-//! one of the key language elements that enables Rust to reason strongly about pointer aliasing,
-//! statically preventing crash bugs. Because of that, inherited mutability is preferred, and
-//! interior mutability is something of a last resort. Since cell types enable mutation where it
-//! would otherwise be disallowed though, there are occasions when interior mutability might be
-//! appropriate, or even *must* be used, e.g.
+//! 更常見的繼承可變性（必須擁有唯一存取才能修改值）是
+//! Rust 中使其能夠強力推理指標別名、靜態防止崩潰錯誤的關鍵語言元素之一。
+//! 因此，繼承可變性是首選，內部可變性是最後手段。
+//! 但由於 cell 型別在其他情況下不允許的地方啟用了修改，
+//! 有時內部可變性可能是合適的，甚至*必須*使用，例如：
 //!
-//! * Introducing mutability 'inside' of something immutable
-//! * Implementation details of logically-immutable methods.
-//! * Mutating implementations of [`Clone`].
+//! * 在不可變的東西「內部」引入可變性
+//! * 邏輯上不可變的方法的實作細節。
+//! * 修改 [`Clone`] 的實作。
 //!
-//! ## Introducing mutability 'inside' of something immutable
+//! ## 在不可變的東西「內部」引入可變性
 //!
-//! Many shared smart pointer types, including [`Rc<T>`] and [`Arc<T>`], provide containers that can
-//! be cloned and shared between multiple parties. Because the contained values may be
-//! multiply-aliased, they can only be borrowed with `&`, not `&mut`. Without cells it would be
-//! impossible to mutate data inside of these smart pointers at all.
+//! 許多共享智慧型指標型別，包括 [`Rc<T>`] 和 [`Arc<T>`]，
+//! 提供可以被複製和在多方之間共享的容器。
+//! 由於所包含的值可能被多重別名，它們只能用 `&` 借用，不能用 `&mut`。
+//! 沒有 cell，根本不可能修改這些智慧型指標內部的資料。
 //!
-//! It's very common then to put a `RefCell<T>` inside shared pointer types to reintroduce
-//! mutability:
+//! 因此，很常見的做法是在共享指標型別中放入 `RefCell<T>` 來重新引入可變性：
 //!
 //! ```
 //! use std::cell::{RefCell, RefMut};
@@ -143,16 +130,14 @@
 //! }
 //! ```
 //!
-//! Note that this example uses `Rc<T>` and not `Arc<T>`. `RefCell<T>`s are for single-threaded
-//! scenarios. Consider using [`RwLock<T>`] or [`Mutex<T>`] if you need shared mutability in a
-//! multi-threaded situation.
+//! 注意，此範例使用 `Rc<T>` 而不是 `Arc<T>`。`RefCell<T>` 用於單執行緒場景。
+//! 如果您需要在多執行緒情況下共享可變性，請考慮使用 [`RwLock<T>`] 或 [`Mutex<T>`]。
 //!
-//! ## Implementation details of logically-immutable methods
+//! ## 邏輯上不可變的方法的實作細節
 //!
-//! Occasionally it may be desirable not to expose in an API that there is mutation happening
-//! "under the hood". This may be because logically the operation is immutable, but e.g., caching
-//! forces the implementation to perform mutation; or because you must employ mutation to implement
-//! a trait method that was originally defined to take `&self`.
+//! 有時可能希望在 API 中不暴露「幕後」正在發生修改。
+//! 這可能是因為從邏輯上講操作是不可變的，但例如快取迫使實作執行修改；
+//! 或者因為您必須使用修改來實作最初定義為接受 `&self` 的特徵方法。
 //!
 //! ```
 //! # #![allow(dead_code)]
@@ -177,13 +162,12 @@
 //! }
 //! ```
 //!
-//! ## Mutating implementations of `Clone`
+//! ## 修改 `Clone` 的實作
 //!
-//! This is simply a special - but common - case of the previous: hiding mutability for operations
-//! that appear to be immutable. The [`clone`](Clone::clone) method is expected to not change the
-//! source value, and is declared to take `&self`, not `&mut self`. Therefore, any mutation that
-//! happens in the `clone` method must use cell types. For example, [`Rc<T>`] maintains its
-//! reference counts within a `Cell<T>`.
+//! 這只是前一種情況的一個特殊（但常見）案例：隱藏表面上不可變的操作的可變性。
+//! [`clone`](Clone::clone) 方法預期不會更改來源值，並被聲明為接受 `&self` 而非 `&mut self`。
+//! 因此，在 `clone` 方法中發生的任何修改都必須使用 cell 型別。
+//! 例如，[`Rc<T>`] 在 `Cell<T>` 中維護其參考計數。
 //!
 //! ```
 //! use std::cell::Cell;
@@ -267,18 +251,17 @@ pub use lazy::LazyCell;
 #[stable(feature = "once_cell", since = "1.70.0")]
 pub use once::OnceCell;
 
-/// A mutable memory location.
+/// 可變的記憶體位置。
 ///
-/// # Memory layout
+/// # 記憶體佈局
 ///
-/// `Cell<T>` has the same [memory layout and caveats as
-/// `UnsafeCell<T>`](UnsafeCell#memory-layout). In particular, this means that
-/// `Cell<T>` has the same in-memory representation as its inner type `T`.
+/// `Cell<T>` 與 [`UnsafeCell<T>` 具有相同的記憶體佈局和注意事項][UnsafeCell#memory-layout]。
+/// 特別是，這意味著 `Cell<T>` 與其內部型別 `T` 具有相同的記憶體表示。
 ///
 /// # Examples
 ///
-/// In this example, you can see that `Cell<T>` enables mutation inside an
-/// immutable struct. In other words, it enables "interior mutability".
+/// 在這個範例中，你可以看到 `Cell<T>` 能在不可變的結構體內部進行修改。
+/// 換句話說，它實現了「內部可變性」。
 ///
 /// ```
 /// use std::cell::Cell;
@@ -304,7 +287,7 @@ pub use once::OnceCell;
 /// assert_eq!(my_struct.special_field.get(), new_value);
 /// ```
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳見[模組層級文件](self)。
 #[rustc_diagnostic_item = "Cell"]
 #[stable(feature = "rust1", since = "1.0.0")]
 #[repr(transparent)]
@@ -335,7 +318,7 @@ impl<T: Copy> Clone for Cell<T> {
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T: [const] Default> const Default for Cell<T> {
-    /// Creates a `Cell<T>`, with the `Default` value for T.
+    /// 建立一個 `Cell<T>`，其中包含 T 的 `Default` 值。
     #[inline]
     fn default() -> Cell<T> {
         Cell::new(Default::default())
@@ -392,14 +375,14 @@ impl<T: Ord + Copy> Ord for Cell<T> {
 #[stable(feature = "cell_from", since = "1.12.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<T> for Cell<T> {
-    /// Creates a new `Cell<T>` containing the given value.
+    /// 建立一個包含給定值的新 `Cell<T>`。
     fn from(t: T) -> Cell<T> {
         Cell::new(t)
     }
 }
 
 impl<T> Cell<T> {
-    /// Creates a new `Cell` containing the given value.
+    /// 建立一個包含給定值的新 `Cell`。
     ///
     /// # Examples
     ///
@@ -415,7 +398,7 @@ impl<T> Cell<T> {
         Cell { value: UnsafeCell::new(value) }
     }
 
-    /// Sets the contained value.
+    /// 設定所包含的值。
     ///
     /// # Examples
     ///
@@ -437,16 +420,15 @@ impl<T> Cell<T> {
         self.replace(val);
     }
 
-    /// Swaps the values of two `Cell`s.
+    /// 交換兩個 `Cell` 的值。
     ///
-    /// The difference with `std::mem::swap` is that this function doesn't
-    /// require a `&mut` reference.
+    /// 與 `std::mem::swap` 的區別在於，此函式不需要 `&mut` 參考。
     ///
     /// # Panics
     ///
-    /// This function will panic if `self` and `other` are different `Cell`s that partially overlap.
-    /// (Using just standard library methods, it is impossible to create such partially overlapping `Cell`s.
-    /// However, unsafe code is allowed to e.g. create two `&Cell<[i32; 2]>` that partially overlap.)
+    /// 如果 `self` 和 `other` 是部分重疊的不同 `Cell`，此函式將會 panic。
+    /// （僅使用標準函式庫方法無法建立這樣部分重疊的 `Cell`，
+    /// 但 unsafe 程式碼可以例如建立兩個部分重疊的 `&Cell<[i32; 2]>`。）
     ///
     /// # Examples
     ///
@@ -490,7 +472,7 @@ impl<T> Cell<T> {
         }
     }
 
-    /// Replaces the contained value with `val`, and returns the old contained value.
+    /// 以 `val` 替換所包含的值，並回傳舊的包含值。
     ///
     /// # Examples
     ///
@@ -513,7 +495,7 @@ impl<T> Cell<T> {
         mem::replace(unsafe { &mut *self.value.get() }, val)
     }
 
-    /// Unwraps the value, consuming the cell.
+    /// 解開值，消耗此 cell。
     ///
     /// # Examples
     ///
@@ -534,7 +516,7 @@ impl<T> Cell<T> {
 }
 
 impl<T: Copy> Cell<T> {
-    /// Returns a copy of the contained value.
+    /// 回傳所包含值的複製。
     ///
     /// # Examples
     ///
@@ -555,7 +537,7 @@ impl<T: Copy> Cell<T> {
         unsafe { *self.value.get() }
     }
 
-    /// Updates the contained value using a function.
+    /// 使用一個函式更新所包含的值。
     ///
     /// # Examples
     ///
@@ -581,7 +563,7 @@ impl<T: Copy> Cell<T> {
 }
 
 impl<T: ?Sized> Cell<T> {
-    /// Returns a raw pointer to the underlying data in this cell.
+    /// 回傳指向此 cell 底層資料的原始指標。
     ///
     /// # Examples
     ///
@@ -601,15 +583,13 @@ impl<T: ?Sized> Cell<T> {
         self.value.get()
     }
 
-    /// Returns a mutable reference to the underlying data.
+    /// 回傳底層資料的可變參考。
     ///
-    /// This call borrows `Cell` mutably (at compile-time) which guarantees
-    /// that we possess the only reference.
+    /// 此呼叫在編譯期以可變方式借用 `Cell`，保證我們持有唯一的參考。
     ///
-    /// However be cautious: this method expects `self` to be mutable, which is
-    /// generally not the case when using a `Cell`. If you require interior
-    /// mutability by reference, consider using `RefCell` which provides
-    /// run-time checked mutable borrows through its [`borrow_mut`] method.
+    /// 但請注意：此方法期望 `self` 是可變的，這在使用 `Cell` 時通常不是這種情況。
+    /// 如果你需要透過參考進行內部可變性，請考慮使用 `RefCell`，
+    /// 它透過 [`borrow_mut`] 方法提供執行期檢查的可變借用。
     ///
     /// [`borrow_mut`]: RefCell::borrow_mut()
     ///
@@ -630,7 +610,7 @@ impl<T: ?Sized> Cell<T> {
         self.value.get_mut()
     }
 
-    /// Returns a `&Cell<T>` from a `&mut T`
+    /// 從 `&mut T` 回傳 `&Cell<T>`。
     ///
     /// # Examples
     ///
@@ -653,7 +633,7 @@ impl<T: ?Sized> Cell<T> {
 }
 
 impl<T: Default> Cell<T> {
-    /// Takes the value of the cell, leaving `Default::default()` in its place.
+    /// 取出 cell 的值，並在原位置留下 `Default::default()`。
     ///
     /// # Examples
     ///
@@ -690,7 +670,7 @@ impl<T: CoerceUnsized<U>, U> CoerceUnsized<Cell<U>> for Cell<T> {}
 impl<T: DispatchFromDyn<U>, U> DispatchFromDyn<Cell<U>> for Cell<T> {}
 
 impl<T> Cell<[T]> {
-    /// Returns a `&[Cell<T>]` from a `&Cell<[T]>`
+    /// 從 `&Cell<[T]>` 回傳 `&[Cell<T>]`。
     ///
     /// # Examples
     ///
@@ -712,7 +692,7 @@ impl<T> Cell<[T]> {
 }
 
 impl<T, const N: usize> Cell<[T; N]> {
-    /// Returns a `&[Cell<T>; N]` from a `&Cell<[T; N]>`
+    /// 從 `&Cell<[T; N]>` 回傳 `&[Cell<T>; N]`。
     ///
     /// # Examples
     ///
@@ -731,12 +711,11 @@ impl<T, const N: usize> Cell<[T; N]> {
     }
 }
 
-/// Types for which cloning `Cell<Self>` is sound.
+/// 可以安全地複製 `Cell<Self>` 的型別。
 ///
 /// # Safety
 ///
-/// Implementing this trait for a type is sound if and only if the following code is sound for T =
-/// that type.
+/// 為某型別實作此特徵是安全的，當且僅當對 T 等於該型別，以下程式碼是安全的：
 ///
 /// ```
 /// #![feature(cell_get_cloned)]
@@ -746,8 +725,7 @@ impl<T, const N: usize> Cell<[T; N]> {
 /// }
 /// ```
 ///
-/// Importantly, you can't just implement `CloneFromCell` for any arbitrary `Copy` type, e.g. the
-/// following is unsound:
+/// 重要的是，你不能為任意 `Copy` 型別實作 `CloneFromCell`，例如以下是不安全的：
 ///
 /// ```rust
 /// #![feature(cell_get_cloned)]
@@ -794,10 +772,9 @@ unsafe impl<T: CloneFromCell> CloneFromCell for range::Range<T> {}
 
 #[unstable(feature = "cell_get_cloned", issue = "145329")]
 impl<T: CloneFromCell> Cell<T> {
-    /// Get a clone of the `Cell` that contains a copy of the original value.
+    /// 取得包含原始值複製品的 `Cell` 克隆。
     ///
-    /// This allows a cheaply `Clone`-able type like an `Rc` to be stored in a `Cell`, exposing the
-    /// cheaper `clone()` method.
+    /// 這允許像 `Rc` 這樣可廉價複製的型別儲存在 `Cell` 中，並暴露出更廉價的 `clone()` 方法。
     ///
     /// # Examples
     ///
@@ -818,9 +795,9 @@ impl<T: CloneFromCell> Cell<T> {
     }
 }
 
-/// A mutable memory location with dynamically checked borrow rules
+/// 具有動態檢查借用規則的可變記憶體位置。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳見[模組層級文件](self)。
 #[rustc_diagnostic_item = "RefCell"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct RefCell<T: ?Sized> {
@@ -834,7 +811,7 @@ pub struct RefCell<T: ?Sized> {
     value: UnsafeCell<T>,
 }
 
-/// An error returned by [`RefCell::try_borrow`].
+/// 由 [`RefCell::try_borrow`] 回傳的錯誤。
 #[stable(feature = "try_borrow", since = "1.13.0")]
 #[non_exhaustive]
 #[derive(Debug)]
@@ -860,7 +837,7 @@ impl Display for BorrowError {
     }
 }
 
-/// An error returned by [`RefCell::try_borrow_mut`].
+/// 由 [`RefCell::try_borrow_mut`] 回傳的錯誤。
 #[stable(feature = "try_borrow", since = "1.13.0")]
 #[non_exhaustive]
 #[derive(Debug)]
@@ -933,7 +910,7 @@ const fn is_reading(x: BorrowCounter) -> bool {
 }
 
 impl<T> RefCell<T> {
-    /// Creates a new `RefCell` containing `value`.
+    /// 建立一個包含 `value` 的新 `RefCell`。
     ///
     /// # Examples
     ///
@@ -954,7 +931,7 @@ impl<T> RefCell<T> {
         }
     }
 
-    /// Consumes the `RefCell`, returning the wrapped value.
+    /// 消耗此 `RefCell`，回傳被包裝的值。
     ///
     /// # Examples
     ///
@@ -975,14 +952,13 @@ impl<T> RefCell<T> {
         self.value.into_inner()
     }
 
-    /// Replaces the wrapped value with a new one, returning the old value,
-    /// without deinitializing either one.
+    /// 以新值替換被包裝的值，回傳舊值，而不解初始化任何一個。
     ///
-    /// This function corresponds to [`std::mem::replace`](../mem/fn.replace.html).
+    /// 此函式對應於 [`std::mem::replace`](../mem/fn.replace.html)。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed.
+    /// 如果值目前正在被借用則會 panic。
     ///
     /// # Examples
     ///
@@ -1003,12 +979,11 @@ impl<T> RefCell<T> {
         mem::replace(&mut self.borrow_mut(), t)
     }
 
-    /// Replaces the wrapped value with a new one computed from `f`, returning
-    /// the old value, without deinitializing either one.
+    /// 以由 `f` 計算出的新值替換被包裝的值，回傳舊值，而不解初始化任何一個。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed.
+    /// 如果值目前正在被借用則會 panic。
     ///
     /// # Examples
     ///
@@ -1029,15 +1004,13 @@ impl<T> RefCell<T> {
         mem::replace(mut_borrow, replacement)
     }
 
-    /// Swaps the wrapped value of `self` with the wrapped value of `other`,
-    /// without deinitializing either one.
+    /// 交換 `self` 的被包裝值與 `other` 的被包裝值，而不解初始化任何一個。
     ///
-    /// This function corresponds to [`std::mem::swap`](../mem/fn.swap.html).
+    /// 此函式對應於 [`std::mem::swap`](../mem/fn.swap.html)。
     ///
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently borrowed, or
-    /// if `self` and `other` point to the same `RefCell`.
+    /// 如果任一 `RefCell` 中的值目前正在被借用，或者 `self` 和 `other` 指向同一個 `RefCell`，則會 panic。
     ///
     /// # Examples
     ///
@@ -1059,15 +1032,14 @@ impl<T> RefCell<T> {
 }
 
 impl<T: ?Sized> RefCell<T> {
-    /// Immutably borrows the wrapped value.
+    /// 不可變地借用被包裝的值。
     ///
-    /// The borrow lasts until the returned `Ref` exits scope. Multiple
-    /// immutable borrows can be taken out at the same time.
+    /// 借用持續至回傳的 `Ref` 離開作用域為止。可以同時進行多個不可變借用。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently mutably borrowed. For a non-panicking variant, use
-    /// [`try_borrow`](#method.try_borrow).
+    /// 如果值目前正在被可變借用則會 panic。若需要不會 panic 的版本，請使用
+    /// [`try_borrow`](#method.try_borrow)。
     ///
     /// # Examples
     ///
@@ -1080,7 +1052,7 @@ impl<T: ?Sized> RefCell<T> {
     /// let borrowed_five2 = c.borrow();
     /// ```
     ///
-    /// An example of panic:
+    /// 一個 panic 的範例：
     ///
     /// ```should_panic
     /// use std::cell::RefCell;
@@ -1102,13 +1074,11 @@ impl<T: ?Sized> RefCell<T> {
         }
     }
 
-    /// Immutably borrows the wrapped value, returning an error if the value is currently mutably
-    /// borrowed.
+    /// 不可變地借用被包裝的值，如果值目前正在被可變借用則回傳錯誤。
     ///
-    /// The borrow lasts until the returned `Ref` exits scope. Multiple immutable borrows can be
-    /// taken out at the same time.
+    /// 借用持續至回傳的 `Ref` 離開作用域為止。可以同時進行多個不可變借用。
     ///
-    /// This is the non-panicking variant of [`borrow`](#method.borrow).
+    /// 這是 [`borrow`](#method.borrow) 的不會 panic 版本。
     ///
     /// # Examples
     ///
@@ -1157,16 +1127,15 @@ impl<T: ?Sized> RefCell<T> {
         }
     }
 
-    /// Mutably borrows the wrapped value.
+    /// 可變地借用被包裝的值。
     ///
-    /// The borrow lasts until the returned `RefMut` or all `RefMut`s derived
-    /// from it exit scope. The value cannot be borrowed while this borrow is
-    /// active.
+    /// 借用持續至回傳的 `RefMut` 或從它衍生的所有 `RefMut` 離開作用域為止。
+    /// 在此借用活躍期間，值無法被借用。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed. For a non-panicking variant, use
-    /// [`try_borrow_mut`](#method.try_borrow_mut).
+    /// 如果值目前正在被借用則會 panic。若需要不會 panic 的版本，請使用
+    /// [`try_borrow_mut`](#method.try_borrow_mut)。
     ///
     /// # Examples
     ///
@@ -1180,7 +1149,7 @@ impl<T: ?Sized> RefCell<T> {
     /// assert_eq!(&*c.borrow(), "bonjour");
     /// ```
     ///
-    /// An example of panic:
+    /// 一個 panic 的範例：
     ///
     /// ```should_panic
     /// use std::cell::RefCell;
@@ -1202,13 +1171,12 @@ impl<T: ?Sized> RefCell<T> {
         }
     }
 
-    /// Mutably borrows the wrapped value, returning an error if the value is currently borrowed.
+    /// 可變地借用被包裝的值，如果值目前正在被借用則回傳錯誤。
     ///
-    /// The borrow lasts until the returned `RefMut` or all `RefMut`s derived
-    /// from it exit scope. The value cannot be borrowed while this borrow is
-    /// active.
+    /// 借用持續至回傳的 `RefMut` 或從它衍生的所有 `RefMut` 離開作用域為止。
+    /// 在此借用活躍期間，值無法被借用。
     ///
-    /// This is the non-panicking variant of [`borrow_mut`](#method.borrow_mut).
+    /// 這是 [`borrow_mut`](#method.borrow_mut) 的不會 panic 版本。
     ///
     /// # Examples
     ///
@@ -1250,7 +1218,7 @@ impl<T: ?Sized> RefCell<T> {
         }
     }
 
-    /// Returns a raw pointer to the underlying data in this cell.
+    /// 回傳指向此 cell 底層資料的原始指標。
     ///
     /// # Examples
     ///
@@ -1270,22 +1238,19 @@ impl<T: ?Sized> RefCell<T> {
         self.value.get()
     }
 
-    /// Returns a mutable reference to the underlying data.
+    /// 回傳底層資料的可變參考。
     ///
-    /// Since this method borrows `RefCell` mutably, it is statically guaranteed
-    /// that no borrows to the underlying data exist. The dynamic checks inherent
-    /// in [`borrow_mut`] and most other methods of `RefCell` are therefore
-    /// unnecessary. Note that this method does not reset the borrowing state if borrows were previously leaked
-    /// (e.g., via [`forget()`] on a [`Ref`] or [`RefMut`]). For that purpose,
-    /// consider using the unstable [`undo_leak`] method.
+    /// 由於此方法以可變方式借用 `RefCell`，因此靜態地保證不存在對底層資料的借用。
+    /// 因此 [`borrow_mut`] 和 `RefCell` 大多數其他方法中固有的動態檢查就不必要了。
+    /// 注意，如果借用之前被洩漏（例如，透過對 [`Ref`] 或 [`RefMut`] 呼叫 [`forget()`]），
+    /// 此方法不會重置借用狀態。為此目的，請考慮使用不穩定的 [`undo_leak`] 方法。
     ///
-    /// This method can only be called if `RefCell` can be mutably borrowed,
-    /// which in general is only the case directly after the `RefCell` has
-    /// been created. In these situations, skipping the aforementioned dynamic
-    /// borrowing checks may yield better ergonomics and runtime-performance.
+    /// 只有當 `RefCell` 可以被可變借用時，才能呼叫此方法，
+    /// 這通常只在 `RefCell` 剛建立後才成立。在這些情況下，
+    /// 跳過上述動態借用檢查可以提供更好的人機工程學和執行期效能。
     ///
-    /// In most situations where `RefCell` is used, it can't be borrowed mutably.
-    /// Use [`borrow_mut`] to get mutable access to the underlying data then.
+    /// 在大多數使用 `RefCell` 的情況下，它無法被可變借用。
+    /// 那時請使用 [`borrow_mut`] 來取得對底層資料的可變存取。
     ///
     /// [`borrow_mut`]: RefCell::borrow_mut()
     /// [`forget()`]: mem::forget
@@ -1308,11 +1273,11 @@ impl<T: ?Sized> RefCell<T> {
         self.value.get_mut()
     }
 
-    /// Undo the effect of leaked guards on the borrow state of the `RefCell`.
+    /// 撤銷洩漏的保護器對 `RefCell` 借用狀態的影響。
     ///
-    /// This call is similar to [`get_mut`] but more specialized. It borrows `RefCell` mutably to
-    /// ensure no borrows exist and then resets the state tracking shared borrows. This is relevant
-    /// if some `Ref` or `RefMut` borrows have been leaked.
+    /// 此呼叫類似於 [`get_mut`]，但更加專門化。它以可變方式借用 `RefCell`
+    /// 以確保不存在任何借用，然後重置追蹤共享借用的狀態。
+    /// 這在某些 `Ref` 或 `RefMut` 借用被洩漏時很有用。
     ///
     /// [`get_mut`]: RefCell::get_mut()
     ///
@@ -1336,15 +1301,12 @@ impl<T: ?Sized> RefCell<T> {
         self.get_mut()
     }
 
-    /// Immutably borrows the wrapped value, returning an error if the value is
-    /// currently mutably borrowed.
+    /// 不可變地借用被包裝的值，如果值目前正在被可變借用則回傳錯誤。
     ///
     /// # Safety
     ///
-    /// Unlike `RefCell::borrow`, this method is unsafe because it does not
-    /// return a `Ref`, thus leaving the borrow flag untouched. Mutably
-    /// borrowing the `RefCell` while the reference returned by this method
-    /// is alive is undefined behavior.
+    /// 與 `RefCell::borrow` 不同，此方法是 unsafe 的，因為它不回傳 `Ref`，
+    /// 從而保持借用標誌不變。在此方法回傳的參考存活期間對 `RefCell` 進行可變借用是未定義行為。
     ///
     /// # Examples
     ///
@@ -1386,11 +1348,11 @@ impl<T: ?Sized> RefCell<T> {
 }
 
 impl<T: Default> RefCell<T> {
-    /// Takes the wrapped value, leaving `Default::default()` in its place.
+    /// 取出被包裝的值，並在原位置留下 `Default::default()`。
     ///
     /// # Panics
     ///
-    /// Panics if the value is currently borrowed.
+    /// 如果值目前正在被借用則會 panic。
     ///
     /// # Examples
     ///
@@ -1419,7 +1381,7 @@ impl<T: ?Sized> !Sync for RefCell<T> {}
 impl<T: Clone> Clone for RefCell<T> {
     /// # Panics
     ///
-    /// Panics if the value is currently mutably borrowed.
+    /// 如果值目前正在被可變借用則會 panic。
     #[inline]
     #[track_caller]
     fn clone(&self) -> RefCell<T> {
@@ -1428,7 +1390,7 @@ impl<T: Clone> Clone for RefCell<T> {
 
     /// # Panics
     ///
-    /// Panics if `source` is currently mutably borrowed.
+    /// 如果 `source` 目前正在被可變借用則會 panic。
     #[inline]
     #[track_caller]
     fn clone_from(&mut self, source: &Self) {
@@ -1439,7 +1401,7 @@ impl<T: Clone> Clone for RefCell<T> {
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T: [const] Default> const Default for RefCell<T> {
-    /// Creates a `RefCell<T>`, with the `Default` value for T.
+    /// 建立一個 `RefCell<T>`，其中包含 T 的 `Default` 值。
     #[inline]
     fn default() -> RefCell<T> {
         RefCell::new(Default::default())
@@ -1450,7 +1412,7 @@ impl<T: [const] Default> const Default for RefCell<T> {
 impl<T: ?Sized + PartialEq> PartialEq for RefCell<T> {
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently mutably borrowed.
+    /// 如果任一 `RefCell` 中的值目前正在被可變借用則會 panic。
     #[inline]
     fn eq(&self, other: &RefCell<T>) -> bool {
         *self.borrow() == *other.borrow()
@@ -1464,7 +1426,7 @@ impl<T: ?Sized + Eq> Eq for RefCell<T> {}
 impl<T: ?Sized + PartialOrd> PartialOrd for RefCell<T> {
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently mutably borrowed.
+    /// 如果任一 `RefCell` 中的值目前正在被可變借用則會 panic。
     #[inline]
     fn partial_cmp(&self, other: &RefCell<T>) -> Option<Ordering> {
         self.borrow().partial_cmp(&*other.borrow())
@@ -1472,7 +1434,7 @@ impl<T: ?Sized + PartialOrd> PartialOrd for RefCell<T> {
 
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently mutably borrowed.
+    /// 如果任一 `RefCell` 中的值目前正在被可變借用則會 panic。
     #[inline]
     fn lt(&self, other: &RefCell<T>) -> bool {
         *self.borrow() < *other.borrow()
@@ -1480,7 +1442,7 @@ impl<T: ?Sized + PartialOrd> PartialOrd for RefCell<T> {
 
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently mutably borrowed.
+    /// 如果任一 `RefCell` 中的值目前正在被可變借用則會 panic。
     #[inline]
     fn le(&self, other: &RefCell<T>) -> bool {
         *self.borrow() <= *other.borrow()
@@ -1488,7 +1450,7 @@ impl<T: ?Sized + PartialOrd> PartialOrd for RefCell<T> {
 
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently mutably borrowed.
+    /// 如果任一 `RefCell` 中的值目前正在被可變借用則會 panic。
     #[inline]
     fn gt(&self, other: &RefCell<T>) -> bool {
         *self.borrow() > *other.borrow()
@@ -1496,7 +1458,7 @@ impl<T: ?Sized + PartialOrd> PartialOrd for RefCell<T> {
 
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently mutably borrowed.
+    /// 如果任一 `RefCell` 中的值目前正在被可變借用則會 panic。
     #[inline]
     fn ge(&self, other: &RefCell<T>) -> bool {
         *self.borrow() >= *other.borrow()
@@ -1507,7 +1469,7 @@ impl<T: ?Sized + PartialOrd> PartialOrd for RefCell<T> {
 impl<T: ?Sized + Ord> Ord for RefCell<T> {
     /// # Panics
     ///
-    /// Panics if the value in either `RefCell` is currently mutably borrowed.
+    /// 如果任一 `RefCell` 中的值目前正在被可變借用則會 panic。
     #[inline]
     fn cmp(&self, other: &RefCell<T>) -> Ordering {
         self.borrow().cmp(&*other.borrow())
@@ -1517,7 +1479,7 @@ impl<T: ?Sized + Ord> Ord for RefCell<T> {
 #[stable(feature = "cell_from", since = "1.12.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<T> for RefCell<T> {
-    /// Creates a new `RefCell<T>` containing the given value.
+    /// 建立一個包含給定值的新 `RefCell<T>`。
     fn from(t: T) -> RefCell<T> {
         RefCell::new(t)
     }
@@ -1581,10 +1543,10 @@ impl const Clone for BorrowRef<'_> {
     }
 }
 
-/// Wraps a borrowed reference to a value in a `RefCell` box.
-/// A wrapper type for an immutably borrowed value from a `RefCell<T>`.
+/// 包裝從 `RefCell` 方塊中借用的參考。
+/// 來自 `RefCell<T>` 的不可變借用值的包裝型別。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳見[模組層級文件](self)。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[must_not_suspend = "holding a Ref across suspend points can cause BorrowErrors"]
 #[rustc_diagnostic_item = "RefCellRef"]
@@ -1612,14 +1574,12 @@ impl<T: ?Sized> const Deref for Ref<'_, T> {
 unsafe impl<T: ?Sized> DerefPure for Ref<'_, T> {}
 
 impl<'b, T: ?Sized> Ref<'b, T> {
-    /// Copies a `Ref`.
+    /// 複製一個 `Ref`。
     ///
-    /// The `RefCell` is already immutably borrowed, so this cannot fail.
+    /// `RefCell` 已經不可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `Ref::clone(...)`. A `Clone` implementation or a method would interfere
-    /// with the widespread use of `r.borrow().clone()` to clone the contents of
-    /// a `RefCell`.
+    /// 這是一個關聯函式，需要以 `Ref::clone(...)` 的形式使用。
+    /// `Clone` 實作或方法會干擾廣泛使用的 `r.borrow().clone()` 來複製 `RefCell` 的內容。
     #[stable(feature = "cell_extras", since = "1.15.0")]
     #[must_use]
     #[inline]
@@ -1628,13 +1588,12 @@ impl<'b, T: ?Sized> Ref<'b, T> {
         Ref { value: orig.value, borrow: orig.borrow.clone() }
     }
 
-    /// Makes a new `Ref` for a component of the borrowed data.
+    /// 為借用資料的某個元件建立一個新的 `Ref`。
     ///
-    /// The `RefCell` is already immutably borrowed, so this cannot fail.
+    /// `RefCell` 已經不可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as `Ref::map(...)`.
-    /// A method would interfere with methods of the same name on the contents
-    /// of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `Ref::map(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1655,15 +1614,13 @@ impl<'b, T: ?Sized> Ref<'b, T> {
         Ref { value: NonNull::from(f(&*orig)), borrow: orig.borrow }
     }
 
-    /// Makes a new `Ref` for an optional component of the borrowed data. The
-    /// original guard is returned as an `Err(..)` if the closure returns
-    /// `None`.
+    /// 為借用資料的可選元件建立一個新的 `Ref`。
+    /// 如果閉包回傳 `None`，原始的保護器將以 `Err(..)` 的形式回傳。
     ///
-    /// The `RefCell` is already immutably borrowed, so this cannot fail.
+    /// `RefCell` 已經不可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `Ref::filter_map(...)`. A method would interfere with methods of the same
-    /// name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `Ref::filter_map(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1687,15 +1644,13 @@ impl<'b, T: ?Sized> Ref<'b, T> {
         }
     }
 
-    /// Tries to makes a new `Ref` for a component of the borrowed data.
-    /// On failure, the original guard is returned alongside with the error
-    /// returned by the closure.
+    /// 嘗試為借用資料的某個元件建立一個新的 `Ref`。
+    /// 失敗時，原始保護器和閉包回傳的錯誤將一起回傳。
     ///
-    /// The `RefCell` is already immutably borrowed, so this cannot fail.
+    /// `RefCell` 已經不可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `Ref::try_map(...)`. A method would interfere with methods of the same
-    /// name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `Ref::try_map(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1728,14 +1683,12 @@ impl<'b, T: ?Sized> Ref<'b, T> {
         }
     }
 
-    /// Splits a `Ref` into multiple `Ref`s for different components of the
-    /// borrowed data.
+    /// 將一個 `Ref` 分割成多個用於借用資料不同元件的 `Ref`。
     ///
-    /// The `RefCell` is already immutably borrowed, so this cannot fail.
+    /// `RefCell` 已經不可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `Ref::map_split(...)`. A method would interfere with methods of the same
-    /// name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `Ref::map_split(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1762,16 +1715,13 @@ impl<'b, T: ?Sized> Ref<'b, T> {
         )
     }
 
-    /// Converts into a reference to the underlying data.
+    /// 轉換為指向底層資料的參考。
     ///
-    /// The underlying `RefCell` can never be mutably borrowed from again and will always appear
-    /// already immutably borrowed. It is not a good idea to leak more than a constant number of
-    /// references. The `RefCell` can be immutably borrowed again if only a smaller number of leaks
-    /// have occurred in total.
+    /// 底層 `RefCell` 將永遠無法再被可變借用，並且始終顯示為已被不可變借用。
+    /// 洩漏超過常數數量的參考不是個好主意。如果洩漏的總數較少，`RefCell` 仍然可以被不可變借用。
     ///
-    /// This is an associated function that needs to be used as
-    /// `Ref::leak(...)`. A method would interfere with methods of the
-    /// same name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `Ref::leak(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1810,14 +1760,12 @@ impl<T: ?Sized + fmt::Display> fmt::Display for Ref<'_, T> {
 }
 
 impl<'b, T: ?Sized> RefMut<'b, T> {
-    /// Makes a new `RefMut` for a component of the borrowed data, e.g., an enum
-    /// variant.
+    /// 為借用資料的某個元件（例如列舉變體）建立一個新的 `RefMut`。
     ///
-    /// The `RefCell` is already mutably borrowed, so this cannot fail.
+    /// `RefCell` 已經可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RefMut::map(...)`. A method would interfere with methods of the same
-    /// name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `RefMut::map(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1843,15 +1791,13 @@ impl<'b, T: ?Sized> RefMut<'b, T> {
         RefMut { value, borrow: orig.borrow, marker: PhantomData }
     }
 
-    /// Makes a new `RefMut` for an optional component of the borrowed data. The
-    /// original guard is returned as an `Err(..)` if the closure returns
-    /// `None`.
+    /// 為借用資料的可選元件建立一個新的 `RefMut`。
+    /// 如果閉包回傳 `None`，原始的保護器將以 `Err(..)` 的形式回傳。
     ///
-    /// The `RefCell` is already mutably borrowed, so this cannot fail.
+    /// `RefCell` 已經可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RefMut::filter_map(...)`. A method would interfere with methods of the
-    /// same name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `RefMut::filter_map(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1889,15 +1835,13 @@ impl<'b, T: ?Sized> RefMut<'b, T> {
         }
     }
 
-    /// Tries to makes a new `RefMut` for a component of the borrowed data.
-    /// On failure, the original guard is returned alongside with the error
-    /// returned by the closure.
+    /// 嘗試為借用資料的某個元件建立一個新的 `RefMut`。
+    /// 失敗時，原始保護器和閉包回傳的錯誤將一起回傳。
     ///
-    /// The `RefCell` is already mutably borrowed, so this cannot fail.
+    /// `RefCell` 已經可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RefMut::try_map(...)`. A method would interfere with methods of the same
-    /// name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `RefMut::try_map(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1941,17 +1885,14 @@ impl<'b, T: ?Sized> RefMut<'b, T> {
         }
     }
 
-    /// Splits a `RefMut` into multiple `RefMut`s for different components of the
-    /// borrowed data.
+    /// 將一個 `RefMut` 分割成多個用於借用資料不同元件的 `RefMut`。
     ///
-    /// The underlying `RefCell` will remain mutably borrowed until both
-    /// returned `RefMut`s go out of scope.
+    /// 底層 `RefCell` 將保持可變借用狀態，直到兩個回傳的 `RefMut` 都離開作用域為止。
     ///
-    /// The `RefCell` is already mutably borrowed, so this cannot fail.
+    /// `RefCell` 已經可變地被借用，因此這不會失敗。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RefMut::map_split(...)`. A method would interfere with methods of the
-    /// same name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `RefMut::map_split(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -1983,14 +1924,13 @@ impl<'b, T: ?Sized> RefMut<'b, T> {
         )
     }
 
-    /// Converts into a mutable reference to the underlying data.
+    /// 轉換為指向底層資料的可變參考。
     ///
-    /// The underlying `RefCell` can not be borrowed from again and will always appear already
-    /// mutably borrowed, making the returned reference the only to the interior.
+    /// 底層 `RefCell` 將無法再被借用，並且始終顯示為已被可變借用，
+    /// 使回傳的參考成為指向內部的唯一參考。
     ///
-    /// This is an associated function that needs to be used as
-    /// `RefMut::leak(...)`. A method would interfere with methods of the
-    /// same name on the contents of a `RefCell` used through `Deref`.
+    /// 這是一個關聯函式，需要以 `RefMut::leak(...)` 的形式使用。
+    /// 方法會干擾透過 `Deref` 使用的 `RefCell` 內容上同名的方法。
     ///
     /// # Examples
     ///
@@ -2065,9 +2005,9 @@ impl<'b> BorrowRefMut<'b> {
     }
 }
 
-/// A wrapper type for a mutably borrowed value from a `RefCell<T>`.
+/// 來自 `RefCell<T>` 的可變借用值的包裝型別。
 ///
-/// See the [module-level documentation](self) for more.
+/// 詳見[模組層級文件](self)。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[must_not_suspend = "holding a RefMut across suspend points can cause BorrowErrors"]
 #[rustc_diagnostic_item = "RefCellRefMut"]
@@ -2115,96 +2055,77 @@ impl<T: ?Sized + fmt::Display> fmt::Display for RefMut<'_, T> {
     }
 }
 
-/// The core primitive for interior mutability in Rust.
+/// Rust 中內部可變性的核心原語。
 ///
-/// If you have a reference `&T`, then normally in Rust the compiler performs optimizations based on
-/// the knowledge that `&T` points to immutable data. Mutating that data, for example through an
-/// alias or by transmuting a `&T` into a `&mut T`, is considered undefined behavior.
-/// `UnsafeCell<T>` opts-out of the immutability guarantee for `&T`: a shared reference
-/// `&UnsafeCell<T>` may point to data that is being mutated. This is called "interior mutability".
+/// 如果你有一個 `&T` 參考，那麼在 Rust 中，編譯器通常會基於 `&T` 指向不可變資料的知識進行最佳化。
+/// 對該資料進行修改，例如透過別名或將 `&T` 強制轉換為 `&mut T`，被認為是未定義行為。
+/// `UnsafeCell<T>` 放棄了 `&T` 的不可變性保證：共享參考 `&UnsafeCell<T>` 可能指向正在被修改的資料。
+/// 這被稱為「內部可變性」。
 ///
-/// All other types that allow internal mutability, such as [`Cell<T>`] and [`RefCell<T>`], internally
-/// use `UnsafeCell` to wrap their data.
+/// 所有其他允許內部可變性的型別，如 [`Cell<T>`] 和 [`RefCell<T>`]，都在內部使用 `UnsafeCell` 來包裝其資料。
 ///
-/// Note that only the immutability guarantee for shared references is affected by `UnsafeCell`. The
-/// uniqueness guarantee for mutable references is unaffected. There is *no* legal way to obtain
-/// aliasing `&mut`, not even with `UnsafeCell<T>`.
+/// 注意，`UnsafeCell` 只影響共享參考的不可變性保證。可變參考的唯一性保證不受影響。
+/// *沒有*合法的方式獲得別名的 `&mut`，即使使用 `UnsafeCell<T>` 也不行。
 ///
-/// `UnsafeCell` does nothing to avoid data races; they are still undefined behavior. If multiple
-/// threads have access to the same `UnsafeCell`, they must follow the usual rules of the
-/// [concurrent memory model]: conflicting non-synchronized accesses must be done via the APIs in
-/// [`core::sync::atomic`].
+/// `UnsafeCell` 不做任何事情來避免資料競爭；它們仍然是未定義行為。如果多個執行緒可以訪問同一個
+/// `UnsafeCell`，它們必須遵循[並發記憶體模型][concurrent memory model]的常規規則：
+/// 衝突的非同步訪問必須透過 [`core::sync::atomic`] 中的 API 來完成。
 ///
-/// The `UnsafeCell` API itself is technically very simple: [`.get()`] gives you a raw pointer
-/// `*mut T` to its contents. It is up to _you_ as the abstraction designer to use that raw pointer
-/// correctly.
+/// `UnsafeCell` API 本身在技術上非常簡單：[`.get()`] 給你一個指向其內容的原始指標 `*mut T`。
+/// 作為抽象設計者的_你_有責任正確地使用那個原始指標。
 ///
 /// [`.get()`]: `UnsafeCell::get`
 /// [concurrent memory model]: ../sync/atomic/index.html#memory-model-for-atomic-accesses
 ///
-/// # Aliasing rules
+/// # 別名規則
 ///
-/// The precise Rust aliasing rules are somewhat in flux, but the main points are not contentious:
+/// 精確的 Rust 別名規則在某種程度上還在不斷演變，但主要要點並無爭議：
 ///
-/// - If you create a safe reference with lifetime `'a` (either a `&T` or `&mut T` reference), then
-///   you must not access the data in any way that contradicts that reference for the remainder of
-///   `'a`. For example, this means that if you take the `*mut T` from an `UnsafeCell<T>` and cast it
-///   to an `&T`, then the data in `T` must remain immutable (modulo any `UnsafeCell` data found
-///   within `T`, of course) until that reference's lifetime expires. Similarly, if you create a
-///   `&mut T` reference that is released to safe code, then you must not access the data within the
-///   `UnsafeCell` until that reference expires.
+/// - 如果你建立了一個生命週期為 `'a` 的安全參考（`&T` 或 `&mut T` 參考），那麼在 `'a` 的剩餘時間內，
+///   你不能以任何與該參考相矛盾的方式訪問資料。例如，這意味著如果你從 `UnsafeCell<T>` 中取得 `*mut T`
+///   並將其轉換為 `&T`，那麼 `T` 中的資料必須在該參考的生命週期到期之前保持不可變（當然，`T` 中的任何
+///   `UnsafeCell` 資料除外）。同樣地，如果你建立了一個被釋放到安全程式碼的 `&mut T` 參考，那麼在該
+///   參考到期之前，你不能訪問 `UnsafeCell` 中的資料。
 ///
-/// - For both `&T` without `UnsafeCell<_>` and `&mut T`, you must also not deallocate the data
-///   until the reference expires. As a special exception, given an `&T`, any part of it that is
-///   inside an `UnsafeCell<_>` may be deallocated during the lifetime of the reference, after the
-///   last time the reference is used (dereferenced or reborrowed). Since you cannot deallocate a part
-///   of what a reference points to, this means the memory an `&T` points to can be deallocated only if
-///   *every part of it* (including padding) is inside an `UnsafeCell`.
+/// - 對於不含 `UnsafeCell<_>` 的 `&T` 和 `&mut T`，在參考到期之前，你也不能釋放資料。
+///   作為特殊例外，對於 `&T`，其中位於 `UnsafeCell<_>` 內部的任何部分可以在參考生命週期內、
+///   最後一次使用（解引用或再借用）參考之後被釋放。由於你無法釋放參考所指向的部分，這意味著
+///   `&T` 所指向的記憶體只有在*其每個部分*（包括填充）都位於 `UnsafeCell` 內部時才能被釋放。
 ///
-/// However, whenever a `&UnsafeCell<T>` is constructed or dereferenced, it must still point to
-/// live memory and the compiler is allowed to insert spurious reads if it can prove that this
-/// memory has not yet been deallocated.
+/// 但是，每當建構或解引用 `&UnsafeCell<T>` 時，它仍必須指向活躍的記憶體，且如果編譯器能夠證明
+/// 這塊記憶體尚未被釋放，它可以插入虛假的讀取。
 ///
-/// To assist with proper design, the following scenarios are explicitly declared legal
-/// for single-threaded code:
+/// 為了有助於正確設計，以下情況被明確聲明為單執行緒程式碼的合法操作：
 ///
-/// 1. A `&T` reference can be released to safe code and there it can co-exist with other `&T`
-///    references, but not with a `&mut T`
+/// 1. `&T` 參考可以被釋放到安全程式碼，在那裡它可以與其他 `&T` 參考共存，但不能與 `&mut T` 共存。
 ///
-/// 2. A `&mut T` reference may be released to safe code provided neither other `&mut T` nor `&T`
-///    co-exist with it. A `&mut T` must always be unique.
+/// 2. `&mut T` 參考可以被釋放到安全程式碼，前提是既沒有其他 `&mut T` 也沒有 `&T` 與其共存。
+///    `&mut T` 必須始終是唯一的。
 ///
-/// Note that whilst mutating the contents of an `&UnsafeCell<T>` (even while other
-/// `&UnsafeCell<T>` references alias the cell) is
-/// ok (provided you enforce the above invariants some other way), it is still undefined behavior
-/// to have multiple `&mut UnsafeCell<T>` aliases. That is, `UnsafeCell` is a wrapper
-/// designed to have a special interaction with _shared_ accesses (_i.e._, through an
-/// `&UnsafeCell<_>` reference); there is no magic whatsoever when dealing with _exclusive_
-/// accesses (_e.g._, through a `&mut UnsafeCell<_>`): neither the cell nor the wrapped value
-/// may be aliased for the duration of that `&mut` borrow.
-/// This is showcased by the [`.get_mut()`] accessor, which is a _safe_ getter that yields
-/// a `&mut T`.
+/// 注意，雖然修改 `&UnsafeCell<T>` 的內容（即使其他 `&UnsafeCell<T>` 參考也在別名同一 cell）是
+/// 可以的（前提是你以其他方式強制執行上述不變量），但擁有多個 `&mut UnsafeCell<T>` 別名仍然是未定義行為。
+/// 也就是說，`UnsafeCell` 是一個設計為與_共享_訪問（即透過 `&UnsafeCell<_>` 參考）有特殊互動的包裝器；
+/// 在處理_獨佔_訪問（例如透過 `&mut UnsafeCell<_>`）時，沒有任何魔法：在 `&mut` 借用期間，
+/// cell 和被包裝的值都不得被別名。
+/// 這由 [`.get_mut()`] 存取器展示，它是一個產生 `&mut T` 的_安全_getter。
 ///
 /// [`.get_mut()`]: `UnsafeCell::get_mut`
 ///
-/// # Memory layout
+/// # 記憶體佈局
 ///
-/// `UnsafeCell<T>` has the same in-memory representation as its inner type `T`. A consequence
-/// of this guarantee is that it is possible to convert between `T` and `UnsafeCell<T>`.
-/// Special care has to be taken when converting a nested `T` inside of an `Outer<T>` type
-/// to an `Outer<UnsafeCell<T>>` type: this is not sound when the `Outer<T>` type enables [niche]
-/// optimizations. For example, the type `Option<NonNull<u8>>` is typically 8 bytes large on
-/// 64-bit platforms, but the type `Option<UnsafeCell<NonNull<u8>>>` takes up 16 bytes of space.
-/// Therefore this is not a valid conversion, despite `NonNull<u8>` and `UnsafeCell<NonNull<u8>>>`
-/// having the same memory layout. This is because `UnsafeCell` disables niche optimizations in
-/// order to avoid its interior mutability property from spreading from `T` into the `Outer` type,
-/// thus this can cause distortions in the type size in these cases.
+/// `UnsafeCell<T>` 與其內部型別 `T` 具有相同的記憶體表示。這個保證的結果是可以在 `T` 和
+/// `UnsafeCell<T>` 之間進行轉換。將 `Outer<T>` 型別中嵌套的 `T` 轉換為 `Outer<UnsafeCell<T>>`
+/// 型別時需要特別小心：當 `Outer<T>` 型別啟用 [niche] 最佳化時，這樣做是不安全的。
+/// 例如，型別 `Option<NonNull<u8>>` 在 64 位元平台上通常大小為 8 位元組，
+/// 但型別 `Option<UnsafeCell<NonNull<u8>>>` 佔用 16 位元組的空間。
+/// 因此，儘管 `NonNull<u8>` 和 `UnsafeCell<NonNull<u8>>` 具有相同的記憶體佈局，
+/// 這也不是一個有效的轉換。這是因為 `UnsafeCell` 禁用了 niche 最佳化，
+/// 以防止其內部可變性屬性從 `T` 傳播到 `Outer` 型別，因此在這些情況下可能會導致型別大小失真。
 ///
-/// Note that the only valid way to obtain a `*mut T` pointer to the contents of a
-/// _shared_ `UnsafeCell<T>` is through [`.get()`]  or [`.raw_get()`]. A `&mut T` reference
-/// can be obtained by either dereferencing this pointer or by calling [`.get_mut()`]
-/// on an _exclusive_ `UnsafeCell<T>`. Even though `T` and `UnsafeCell<T>` have the
-/// same memory layout, the following is not allowed and undefined behavior:
+/// 注意，取得指向_共享_ `UnsafeCell<T>` 內容的 `*mut T` 指標的唯一有效方式是透過 [`.get()`]
+/// 或 [`.raw_get()`]。`&mut T` 參考可以透過解引用此指標，或在_獨佔_ `UnsafeCell<T>` 上呼叫
+/// [`.get_mut()`] 來獲得。即使 `T` 和 `UnsafeCell<T>` 具有相同的記憶體佈局，以下操作也是
+/// 不允許的且是未定義行為：
 ///
 /// ```rust,compile_fail
 /// # use std::cell::UnsafeCell;
@@ -2216,7 +2137,7 @@ impl<T: ?Sized + fmt::Display> fmt::Display for RefMut<'_, T> {
 /// }
 /// ```
 ///
-/// Instead, do this:
+/// 應該改為這樣做：
 ///
 /// ```rust
 /// # use std::cell::UnsafeCell;
@@ -2227,8 +2148,7 @@ impl<T: ?Sized + fmt::Display> fmt::Display for RefMut<'_, T> {
 /// }
 /// ```
 ///
-/// Converting in the other direction from a `&mut T`
-/// to an `&UnsafeCell<T>` is allowed:
+/// 允許從 `&mut T` 反向轉換為 `&UnsafeCell<T>`：
 ///
 /// ```rust
 /// # use std::cell::UnsafeCell;
@@ -2244,8 +2164,7 @@ impl<T: ?Sized + fmt::Display> fmt::Display for RefMut<'_, T> {
 ///
 /// # Examples
 ///
-/// Here is an example showcasing how to soundly mutate the contents of an `UnsafeCell<_>` despite
-/// there being multiple references aliasing the cell:
+/// 這是一個展示如何在多個參考別名同一 cell 的情況下安全地修改 `UnsafeCell<_>` 內容的範例：
 ///
 /// ```
 /// use std::cell::UnsafeCell;
@@ -2271,8 +2190,7 @@ impl<T: ?Sized + fmt::Display> fmt::Display for RefMut<'_, T> {
 /// }
 /// ```
 ///
-/// The following example showcases the fact that exclusive access to an `UnsafeCell<T>`
-/// implies exclusive access to its `T`:
+/// 以下範例展示了對 `UnsafeCell<T>` 的獨佔訪問意味著對其 `T` 的獨佔訪問這一事實：
 ///
 /// ```rust
 /// #![forbid(unsafe_code)]
@@ -2305,10 +2223,9 @@ pub struct UnsafeCell<T: ?Sized> {
 impl<T: ?Sized> !Sync for UnsafeCell<T> {}
 
 impl<T> UnsafeCell<T> {
-    /// Constructs a new instance of `UnsafeCell` which will wrap the specified
-    /// value.
+    /// 建構一個將包裝指定值的新 `UnsafeCell` 實例。
     ///
-    /// All access to the inner value through `&UnsafeCell<T>` requires `unsafe` code.
+    /// 透過 `&UnsafeCell<T>` 對內部值的所有訪問都需要 `unsafe` 程式碼。
     ///
     /// # Examples
     ///
@@ -2324,7 +2241,7 @@ impl<T> UnsafeCell<T> {
         UnsafeCell { value }
     }
 
-    /// Unwraps the value, consuming the cell.
+    /// 解開值，消耗此 cell。
     ///
     /// # Examples
     ///
@@ -2343,16 +2260,14 @@ impl<T> UnsafeCell<T> {
         self.value
     }
 
-    /// Replace the value in this `UnsafeCell` and return the old value.
+    /// 替換此 `UnsafeCell` 中的值並回傳舊值。
     ///
     /// # Safety
     ///
-    /// The caller must take care to avoid aliasing and data races.
+    /// 呼叫者必須注意避免別名和資料競爭。
     ///
-    /// - It is Undefined Behavior to allow calls to race with
-    ///   any other access to the wrapped value.
-    /// - It is Undefined Behavior to call this while any other
-    ///   reference(s) to the wrapped value are alive.
+    /// - 讓呼叫與對被包裝值的任何其他訪問發生競爭是未定義行為。
+    /// - 在對被包裝值的任何其他參考存活期間呼叫此函式是未定義行為。
     ///
     /// # Examples
     ///
@@ -2375,7 +2290,7 @@ impl<T> UnsafeCell<T> {
 }
 
 impl<T: ?Sized> UnsafeCell<T> {
-    /// Converts from `&mut T` to `&mut UnsafeCell<T>`.
+    /// 從 `&mut T` 轉換為 `&mut UnsafeCell<T>`。
     ///
     /// # Examples
     ///
@@ -2396,11 +2311,10 @@ impl<T: ?Sized> UnsafeCell<T> {
         unsafe { &mut *(value as *mut T as *mut UnsafeCell<T>) }
     }
 
-    /// Gets a mutable pointer to the wrapped value.
+    /// 取得指向被包裝值的可變指標。
     ///
-    /// This can be cast to a pointer of any kind. When creating references, you must uphold the
-    /// aliasing rules; see [the type-level docs][UnsafeCell#aliasing-rules] for more discussion and
-    /// caveats.
+    /// 這可以被轉換為任何種類的指標。建立參考時，你必須遵守別名規則；
+    /// 詳見[型別層級文件][UnsafeCell#aliasing-rules]以獲得更多討論和注意事項。
     ///
     /// # Examples
     ///
@@ -2424,10 +2338,9 @@ impl<T: ?Sized> UnsafeCell<T> {
         self as *const UnsafeCell<T> as *const T as *mut T
     }
 
-    /// Returns a mutable reference to the underlying data.
+    /// 回傳底層資料的可變參考。
     ///
-    /// This call borrows the `UnsafeCell` mutably (at compile-time) which
-    /// guarantees that we possess the only reference.
+    /// 此呼叫在編譯期以可變方式借用 `UnsafeCell`，保證我們持有唯一的參考。
     ///
     /// # Examples
     ///
@@ -2446,20 +2359,17 @@ impl<T: ?Sized> UnsafeCell<T> {
         &mut self.value
     }
 
-    /// Gets a mutable pointer to the wrapped value.
-    /// The difference from [`get`] is that this function accepts a raw pointer,
-    /// which is useful to avoid the creation of temporary references.
+    /// 取得指向被包裝值的可變指標。
+    /// 與 [`get`] 的區別在於，此函式接受原始指標，這在需要避免建立臨時參考時很有用。
     ///
-    /// This can be cast to a pointer of any kind. When creating references, you must uphold the
-    /// aliasing rules; see [the type-level docs][UnsafeCell#aliasing-rules] for more discussion and
-    /// caveats.
+    /// 這可以被轉換為任何種類的指標。建立參考時，你必須遵守別名規則；
+    /// 詳見[型別層級文件][UnsafeCell#aliasing-rules]以獲得更多討論和注意事項。
     ///
     /// [`get`]: UnsafeCell::get()
     ///
     /// # Examples
     ///
-    /// Gradual initialization of an `UnsafeCell` requires `raw_get`, as
-    /// calling `get` would require creating a reference to uninitialized data:
+    /// `UnsafeCell` 的逐步初始化需要 `raw_get`，因為呼叫 `get` 需要建立一個指向未初始化資料的參考：
     ///
     /// ```
     /// use std::cell::UnsafeCell;
@@ -2484,14 +2394,12 @@ impl<T: ?Sized> UnsafeCell<T> {
         this as *const T as *mut T
     }
 
-    /// Get a shared reference to the value within the `UnsafeCell`.
+    /// 取得 `UnsafeCell` 中值的共享參考。
     ///
     /// # Safety
     ///
-    /// - It is Undefined Behavior to call this while any mutable
-    ///   reference to the wrapped value is alive.
-    /// - Mutating the wrapped value while the returned
-    ///   reference is alive is Undefined Behavior.
+    /// - 在對被包裝值的任何可變參考存活期間呼叫此函式是未定義行為。
+    /// - 在回傳的參考存活期間修改被包裝的值是未定義行為。
     ///
     /// # Examples
     ///
@@ -2512,14 +2420,12 @@ impl<T: ?Sized> UnsafeCell<T> {
         unsafe { self.get().as_ref_unchecked() }
     }
 
-    /// Get an exclusive reference to the value within the `UnsafeCell`.
+    /// 取得 `UnsafeCell` 中值的獨佔參考。
     ///
     /// # Safety
     ///
-    /// - It is Undefined Behavior to call this while any other
-    ///   reference(s) to the wrapped value are alive.
-    /// - Mutating the wrapped value through other means while the
-    ///   returned reference is alive is Undefined Behavior.
+    /// - 在對被包裝值的任何其他參考存活期間呼叫此函式是未定義行為。
+    /// - 在回傳的參考存活期間透過其他方式修改被包裝的值是未定義行為。
     ///
     /// # Examples
     ///
@@ -2545,7 +2451,7 @@ impl<T: ?Sized> UnsafeCell<T> {
 #[stable(feature = "unsafe_cell_default", since = "1.10.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T: [const] Default> const Default for UnsafeCell<T> {
-    /// Creates an `UnsafeCell`, with the `Default` value for T.
+    /// 建立一個 `UnsafeCell`，其中包含 T 的 `Default` 值。
     fn default() -> UnsafeCell<T> {
         UnsafeCell::new(Default::default())
     }
@@ -2554,7 +2460,7 @@ impl<T: [const] Default> const Default for UnsafeCell<T> {
 #[stable(feature = "cell_from", since = "1.12.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<T> for UnsafeCell<T> {
-    /// Creates a new `UnsafeCell<T>` containing the given value.
+    /// 建立一個包含給定值的新 `UnsafeCell<T>`。
     fn from(t: T) -> UnsafeCell<T> {
         UnsafeCell::new(t)
     }
@@ -2573,18 +2479,15 @@ impl<T: CoerceUnsized<U>, U> CoerceUnsized<UnsafeCell<U>> for UnsafeCell<T> {}
 #[unstable(feature = "dispatch_from_dyn", issue = "none")]
 impl<T: DispatchFromDyn<U>, U> DispatchFromDyn<UnsafeCell<U>> for UnsafeCell<T> {}
 
-/// [`UnsafeCell`], but [`Sync`].
+/// [`UnsafeCell`]，但實作了 [`Sync`]。
 ///
-/// This is just an `UnsafeCell`, except it implements `Sync`
-/// if `T` implements `Sync`.
+/// 這只是一個 `UnsafeCell`，但如果 `T` 實作了 `Sync`，它也實作了 `Sync`。
 ///
-/// `UnsafeCell` doesn't implement `Sync`, to prevent accidental mis-use.
-/// You can use `SyncUnsafeCell` instead of `UnsafeCell` to allow it to be
-/// shared between threads, if that's intentional.
-/// Providing proper synchronization is still the task of the user,
-/// making this type just as unsafe to use.
+/// `UnsafeCell` 不實作 `Sync`，以防止意外誤用。
+/// 如果你有意讓它在執行緒之間共享，可以使用 `SyncUnsafeCell` 替代 `UnsafeCell`。
+/// 提供適當的同步仍然是使用者的責任，這使得此型別使用起來同樣不安全。
 ///
-/// See [`UnsafeCell`] for details.
+/// 詳見 [`UnsafeCell`]。
 #[unstable(feature = "sync_unsafe_cell", issue = "95439")]
 #[repr(transparent)]
 #[rustc_diagnostic_item = "SyncUnsafeCell"]
@@ -2598,13 +2501,13 @@ unsafe impl<T: ?Sized + Sync> Sync for SyncUnsafeCell<T> {}
 
 #[unstable(feature = "sync_unsafe_cell", issue = "95439")]
 impl<T> SyncUnsafeCell<T> {
-    /// Constructs a new instance of `SyncUnsafeCell` which will wrap the specified value.
+    /// 建構一個將包裝指定值的新 `SyncUnsafeCell` 實例。
     #[inline]
     pub const fn new(value: T) -> Self {
         Self { value: UnsafeCell { value } }
     }
 
-    /// Unwraps the value, consuming the cell.
+    /// 解開值，消耗此 cell。
     #[inline]
     #[rustc_const_unstable(feature = "sync_unsafe_cell", issue = "95439")]
     pub const fn into_inner(self) -> T {
@@ -2614,12 +2517,11 @@ impl<T> SyncUnsafeCell<T> {
 
 #[unstable(feature = "sync_unsafe_cell", issue = "95439")]
 impl<T: ?Sized> SyncUnsafeCell<T> {
-    /// Gets a mutable pointer to the wrapped value.
+    /// 取得指向被包裝值的可變指標。
     ///
-    /// This can be cast to a pointer of any kind.
-    /// Ensure that the access is unique (no active references, mutable or not)
-    /// when casting to `&mut T`, and ensure that there are no mutations
-    /// or mutable aliases going on when casting to `&T`
+    /// 這可以被轉換為任何種類的指標。
+    /// 轉換為 `&mut T` 時，確保訪問是唯一的（沒有活躍的參考，無論是可變的還是不可變的）；
+    /// 轉換為 `&T` 時，確保沒有正在進行的修改或可變別名。
     #[inline]
     #[rustc_as_ptr]
     #[rustc_never_returns_null_ptr]
@@ -2628,18 +2530,17 @@ impl<T: ?Sized> SyncUnsafeCell<T> {
         self.value.get()
     }
 
-    /// Returns a mutable reference to the underlying data.
+    /// 回傳底層資料的可變參考。
     ///
-    /// This call borrows the `SyncUnsafeCell` mutably (at compile-time) which
-    /// guarantees that we possess the only reference.
+    /// 此呼叫在編譯期以可變方式借用 `SyncUnsafeCell`，保證我們持有唯一的參考。
     #[inline]
     pub const fn get_mut(&mut self) -> &mut T {
         self.value.get_mut()
     }
 
-    /// Gets a mutable pointer to the wrapped value.
+    /// 取得指向被包裝值的可變指標。
     ///
-    /// See [`UnsafeCell::get`] for details.
+    /// 詳見 [`UnsafeCell::get`]。
     #[inline]
     pub const fn raw_get(this: *const Self) -> *mut T {
         // We can just cast the pointer from `SyncUnsafeCell<T>` to `T` because
@@ -2652,7 +2553,7 @@ impl<T: ?Sized> SyncUnsafeCell<T> {
 #[unstable(feature = "sync_unsafe_cell", issue = "95439")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T: [const] Default> const Default for SyncUnsafeCell<T> {
-    /// Creates an `SyncUnsafeCell`, with the `Default` value for T.
+    /// 建立一個 `SyncUnsafeCell`，其中包含 T 的 `Default` 值。
     fn default() -> SyncUnsafeCell<T> {
         SyncUnsafeCell::new(Default::default())
     }
@@ -2661,7 +2562,7 @@ impl<T: [const] Default> const Default for SyncUnsafeCell<T> {
 #[unstable(feature = "sync_unsafe_cell", issue = "95439")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<T> for SyncUnsafeCell<T> {
-    /// Creates a new `SyncUnsafeCell<T>` containing the given value.
+    /// 建立一個包含給定值的新 `SyncUnsafeCell<T>`。
     fn from(t: T) -> SyncUnsafeCell<T> {
         SyncUnsafeCell::new(t)
     }

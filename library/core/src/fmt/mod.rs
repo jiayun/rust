@@ -1,4 +1,4 @@
-//! Utilities for formatting and printing strings.
+//! 用於格式化和列印字串的工具。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -22,17 +22,17 @@ mod rt;
 
 #[stable(feature = "fmt_flags_align", since = "1.28.0")]
 #[rustc_diagnostic_item = "Alignment"]
-/// Possible alignments returned by `Formatter::align`
+/// `Formatter::align` 可能回傳的對齊方式
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Alignment {
     #[stable(feature = "fmt_flags_align", since = "1.28.0")]
-    /// Indication that contents should be left-aligned.
+    /// 表示內容應靠左對齊。
     Left,
     #[stable(feature = "fmt_flags_align", since = "1.28.0")]
-    /// Indication that contents should be right-aligned.
+    /// 表示內容應靠右對齊。
     Right,
     #[stable(feature = "fmt_flags_align", since = "1.28.0")]
-    /// Indication that contents should be center-aligned.
+    /// 表示內容應置中對齊。
     Center,
 }
 
@@ -44,7 +44,7 @@ pub use self::builders::{DebugList, DebugMap, DebugSet, DebugStruct, DebugTuple}
 #[stable(feature = "fmt_from_fn", since = "1.93.0")]
 pub use self::builders::{FromFn, from_fn};
 
-/// The type returned by formatter methods.
+/// 格式化方法的回傳型別。
 ///
 /// # Examples
 ///
@@ -71,24 +71,20 @@ pub use self::builders::{FromFn, from_fn};
 #[stable(feature = "rust1", since = "1.0.0")]
 pub type Result = result::Result<(), Error>;
 
-/// The error type which is returned from formatting a message into a stream.
+/// 將訊息格式化到串流時回傳的錯誤型別。
 ///
-/// This type does not support transmission of an error other than that an error
-/// occurred. This is because, despite the existence of this error,
-/// string formatting is considered an infallible operation.
-/// `fmt()` implementors should not return this `Error` unless they received it from their
-/// [`Formatter`]. The only time your code should create a new instance of this
-/// error is when implementing `fmt::Write`, in order to cancel the formatting operation when
-/// writing to the underlying stream fails.
+/// 此型別不支援傳遞除「發生錯誤」以外的任何錯誤資訊。這是因為，儘管存在此錯誤，
+/// 字串格式化仍被視為不可失敗的操作。
+/// `fmt()` 的實作者不應回傳此 `Error`，除非它是從其 [`Formatter`] 收到的。
+/// 您的程式碼唯一應建立此錯誤新實例的時機，是在實作 `fmt::Write` 時，
+/// 以便在寫入底層串流失敗時取消格式化操作。
 ///
-/// Any extra information must be arranged to be transmitted through some other means,
-/// such as storing it in a field to be consulted after the formatting operation has been
-/// cancelled. (For example, this is how [`std::io::Write::write_fmt()`] propagates IO errors
-/// during writing.)
+/// 任何額外資訊必須安排透過其他方式傳遞，
+/// 例如儲存在欄位中，待格式化操作取消後再查閱。
+/// （例如，[`std::io::Write::write_fmt()`] 就是這樣在寫入期間傳遞 IO 錯誤的。）
 ///
-/// This type, `fmt::Error`, should not be
-/// confused with [`std::io::Error`] or [`std::error::Error`], which you may also
-/// have in scope.
+/// 此型別 `fmt::Error` 不應與 [`std::io::Error`] 或 [`std::error::Error`] 混淆，
+/// 這些型別也可能在您的作用域中。
 ///
 /// [`std::io::Error`]: ../../std/io/struct.Error.html
 /// [`std::io::Write::write_fmt()`]: ../../std/io/trait.Write.html#method.write_fmt
@@ -108,33 +104,29 @@ pub type Result = result::Result<(), Error>;
 #[derive(Copy, Clone, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct Error;
 
-/// A trait for writing or formatting into Unicode-accepting buffers or streams.
+/// 用於寫入或格式化到接受 Unicode 的緩衝區或串流的特徵。
 ///
-/// This trait only accepts UTF-8–encoded data and is not [flushable]. If you only
-/// want to accept Unicode and you don't need flushing, you should implement this trait;
-/// otherwise you should implement [`std::io::Write`].
+/// 此特徵只接受 UTF-8 編碼的資料，且不[可刷新][flushable]。如果您只
+/// 想接受 Unicode 且不需要刷新，應實作此特徵；
+/// 否則應實作 [`std::io::Write`]。
 ///
 /// [`std::io::Write`]: ../../std/io/trait.Write.html
 /// [flushable]: ../../std/io/trait.Write.html#tymethod.flush
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "FmtWrite"]
 pub trait Write {
-    /// Writes a string slice into this writer, returning whether the write
-    /// succeeded.
+    /// 將字串切片寫入此寫入器，回傳寫入是否成功。
     ///
-    /// This method can only succeed if the entire string slice was successfully
-    /// written, and this method will not return until all data has been
-    /// written or an error occurs.
+    /// 此方法只有在整個字串切片成功寫入時才會成功，
+    /// 且此方法在所有資料寫入完畢或發生錯誤前不會回傳。
     ///
     /// # Errors
     ///
-    /// This function will return an instance of [`std::fmt::Error`][Error] on error.
+    /// 此函式在發生錯誤時將回傳 [`std::fmt::Error`][Error] 的實例。
     ///
-    /// The purpose of that error is to abort the formatting operation when the underlying
-    /// destination encounters some error preventing it from accepting more text;
-    /// in particular, it does not communicate any information about *what* error occurred.
-    /// It should generally be propagated rather than handled, at least when implementing
-    /// formatting traits.
+    /// 該錯誤的目的是在底層目標遇到阻止其接受更多文字的錯誤時中止格式化操作；
+    /// 特別是，它不傳遞關於發生了*什麼*錯誤的任何資訊。
+    /// 它通常應該被傳遞而不是處理，至少在實作格式化特徵時如此。
     ///
     /// # Examples
     ///
@@ -153,16 +145,15 @@ pub trait Write {
     #[stable(feature = "rust1", since = "1.0.0")]
     fn write_str(&mut self, s: &str) -> Result;
 
-    /// Writes a [`char`] into this writer, returning whether the write succeeded.
+    /// 將 [`char`] 寫入此寫入器，回傳寫入是否成功。
     ///
-    /// A single [`char`] may be encoded as more than one byte.
-    /// This method can only succeed if the entire byte sequence was successfully
-    /// written, and this method will not return until all data has been
-    /// written or an error occurs.
+    /// 單個 [`char`] 可能被編碼為多個位元組。
+    /// 此方法只有在整個位元組序列成功寫入時才會成功，
+    /// 且此方法在所有資料寫入完畢或發生錯誤前不會回傳。
     ///
     /// # Errors
     ///
-    /// This function will return an instance of [`Error`] on error.
+    /// 此函式在發生錯誤時將回傳 [`Error`] 的實例。
     ///
     /// # Examples
     ///
@@ -184,15 +175,14 @@ pub trait Write {
         self.write_str(c.encode_utf8(&mut [0; char::MAX_LEN_UTF8]))
     }
 
-    /// Glue for usage of the [`write!`] macro with implementors of this trait.
+    /// 用於在此特徵的實作者上使用 [`write!`] 巨集的黏合程式碼。
     ///
-    /// This method should generally not be invoked manually, but rather through
-    /// the [`write!`] macro itself.
+    /// 此方法通常不應手動呼叫，而應透過 [`write!`] 巨集本身來呼叫。
     ///
     /// # Errors
     ///
-    /// This function will return an instance of [`Error`] on error. Please see
-    /// [write_str](Write::write_str) for details.
+    /// 此函式在發生錯誤時將回傳 [`Error`] 的實例。詳情請參閱
+    /// [write_str](Write::write_str)。
     ///
     /// # Examples
     ///
@@ -257,31 +247,30 @@ impl<W: Write + ?Sized> Write for &mut W {
     }
 }
 
-/// The signedness of a [`Formatter`] (or of a [`FormattingOptions`]).
+/// [`Formatter`]（或 [`FormattingOptions`]）的符號設定。
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[unstable(feature = "formatting_options", issue = "118117")]
 pub enum Sign {
-    /// Represents the `+` flag.
+    /// 代表 `+` 旗標。
     Plus,
-    /// Represents the `-` flag.
+    /// 代表 `-` 旗標。
     Minus,
 }
 
-/// Specifies whether the [`Debug`] trait should use lower-/upper-case
-/// hexadecimal or normal integers.
+/// 指定 [`Debug`] 特徵應使用小寫/大寫十六進位還是普通整數。
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[unstable(feature = "formatting_options", issue = "118117")]
 pub enum DebugAsHex {
-    /// Use lower-case hexadecimal integers for the `Debug` trait (like [the `x?` type](../../std/fmt/index.html#formatting-traits)).
+    /// 對 `Debug` 特徵使用小寫十六進位整數（如 [`x?` 型別][the `x?` type](../../std/fmt/index.html#formatting-traits)）。
     Lower,
-    /// Use upper-case hexadecimal integers for the `Debug` trait (like [the `X?` type](../../std/fmt/index.html#formatting-traits)).
+    /// 對 `Debug` 特徵使用大寫十六進位整數（如 [`X?` 型別][the `X?` type](../../std/fmt/index.html#formatting-traits)）。
     Upper,
 }
 
-/// Options for formatting.
+/// 格式化選項。
 ///
-/// `FormattingOptions` is a [`Formatter`] without an attached [`Write`] trait.
-/// It is mainly used to construct `Formatter` instances.
+/// `FormattingOptions` 是一個沒有附加 [`Write`] 特徵的 [`Formatter`]。
+/// 它主要用於建構 `Formatter` 實例。
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[unstable(feature = "formatting_options", issue = "118117")]
 pub struct FormattingOptions {
@@ -330,29 +319,25 @@ mod flags {
 }
 
 impl FormattingOptions {
-    /// Construct a new `FormatterBuilder` with the supplied `Write` trait
-    /// object for output that is equivalent to the `{}` formatting
-    /// specifier:
+    /// 使用提供的 `Write` 特徵物件建構新的 `FormatterBuilder`，
+    /// 其輸出等同於 `{}` 格式化指定符：
     ///
-    /// - no flags,
-    /// - filled with spaces,
-    /// - no alignment,
-    /// - no width,
-    /// - no precision, and
-    /// - no [`DebugAsHex`] output mode.
+    /// - 無旗標，
+    /// - 以空格填充，
+    /// - 無對齊，
+    /// - 無寬度，
+    /// - 無精度，以及
+    /// - 無 [`DebugAsHex`] 輸出模式。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn new() -> Self {
         Self { flags: ' ' as u32 | flags::ALIGN_UNKNOWN, width: 0, precision: 0 }
     }
 
-    /// Sets or removes the sign (the `+` or the `-` flag).
+    /// 設定或移除符號（`+` 或 `-` 旗標）。
     ///
-    /// - `+`: This is intended for numeric types and indicates that the sign
-    ///   should always be printed. By default only the negative sign of signed
-    ///   values is printed, and the sign of positive or unsigned values is
-    ///   omitted. This flag indicates that the correct sign (+ or -) should
-    ///   always be printed.
-    /// - `-`: Currently not used
+    /// - `+`：這是針對數字型別的，表示應始終列印符號。預設情況下只列印有符號
+    ///   值的負號，正值或無符號值的符號會被省略。此旗標表示應始終列印正確的符號（+ 或 -）。
+    /// - `-`：目前未使用
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn sign(&mut self, sign: Option<Sign>) -> &mut Self {
         let sign = match sign {
@@ -363,9 +348,9 @@ impl FormattingOptions {
         self.flags = self.flags & !(flags::SIGN_PLUS_FLAG | flags::SIGN_MINUS_FLAG) | sign;
         self
     }
-    /// Sets or unsets the `0` flag.
+    /// 設定或取消設定 `0` 旗標。
     ///
-    /// This is used to indicate for integer formats that the padding to width should both be done with a 0 character as well as be sign-aware
+    /// 這用於整數格式，表示填充到寬度時應使用 0 字元，且應感知符號
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn sign_aware_zero_pad(&mut self, sign_aware_zero_pad: bool) -> &mut Self {
         if sign_aware_zero_pad {
@@ -375,14 +360,13 @@ impl FormattingOptions {
         }
         self
     }
-    /// Sets or unsets the `#` flag.
+    /// 設定或取消設定 `#` 旗標。
     ///
-    /// This flag indicates that the "alternate" form of printing should be
-    /// used. The alternate forms are:
-    /// - [`Debug`] : pretty-print the [`Debug`] formatting (adds linebreaks and indentation)
-    /// - [`LowerHex`] as well as [`UpperHex`] - precedes the argument with a `0x`
-    /// - [`Octal`] - precedes the argument with a `0o`
-    /// - [`Binary`] - precedes the argument with a `0b`
+    /// 此旗標表示應使用「替代」形式列印。替代形式為：
+    /// - [`Debug`]：美化列印 [`Debug`] 格式（新增換行和縮排）
+    /// - [`LowerHex`] 以及 [`UpperHex`] - 在參數前加上 `0x`
+    /// - [`Octal`] - 在參數前加上 `0o`
+    /// - [`Binary`] - 在參數前加上 `0b`
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn alternate(&mut self, alternate: bool) -> &mut Self {
         if alternate {
@@ -392,21 +376,18 @@ impl FormattingOptions {
         }
         self
     }
-    /// Sets the fill character.
+    /// 設定填充字元。
     ///
-    /// The optional fill character and alignment is provided normally in
-    /// conjunction with the width parameter. This indicates that if the value
-    /// being formatted is smaller than width some extra characters will be
-    /// printed around it.
+    /// 可選的填充字元和對齊方式通常與寬度參數一起提供。
+    /// 這表示如果被格式化的值小於寬度，則會在其周圍列印一些額外的字元。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn fill(&mut self, fill: char) -> &mut Self {
         self.flags = self.flags & (u32::MAX << 21) | fill as u32;
         self
     }
-    /// Sets or removes the alignment.
+    /// 設定或移除對齊方式。
     ///
-    /// The alignment specifies how the value being formatted should be
-    /// positioned if it is smaller than the width of the formatter.
+    /// 對齊方式指定當被格式化的值小於格式化器寬度時應如何定位。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn align(&mut self, align: Option<Alignment>) -> &mut Self {
         let align: u32 = match align {
@@ -418,12 +399,11 @@ impl FormattingOptions {
         self.flags = self.flags & !flags::ALIGN_BITS | align;
         self
     }
-    /// Sets or removes the width.
+    /// 設定或移除寬度。
     ///
-    /// This is a parameter for the “minimum width” that the format should take
-    /// up. If the value’s string does not fill up this many characters, then
-    /// the padding specified by [`FormattingOptions::fill`]/[`FormattingOptions::align`]
-    /// will be used to take up the required space.
+    /// 這是格式應佔用的「最小寬度」參數。如果值的字串未填滿此數量的字元，
+    /// 則 [`FormattingOptions::fill`]/[`FormattingOptions::align`] 指定的填充
+    /// 將用於佔用所需的空間。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn width(&mut self, width: Option<u16>) -> &mut Self {
         if let Some(width) = width {
@@ -435,15 +415,13 @@ impl FormattingOptions {
         }
         self
     }
-    /// Sets or removes the precision.
+    /// 設定或移除精度。
     ///
-    /// - For non-numeric types, this can be considered a “maximum width”. If
-    ///   the resulting string is longer than this width, then it is truncated
-    ///   down to this many characters and that truncated value is emitted with
-    ///   proper fill, alignment and width if those parameters are set.
-    /// - For integral types, this is ignored.
-    /// - For floating-point types, this indicates how many digits after the
-    /// decimal point should be printed.
+    /// - 對於非數字型別，這可視為「最大寬度」。如果
+    ///   結果字串長於此寬度，則截斷為此數量的字元，截斷後的值
+    ///   在設定了這些參數的情況下以適當的填充、對齊和寬度輸出。
+    /// - 對於整數型別，此參數被忽略。
+    /// - 對於浮點型別，這表示小數點後應列印多少位數字。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn precision(&mut self, precision: Option<u16>) -> &mut Self {
         if let Some(precision) = precision {
@@ -455,8 +433,7 @@ impl FormattingOptions {
         }
         self
     }
-    /// Specifies whether the [`Debug`] trait should use lower-/upper-case
-    /// hexadecimal or normal integers
+    /// 指定 [`Debug`] 特徵應使用小寫/大寫十六進位還是普通整數
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn debug_as_hex(&mut self, debug_as_hex: Option<DebugAsHex>) -> &mut Self {
         let debug_as_hex = match debug_as_hex {
@@ -469,7 +446,7 @@ impl FormattingOptions {
         self
     }
 
-    /// Returns the current sign (the `+` or the `-` flag).
+    /// 回傳目前的符號設定（`+` 或 `-` 旗標）。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_sign(&self) -> Option<Sign> {
         if self.flags & flags::SIGN_PLUS_FLAG != 0 {
@@ -480,23 +457,23 @@ impl FormattingOptions {
             None
         }
     }
-    /// Returns the current `0` flag.
+    /// 回傳目前的 `0` 旗標。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_sign_aware_zero_pad(&self) -> bool {
         self.flags & flags::SIGN_AWARE_ZERO_PAD_FLAG != 0
     }
-    /// Returns the current `#` flag.
+    /// 回傳目前的 `#` 旗標。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_alternate(&self) -> bool {
         self.flags & flags::ALTERNATE_FLAG != 0
     }
-    /// Returns the current fill character.
+    /// 回傳目前的填充字元。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_fill(&self) -> char {
         // SAFETY: We only ever put a valid `char` in the lower 21 bits of the flags field.
         unsafe { char::from_u32_unchecked(self.flags & 0x1FFFFF) }
     }
-    /// Returns the current alignment.
+    /// 回傳目前的對齊方式。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_align(&self) -> Option<Alignment> {
         match self.flags & flags::ALIGN_BITS {
@@ -506,17 +483,17 @@ impl FormattingOptions {
             _ => None,
         }
     }
-    /// Returns the current width.
+    /// 回傳目前的寬度。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_width(&self) -> Option<u16> {
         if self.flags & flags::WIDTH_FLAG != 0 { Some(self.width) } else { None }
     }
-    /// Returns the current precision.
+    /// 回傳目前的精度。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_precision(&self) -> Option<u16> {
         if self.flags & flags::PRECISION_FLAG != 0 { Some(self.precision) } else { None }
     }
-    /// Returns the current precision.
+    /// 回傳目前的精度。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn get_debug_as_hex(&self) -> Option<DebugAsHex> {
         if self.flags & flags::DEBUG_LOWER_HEX_FLAG != 0 {
@@ -528,9 +505,9 @@ impl FormattingOptions {
         }
     }
 
-    /// Creates a [`Formatter`] that writes its output to the given [`Write`] trait.
+    /// 建立一個將輸出寫入給定 [`Write`] 特徵的 [`Formatter`]。
     ///
-    /// You may alternatively use [`Formatter::new()`].
+    /// 您也可以使用 [`Formatter::new()`]。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn create_formatter<'a>(self, write: &'a mut (dyn Write + 'a)) -> Formatter<'a> {
         Formatter { options: self, buf: write }
@@ -539,22 +516,20 @@ impl FormattingOptions {
 
 #[unstable(feature = "formatting_options", issue = "118117")]
 impl Default for FormattingOptions {
-    /// Same as [`FormattingOptions::new()`].
+    /// 與 [`FormattingOptions::new()`] 相同。
     fn default() -> Self {
         // The `#[derive(Default)]` implementation would set `fill` to `\0` instead of space.
         Self::new()
     }
 }
 
-/// Configuration for formatting.
+/// 格式化的配置。
 ///
-/// A `Formatter` represents various options related to formatting. Users do not
-/// construct `Formatter`s directly; a mutable reference to one is passed to
-/// the `fmt` method of all formatting traits, like [`Debug`] and [`Display`].
+/// `Formatter` 代表與格式化相關的各種選項。使用者不直接建構 `Formatter`；
+/// 其可變參考被傳遞給所有格式化特徵的 `fmt` 方法，如 [`Debug`] 和 [`Display`]。
 ///
-/// To interact with a `Formatter`, you'll call various methods to change the
-/// various options related to formatting. For examples, please see the
-/// documentation of the methods defined on `Formatter` below.
+/// 要與 `Formatter` 互動，您需要呼叫各種方法來更改與格式化相關的各種選項。
+/// 相關範例，請參閱下方 `Formatter` 上定義的方法文件。
 #[allow(missing_debug_implementations)]
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "Formatter"]
@@ -565,38 +540,35 @@ pub struct Formatter<'a> {
 }
 
 impl<'a> Formatter<'a> {
-    /// Creates a new formatter with given [`FormattingOptions`].
+    /// 使用給定的 [`FormattingOptions`] 建立新的格式化器。
     ///
-    /// If `write` is a reference to a formatter, it is recommended to use
-    /// [`Formatter::with_options`] instead as this can borrow the underlying
-    /// `write`, thereby bypassing one layer of indirection.
+    /// 如果 `write` 是對格式化器的參考，建議改用
+    /// [`Formatter::with_options`]，因為這可以借用底層的
+    /// `write`，從而繞過一層間接。
     ///
-    /// You may alternatively use [`FormattingOptions::create_formatter()`].
+    /// 您也可以使用 [`FormattingOptions::create_formatter()`]。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn new(write: &'a mut (dyn Write + 'a), options: FormattingOptions) -> Self {
         Formatter { options, buf: write }
     }
 
-    /// Creates a new formatter based on this one with given [`FormattingOptions`].
+    /// 基於此格式化器使用給定的 [`FormattingOptions`] 建立新的格式化器。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn with_options<'b>(&'b mut self, options: FormattingOptions) -> Formatter<'b> {
         Formatter { options, buf: self.buf }
     }
 }
 
-/// This structure represents a safely precompiled version of a format string
-/// and its arguments. This cannot be generated at runtime because it cannot
-/// safely be done, so no constructors are given and the fields are private
-/// to prevent modification.
+/// 此結構表示格式字串及其參數的安全預編譯版本。這無法在執行期生成，因為這樣做
+/// 無法安全地完成，所以沒有提供建構子，且欄位是私有的以防止修改。
 ///
-/// The [`format_args!`] macro will safely create an instance of this structure.
-/// The macro validates the format string at compile-time so usage of the
-/// [`write()`] and [`format()`] functions can be safely performed.
+/// [`format_args!`] 巨集將安全地建立此結構的實例。
+/// 該巨集在編譯時驗證格式字串，因此可以安全地使用
+/// [`write()`] 和 [`format()`] 函式。
 ///
-/// You can use the `Arguments<'a>` that [`format_args!`] returns in `Debug`
-/// and `Display` contexts as seen below. The example also shows that `Debug`
-/// and `Display` format to the same thing: the interpolated format string
-/// in `format_args!`.
+/// 您可以在 `Debug` 和 `Display` 上下文中使用 [`format_args!`] 回傳的
+/// `Arguments<'a>`，如下所示。此範例也顯示 `Debug`
+/// 和 `Display` 格式化為相同的東西：`format_args!` 中插值的格式字串。
 ///
 /// ```rust
 /// let debug = format!("{:?}", format_args!("{} foo {:?}", 1, 2));
@@ -746,10 +718,10 @@ impl<'a> Arguments<'a> {
 #[doc(hidden)]
 #[unstable(feature = "fmt_internals", issue = "none")]
 impl<'a> Arguments<'a> {
-    /// Estimates the length of the formatted text.
+    /// 估計格式化文字的長度。
     ///
-    /// This is intended to be used for setting initial `String` capacity
-    /// when using `format!`. Note: this is neither the lower nor upper bound.
+    /// 這旨在用於在使用 `format!` 時設定初始 `String` 容量。
+    /// 注意：這既不是下界也不是上界。
     #[inline]
     pub fn estimated_capacity(&self) -> usize {
         if let Some(s) = self.as_str() {
@@ -807,9 +779,9 @@ impl<'a> Arguments<'a> {
 }
 
 impl<'a> Arguments<'a> {
-    /// Create a `fmt::Arguments` object for a single static string.
+    /// 為單個靜態字串建立 `fmt::Arguments` 物件。
     ///
-    /// Formatting this `fmt::Arguments` will just produce the string as-is.
+    /// 格式化此 `fmt::Arguments` 將直接產生原始字串。
     #[inline]
     #[unstable(feature = "fmt_arguments_from_str", issue = "148905")]
     pub const fn from_str(s: &'static str) -> Arguments<'a> {
@@ -822,26 +794,24 @@ impl<'a> Arguments<'a> {
         }
     }
 
-    /// Gets the formatted string, if it has no arguments to be formatted at runtime.
+    /// 如果沒有需要在執行期格式化的參數，則取得格式化後的字串。
     ///
-    /// This can be used to avoid allocations in some cases.
+    /// 這可用於在某些情況下避免記憶體配置。
     ///
     /// # Guarantees
     ///
-    /// For `format_args!("just a literal")`, this function is guaranteed to
-    /// return `Some("just a literal")`.
+    /// 對於 `format_args!("just a literal")`，此函式保證
+    /// 回傳 `Some("just a literal")`。
     ///
-    /// For most cases with placeholders, this function will return `None`.
+    /// 對於大多數帶有佔位符的情況，此函式將回傳 `None`。
     ///
-    /// However, the compiler may perform optimizations that can cause this
-    /// function to return `Some(_)` even if the format string contains
-    /// placeholders. For example, `format_args!("Hello, {}!", "world")` may be
-    /// optimized to `format_args!("Hello, world!")`, such that `as_str()`
-    /// returns `Some("Hello, world!")`.
+    /// 然而，編譯器可能會執行優化，即使格式字串包含
+    /// 佔位符，也可能導致此函式回傳 `Some(_)`。例如，`format_args!("Hello, {}!", "world")` 可能
+    /// 被優化為 `format_args!("Hello, world!")`，使得 `as_str()`
+    /// 回傳 `Some("Hello, world!")`。
     ///
-    /// The behavior for anything but the trivial case (without placeholders)
-    /// is not guaranteed, and should not be relied upon for anything other
-    /// than optimization.
+    /// 除了不含佔位符的簡單情況之外的行為
+    /// 不保證，且不應依賴於此進行除優化以外的任何操作。
     ///
     /// # Examples
     ///
@@ -888,7 +858,7 @@ impl<'a> Arguments<'a> {
         }
     }
 
-    /// Same as [`Arguments::as_str`], but will only return `Some(s)` if it can be determined at compile time.
+    /// 與 [`Arguments::as_str`] 相同，但只有在可以在編譯時確定時才會回傳 `Some(s)`。
     #[unstable(feature = "fmt_internals", reason = "internal to standard library", issue = "none")]
     #[must_use]
     #[inline]
@@ -919,34 +889,33 @@ impl Display for Arguments<'_> {
     }
 }
 
-/// `?` formatting.
+/// `?` 格式化。
 ///
-/// `Debug` should format the output in a programmer-facing, debugging context.
+/// `Debug` 應以面向程式設計師的除錯上下文格式化輸出。
 ///
-/// Generally speaking, you should just `derive` a `Debug` implementation.
+/// 一般來說，您只需 `derive` 一個 `Debug` 實作即可。
 ///
-/// When used with the alternate format specifier `#?`, the output is pretty-printed.
+/// 與替代格式指定符 `#?` 一起使用時，輸出將被美化列印。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
-/// This trait can be used with `#[derive]` if all fields implement `Debug`. When
-/// `derive`d for structs, it will use the name of the `struct`, then `{`, then a
-/// comma-separated list of each field's name and `Debug` value, then `}`. For
-/// `enum`s, it will use the name of the variant and, if applicable, `(`, then the
-/// `Debug` values of the fields, then `)`.
+/// 如果所有欄位都實作了 `Debug`，此特徵可與 `#[derive]` 一起使用。當
+/// 為結構體 `derive` 時，它將使用 `struct` 的名稱，然後是 `{`，然後是
+/// 每個欄位名稱和 `Debug` 值的逗號分隔列表，然後是 `}`。對於
+/// `enum`，它將使用變體名稱，以及（如果適用）`(`，然後是欄位的
+/// `Debug` 值，然後是 `)`。
 ///
 /// # Stability
 ///
-/// Derived `Debug` formats are not stable, and so may change with future Rust
-/// versions. Additionally, `Debug` implementations of types provided by the
-/// standard library (`std`, `core`, `alloc`, etc.) are not stable, and
-/// may also change with future Rust versions.
+/// 衍生的 `Debug` 格式不穩定，因此可能會隨未來的 Rust 版本而變更。
+/// 此外，標準函式庫（`std`、`core`、`alloc` 等）提供的型別的 `Debug` 實作也不穩定，
+/// 也可能隨未來的 Rust 版本而變更。
 ///
 /// # Examples
 ///
-/// Deriving an implementation:
+/// 衍生實作：
 ///
 /// ```
 /// #[derive(Debug)]
@@ -963,7 +932,7 @@ impl Display for Arguments<'_> {
 /// );
 /// ```
 ///
-/// Manually implementing:
+/// 手動實作：
 ///
 /// ```
 /// use std::fmt;
@@ -990,15 +959,14 @@ impl Display for Arguments<'_> {
 /// );
 /// ```
 ///
-/// There are a number of helper methods on the [`Formatter`] struct to help you with manual
-/// implementations, such as [`debug_struct`].
+/// [`Formatter`] 結構體上有許多輔助方法可幫助您進行手動
+/// 實作，例如 [`debug_struct`]。
 ///
 /// [`debug_struct`]: Formatter::debug_struct
 ///
-/// Types that do not wish to use the standard suite of debug representations
-/// provided by the `Formatter` trait (`debug_struct`, `debug_tuple`,
-/// `debug_list`, `debug_set`, `debug_map`) can do something totally custom by
-/// manually writing an arbitrary representation to the `Formatter`.
+/// 不希望使用 `Formatter` 特徵提供的標準除錯表示套件（`debug_struct`、`debug_tuple`、
+/// `debug_list`、`debug_set`、`debug_map`）的型別可以透過
+/// 手動將任意表示寫入 `Formatter` 來完全自訂。
 ///
 /// ```
 /// # use std::fmt;
@@ -1085,7 +1053,7 @@ pub trait Debug: PointeeSized {
 
 // Separate module to reexport the macro `Debug` from prelude without the trait `Debug`.
 pub(crate) mod macros {
-    /// Derive macro generating an impl of the trait `Debug`.
+    /// 衍生巨集，生成 `Debug` 特徵的 impl。
     #[rustc_builtin_macro]
     #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
     #[allow_internal_unstable(core_intrinsics, fmt_helpers_for_derive)]
@@ -1097,17 +1065,17 @@ pub(crate) mod macros {
 #[doc(inline)]
 pub use macros::Debug;
 
-/// Format trait for an empty format, `{}`.
+/// 空格式 `{}` 的格式化特徵。
 ///
-/// Implementing this trait for a type will automatically implement the
-/// [`ToString`][tostring] trait for the type, allowing the usage
-/// of the [`.to_string()`][tostring_function] method. Prefer implementing
-/// the `Display` trait for a type, rather than [`ToString`][tostring].
+/// 為型別實作此特徵將自動為該型別實作
+/// [`ToString`][tostring] 特徵，允許使用
+/// [`.to_string()`][tostring_function] 方法。建議為型別實作
+/// `Display` 特徵，而不是 [`ToString`][tostring]。
 ///
-/// `Display` is similar to [`Debug`], but `Display` is for user-facing
-/// output, and so cannot be derived.
+/// `Display` 類似於 [`Debug`]，但 `Display` 用於面向使用者的
+/// 輸出，因此無法衍生。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 /// [tostring]: ../../std/string/trait.ToString.html
@@ -1115,38 +1083,35 @@ pub use macros::Debug;
 ///
 /// # Completeness and parseability
 ///
-/// `Display` for a type might not necessarily be a lossless or complete representation of the type.
-/// It may omit internal state, precision, or other information the type does not consider important
-/// for user-facing output, as determined by the type. As such, the output of `Display` might not be
-/// possible to parse, and even if it is, the result of parsing might not exactly match the original
-/// value.
+/// 型別的 `Display` 不一定是該型別的無損或完整表示。
+/// 它可能會省略內部狀態、精度或型別認為對
+/// 面向使用者輸出不重要的其他資訊。因此，`Display` 的輸出可能
+/// 無法解析，即使可以，解析結果也可能不完全匹配原始值。
 ///
-/// However, if a type has a lossless `Display` implementation whose output is meant to be
-/// conveniently machine-parseable and not just meant for human consumption, then the type may wish
-/// to accept the same format in `FromStr`, and document that usage. Having both `Display` and
-/// `FromStr` implementations where the result of `Display` cannot be parsed with `FromStr` may
-/// surprise users.
+/// 然而，如果型別具有無損的 `Display` 實作，其輸出旨在
+/// 方便機器解析而不僅僅是供人類閱讀，則該型別可能希望
+/// 在 `FromStr` 中接受相同格式，並記錄該用法。同時具有 `Display` 和
+/// `FromStr` 實作，但 `Display` 的結果無法用 `FromStr` 解析，可能
+/// 會讓使用者感到困惑。
 ///
 /// # Internationalization
 ///
-/// Because a type can only have one `Display` implementation, it is often preferable
-/// to only implement `Display` when there is a single most "obvious" way that
-/// values can be formatted as text. This could mean formatting according to the
-/// "invariant" culture and "undefined" locale, or it could mean that the type
-/// display is designed for a specific culture/locale, such as developer logs.
+/// 由於型別只能有一個 `Display` 實作，因此通常最好
+/// 只在值有單一最「明顯」的文字格式化方式時才實作 `Display`。
+/// 這可能意味著按照「不變」文化和「未定義」地區設定進行格式化，
+/// 或者意味著型別顯示是為特定文化/地區設定設計的，例如開發者日誌。
 ///
-/// If not all values have a justifiably canonical textual format or if you want
-/// to support alternative formats not covered by the standard set of possible
-/// [formatting traits], the most flexible approach is display adapters: methods
-/// like [`str::escape_default`] or [`Path::display`] which create a wrapper
-/// implementing `Display` to output the specific display format.
+/// 如果不是所有值都有合理的規範文字格式，或者您想要
+/// 支援標準[格式化特徵][formatting traits]集合未涵蓋的替代格式，
+/// 最靈活的方法是顯示適配器：像 [`str::escape_default`] 或 [`Path::display`]
+/// 這樣的方法，它們建立一個實作 `Display` 的包裝器來輸出特定的顯示格式。
 ///
 /// [formatting traits]: ../../std/fmt/index.html#formatting-traits
 /// [`Path::display`]: ../../std/path/struct.Path.html#method.display
 ///
 /// # Examples
 ///
-/// Implementing `Display` on a type:
+/// 為型別實作 `Display`：
 ///
 /// ```
 /// use std::fmt;
@@ -1211,22 +1176,22 @@ pub trait Display: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// `o` formatting.
+/// `o` 格式化。
 ///
-/// The `Octal` trait should format its output as a number in base-8.
+/// `Octal` 特徵應將其輸出格式化為八進位數字。
 ///
-/// For primitive signed integers (`i8` to `i128`, and `isize`),
-/// negative values are formatted as the two’s complement representation.
+/// 對於基本有符號整數（`i8` 到 `i128`，以及 `isize`），
+/// 負值以二補數表示格式化。
 ///
-/// The alternate flag, `#`, adds a `0o` in front of the output.
+/// 替代旗標 `#` 在輸出前加上 `0o`。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
 /// # Examples
 ///
-/// Basic usage with `i32`:
+/// 與 `i32` 的基本用法：
 ///
 /// ```
 /// let x = 42; // 42 is '52' in octal
@@ -1237,7 +1202,7 @@ pub trait Display: PointeeSized {
 /// assert_eq!(format!("{:o}", -16), "37777777760");
 /// ```
 ///
-/// Implementing `Octal` on a type:
+/// 為型別實作 `Octal`：
 ///
 /// ```
 /// use std::fmt;
@@ -1265,22 +1230,22 @@ pub trait Octal: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// `b` formatting.
+/// `b` 格式化。
 ///
-/// The `Binary` trait should format its output as a number in binary.
+/// `Binary` 特徵應將其輸出格式化為二進位數字。
 ///
-/// For primitive signed integers ([`i8`] to [`i128`], and [`isize`]),
-/// negative values are formatted as the two’s complement representation.
+/// 對於基本有符號整數（[`i8`] 到 [`i128`]，以及 [`isize`]），
+/// 負值以二補數表示格式化。
 ///
-/// The alternate flag, `#`, adds a `0b` in front of the output.
+/// 替代旗標 `#` 在輸出前加上 `0b`。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
 /// # Examples
 ///
-/// Basic usage with [`i32`]:
+/// 與 [`i32`] 的基本用法：
 ///
 /// ```
 /// let x = 42; // 42 is '101010' in binary
@@ -1291,7 +1256,7 @@ pub trait Octal: PointeeSized {
 /// assert_eq!(format!("{:b}", -16), "11111111111111111111111111110000");
 /// ```
 ///
-/// Implementing `Binary` on a type:
+/// 為型別實作 `Binary`：
 ///
 /// ```
 /// use std::fmt;
@@ -1324,23 +1289,22 @@ pub trait Binary: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// `x` formatting.
+/// `x` 格式化。
 ///
-/// The `LowerHex` trait should format its output as a number in hexadecimal, with `a` through `f`
-/// in lower case.
+/// `LowerHex` 特徵應將其輸出格式化為十六進位數字，`a` 到 `f` 為小寫。
 ///
-/// For primitive signed integers (`i8` to `i128`, and `isize`),
-/// negative values are formatted as the two’s complement representation.
+/// 對於基本有符號整數（`i8` 到 `i128`，以及 `isize`），
+/// 負值以二補數表示格式化。
 ///
-/// The alternate flag, `#`, adds a `0x` in front of the output.
+/// 替代旗標 `#` 在輸出前加上 `0x`。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
 /// # Examples
 ///
-/// Basic usage with `i32`:
+/// 與 `i32` 的基本用法：
 ///
 /// ```
 /// let y = 42; // 42 is '2a' in hex
@@ -1351,7 +1315,7 @@ pub trait Binary: PointeeSized {
 /// assert_eq!(format!("{:x}", -16), "fffffff0");
 /// ```
 ///
-/// Implementing `LowerHex` on a type:
+/// 為型別實作 `LowerHex`：
 ///
 /// ```
 /// use std::fmt;
@@ -1379,23 +1343,22 @@ pub trait LowerHex: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// `X` formatting.
+/// `X` 格式化。
 ///
-/// The `UpperHex` trait should format its output as a number in hexadecimal, with `A` through `F`
-/// in upper case.
+/// `UpperHex` 特徵應將其輸出格式化為十六進位數字，`A` 到 `F` 為大寫。
 ///
-/// For primitive signed integers (`i8` to `i128`, and `isize`),
-/// negative values are formatted as the two’s complement representation.
+/// 對於基本有符號整數（`i8` 到 `i128`，以及 `isize`），
+/// 負值以二補數表示格式化。
 ///
-/// The alternate flag, `#`, adds a `0x` in front of the output.
+/// 替代旗標 `#` 在輸出前加上 `0x`。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
 /// # Examples
 ///
-/// Basic usage with `i32`:
+/// 與 `i32` 的基本用法：
 ///
 /// ```
 /// let y = 42; // 42 is '2A' in hex
@@ -1406,7 +1369,7 @@ pub trait LowerHex: PointeeSized {
 /// assert_eq!(format!("{:X}", -16), "FFFFFFF0");
 /// ```
 ///
-/// Implementing `UpperHex` on a type:
+/// 為型別實作 `UpperHex`：
 ///
 /// ```
 /// use std::fmt;
@@ -1434,26 +1397,26 @@ pub trait UpperHex: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// `p` formatting.
+/// `p` 格式化。
 ///
-/// The `Pointer` trait should format its output as a memory location. This is commonly presented
-/// as hexadecimal. For more information on formatters, see [the module-level documentation][module].
+/// `Pointer` 特徵應將其輸出格式化為記憶體位置。這通常以十六進位呈現。
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
-/// Printing of pointers is not a reliable way to discover how Rust programs are implemented.
-/// The act of reading an address changes the program itself, and may change how the data is represented
-/// in memory, and may affect which optimizations are applied to the code.
+/// 列印指標不是發現 Rust 程式如何實作的可靠方式。
+/// 讀取地址的行為本身會改變程式，可能改變資料在
+/// 記憶體中的表示方式，並可能影響應用於程式碼的優化。
 ///
-/// The printed pointer values are not guaranteed to be stable nor unique identifiers of objects.
-/// Rust allows moving values to different memory locations, and may reuse the same memory locations
-/// for different purposes.
+/// 列印的指標值不保證是穩定的或物件的唯一標識符。
+/// Rust 允許將值移動到不同的記憶體位置，並可能將相同的記憶體位置
+/// 重新用於不同目的。
 ///
-/// There is no guarantee that the printed value can be converted back to a pointer.
+/// 不保證列印的值可以轉換回指標。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
 /// # Examples
 ///
-/// Basic usage with `&i32`:
+/// 與 `&i32` 的基本用法：
 ///
 /// ```
 /// let x = &42;
@@ -1461,7 +1424,7 @@ pub trait UpperHex: PointeeSized {
 /// let address = format!("{x:p}"); // this produces something like '0x7f06092ac6d0'
 /// ```
 ///
-/// Implementing `Pointer` on a type:
+/// 為型別實作 `Pointer`：
 ///
 /// ```
 /// use std::fmt;
@@ -1493,17 +1456,17 @@ pub trait Pointer: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// `e` formatting.
+/// `e` 格式化。
 ///
-/// The `LowerExp` trait should format its output in scientific notation with a lower-case `e`.
+/// `LowerExp` 特徵應以科學記數法格式化其輸出，使用小寫 `e`。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
 /// # Examples
 ///
-/// Basic usage with `f64`:
+/// 與 `f64` 的基本用法：
 ///
 /// ```
 /// let x = 42.0; // 42.0 is '4.2e1' in scientific notation
@@ -1511,7 +1474,7 @@ pub trait Pointer: PointeeSized {
 /// assert_eq!(format!("{x:e}"), "4.2e1");
 /// ```
 ///
-/// Implementing `LowerExp` on a type:
+/// 為型別實作 `LowerExp`：
 ///
 /// ```
 /// use std::fmt;
@@ -1544,17 +1507,17 @@ pub trait LowerExp: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// `E` formatting.
+/// `E` 格式化。
 ///
-/// The `UpperExp` trait should format its output in scientific notation with an upper-case `E`.
+/// `UpperExp` 特徵應以科學記數法格式化其輸出，使用大寫 `E`。
 ///
-/// For more information on formatters, see [the module-level documentation][module].
+/// 有關格式化器的更多資訊，請參閱[模組層級文件][module]。
 ///
 /// [module]: ../../std/fmt/index.html
 ///
 /// # Examples
 ///
-/// Basic usage with `f64`:
+/// 與 `f64` 的基本用法：
 ///
 /// ```
 /// let x = 42.0; // 42.0 is '4.2E1' in scientific notation
@@ -1562,7 +1525,7 @@ pub trait LowerExp: PointeeSized {
 /// assert_eq!(format!("{x:E}"), "4.2E1");
 /// ```
 ///
-/// Implementing `UpperExp` on a type:
+/// 為型別實作 `UpperExp`：
 ///
 /// ```
 /// use std::fmt;
@@ -1595,15 +1558,13 @@ pub trait UpperExp: PointeeSized {
     fn fmt(&self, f: &mut Formatter<'_>) -> Result;
 }
 
-/// Takes an output stream and an `Arguments` struct that can be precompiled with
-/// the `format_args!` macro.
+/// 接受輸出串流和可用 `format_args!` 巨集預編譯的 `Arguments` 結構體。
 ///
-/// The arguments will be formatted according to the specified format string
-/// into the output stream provided.
+/// 參數將根據指定的格式字串格式化到提供的輸出串流中。
 ///
 /// # Examples
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::fmt;
@@ -1614,7 +1575,7 @@ pub trait UpperExp: PointeeSized {
 /// assert_eq!(output, "Hello world!");
 /// ```
 ///
-/// Please note that using [`write!`] might be preferable. Example:
+/// 請注意，使用 [`write!`] 可能更可取。範例：
 ///
 /// ```
 /// use std::fmt::Write;
@@ -1777,19 +1738,17 @@ impl<'a> Formatter<'a> {
     // Helper methods used for padding and processing formatting arguments that
     // all formatting traits can use.
 
-    /// Performs the correct padding for an integer which has already been
-    /// emitted into a str. The str should *not* contain the sign for the
-    /// integer, that will be added by this method.
+    /// 對已輸出到字串的整數執行正確的填充。字串不應*包含*整數的符號，
+    /// 符號將由此方法新增。
     ///
     /// # Arguments
     ///
-    /// * is_nonnegative - whether the original integer was either positive or zero.
-    /// * prefix - if the '#' character (Alternate) is provided, this
-    ///   is the prefix to put in front of the number.
-    /// * buf - the byte array that the number has been formatted into
+    /// * is_nonnegative - 原始整數是否為正數或零。
+    /// * prefix - 如果提供了 '#' 字元（替代），這是放在數字前面的前綴。
+    /// * buf - 數字已格式化到的位元組陣列
     ///
-    /// This function will correctly account for the flags provided as well as
-    /// the minimum width. It will not take precision into account.
+    /// 此函式將正確考慮提供的旗標以及
+    /// 最小寬度。它不考慮精度。
     ///
     /// # Examples
     ///
@@ -1876,18 +1835,15 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Takes a string slice and emits it to the internal buffer after applying
-    /// the relevant formatting flags specified.
+    /// 接受字串切片並在應用指定的相關格式化旗標後將其輸出到內部緩衝區。
     ///
-    /// The flags recognized for generic strings are:
+    /// 針對一般字串識別的旗標有：
     ///
-    /// * width - the minimum width of what to emit
-    /// * fill/align - what to emit and where to emit it if the string
-    ///                provided needs to be padded
-    /// * precision - the maximum length to emit, the string is truncated if it
-    ///               is longer than this length
+    /// * width - 要輸出的最小寬度
+    /// * fill/align - 如果提供的字串需要填充，要輸出什麼以及輸出到哪裡
+    /// * precision - 要輸出的最大長度，如果字串長於此長度則截斷
     ///
-    /// Notably this function ignores the `flag` parameters.
+    /// 值得注意的是，此函式忽略 `flag` 參數。
     ///
     /// # Examples
     ///
@@ -1944,10 +1900,9 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Writes the pre-padding and returns the unwritten post-padding.
+    /// 寫入前置填充並回傳未寫入的後置填充。
     ///
-    /// Callers are responsible for ensuring post-padding is written after the
-    /// thing that is being padded.
+    /// 呼叫者負責確保在被填充的內容之後寫入後置填充。
     pub(crate) fn padding(
         &mut self,
         padding: u16,
@@ -1969,14 +1924,14 @@ impl<'a> Formatter<'a> {
         Ok(PostPadding::new(fill, padding - padding_left))
     }
 
-    /// Takes the formatted parts and applies the padding.
+    /// 接受格式化的部分並應用填充。
     ///
-    /// Assumes that the caller already has rendered the parts with required precision,
-    /// so that `self.precision` can be ignored.
+    /// 假設呼叫者已以所需精度渲染部分，
+    /// 因此可以忽略 `self.precision`。
     ///
     /// # Safety
     ///
-    /// Any `numfmt::Part::Copy` parts in `formatted` must contain valid UTF-8.
+    /// `formatted` 中的任何 `numfmt::Part::Copy` 部分必須包含有效的 UTF-8。
     unsafe fn pad_formatted_parts(&mut self, formatted: &numfmt::Formatted<'_>) -> Result {
         if self.options.width == 0 {
             // this is the common case and we take a shortcut
@@ -2020,7 +1975,7 @@ impl<'a> Formatter<'a> {
 
     /// # Safety
     ///
-    /// Any `numfmt::Part::Copy` parts in `formatted` must contain valid UTF-8.
+    /// `formatted` 中的任何 `numfmt::Part::Copy` 部分必須包含有效的 UTF-8。
     unsafe fn write_formatted_parts(&mut self, formatted: &numfmt::Formatted<'_>) -> Result {
         unsafe fn write_bytes(buf: &mut dyn Write, s: &[u8]) -> Result {
             // SAFETY: This is used for `numfmt::Part::Num` and `numfmt::Part::Copy`.
@@ -2067,8 +2022,7 @@ impl<'a> Formatter<'a> {
         Ok(())
     }
 
-    /// Writes some data to the underlying buffer contained within this
-    /// formatter.
+    /// 將一些資料寫入此格式化器包含的底層緩衝區。
     ///
     /// # Examples
     ///
@@ -2093,12 +2047,11 @@ impl<'a> Formatter<'a> {
         self.buf.write_str(data)
     }
 
-    /// Glue for usage of the [`write!`] macro with implementors of this trait.
+    /// 用於在此特徵的實作者上使用 [`write!`] 巨集的黏合程式碼。
     ///
-    /// This method should generally not be invoked manually, but rather through
-    /// the [`write!`] macro itself.
+    /// 此方法通常不應手動呼叫，而應透過 [`write!`] 巨集本身來呼叫。
     ///
-    /// Writes some formatted information into this instance.
+    /// 將一些格式化資訊寫入此實例。
     ///
     /// # Examples
     ///
@@ -2126,7 +2079,7 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Returns flags for formatting.
+    /// 回傳格式化旗標。
     #[must_use]
     #[stable(feature = "rust1", since = "1.0.0")]
     #[deprecated(
@@ -2140,7 +2093,7 @@ impl<'a> Formatter<'a> {
         self.options.flags >> 21 & 0x3F
     }
 
-    /// Returns the character used as 'fill' whenever there is alignment.
+    /// 回傳在有對齊時用作「填充」的字元。
     ///
     /// # Examples
     ///
@@ -2173,7 +2126,7 @@ impl<'a> Formatter<'a> {
         self.options.get_fill()
     }
 
-    /// Returns a flag indicating what form of alignment was requested.
+    /// 回傳指示請求了哪種對齊形式的旗標。
     ///
     /// # Examples
     ///
@@ -2208,7 +2161,7 @@ impl<'a> Formatter<'a> {
         self.options.get_align()
     }
 
-    /// Returns the optionally specified integer width that the output should be.
+    /// 回傳可選指定的輸出應有的整數寬度。
     ///
     /// # Examples
     ///
@@ -2242,8 +2195,8 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Returns the optionally specified precision for numeric types.
-    /// Alternatively, the maximum width for string types.
+    /// 回傳數字型別的可選精度。
+    /// 或者，字串型別的最大寬度。
     ///
     /// # Examples
     ///
@@ -2277,7 +2230,7 @@ impl<'a> Formatter<'a> {
         }
     }
 
-    /// Determines if the `+` flag was specified.
+    /// 判斷是否指定了 `+` 旗標。
     ///
     /// # Examples
     ///
@@ -2309,7 +2262,7 @@ impl<'a> Formatter<'a> {
         self.options.flags & flags::SIGN_PLUS_FLAG != 0
     }
 
-    /// Determines if the `-` flag was specified.
+    /// 判斷是否指定了 `-` 旗標。
     ///
     /// # Examples
     ///
@@ -2338,7 +2291,7 @@ impl<'a> Formatter<'a> {
         self.options.flags & flags::SIGN_MINUS_FLAG != 0
     }
 
-    /// Determines if the `#` flag was specified.
+    /// 判斷是否指定了 `#` 旗標。
     ///
     /// # Examples
     ///
@@ -2366,7 +2319,7 @@ impl<'a> Formatter<'a> {
         self.options.flags & flags::ALTERNATE_FLAG != 0
     }
 
-    /// Determines if the `0` flag was specified.
+    /// 判斷是否指定了 `0` 旗標。
     ///
     /// # Examples
     ///
@@ -2401,8 +2354,8 @@ impl<'a> Formatter<'a> {
         self.options.flags & flags::DEBUG_UPPER_HEX_FLAG != 0
     }
 
-    /// Creates a [`DebugStruct`] builder designed to assist with creation of
-    /// [`fmt::Debug`] implementations for structs.
+    /// 建立 [`DebugStruct`] 建構器，旨在協助建立結構體的
+    /// [`fmt::Debug`] 實作。
     ///
     /// [`fmt::Debug`]: self::Debug
     ///
@@ -2442,9 +2395,9 @@ impl<'a> Formatter<'a> {
         builders::debug_struct_new(self, name)
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_struct_fields_finish` is more general, but this is
-    /// faster for 1 field.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_struct_fields_finish` 更通用，但此方法
+    /// 對 1 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_struct_field1_finish<'b>(
@@ -2458,9 +2411,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_struct_fields_finish` is more general, but this is
-    /// faster for 2 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_struct_fields_finish` 更通用，但此方法
+    /// 對 2 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_struct_field2_finish<'b>(
@@ -2477,9 +2430,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_struct_fields_finish` is more general, but this is
-    /// faster for 3 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_struct_fields_finish` 更通用，但此方法
+    /// 對 3 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_struct_field3_finish<'b>(
@@ -2499,9 +2452,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_struct_fields_finish` is more general, but this is
-    /// faster for 4 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_struct_fields_finish` 更通用，但此方法
+    /// 對 4 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_struct_field4_finish<'b>(
@@ -2524,9 +2477,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_struct_fields_finish` is more general, but this is
-    /// faster for 5 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_struct_fields_finish` 更通用，但此方法
+    /// 對 5 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_struct_field5_finish<'b>(
@@ -2552,8 +2505,8 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller binaries.
-    /// For the cases not covered by `debug_struct_field[12345]_finish`.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小二進位檔案。
+    /// 用於 `debug_struct_field[12345]_finish` 未涵蓋的情況。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_struct_fields_finish<'b>(
@@ -2570,8 +2523,8 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Creates a `DebugTuple` builder designed to assist with creation of
-    /// `fmt::Debug` implementations for tuple structs.
+    /// 建立 `DebugTuple` 建構器，旨在協助建立元組結構體的
+    /// `fmt::Debug` 實作。
     ///
     /// # Examples
     ///
@@ -2601,9 +2554,9 @@ impl<'a> Formatter<'a> {
         builders::debug_tuple_new(self, name)
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_tuple_fields_finish` is more general, but this is faster
-    /// for 1 field.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_tuple_fields_finish` 更通用，但此方法
+    /// 對 1 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_tuple_field1_finish<'b>(&'b mut self, name: &str, value1: &dyn Debug) -> Result {
@@ -2612,9 +2565,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_tuple_fields_finish` is more general, but this is faster
-    /// for 2 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_tuple_fields_finish` 更通用，但此方法
+    /// 對 2 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_tuple_field2_finish<'b>(
@@ -2629,9 +2582,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_tuple_fields_finish` is more general, but this is faster
-    /// for 3 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_tuple_fields_finish` 更通用，但此方法
+    /// 對 3 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_tuple_field3_finish<'b>(
@@ -2648,9 +2601,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_tuple_fields_finish` is more general, but this is faster
-    /// for 4 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_tuple_fields_finish` 更通用，但此方法
+    /// 對 4 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_tuple_field4_finish<'b>(
@@ -2669,9 +2622,9 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. `debug_tuple_fields_finish` is more general, but this is faster
-    /// for 5 fields.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。`debug_tuple_fields_finish` 更通用，但此方法
+    /// 對 5 個欄位更快。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_tuple_field5_finish<'b>(
@@ -2692,8 +2645,8 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Shrinks `derive(Debug)` code, for faster compilation and smaller
-    /// binaries. For the cases not covered by `debug_tuple_field[12345]_finish`.
+    /// 縮減 `derive(Debug)` 程式碼，以加快編譯速度並縮小
+    /// 二進位檔案。用於 `debug_tuple_field[12345]_finish` 未涵蓋的情況。
     #[doc(hidden)]
     #[unstable(feature = "fmt_helpers_for_derive", issue = "none")]
     pub fn debug_tuple_fields_finish<'b>(
@@ -2708,8 +2661,8 @@ impl<'a> Formatter<'a> {
         builder.finish()
     }
 
-    /// Creates a `DebugList` builder designed to assist with creation of
-    /// `fmt::Debug` implementations for list-like structures.
+    /// 建立 `DebugList` 建構器，旨在協助建立類列表結構的
+    /// `fmt::Debug` 實作。
     ///
     /// # Examples
     ///
@@ -2731,8 +2684,8 @@ impl<'a> Formatter<'a> {
         builders::debug_list_new(self)
     }
 
-    /// Creates a `DebugSet` builder designed to assist with creation of
-    /// `fmt::Debug` implementations for set-like structures.
+    /// 建立 `DebugSet` 建構器，旨在協助建立類集合結構的
+    /// `fmt::Debug` 實作。
     ///
     /// # Examples
     ///
@@ -2752,8 +2705,8 @@ impl<'a> Formatter<'a> {
     ///
     /// [`format_args!`]: crate::format_args
     ///
-    /// In this more complex example, we use [`format_args!`] and `.debug_set()`
-    /// to build a list of match arms:
+    /// 在這個更複雜的範例中，我們使用 [`format_args!`] 和 `.debug_set()`
+    /// 來建立匹配臂列表：
     ///
     /// ```rust
     /// use std::fmt;
@@ -2789,8 +2742,8 @@ impl<'a> Formatter<'a> {
         builders::debug_set_new(self)
     }
 
-    /// Creates a `DebugMap` builder designed to assist with creation of
-    /// `fmt::Debug` implementations for map-like structures.
+    /// 建立 `DebugMap` 建構器，旨在協助建立類映射結構的
+    /// `fmt::Debug` 實作。
     ///
     /// # Examples
     ///
@@ -2815,13 +2768,13 @@ impl<'a> Formatter<'a> {
         builders::debug_map_new(self)
     }
 
-    /// Returns the sign of this formatter (`+` or `-`).
+    /// 回傳此格式化器的符號（`+` 或 `-`）。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn sign(&self) -> Option<Sign> {
         self.options.get_sign()
     }
 
-    /// Returns the formatting options this formatter corresponds to.
+    /// 回傳此格式化器對應的格式化選項。
     #[unstable(feature = "formatting_options", issue = "118117")]
     pub const fn options(&self) -> FormattingOptions {
         self.options
@@ -3000,12 +2953,12 @@ impl<T: PointeeSized> Pointer for *const T {
     }
 }
 
-/// Since the formatting will be identical for all pointer types, uses a
-/// non-monomorphized implementation for the actual formatting to reduce the
-/// amount of codegen work needed.
+/// 由於所有指標型別的格式化將完全相同，使用
+/// 非單型化實作來進行實際格式化，以減少
+/// 所需的程式碼生成工作量。
 ///
-/// This uses `ptr_addr: usize` and not `ptr: *const ()` to be able to use this for
-/// `fn(...) -> ...` without using [problematic] "Oxford Casts".
+/// 這使用 `ptr_addr: usize` 而非 `ptr: *const ()`，以便能夠在
+/// 不使用[有問題的][problematic] "Oxford Casts" 的情況下用於 `fn(...) -> ...`。
 ///
 /// [problematic]: https://github.com/rust-lang/rust/issues/95489
 pub(crate) fn pointer_fmt_inner(ptr_addr: usize, f: &mut Formatter<'_>) -> Result {

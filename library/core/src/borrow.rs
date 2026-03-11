@@ -1,44 +1,37 @@
-//! Utilities for working with borrowed data.
+//! 處理借用資料的工具。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
-/// A trait for borrowing data.
+/// 用於借用資料的特徵。
 ///
-/// In Rust, it is common to provide different representations of a type for
-/// different use cases. For instance, storage location and management for a
-/// value can be specifically chosen as appropriate for a particular use via
-/// pointer types such as [`Box<T>`] or [`Rc<T>`]. Beyond these generic
-/// wrappers that can be used with any type, some types provide optional
-/// facets providing potentially costly functionality. An example for such a
-/// type is [`String`] which adds the ability to extend a string to the basic
-/// [`str`]. This requires keeping additional information unnecessary for a
-/// simple, immutable string.
+/// 在 Rust 中，為同一型別在不同使用場景提供不同的表示方式是很常見的。
+/// 例如，值的儲存位置和管理方式可以透過指標型別（如
+/// [`Box<T>`] 或 [`Rc<T>`]）針對特定用途進行選擇。除了這些可用於任何型別的
+/// 通用包裝器之外，某些型別還提供了可能代價高昂的可選功能。
+/// [`String`] 就是此類型別的一個例子，它在基本的 [`str`] 之上
+/// 新增了擴展字串的能力，這需要保留對於簡單、不可變字串而言不必要的額外資訊。
 ///
-/// These types provide access to the underlying data through references
-/// to the type of that data. They are said to be ‘borrowed as’ that type.
-/// For instance, a [`Box<T>`] can be borrowed as `T` while a [`String`]
-/// can be borrowed as `str`.
+/// 這些型別透過對其資料型別的參考來提供對底層資料的存取。
+/// 它們被稱為「借用為」該型別。
+/// 例如，[`Box<T>`] 可以借用為 `T`，而 [`String`]
+/// 可以借用為 `str`。
 ///
-/// Types express that they can be borrowed as some type `T` by implementing
-/// `Borrow<T>`, providing a reference to a `T` in the trait’s
-/// [`borrow`] method. A type is free to borrow as several different types.
-/// If it wishes to mutably borrow as the type, allowing the underlying data
-/// to be modified, it can additionally implement [`BorrowMut<T>`].
+/// 型別透過實作 `Borrow<T>` 來表達它們可以借用為某個型別 `T`，
+/// 在特徵的 [`borrow`] 方法中提供對 `T` 的參考。一個型別可以自由地
+/// 借用為多種不同型別。
+/// 若它希望以可變方式借用為該型別（允許修改底層資料），
+/// 還可以額外實作 [`BorrowMut<T>`]。
 ///
-/// Further, when providing implementations for additional traits, it needs
-/// to be considered whether they should behave identically to those of the
-/// underlying type as a consequence of acting as a representation of that
-/// underlying type. Generic code typically uses `Borrow<T>` when it relies
-/// on the identical behavior of these additional trait implementations.
-/// These traits will likely appear as additional trait bounds.
+/// 此外，在為額外特徵提供實作時，需要考慮它們是否應該
+/// 與底層型別的行為相同（作為對底層型別的表示而言）。
+/// 泛型程式碼在依賴這些額外特徵實作的相同行為時，通常使用 `Borrow<T>`。
+/// 這些特徵很可能作為額外的特徵約束出現。
 ///
-/// In particular `Eq`, `Ord` and `Hash` must be equivalent for
-/// borrowed and owned values: `x.borrow() == y.borrow()` should give the
-/// same result as `x == y`.
+/// 特別地，`Eq`、`Ord` 和 `Hash` 對於借用值和擁有值必須是等效的：
+/// `x.borrow() == y.borrow()` 的結果應與 `x == y` 相同。
 ///
-/// If generic code merely needs to work for all types that can
-/// provide a reference to related type `T`, it is often better to use
-/// [`AsRef<T>`] as more types can safely implement it.
+/// 若泛型程式碼只需要對所有可以提供相關型別 `T` 參考的型別有效，
+/// 使用 [`AsRef<T>`] 通常更好，因為更多型別可以安全地實作它。
 ///
 /// [`Box<T>`]: ../../std/boxed/struct.Box.html
 /// [`Mutex<T>`]: ../../std/sync/struct.Mutex.html
@@ -48,16 +41,13 @@
 ///
 /// # Examples
 ///
-/// As a data collection, [`HashMap<K, V>`] owns both keys and values. If
-/// the key’s actual data is wrapped in a managing type of some kind, it
-/// should, however, still be possible to search for a value using a
-/// reference to the key’s data. For instance, if the key is a string, then
-/// it is likely stored with the hash map as a [`String`], while it should
-/// be possible to search using a [`&str`][`str`]. Thus, `insert` needs to
-/// operate on a `String` while `get` needs to be able to use a `&str`.
+/// 作為資料集合，[`HashMap<K, V>`] 同時擁有鍵和值。若鍵的實際資料
+/// 被某種管理型別包裝，仍然應該可以使用對鍵資料的參考來搜尋值。
+/// 例如，若鍵是字串，它可能以 [`String`] 的形式儲存在雜湊映射中，
+/// 但應該可以使用 [`&str`][`str`] 進行搜尋。因此，`insert` 需要
+/// 操作 `String`，而 `get` 需要能夠使用 `&str`。
 ///
-/// Slightly simplified, the relevant parts of `HashMap<K, V>` look like
-/// this:
+/// 以下是 `HashMap<K, V>` 相關部分的簡化版本：
 ///
 /// ```
 /// use std::borrow::Borrow;
@@ -87,33 +77,27 @@
 /// }
 /// ```
 ///
-/// The entire hash map is generic over a key type `K`. Because these keys
-/// are stored with the hash map, this type has to own the key’s data.
-/// When inserting a key-value pair, the map is given such a `K` and needs
-/// to find the correct hash bucket and check if the key is already present
-/// based on that `K`. It therefore requires `K: Hash + Eq`.
+/// 整個雜湊映射對鍵型別 `K` 是泛型的。因為這些鍵儲存在雜湊映射中，
+/// 此型別必須擁有鍵的資料。在插入鍵值對時，映射接收這樣的 `K`，
+/// 並需要根據 `K` 找到正確的雜湊桶並檢查鍵是否已存在。
+/// 因此它要求 `K: Hash + Eq`。
 ///
-/// When searching for a value in the map, however, having to provide a
-/// reference to a `K` as the key to search for would require to always
-/// create such an owned value. For string keys, this would mean a `String`
-/// value needs to be created just for the search for cases where only a
-/// `str` is available.
+/// 然而，在映射中搜尋值時，若必須提供 `K` 的參考作為搜尋鍵，
+/// 則每次都需要建立這樣一個擁有的值。對於字串鍵，這意味著
+/// 在只有 `str` 可用的情況下，需要為了搜尋而建立一個 `String` 值。
 ///
-/// Instead, the `get` method is generic over the type of the underlying key
-/// data, called `Q` in the method signature above. It states that `K`
-/// borrows as a `Q` by requiring that `K: Borrow<Q>`. By additionally
-/// requiring `Q: Hash + Eq`, it signals the requirement that `K` and `Q`
-/// have implementations of the `Hash` and `Eq` traits that produce identical
-/// results.
+/// 相反地，`get` 方法對底層鍵資料的型別（在上面方法簽名中稱為 `Q`）是泛型的。
+/// 它透過要求 `K: Borrow<Q>` 來表明 `K` 可以借用為 `Q`。
+/// 透過額外要求 `Q: Hash + Eq`，它表明 `K` 和 `Q`
+/// 的 `Hash` 和 `Eq` 特徵實作產生相同的結果。
 ///
-/// The implementation of `get` relies in particular on identical
-/// implementations of `Hash` by determining the key’s hash bucket by calling
-/// `Hash::hash` on the `Q` value even though it inserted the key based on
-/// the hash value calculated from the `K` value.
+/// `get` 的實作特別依賴 `Hash` 的相同實作：
+/// 它透過對 `Q` 值呼叫 `Hash::hash` 來確定鍵的雜湊桶，
+/// 即使插入鍵時是基於從 `K` 值計算的雜湊值。
 ///
-/// As a consequence, the hash map breaks if a `K` wrapping a `Q` value
-/// produces a different hash than `Q`. For instance, imagine you have a
-/// type that wraps a string but compares ASCII letters ignoring their case:
+/// 因此，若包裝 `Q` 值的 `K` 產生的雜湊值與 `Q` 不同，
+/// 雜湊映射就會出錯。例如，假設你有一個包裝字串但
+/// 比較 ASCII 字母時忽略大小寫的型別：
 ///
 /// ```
 /// pub struct CaseInsensitiveString(String);
@@ -127,8 +111,8 @@
 /// impl Eq for CaseInsensitiveString { }
 /// ```
 ///
-/// Because two equal values need to produce the same hash value, the
-/// implementation of `Hash` needs to ignore ASCII case, too:
+/// 因為兩個相等的值需要產生相同的雜湊值，
+/// `Hash` 的實作也需要忽略 ASCII 大小寫：
 ///
 /// ```
 /// # use std::hash::{Hash, Hasher};
@@ -142,12 +126,12 @@
 /// }
 /// ```
 ///
-/// Can `CaseInsensitiveString` implement `Borrow<str>`? It certainly can
-/// provide a reference to a string slice via its contained owned string.
-/// But because its `Hash` implementation differs, it behaves differently
-/// from `str` and therefore must not, in fact, implement `Borrow<str>`.
-/// If it wants to allow others access to the underlying `str`, it can do
-/// that via `AsRef<str>` which doesn’t carry any extra requirements.
+/// `CaseInsensitiveString` 可以實作 `Borrow<str>` 嗎？它確實可以
+/// 透過其包含的擁有字串提供對字串切片的參考。
+/// 但因為它的 `Hash` 實作不同，它的行為與 `str` 不同，
+/// 因此實際上不得實作 `Borrow<str>`。
+/// 若它想讓其他人存取底層的 `str`，可以透過
+/// `AsRef<str>` 來實現，後者不帶任何額外要求。
 ///
 /// [`Hash`]: crate::hash::Hash
 /// [`HashMap<K, V>`]: ../../std/collections/struct.HashMap.html
@@ -156,7 +140,7 @@
 #[rustc_diagnostic_item = "Borrow"]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait Borrow<Borrowed: ?Sized> {
-    /// Immutably borrows from an owned value.
+    /// 從擁有的值進行不可變借用。
     ///
     /// # Examples
     ///
@@ -179,16 +163,16 @@ pub const trait Borrow<Borrowed: ?Sized> {
     fn borrow(&self) -> &Borrowed;
 }
 
-/// A trait for mutably borrowing data.
+/// 用於可變借用資料的特徵。
 ///
-/// As a companion to [`Borrow<T>`] this trait allows a type to borrow as
-/// an underlying type by providing a mutable reference. See [`Borrow<T>`]
-/// for more information on borrowing as another type.
+/// 作為 [`Borrow<T>`] 的配套，此特徵允許型別透過提供可變參考
+/// 來借用為底層型別。關於借用為另一個型別的更多資訊，
+/// 請參閱 [`Borrow<T>`]。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "BorrowMut"]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait BorrowMut<Borrowed: ?Sized>: [const] Borrow<Borrowed> {
-    /// Mutably borrows from an owned value.
+    /// 從擁有的值進行可變借用。
     ///
     /// # Examples
     ///

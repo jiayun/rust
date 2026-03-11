@@ -50,12 +50,11 @@ impl fmt::Write for PadAdapter<'_, '_> {
     }
 }
 
-/// A struct to help with [`fmt::Debug`](Debug) implementations.
+/// 用於輔助 [`fmt::Debug`](Debug) 實作的結構體。
 ///
-/// This is useful when you wish to output a formatted struct as a part of your
-/// [`Debug::fmt`] implementation.
+/// 當您希望在 [`Debug::fmt`] 實作中輸出格式化的結構體時，此結構體非常有用。
 ///
-/// This can be constructed by the [`Formatter::debug_struct`] method.
+/// 可由 [`Formatter::debug_struct`] 方法建構。
 ///
 /// # Examples
 ///
@@ -100,7 +99,7 @@ pub(super) fn debug_struct_new<'a, 'b>(
 }
 
 impl<'a, 'b: 'a> DebugStruct<'a, 'b> {
-    /// Adds a new field to the generated struct output.
+    /// 向生成的結構體輸出添加新欄位。
     ///
     /// # Examples
     ///
@@ -133,10 +132,9 @@ impl<'a, 'b: 'a> DebugStruct<'a, 'b> {
         self.field_with(name, |f| value.fmt(f))
     }
 
-    /// Adds a new field to the generated struct output.
+    /// 向生成的結構體輸出添加新欄位。
     ///
-    /// This method is equivalent to [`DebugStruct::field`], but formats the
-    /// value using a provided closure rather than by calling [`Debug::fmt`].
+    /// 此方法等同於 [`DebugStruct::field`]，但使用提供的閉包而非呼叫 [`Debug::fmt`] 來格式化值。
     #[unstable(feature = "debug_closure_helpers", issue = "117729")]
     pub fn field_with<F>(&mut self, name: &str, value_fmt: F) -> &mut Self
     where
@@ -167,8 +165,7 @@ impl<'a, 'b: 'a> DebugStruct<'a, 'b> {
         self
     }
 
-    /// Marks the struct as non-exhaustive, indicating to the reader that there are some other
-    /// fields that are not shown in the debug representation.
+    /// 將結構體標記為非窮舉，向讀者表示除錯表示中有些欄位未顯示。
     ///
     /// # Examples
     ///
@@ -213,7 +210,7 @@ impl<'a, 'b: 'a> DebugStruct<'a, 'b> {
         self.result
     }
 
-    /// Finishes output and returns any error encountered.
+    /// 完成輸出並回傳遇到的任何錯誤。
     ///
     /// # Examples
     ///
@@ -255,12 +252,11 @@ impl<'a, 'b: 'a> DebugStruct<'a, 'b> {
     }
 }
 
-/// A struct to help with [`fmt::Debug`](Debug) implementations.
+/// 用於輔助 [`fmt::Debug`](Debug) 實作的結構體。
 ///
-/// This is useful when you wish to output a formatted tuple as a part of your
-/// [`Debug::fmt`] implementation.
+/// 當您希望在 [`Debug::fmt`] 實作中輸出格式化的元組時，此結構體非常有用。
 ///
-/// This can be constructed by the [`Formatter::debug_tuple`] method.
+/// 可由 [`Formatter::debug_tuple`] 方法建構。
 ///
 /// # Examples
 ///
@@ -302,7 +298,7 @@ pub(super) fn debug_tuple_new<'a, 'b>(
 }
 
 impl<'a, 'b: 'a> DebugTuple<'a, 'b> {
-    /// Adds a new field to the generated tuple struct output.
+    /// 向生成的元組結構體輸出添加新欄位。
     ///
     /// # Examples
     ///
@@ -330,10 +326,9 @@ impl<'a, 'b: 'a> DebugTuple<'a, 'b> {
         self.field_with(|f| value.fmt(f))
     }
 
-    /// Adds a new field to the generated tuple struct output.
+    /// 向生成的元組結構體輸出添加新欄位。
     ///
-    /// This method is equivalent to [`DebugTuple::field`], but formats the
-    /// value using a provided closure rather than by calling [`Debug::fmt`].
+    /// 此方法等同於 [`DebugTuple::field`]，但使用提供的閉包而非呼叫 [`Debug::fmt`] 來格式化值。
     #[unstable(feature = "debug_closure_helpers", issue = "117729")]
     pub fn field_with<F>(&mut self, value_fmt: F) -> &mut Self
     where
@@ -360,8 +355,7 @@ impl<'a, 'b: 'a> DebugTuple<'a, 'b> {
         self
     }
 
-    /// Marks the tuple struct as non-exhaustive, indicating to the reader that there are some
-    /// other fields that are not shown in the debug representation.
+    /// 將元組結構體標記為非窮舉，向讀者表示除錯表示中有些其他欄位未顯示。
     ///
     /// # Examples
     ///
@@ -403,7 +397,7 @@ impl<'a, 'b: 'a> DebugTuple<'a, 'b> {
         self.result
     }
 
-    /// Finishes output and returns any error encountered.
+    /// 完成輸出並回傳遇到的任何錯誤。
     ///
     /// # Examples
     ///
@@ -445,7 +439,7 @@ impl<'a, 'b: 'a> DebugTuple<'a, 'b> {
     }
 }
 
-/// A helper used to print list-like items with no special formatting.
+/// 用於列印無特殊格式的類列表項目的輔助結構體。
 struct DebugInner<'a, 'b: 'a> {
     fmt: &'a mut fmt::Formatter<'b>,
     result: fmt::Result,
@@ -483,12 +477,11 @@ impl<'a, 'b: 'a> DebugInner<'a, 'b> {
     }
 }
 
-/// A struct to help with [`fmt::Debug`](Debug) implementations.
+/// 用於輔助 [`fmt::Debug`](Debug) 實作的結構體。
 ///
-/// This is useful when you wish to output a formatted set of items as a part
-/// of your [`Debug::fmt`] implementation.
+/// 當您希望在 [`Debug::fmt`] 實作中輸出格式化的項目集合時，此結構體非常有用。
 ///
-/// This can be constructed by the [`Formatter::debug_set`] method.
+/// 可由 [`Formatter::debug_set`] 方法建構。
 ///
 /// # Examples
 ///
@@ -521,7 +514,7 @@ pub(super) fn debug_set_new<'a, 'b>(fmt: &'a mut fmt::Formatter<'b>) -> DebugSet
 }
 
 impl<'a, 'b: 'a> DebugSet<'a, 'b> {
-    /// Adds a new entry to the set output.
+    /// 向集合輸出添加新條目。
     ///
     /// # Examples
     ///
@@ -550,10 +543,9 @@ impl<'a, 'b: 'a> DebugSet<'a, 'b> {
         self
     }
 
-    /// Adds a new entry to the set output.
+    /// 向集合輸出添加新條目。
     ///
-    /// This method is equivalent to [`DebugSet::entry`], but formats the
-    /// entry using a provided closure rather than by calling [`Debug::fmt`].
+    /// 此方法等同於 [`DebugSet::entry`]，但使用提供的閉包而非呼叫 [`Debug::fmt`] 來格式化條目。
     #[unstable(feature = "debug_closure_helpers", issue = "117729")]
     pub fn entry_with<F>(&mut self, entry_fmt: F) -> &mut Self
     where
@@ -563,7 +555,7 @@ impl<'a, 'b: 'a> DebugSet<'a, 'b> {
         self
     }
 
-    /// Adds the contents of an iterator of entries to the set output.
+    /// 將迭代器中條目的內容添加到集合輸出。
     ///
     /// # Examples
     ///
@@ -598,8 +590,7 @@ impl<'a, 'b: 'a> DebugSet<'a, 'b> {
         self
     }
 
-    /// Marks the set as non-exhaustive, indicating to the reader that there are some other
-    /// elements that are not shown in the debug representation.
+    /// 將集合標記為非窮舉，向讀者表示除錯表示中有些其他元素未顯示。
     ///
     /// # Examples
     ///
@@ -646,7 +637,7 @@ impl<'a, 'b: 'a> DebugSet<'a, 'b> {
         self.inner.result
     }
 
-    /// Finishes output and returns any error encountered.
+    /// 完成輸出並回傳遇到的任何錯誤。
     ///
     /// # Examples
     ///
@@ -675,12 +666,11 @@ impl<'a, 'b: 'a> DebugSet<'a, 'b> {
     }
 }
 
-/// A struct to help with [`fmt::Debug`](Debug) implementations.
+/// 用於輔助 [`fmt::Debug`](Debug) 實作的結構體。
 ///
-/// This is useful when you wish to output a formatted list of items as a part
-/// of your [`Debug::fmt`] implementation.
+/// 當您希望在 [`Debug::fmt`] 實作中輸出格式化的項目列表時，此結構體非常有用。
 ///
-/// This can be constructed by the [`Formatter::debug_list`] method.
+/// 可由 [`Formatter::debug_list`] 方法建構。
 ///
 /// # Examples
 ///
@@ -713,7 +703,7 @@ pub(super) fn debug_list_new<'a, 'b>(fmt: &'a mut fmt::Formatter<'b>) -> DebugLi
 }
 
 impl<'a, 'b: 'a> DebugList<'a, 'b> {
-    /// Adds a new entry to the list output.
+    /// 向列表輸出添加新條目。
     ///
     /// # Examples
     ///
@@ -742,10 +732,9 @@ impl<'a, 'b: 'a> DebugList<'a, 'b> {
         self
     }
 
-    /// Adds a new entry to the list output.
+    /// 向列表輸出添加新條目。
     ///
-    /// This method is equivalent to [`DebugList::entry`], but formats the
-    /// entry using a provided closure rather than by calling [`Debug::fmt`].
+    /// 此方法等同於 [`DebugList::entry`]，但使用提供的閉包而非呼叫 [`Debug::fmt`] 來格式化條目。
     #[unstable(feature = "debug_closure_helpers", issue = "117729")]
     pub fn entry_with<F>(&mut self, entry_fmt: F) -> &mut Self
     where
@@ -755,7 +744,7 @@ impl<'a, 'b: 'a> DebugList<'a, 'b> {
         self
     }
 
-    /// Adds the contents of an iterator of entries to the list output.
+    /// 將迭代器中條目的內容添加到列表輸出。
     ///
     /// # Examples
     ///
@@ -790,8 +779,7 @@ impl<'a, 'b: 'a> DebugList<'a, 'b> {
         self
     }
 
-    /// Marks the list as non-exhaustive, indicating to the reader that there are some other
-    /// elements that are not shown in the debug representation.
+    /// 將列表標記為非窮舉，向讀者表示除錯表示中有些其他元素未顯示。
     ///
     /// # Examples
     ///
@@ -837,7 +825,7 @@ impl<'a, 'b: 'a> DebugList<'a, 'b> {
         })
     }
 
-    /// Finishes output and returns any error encountered.
+    /// 完成輸出並回傳遇到的任何錯誤。
     ///
     /// # Examples
     ///
@@ -866,12 +854,11 @@ impl<'a, 'b: 'a> DebugList<'a, 'b> {
     }
 }
 
-/// A struct to help with [`fmt::Debug`](Debug) implementations.
+/// 用於輔助 [`fmt::Debug`](Debug) 實作的結構體。
 ///
-/// This is useful when you wish to output a formatted map as a part of your
-/// [`Debug::fmt`] implementation.
+/// 當您希望在 [`Debug::fmt`] 實作中輸出格式化的映射時，此結構體非常有用。
 ///
-/// This can be constructed by the [`Formatter::debug_map`] method.
+/// 可由 [`Formatter::debug_map`] 方法建構。
 ///
 /// # Examples
 ///
@@ -909,7 +896,7 @@ pub(super) fn debug_map_new<'a, 'b>(fmt: &'a mut fmt::Formatter<'b>) -> DebugMap
 }
 
 impl<'a, 'b: 'a> DebugMap<'a, 'b> {
-    /// Adds a new entry to the map output.
+    /// 向映射輸出新增一個條目。
     ///
     /// # Examples
     ///
@@ -936,16 +923,16 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
         self.key(key).value(value)
     }
 
-    /// Adds the key part of a new entry to the map output.
+    /// 向映射輸出新增新條目的鍵部分。
     ///
-    /// This method, together with `value`, is an alternative to `entry` that
-    /// can be used when the complete entry isn't known upfront. Prefer the `entry`
-    /// method when it's possible to use.
+    /// 此方法與 `value` 一起，是 `entry` 的替代方案，
+    /// 可在事先不知道完整條目時使用。若能使用 `entry`
+    /// 方法則優先使用之。
     ///
     /// # Panics
     ///
-    /// `key` must be called before `value` and each call to `key` must be followed
-    /// by a corresponding call to `value`. Otherwise this method will panic.
+    /// `key` 必須在 `value` 之前呼叫，且每次呼叫 `key` 後必須緊接著
+    /// 對應的 `value` 呼叫。否則此方法會 panic。
     ///
     /// # Examples
     ///
@@ -972,10 +959,10 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
         self.key_with(|f| key.fmt(f))
     }
 
-    /// Adds the key part of a new entry to the map output.
+    /// 向映射輸出新增新條目的鍵部分。
     ///
-    /// This method is equivalent to [`DebugMap::key`], but formats the
-    /// key using a provided closure rather than by calling [`Debug::fmt`].
+    /// 此方法等同於 [`DebugMap::key`]，但使用提供的閉包來格式化鍵，
+    /// 而非呼叫 [`Debug::fmt`]。
     #[unstable(feature = "debug_closure_helpers", issue = "117729")]
     pub fn key_with<F>(&mut self, key_fmt: F) -> &mut Self
     where
@@ -1012,16 +999,16 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
         self
     }
 
-    /// Adds the value part of a new entry to the map output.
+    /// 向映射輸出新增新條目的值部分。
     ///
-    /// This method, together with `key`, is an alternative to `entry` that
-    /// can be used when the complete entry isn't known upfront. Prefer the `entry`
-    /// method when it's possible to use.
+    /// 此方法與 `key` 一起，是 `entry` 的替代方案，
+    /// 可在事先不知道完整條目時使用。若能使用 `entry`
+    /// 方法則優先使用之。
     ///
     /// # Panics
     ///
-    /// `key` must be called before `value` and each call to `key` must be followed
-    /// by a corresponding call to `value`. Otherwise this method will panic.
+    /// `key` 必須在 `value` 之前呼叫，且每次呼叫 `key` 後必須緊接著
+    /// 對應的 `value` 呼叫。否則此方法會 panic。
     ///
     /// # Examples
     ///
@@ -1048,10 +1035,10 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
         self.value_with(|f| value.fmt(f))
     }
 
-    /// Adds the value part of a new entry to the map output.
+    /// 向映射輸出新增新條目的值部分。
     ///
-    /// This method is equivalent to [`DebugMap::value`], but formats the
-    /// value using a provided closure rather than by calling [`Debug::fmt`].
+    /// 此方法等同於 [`DebugMap::value`]，但使用提供的閉包來格式化值，
+    /// 而非呼叫 [`Debug::fmt`]。
     #[unstable(feature = "debug_closure_helpers", issue = "117729")]
     pub fn value_with<F>(&mut self, value_fmt: F) -> &mut Self
     where
@@ -1077,7 +1064,7 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
         self
     }
 
-    /// Adds the contents of an iterator of entries to the map output.
+    /// 將迭代器中的條目內容新增到映射輸出中。
     ///
     /// # Examples
     ///
@@ -1114,8 +1101,8 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
         self
     }
 
-    /// Marks the map as non-exhaustive, indicating to the reader that there are some other
-    /// entries that are not shown in the debug representation.
+    /// 將映射標記為非窮盡的，向讀者表明除了偵錯表示中顯示的條目外，
+    /// 還有一些其他條目未顯示。
     ///
     /// # Examples
     ///
@@ -1168,12 +1155,12 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
         self.result
     }
 
-    /// Finishes output and returns any error encountered.
+    /// 完成輸出並回傳遇到的任何錯誤。
     ///
     /// # Panics
     ///
-    /// `key` must be called before `value` and each call to `key` must be followed
-    /// by a corresponding call to `value`. Otherwise this method will panic.
+    /// `key` 必須在 `value` 之前呼叫，且每次呼叫 `key` 後必須緊接著
+    /// 對應的 `value` 呼叫。否則此方法會 panic。
     ///
     /// # Examples
     ///
@@ -1210,8 +1197,8 @@ impl<'a, 'b: 'a> DebugMap<'a, 'b> {
     }
 }
 
-/// Creates a type whose [`fmt::Debug`] and [`fmt::Display`] impls are
-/// forwarded to the provided closure.
+/// 建立一個型別，其 [`fmt::Debug`] 和 [`fmt::Display`] 實作
+/// 會轉發到提供的閉包。
 ///
 /// # Examples
 ///
@@ -1232,9 +1219,9 @@ pub fn from_fn<F: Fn(&mut fmt::Formatter<'_>) -> fmt::Result>(f: F) -> FromFn<F>
     FromFn(f)
 }
 
-/// Implements [`fmt::Debug`] and [`fmt::Display`] via the provided closure.
+/// 透過提供的閉包實作 [`fmt::Debug`] 和 [`fmt::Display`]。
 ///
-/// Created with [`from_fn`].
+/// 由 [`from_fn`] 建立。
 #[stable(feature = "fmt_from_fn", since = "1.93.0")]
 pub struct FromFn<F>(F);
 

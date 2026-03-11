@@ -1,9 +1,8 @@
-//! Error handling with the `Result` type.
+//! 使用 `Result` 型別進行錯誤處理。
 //!
-//! [`Result<T, E>`][`Result`] is the type used for returning and propagating
-//! errors. It is an enum with the variants, [`Ok(T)`], representing
-//! success and containing a value, and [`Err(E)`], representing error
-//! and containing an error value.
+//! [`Result<T, E>`][`Result`] 是用於回傳和傳播錯誤的型別。
+//! 它是一個列舉，包含 [`Ok(T)`] 變體（代表成功並包含值）
+//! 和 [`Err(E)`] 變體（代表錯誤並包含錯誤值）。
 //!
 //! ```
 //! # #[allow(dead_code)]
@@ -13,12 +12,10 @@
 //! }
 //! ```
 //!
-//! Functions return [`Result`] whenever errors are expected and
-//! recoverable. In the `std` crate, [`Result`] is most prominently used
-//! for [I/O](../../std/io/index.html).
+//! 當預期錯誤是可恢復的時，函數會回傳 [`Result`]。
+//! 在 `std` crate 中，[`Result`] 最主要用於 [I/O](../../std/io/index.html)。
 //!
-//! A simple function returning [`Result`] might be
-//! defined and used like so:
+//! 一個簡單的回傳 [`Result`] 的函數可以這樣定義和使用：
 //!
 //! ```
 //! #[derive(Debug)]
@@ -40,9 +37,8 @@
 //! }
 //! ```
 //!
-//! Pattern matching on [`Result`]s is clear and straightforward for
-//! simple cases, but [`Result`] comes with some convenience methods
-//! that make working with it more succinct.
+//! 對 [`Result`] 進行模式匹配在簡單情況下清晰直觀，
+//! 但 [`Result`] 提供了一些便利方法，使操作更加簡潔。
 //!
 //! ```
 //! // The `is_ok` and `is_err` methods do what they say.
@@ -70,18 +66,13 @@
 //! assert!(final_awesome_result)
 //! ```
 //!
-//! # Results must be used
+//! # Result 必須被使用
 //!
-//! A common problem with using return values to indicate errors is
-//! that it is easy to ignore the return value, thus failing to handle
-//! the error. [`Result`] is annotated with the `#[must_use]` attribute,
-//! which will cause the compiler to issue a warning when a Result
-//! value is ignored. This makes [`Result`] especially useful with
-//! functions that may encounter errors but don't otherwise return a
-//! useful value.
+//! 使用回傳值來表示錯誤的一個常見問題是，很容易忽略回傳值，從而無法處理錯誤。
+//! [`Result`] 標注了 `#[must_use]` 屬性，當 Result 值被忽略時，編譯器會發出警告。
+//! 這使得 [`Result`] 特別適用於可能遇到錯誤但本身不回傳有用值的函數。
 //!
-//! Consider the [`write_all`] method defined for I/O types
-//! by the [`Write`] trait:
+//! 考慮由 [`Write`] 特徵為 I/O 型別定義的 [`write_all`] 方法：
 //!
 //! ```
 //! use std::io;
@@ -91,12 +82,11 @@
 //! }
 //! ```
 //!
-//! *Note: The actual definition of [`Write`] uses [`io::Result`], which
-//! is just a synonym for <code>[Result]<T, [io::Error]></code>.*
+//! *注意：[`Write`] 的實際定義使用 [`io::Result`]，
+//! 它只是 <code>[Result]<T, [io::Error]></code> 的同義詞。*
 //!
-//! This method doesn't produce a value, but the write may
-//! fail. It's crucial to handle the error case, and *not* write
-//! something like this:
+//! 此方法不產生值，但寫入操作可能會失敗。
+//! 處理錯誤情況至關重要，*不應*這樣寫：
 //!
 //! ```no_run
 //! # #![allow(unused_must_use)] // \o/
@@ -109,12 +99,11 @@
 //! file.write_all(b"important message");
 //! ```
 //!
-//! If you *do* write that in Rust, the compiler will give you a
-//! warning (by default, controlled by the `unused_must_use` lint).
+//! 如果您*確實*在 Rust 中這樣寫，編譯器會發出警告
+//! （預設情況下，由 `unused_must_use` lint 控制）。
 //!
-//! You might instead, if you don't want to handle the error, simply
-//! assert success with [`expect`]. This will panic if the
-//! write fails, providing a marginally useful message indicating why:
+//! 如果您不想處理錯誤，可以簡單地使用 [`expect`] 斷言成功。
+//! 若寫入失敗，這將 panic 並提供一條說明原因的訊息：
 //!
 //! ```no_run
 //! use std::fs::File;
@@ -124,7 +113,7 @@
 //! file.write_all(b"important message").expect("failed to write message");
 //! ```
 //!
-//! You might also simply assert success:
+//! 您也可以簡單地斷言成功：
 //!
 //! ```no_run
 //! # use std::fs::File;
@@ -133,7 +122,7 @@
 //! assert!(file.write_all(b"important message").is_ok());
 //! ```
 //!
-//! Or propagate the error up the call stack with [`?`]:
+//! 或使用 [`?`] 將錯誤傳播到呼叫堆疊上層：
 //!
 //! ```
 //! # use std::fs::File;
@@ -147,14 +136,12 @@
 //! }
 //! ```
 //!
-//! # The question mark operator, `?`
+//! # 問號運算子 `?`
 //!
-//! When writing code that calls many functions that return the
-//! [`Result`] type, the error handling can be tedious. The question mark
-//! operator, [`?`], hides some of the boilerplate of propagating errors
-//! up the call stack.
+//! 當編寫呼叫許多回傳 [`Result`] 型別的函數的程式碼時，錯誤處理可能會很繁瑣。
+//! 問號運算子 [`?`] 隱藏了一些將錯誤傳播到呼叫堆疊上層的樣板程式碼。
 //!
-//! It replaces this:
+//! 它替代了這段程式碼：
 //!
 //! ```
 //! # #![allow(dead_code)]
@@ -187,7 +174,7 @@
 //! }
 //! ```
 //!
-//! With this:
+//! 替換為這段程式碼：
 //!
 //! ```
 //! # #![allow(dead_code)]
@@ -211,13 +198,12 @@
 //! }
 //! ```
 //!
-//! *It's much nicer!*
+//! *好多了！*
 //!
-//! Ending the expression with [`?`] will result in the [`Ok`]'s unwrapped value, unless the result
-//! is [`Err`], in which case [`Err`] is returned early from the enclosing function.
+//! 在表達式末尾加上 [`?`] 將得到 [`Ok`] 的展開值，
+//! 除非結果是 [`Err`]，此時會從外圍函數提前回傳 [`Err`]。
 //!
-//! [`?`] can be used in functions that return [`Result`] because of the
-//! early return of [`Err`] that it provides.
+//! [`?`] 可用於回傳 [`Result`] 的函數中，因為它提供了 [`Err`] 的提前回傳功能。
 //!
 //! [`expect`]: Result::expect
 //! [`Write`]: ../../std/io/trait.Write.html "io::Write"
@@ -228,59 +214,53 @@
 //! [`Err(E)`]: Err
 //! [io::Error]: ../../std/io/struct.Error.html "io::Error"
 //!
-//! # Representation
+//! # 表示方式
 //!
-//! In some cases, [`Result<T, E>`] comes with size, alignment, and ABI
-//! guarantees. Specifically, one of either the `T` or `E` type must be a type
-//! that qualifies for the `Option` [representation guarantees][opt-rep] (let's
-//! call that type `I`), and the *other* type is a zero-sized type with
-//! alignment 1 (a "1-ZST").
+//! 在某些情況下，[`Result<T, E>`] 具有大小、對齊和 ABI 保證。
+//! 具體來說，`T` 或 `E` 型別中的一個必須是符合 `Option`
+//! [表示保證][opt-rep] 的型別（稱之為型別 `I`），
+//! 而*另一個*型別是對齊為 1 的零大小型別（"1-ZST"）。
 //!
-//! If that is the case, then `Result<T, E>` has the same size, alignment, and
-//! [function call ABI] as `I` (and therefore, as `Option<I>`). If `I` is `T`,
-//! it is therefore sound to transmute a value `t` of type `I` to type
-//! `Result<T, E>` (producing the value `Ok(t)`) and to transmute a value
-//! `Ok(t)` of type `Result<T, E>` to type `I` (producing the value `t`). If `I`
-//! is `E`, the same applies with `Ok` replaced by `Err`.
+//! 在此情況下，`Result<T, E>` 與 `I`（以及 `Option<I>`）具有相同的大小、對齊和
+//! [函數呼叫 ABI][function call ABI]。若 `I` 是 `T`，
+//! 則將型別 `I` 的值 `t` 轉型（transmute）為型別 `Result<T, E>`（產生值 `Ok(t)`），
+//! 以及將型別 `Result<T, E>` 的值 `Ok(t)` 轉型為型別 `I`（產生值 `t`）是合理的。
+//! 若 `I` 是 `E`，則以 `Err` 替代 `Ok` 同樣適用。
 //!
-//! For example, `NonZeroI32` qualifies for the `Option` representation
-//! guarantees and `()` is a zero-sized type with alignment 1. This means that
-//! both `Result<NonZeroI32, ()>` and `Result<(), NonZeroI32>` have the same
-//! size, alignment, and ABI as `NonZeroI32` (and `Option<NonZeroI32>`). The
-//! only difference between these is in the implied semantics:
+//! 例如，`NonZeroI32` 符合 `Option` 表示保證，而 `()` 是對齊為 1 的零大小型別。
+//! 這意味著 `Result<NonZeroI32, ()>` 和 `Result<(), NonZeroI32>` 都與
+//! `NonZeroI32`（和 `Option<NonZeroI32>`）具有相同的大小、對齊和 ABI。
+//! 它們之間的唯一區別在於隱含的語義：
 //!
-//! * `Option<NonZeroI32>` is "a non-zero i32 might be present"
-//! * `Result<NonZeroI32, ()>` is "a non-zero i32 success result, if any"
-//! * `Result<(), NonZeroI32>` is "a non-zero i32 error result, if any"
+//! * `Option<NonZeroI32>` 表示「可能存在一個非零的 i32」
+//! * `Result<NonZeroI32, ()>` 表示「若有成功結果，是一個非零的 i32」
+//! * `Result<(), NonZeroI32>` 表示「若有錯誤結果，是一個非零的 i32」
 //!
 //! [opt-rep]: ../option/index.html#representation "Option Representation"
 //! [function call ABI]: ../primitive.fn.html#abi-compatibility
 //!
-//! # Method overview
+//! # 方法概覽
 //!
-//! In addition to working with pattern matching, [`Result`] provides a
-//! wide variety of different methods.
+//! 除了模式匹配之外，[`Result`] 還提供了各種不同的方法。
 //!
-//! ## Querying the variant
+//! ## 查詢變體
 //!
-//! The [`is_ok`] and [`is_err`] methods return [`true`] if the [`Result`]
-//! is [`Ok`] or [`Err`], respectively.
+//! [`is_ok`] 和 [`is_err`] 方法分別在 [`Result`] 是 [`Ok`] 或 [`Err`] 時回傳 [`true`]。
 //!
-//! The [`is_ok_and`] and [`is_err_and`] methods apply the provided function
-//! to the contents of the [`Result`] to produce a boolean value. If the [`Result`] does not have the expected variant
-//! then [`false`] is returned instead without executing the function.
+//! [`is_ok_and`] 和 [`is_err_and`] 方法將提供的函數應用於 [`Result`] 的內容以產生布林值。
+//! 若 [`Result`] 不具有預期的變體，則不執行函數並回傳 [`false`]。
 //!
 //! [`is_err`]: Result::is_err
 //! [`is_ok`]: Result::is_ok
 //! [`is_ok_and`]: Result::is_ok_and
 //! [`is_err_and`]: Result::is_err_and
 //!
-//! ## Adapters for working with references
+//! ## 處理參考的配接器
 //!
-//! * [`as_ref`] converts from `&Result<T, E>` to `Result<&T, &E>`
-//! * [`as_mut`] converts from `&mut Result<T, E>` to `Result<&mut T, &mut E>`
-//! * [`as_deref`] converts from `&Result<T, E>` to `Result<&T::Target, &E>`
-//! * [`as_deref_mut`] converts from `&mut Result<T, E>` to
+//! * [`as_ref`] 從 `&Result<T, E>` 轉換為 `Result<&T, &E>`
+//! * [`as_mut`] 從 `&mut Result<T, E>` 轉換為 `Result<&mut T, &mut E>`
+//! * [`as_deref`] 從 `&Result<T, E>` 轉換為 `Result<&T::Target, &E>`
+//! * [`as_deref_mut`] 從 `&mut Result<T, E>` 轉換為
 //!   `Result<&mut T::Target, &mut E>`
 //!
 //! [`as_deref`]: Result::as_deref
@@ -288,22 +268,20 @@
 //! [`as_mut`]: Result::as_mut
 //! [`as_ref`]: Result::as_ref
 //!
-//! ## Extracting contained values
+//! ## 提取包含的值
 //!
-//! These methods extract the contained value in a [`Result<T, E>`] when it
-//! is the [`Ok`] variant. If the [`Result`] is [`Err`]:
+//! 這些方法在 [`Result<T, E>`] 是 [`Ok`] 變體時提取包含的值。
+//! 若 [`Result`] 是 [`Err`]：
 //!
-//! * [`expect`] panics with a provided custom message
-//! * [`unwrap`] panics with a generic message
-//! * [`unwrap_or`] returns the provided default value
-//! * [`unwrap_or_default`] returns the default value of the type `T`
-//!   (which must implement the [`Default`] trait)
-//! * [`unwrap_or_else`] returns the result of evaluating the provided
-//!   function
-//! * [`unwrap_unchecked`] produces *[undefined behavior]*
+//! * [`expect`] 使用提供的自訂訊息 panic
+//! * [`unwrap`] 使用通用訊息 panic
+//! * [`unwrap_or`] 回傳提供的預設值
+//! * [`unwrap_or_default`] 回傳型別 `T` 的預設值
+//!   （該型別必須實作 [`Default`] 特徵）
+//! * [`unwrap_or_else`] 回傳執行提供的函數的結果
+//! * [`unwrap_unchecked`] 產生*[未定義行為][undefined behavior]*
 //!
-//! The panicking methods [`expect`] and [`unwrap`] require `E` to
-//! implement the [`Debug`] trait.
+//! 會 panic 的方法 [`expect`] 和 [`unwrap`] 需要 `E` 實作 [`Debug`] 特徵。
 //!
 //! [`Debug`]: crate::fmt::Debug
 //! [`expect`]: Result::expect
@@ -314,13 +292,12 @@
 //! [`unwrap_unchecked`]: Result::unwrap_unchecked
 //! [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
 //!
-//! These methods extract the contained value in a [`Result<T, E>`] when it
-//! is the [`Err`] variant. They require `T` to implement the [`Debug`]
-//! trait. If the [`Result`] is [`Ok`]:
+//! 這些方法在 [`Result<T, E>`] 是 [`Err`] 變體時提取包含的值。
+//! 它們需要 `T` 實作 [`Debug`] 特徵。若 [`Result`] 是 [`Ok`]：
 //!
-//! * [`expect_err`] panics with a provided custom message
-//! * [`unwrap_err`] panics with a generic message
-//! * [`unwrap_err_unchecked`] produces *[undefined behavior]*
+//! * [`expect_err`] 使用提供的自訂訊息 panic
+//! * [`unwrap_err`] 使用通用訊息 panic
+//! * [`unwrap_err_unchecked`] 產生*[未定義行為][undefined behavior]*
 //!
 //! [`Debug`]: crate::fmt::Debug
 //! [`expect_err`]: Result::expect_err
@@ -328,16 +305,16 @@
 //! [`unwrap_err_unchecked`]: Result::unwrap_err_unchecked
 //! [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
 //!
-//! ## Transforming contained values
+//! ## 轉換包含的值
 //!
-//! These methods transform [`Result`] to [`Option`]:
+//! 這些方法將 [`Result`] 轉換為 [`Option`]：
 //!
-//! * [`err`][Result::err] transforms [`Result<T, E>`] into [`Option<E>`],
-//!   mapping [`Err(e)`] to [`Some(e)`] and [`Ok(v)`] to [`None`]
-//! * [`ok`][Result::ok] transforms [`Result<T, E>`] into [`Option<T>`],
-//!   mapping [`Ok(v)`] to [`Some(v)`] and [`Err(e)`] to [`None`]
-//! * [`transpose`] transposes a [`Result`] of an [`Option`] into an
-//!   [`Option`] of a [`Result`]
+//! * [`err`][Result::err] 將 [`Result<T, E>`] 轉換為 [`Option<E>`]，
+//!   將 [`Err(e)`] 對映為 [`Some(e)`]，將 [`Ok(v)`] 對映為 [`None`]
+//! * [`ok`][Result::ok] 將 [`Result<T, E>`] 轉換為 [`Option<T>`]，
+//!   將 [`Ok(v)`] 對映為 [`Some(v)`]，將 [`Err(e)`] 對映為 [`None`]
+//! * [`transpose`] 將 [`Option`] 的 [`Result`] 轉置為
+//!   [`Result`] 的 [`Option`]
 //!
 // Do NOT add link reference definitions for `err` or `ok`, because they
 // will generate numerous incorrect URLs for `Err` and `Ok` elsewhere, due
@@ -349,55 +326,45 @@
 //! [`Some(v)`]: Option::Some
 //! [`transpose`]: Result::transpose
 //!
-//! These methods transform the contained value of the [`Ok`] variant:
+//! 這些方法轉換 [`Ok`] 變體的包含值：
 //!
-//! * [`map`] transforms [`Result<T, E>`] into [`Result<U, E>`] by applying
-//!   the provided function to the contained value of [`Ok`] and leaving
-//!   [`Err`] values unchanged
-//! * [`inspect`] takes ownership of the [`Result`], applies the
-//!   provided function to the contained value by reference,
-//!   and then returns the [`Result`]
+//! * [`map`] 透過將提供的函數應用於 [`Ok`] 的包含值，
+//!   將 [`Result<T, E>`] 轉換為 [`Result<U, E>`]，同時保持 [`Err`] 值不變
+//! * [`inspect`] 取得 [`Result`] 的擁有權，透過參考將提供的函數應用於包含值，
+//!   然後回傳 [`Result`]
 //!
 //! [`map`]: Result::map
 //! [`inspect`]: Result::inspect
 //!
-//! These methods transform the contained value of the [`Err`] variant:
+//! 這些方法轉換 [`Err`] 變體的包含值：
 //!
-//! * [`map_err`] transforms [`Result<T, E>`] into [`Result<T, F>`] by
-//!   applying the provided function to the contained value of [`Err`] and
-//!   leaving [`Ok`] values unchanged
-//! * [`inspect_err`] takes ownership of the [`Result`], applies the
-//!   provided function to the contained value of [`Err`] by reference,
-//!   and then returns the [`Result`]
+//! * [`map_err`] 透過將提供的函數應用於 [`Err`] 的包含值，
+//!   將 [`Result<T, E>`] 轉換為 [`Result<T, F>`]，同時保持 [`Ok`] 值不變
+//! * [`inspect_err`] 取得 [`Result`] 的擁有權，透過參考將提供的函數應用於 [`Err`] 的包含值，
+//!   然後回傳 [`Result`]
 //!
 //! [`map_err`]: Result::map_err
 //! [`inspect_err`]: Result::inspect_err
 //!
-//! These methods transform a [`Result<T, E>`] into a value of a possibly
-//! different type `U`:
+//! 這些方法將 [`Result<T, E>`] 轉換為可能不同型別 `U` 的值：
 //!
-//! * [`map_or`] applies the provided function to the contained value of
-//!   [`Ok`], or returns the provided default value if the [`Result`] is
-//!   [`Err`]
-//! * [`map_or_else`] applies the provided function to the contained value
-//!   of [`Ok`], or applies the provided default fallback function to the
-//!   contained value of [`Err`]
+//! * [`map_or`] 將提供的函數應用於 [`Ok`] 的包含值，
+//!   或若 [`Result`] 是 [`Err`] 則回傳提供的預設值
+//! * [`map_or_else`] 將提供的函數應用於 [`Ok`] 的包含值，
+//!   或將提供的預設回退函數應用於 [`Err`] 的包含值
 //!
 //! [`map_or`]: Result::map_or
 //! [`map_or_else`]: Result::map_or_else
 //!
-//! ## Boolean operators
+//! ## 布林運算子
 //!
-//! These methods treat the [`Result`] as a boolean value, where [`Ok`]
-//! acts like [`true`] and [`Err`] acts like [`false`]. There are two
-//! categories of these methods: ones that take a [`Result`] as input, and
-//! ones that take a function as input (to be lazily evaluated).
+//! 這些方法將 [`Result`] 視為布林值，其中 [`Ok`] 的作用類似 [`true`]，
+//! [`Err`] 的作用類似 [`false`]。這些方法分為兩類：
+//! 接受 [`Result`] 作為輸入的方法，以及接受函數作為輸入的方法（延遲求值）。
 //!
-//! The [`and`] and [`or`] methods take another [`Result`] as input, and
-//! produce a [`Result`] as output. The [`and`] method can produce a
-//! [`Result<U, E>`] value having a different inner type `U` than
-//! [`Result<T, E>`]. The [`or`] method can produce a [`Result<T, F>`]
-//! value having a different error type `F` than [`Result<T, E>`].
+//! [`and`] 和 [`or`] 方法接受另一個 [`Result`] 作為輸入，並產生 [`Result`] 作為輸出。
+//! [`and`] 方法可產生與 [`Result<T, E>`] 不同內部型別 `U` 的 [`Result<U, E>`] 值。
+//! [`or`] 方法可產生與 [`Result<T, E>`] 不同錯誤型別 `F` 的 [`Result<T, F>`] 值。
 //!
 //! | method  | self     | input     | output   |
 //! |---------|----------|-----------|----------|
@@ -411,12 +378,9 @@
 //! [`and`]: Result::and
 //! [`or`]: Result::or
 //!
-//! The [`and_then`] and [`or_else`] methods take a function as input, and
-//! only evaluate the function when they need to produce a new value. The
-//! [`and_then`] method can produce a [`Result<U, E>`] value having a
-//! different inner type `U` than [`Result<T, E>`]. The [`or_else`] method
-//! can produce a [`Result<T, F>`] value having a different error type `F`
-//! than [`Result<T, E>`].
+//! [`and_then`] 和 [`or_else`] 方法接受函數作為輸入，只在需要產生新值時才求值該函數。
+//! [`and_then`] 方法可產生與 [`Result<T, E>`] 不同內部型別 `U` 的 [`Result<U, E>`] 值。
+//! [`or_else`] 方法可產生與 [`Result<T, E>`] 不同錯誤型別 `F` 的 [`Result<T, F>`] 值。
 //!
 //! | method       | self     | function input | function result | output   |
 //! |--------------|----------|----------------|-----------------|----------|
@@ -430,13 +394,12 @@
 //! [`and_then`]: Result::and_then
 //! [`or_else`]: Result::or_else
 //!
-//! ## Comparison operators
+//! ## 比較運算子
 //!
-//! If `T` and `E` both implement [`PartialOrd`] then [`Result<T, E>`] will
-//! derive its [`PartialOrd`] implementation.  With this order, an [`Ok`]
-//! compares as less than any [`Err`], while two [`Ok`] or two [`Err`]
-//! compare as their contained values would in `T` or `E` respectively.  If `T`
-//! and `E` both also implement [`Ord`], then so does [`Result<T, E>`].
+//! 若 `T` 和 `E` 都實作了 [`PartialOrd`]，則 [`Result<T, E>`] 將派生其 [`PartialOrd`] 實作。
+//! 在此順序下，[`Ok`] 比任何 [`Err`] 小，而兩個 [`Ok`] 或兩個 [`Err`]
+//! 的比較方式如其分別包含的 `T` 或 `E` 值的比較。
+//! 若 `T` 和 `E` 也都實作了 [`Ord`]，則 [`Result<T, E>`] 亦然。
 //!
 //! ```
 //! assert!(Ok(1) < Err(0));
@@ -448,40 +411,34 @@
 //! assert!(x < y);
 //! ```
 //!
-//! ## Iterating over `Result`
+//! ## 對 `Result` 進行迭代
 //!
-//! A [`Result`] can be iterated over. This can be helpful if you need an
-//! iterator that is conditionally empty. The iterator will either produce
-//! a single value (when the [`Result`] is [`Ok`]), or produce no values
-//! (when the [`Result`] is [`Err`]). For example, [`into_iter`] acts like
-//! [`once(v)`] if the [`Result`] is [`Ok(v)`], and like [`empty()`] if the
-//! [`Result`] is [`Err`].
+//! [`Result`] 可以被迭代。當您需要一個條件性為空的迭代器時，這很有用。
+//! 當 [`Result`] 是 [`Ok`] 時，迭代器產生一個值；
+//! 當 [`Result`] 是 [`Err`] 時，迭代器不產生任何值。
+//! 例如，若 [`Result`] 是 [`Ok(v)`]，[`into_iter`] 的行為類似 [`once(v)`]；
+//! 若 [`Result`] 是 [`Err`]，則類似 [`empty()`]。
 //!
 //! [`Ok(v)`]: Ok
 //! [`empty()`]: crate::iter::empty
 //! [`once(v)`]: crate::iter::once
 //!
-//! Iterators over [`Result<T, E>`] come in three types:
+//! 對 [`Result<T, E>`] 進行迭代有三種型別：
 //!
-//! * [`into_iter`] consumes the [`Result`] and produces the contained
-//!   value
-//! * [`iter`] produces an immutable reference of type `&T` to the
-//!   contained value
-//! * [`iter_mut`] produces a mutable reference of type `&mut T` to the
-//!   contained value
+//! * [`into_iter`] 消耗 [`Result`] 並產生包含的值
+//! * [`iter`] 產生指向包含值的不可變參考 `&T`
+//! * [`iter_mut`] 產生指向包含值的可變參考 `&mut T`
 //!
-//! See [Iterating over `Option`] for examples of how this can be useful.
+//! 請參閱[對 `Option` 進行迭代][Iterating over `Option`]以了解這有多有用的範例。
 //!
 //! [Iterating over `Option`]: crate::option#iterating-over-option
 //! [`into_iter`]: Result::into_iter
 //! [`iter`]: Result::iter
 //! [`iter_mut`]: Result::iter_mut
 //!
-//! You might want to use an iterator chain to do multiple instances of an
-//! operation that can fail, but would like to ignore failures while
-//! continuing to process the successful results. In this example, we take
-//! advantage of the iterable nature of [`Result`] to select only the
-//! [`Ok`] values using [`flatten`][Iterator::flatten].
+//! 您可能想使用迭代器鏈來執行可能失敗的多個操作，
+//! 同時忽略失敗並繼續處理成功的結果。在此範例中，
+//! 我們利用 [`Result`] 的可迭代特性，使用 [`flatten`][Iterator::flatten] 只選取 [`Ok`] 值。
 //!
 //! ```
 //! # use std::str::FromStr;
@@ -503,12 +460,11 @@
 //! println!("nums {nums:?}");
 //! ```
 //!
-//! ## Collecting into `Result`
+//! ## 收集為 `Result`
 //!
-//! [`Result`] implements the [`FromIterator`][impl-FromIterator] trait,
-//! which allows an iterator over [`Result`] values to be collected into a
-//! [`Result`] of a collection of each contained value of the original
-//! [`Result`] values, or [`Err`] if any of the elements was [`Err`].
+//! [`Result`] 實作了 [`FromIterator`][impl-FromIterator] 特徵，
+//! 這允許將 [`Result`] 值的迭代器收集為包含每個原始 [`Result`] 值的集合的 [`Result`]，
+//! 若任何元素是 [`Err`] 則回傳 [`Err`]。
 //!
 //! [impl-FromIterator]: Result#impl-FromIterator%3CResult%3CA,+E%3E%3E-for-Result%3CV,+E%3E
 //!
@@ -521,10 +477,9 @@
 //! assert_eq!(res, Ok(vec![2, 4, 8]));
 //! ```
 //!
-//! [`Result`] also implements the [`Product`][impl-Product] and
-//! [`Sum`][impl-Sum] traits, allowing an iterator over [`Result`] values
-//! to provide the [`product`][Iterator::product] and
-//! [`sum`][Iterator::sum] methods.
+//! [`Result`] 也實作了 [`Product`][impl-Product] 和 [`Sum`][impl-Sum] 特徵，
+//! 允許 [`Result`] 值的迭代器提供 [`product`][Iterator::product] 和
+//! [`sum`][Iterator::sum] 方法。
 //!
 //! [impl-Product]: Result#impl-Product%3CResult%3CU,+E%3E%3E-for-Result%3CT,+E%3E
 //! [impl-Sum]: Result#impl-Sum%3CResult%3CU,+E%3E%3E-for-Result%3CT,+E%3E
@@ -545,9 +500,9 @@ use crate::marker::Destruct;
 use crate::ops::{self, ControlFlow, Deref, DerefMut};
 use crate::{convert, fmt, hint};
 
-/// `Result` is a type that represents either success ([`Ok`]) or failure ([`Err`]).
+/// `Result` 是一個表示成功（[`Ok`]）或失敗（[`Err`]）的型別。
 ///
-/// See the [module documentation](self) for details.
+/// 詳見[模組文件](self)。
 #[doc(search_unbox)]
 #[derive(Copy, Debug, Hash)]
 #[derive_const(PartialEq, PartialOrd, Eq, Ord)]
@@ -555,12 +510,12 @@ use crate::{convert, fmt, hint};
 #[rustc_diagnostic_item = "Result"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub enum Result<T, E> {
-    /// Contains the success value
+    /// 包含成功值
     #[lang = "Ok"]
     #[stable(feature = "rust1", since = "1.0.0")]
     Ok(#[stable(feature = "rust1", since = "1.0.0")] T),
 
-    /// Contains the error value
+    /// 包含錯誤值
     #[lang = "Err"]
     #[stable(feature = "rust1", since = "1.0.0")]
     Err(#[stable(feature = "rust1", since = "1.0.0")] E),
@@ -575,7 +530,7 @@ impl<T, E> Result<T, E> {
     // Querying the contained values
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns `true` if the result is [`Ok`].
+    /// 若 result 是 [`Ok`] 則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -594,7 +549,7 @@ impl<T, E> Result<T, E> {
         matches!(*self, Ok(_))
     }
 
-    /// Returns `true` if the result is [`Ok`] and the value inside of it matches a predicate.
+    /// 若 result 是 [`Ok`] 且其內部值符合謂詞，則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -628,7 +583,7 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns `true` if the result is [`Err`].
+    /// 若 result 是 [`Err`] 則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -647,7 +602,7 @@ impl<T, E> Result<T, E> {
         !self.is_ok()
     }
 
-    /// Returns `true` if the result is [`Err`] and the value inside of it matches a predicate.
+    /// 若 result 是 [`Err`] 且其內部值符合謂詞，則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -687,10 +642,9 @@ impl<T, E> Result<T, E> {
     // Adapter for each variant
     /////////////////////////////////////////////////////////////////////////
 
-    /// Converts from `Result<T, E>` to [`Option<T>`].
+    /// 從 `Result<T, E>` 轉換為 [`Option<T>`]。
     ///
-    /// Converts `self` into an [`Option<T>`], consuming `self`,
-    /// and discarding the error, if any.
+    /// 將 `self` 轉換為 [`Option<T>`]，消耗 `self`，並丟棄錯誤（若有）。
     ///
     /// # Examples
     ///
@@ -716,10 +670,9 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Converts from `Result<T, E>` to [`Option<E>`].
+    /// 從 `Result<T, E>` 轉換為 [`Option<E>`]。
     ///
-    /// Converts `self` into an [`Option<E>`], consuming `self`,
-    /// and discarding the success value, if any.
+    /// 將 `self` 轉換為 [`Option<E>`]，消耗 `self`，並丟棄成功值（若有）。
     ///
     /// # Examples
     ///
@@ -748,10 +701,9 @@ impl<T, E> Result<T, E> {
     // Adapter for working with references
     /////////////////////////////////////////////////////////////////////////
 
-    /// Converts from `&Result<T, E>` to `Result<&T, &E>`.
+    /// 從 `&Result<T, E>` 轉換為 `Result<&T, &E>`。
     ///
-    /// Produces a new `Result`, containing a reference
-    /// into the original, leaving the original in place.
+    /// 產生一個新的 `Result`，包含對原始值的參考，保持原始值不變。
     ///
     /// # Examples
     ///
@@ -772,7 +724,7 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Converts from `&mut Result<T, E>` to `Result<&mut T, &mut E>`.
+    /// 從 `&mut Result<T, E>` 轉換為 `Result<&mut T, &mut E>`。
     ///
     /// # Examples
     ///
@@ -806,14 +758,14 @@ impl<T, E> Result<T, E> {
     // Transforming contained values
     /////////////////////////////////////////////////////////////////////////
 
-    /// Maps a `Result<T, E>` to `Result<U, E>` by applying a function to a
-    /// contained [`Ok`] value, leaving an [`Err`] value untouched.
+    /// 透過將函數應用於包含的 [`Ok`] 值，將 `Result<T, E>` 對映為 `Result<U, E>`，
+    /// [`Err`] 值保持不變。
     ///
-    /// This function can be used to compose the results of two functions.
+    /// 此函數可用於組合兩個函數的結果。
     ///
     /// # Examples
     ///
-    /// Print the numbers on each line of a string multiplied by two.
+    /// 列印字串中每行的數字乘以二的結果。
     ///
     /// ```
     /// let line = "1\n2\n3\n4\n";
@@ -838,12 +790,10 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the provided default (if [`Err`]), or
-    /// applies a function to the contained value (if [`Ok`]).
+    /// 若是 [`Err`] 則回傳提供的預設值，若是 [`Ok`] 則將函數應用於包含的值。
     ///
-    /// Arguments passed to `map_or` are eagerly evaluated; if you are passing
-    /// the result of a function call, it is recommended to use [`map_or_else`],
-    /// which is lazily evaluated.
+    /// 傳遞給 `map_or` 的參數是立即求值的；若您傳遞的是函數呼叫的結果，
+    /// 建議使用延遲求值的 [`map_or_else`]。
     ///
     /// [`map_or_else`]: Result::map_or_else
     ///
@@ -873,11 +823,10 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Maps a `Result<T, E>` to `U` by applying fallback function `default` to
-    /// a contained [`Err`] value, or function `f` to a contained [`Ok`] value.
+    /// 透過將回退函數 `default` 應用於包含的 [`Err`] 值，
+    /// 或將函數 `f` 應用於包含的 [`Ok`] 值，將 `Result<T, E>` 對映為 `U`。
     ///
-    /// This function can be used to unpack a successful result
-    /// while handling an error.
+    /// 此函數可用於在處理錯誤的同時展開成功的結果。
     ///
     ///
     /// # Examples
@@ -905,9 +854,8 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Maps a `Result<T, E>` to a `U` by applying function `f` to the contained
-    /// value if the result is [`Ok`], otherwise if [`Err`], returns the
-    /// [default value] for the type `U`.
+    /// 若 result 是 [`Ok`]，則將函數 `f` 應用於包含的值，將 `Result<T, E>` 對映為 `U`；
+    /// 若是 [`Err`]，則回傳型別 `U` 的[預設值][default value]。
     ///
     /// # Examples
     ///
@@ -938,11 +886,10 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Maps a `Result<T, E>` to `Result<T, F>` by applying a function to a
-    /// contained [`Err`] value, leaving an [`Ok`] value untouched.
+    /// 透過將函數應用於包含的 [`Err`] 值，將 `Result<T, E>` 對映為 `Result<T, F>`，
+    /// [`Ok`] 值保持不變。
     ///
-    /// This function can be used to pass through a successful result while handling
-    /// an error.
+    /// 此函數可用於在處理錯誤的同時傳遞成功的結果。
     ///
     ///
     /// # Examples
@@ -969,9 +916,9 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Calls a function with a reference to the contained value if [`Ok`].
+    /// 若是 [`Ok`]，以參考方式呼叫函數處理包含的值。
     ///
-    /// Returns the original result.
+    /// 回傳原始的 result。
     ///
     /// # Examples
     ///
@@ -996,9 +943,9 @@ impl<T, E> Result<T, E> {
         self
     }
 
-    /// Calls a function with a reference to the contained value if [`Err`].
+    /// 若是 [`Err`]，以參考方式呼叫函數處理包含的值。
     ///
-    /// Returns the original result.
+    /// 回傳原始的 result。
     ///
     /// # Examples
     ///
@@ -1024,10 +971,10 @@ impl<T, E> Result<T, E> {
         self
     }
 
-    /// Converts from `Result<T, E>` (or `&Result<T, E>`) to `Result<&<T as Deref>::Target, &E>`.
+    /// 從 `Result<T, E>`（或 `&Result<T, E>`）轉換為 `Result<&<T as Deref>::Target, &E>`。
     ///
-    /// Coerces the [`Ok`] variant of the original [`Result`] via [`Deref`](crate::ops::Deref)
-    /// and returns the new [`Result`].
+    /// 透過 [`Deref`](crate::ops::Deref) 對原始 [`Result`] 的 [`Ok`] 變體進行強制轉型，
+    /// 並回傳新的 [`Result`]。
     ///
     /// # Examples
     ///
@@ -1050,10 +997,10 @@ impl<T, E> Result<T, E> {
         self.as_ref().map(Deref::deref)
     }
 
-    /// Converts from `Result<T, E>` (or `&mut Result<T, E>`) to `Result<&mut <T as DerefMut>::Target, &mut E>`.
+    /// 從 `Result<T, E>`（或 `&mut Result<T, E>`）轉換為 `Result<&mut <T as DerefMut>::Target, &mut E>`。
     ///
-    /// Coerces the [`Ok`] variant of the original [`Result`] via [`DerefMut`](crate::ops::DerefMut)
-    /// and returns the new [`Result`].
+    /// 透過 [`DerefMut`](crate::ops::DerefMut) 對原始 [`Result`] 的 [`Ok`] 變體進行強制轉型，
+    /// 並回傳新的 [`Result`]。
     ///
     /// # Examples
     ///
@@ -1082,9 +1029,9 @@ impl<T, E> Result<T, E> {
     // Iterator constructors
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns an iterator over the possibly contained value.
+    /// 回傳一個迭代可能包含的值的迭代器。
     ///
-    /// The iterator yields one value if the result is [`Result::Ok`], otherwise none.
+    /// 若 result 是 [`Result::Ok`] 則迭代器產生一個值，否則不產生任何值。
     ///
     /// # Examples
     ///
@@ -1102,9 +1049,9 @@ impl<T, E> Result<T, E> {
         Iter { inner: self.as_ref().ok() }
     }
 
-    /// Returns a mutable iterator over the possibly contained value.
+    /// 回傳一個迭代可能包含的值的可變迭代器。
     ///
-    /// The iterator yields one value if the result is [`Result::Ok`], otherwise none.
+    /// 若 result 是 [`Result::Ok`] 則迭代器產生一個值，否則不產生任何值。
     ///
     /// # Examples
     ///
@@ -1130,12 +1077,11 @@ impl<T, E> Result<T, E> {
     // Extract a value
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns the contained [`Ok`] value, consuming the `self` value.
+    /// 回傳包含的 [`Ok`] 值，消耗 `self` 值。
     ///
-    /// Because this function may panic, its use is generally discouraged.
-    /// Instead, prefer to use pattern matching and handle the [`Err`]
-    /// case explicitly, or call [`unwrap_or`], [`unwrap_or_else`], or
-    /// [`unwrap_or_default`].
+    /// 由於此函數可能 panic，通常不鼓勵使用。
+    /// 建議改用模式匹配並明確處理 [`Err`] 情況，
+    /// 或呼叫 [`unwrap_or`]、[`unwrap_or_else`] 或 [`unwrap_or_default`]。
     ///
     /// [`unwrap_or`]: Result::unwrap_or
     /// [`unwrap_or_else`]: Result::unwrap_or_else
@@ -1143,8 +1089,7 @@ impl<T, E> Result<T, E> {
     ///
     /// # Panics
     ///
-    /// Panics if the value is an [`Err`], with a panic message including the
-    /// passed message, and the content of the [`Err`].
+    /// 若值是 [`Err`] 則 panic，panic 訊息包含傳入的訊息和 [`Err`] 的內容。
     ///
     ///
     /// # Examples
@@ -1154,25 +1099,22 @@ impl<T, E> Result<T, E> {
     /// x.expect("Testing expect"); // panics with `Testing expect: emergency failure`
     /// ```
     ///
-    /// # Recommended Message Style
+    /// # 建議的訊息風格
     ///
-    /// We recommend that `expect` messages are used to describe the reason you
-    /// _expect_ the `Result` should be `Ok`.
+    /// 我們建議 `expect` 訊息用於描述您*期望* `Result` 應該是 `Ok` 的原因。
     ///
     /// ```should_panic
     /// let path = std::env::var("IMPORTANT_PATH")
     ///     .expect("env variable `IMPORTANT_PATH` should be set by `wrapper_script.sh`");
     /// ```
     ///
-    /// **Hint**: If you're having trouble remembering how to phrase expect
-    /// error messages remember to focus on the word "should" as in "env
-    /// variable should be set by blah" or "the given binary should be available
-    /// and executable by the current user".
+    /// **提示**：若您難以記住如何措辭 expect 錯誤訊息，
+    /// 請記住聚焦於「should」這個詞，例如「env variable should be set by blah」
+    /// 或「the given binary should be available and executable by the current user」。
     ///
-    /// For more detail on expect message styles and the reasoning behind our recommendation please
-    /// refer to the section on ["Common Message
-    /// Styles"](../../std/error/index.html#common-message-styles) in the
-    /// [`std::error`](../../std/error/index.html) module docs.
+    /// 關於 expect 訊息風格及我們建議背後的原因，請參閱
+    /// [`std::error`](../../std/error/index.html) 模組文件中的
+    /// ["Common Message Styles"](../../std/error/index.html#common-message-styles) 章節。
     #[inline]
     #[track_caller]
     #[stable(feature = "result_expect", since = "1.4.0")]
@@ -1186,15 +1128,13 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Ok`] value, consuming the `self` value.
+    /// 回傳包含的 [`Ok`] 值，消耗 `self` 值。
     ///
-    /// Because this function may panic, its use is generally discouraged.
-    /// Panics are meant for unrecoverable errors, and
-    /// [may abort the entire program][panic-abort].
+    /// 由於此函數可能 panic，通常不鼓勵使用。
+    /// panic 用於不可恢復的錯誤，且[可能會中止整個程式][panic-abort]。
     ///
-    /// Instead, prefer to use [the `?` (try) operator][try-operator], or pattern matching
-    /// to handle the [`Err`] case explicitly, or call [`unwrap_or`],
-    /// [`unwrap_or_else`], or [`unwrap_or_default`].
+    /// 建議改用 [`?`（try）運算子][try-operator]，或模式匹配並明確處理 [`Err`] 情況，
+    /// 或呼叫 [`unwrap_or`]、[`unwrap_or_else`] 或 [`unwrap_or_default`]。
     ///
     /// [panic-abort]: https://doc.rust-lang.org/book/ch09-01-unrecoverable-errors-with-panic.html
     /// [try-operator]: https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#a-shortcut-for-propagating-errors-the--operator
@@ -1204,13 +1144,12 @@ impl<T, E> Result<T, E> {
     ///
     /// # Panics
     ///
-    /// Panics if the value is an [`Err`], with a panic message provided by the
-    /// [`Err`]'s value.
+    /// 若值是 [`Err`] 則 panic，panic 訊息由 [`Err`] 的值提供。
     ///
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let x: Result<u32, &str> = Ok(2);
@@ -1234,18 +1173,16 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Ok`] value or a default
+    /// 回傳包含的 [`Ok`] 值或預設值
     ///
-    /// Consumes the `self` argument then, if [`Ok`], returns the contained
-    /// value, otherwise if [`Err`], returns the default value for that
-    /// type.
+    /// 消耗 `self` 參數，若是 [`Ok`] 則回傳包含的值，
+    /// 否則若是 [`Err`] 則回傳該型別的預設值。
     ///
     /// # Examples
     ///
-    /// Converts a string to an integer, turning poorly-formed strings
-    /// into 0 (the default value for integers). [`parse`] converts
-    /// a string to any other type that implements [`FromStr`], returning an
-    /// [`Err`] on error.
+    /// 將字串轉換為整數，將格式不正確的字串轉為 0（整數的預設值）。
+    /// [`parse`] 將字串轉換為任何實作了 [`FromStr`] 的型別，
+    /// 出錯時回傳 [`Err`]。
     ///
     /// ```
     /// let good_year_from_input = "1909";
@@ -1273,12 +1210,11 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Err`] value, consuming the `self` value.
+    /// 回傳包含的 [`Err`] 值，消耗 `self` 值。
     ///
     /// # Panics
     ///
-    /// Panics if the value is an [`Ok`], with a panic message including the
-    /// passed message, and the content of the [`Ok`].
+    /// 若值是 [`Ok`] 則 panic，panic 訊息包含傳入的訊息和 [`Ok`] 的內容。
     ///
     ///
     /// # Examples
@@ -1300,12 +1236,11 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Err`] value, consuming the `self` value.
+    /// 回傳包含的 [`Err`] 值，消耗 `self` 值。
     ///
     /// # Panics
     ///
-    /// Panics if the value is an [`Ok`], with a custom panic message provided
-    /// by the [`Ok`]'s value.
+    /// 若值是 [`Ok`] 則 panic，panic 訊息由 [`Ok`] 的值提供。
     ///
     /// # Examples
     ///
@@ -1331,13 +1266,11 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Ok`] value, but never panics.
+    /// 回傳包含的 [`Ok`] 值，且絕不 panic。
     ///
-    /// Unlike [`unwrap`], this method is known to never panic on the
-    /// result types it is implemented for. Therefore, it can be used
-    /// instead of `unwrap` as a maintainability safeguard that will fail
-    /// to compile if the error type of the `Result` is later changed
-    /// to an error that can actually occur.
+    /// 與 [`unwrap`] 不同，此方法對於它所實作的 result 型別，已知絕不會 panic。
+    /// 因此，它可代替 `unwrap` 作為可維護性保護措施，
+    /// 若 `Result` 的錯誤型別後來更改為實際可能發生的錯誤，則編譯將失敗。
     ///
     /// [`unwrap`]: Result::unwrap
     ///
@@ -1368,13 +1301,11 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Err`] value, but never panics.
+    /// 回傳包含的 [`Err`] 值，且絕不 panic。
     ///
-    /// Unlike [`unwrap_err`], this method is known to never panic on the
-    /// result types it is implemented for. Therefore, it can be used
-    /// instead of `unwrap_err` as a maintainability safeguard that will fail
-    /// to compile if the ok type of the `Result` is later changed
-    /// to a type that can actually occur.
+    /// 與 [`unwrap_err`] 不同，此方法對於它所實作的 result 型別，已知絕不會 panic。
+    /// 因此，它可代替 `unwrap_err` 作為可維護性保護措施，
+    /// 若 `Result` 的 ok 型別後來更改為實際可能發生的型別，則編譯將失敗。
     ///
     /// [`unwrap_err`]: Result::unwrap_err
     ///
@@ -1409,11 +1340,10 @@ impl<T, E> Result<T, E> {
     // Boolean operations on the values, eager and lazy
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns `res` if the result is [`Ok`], otherwise returns the [`Err`] value of `self`.
+    /// 若 result 是 [`Ok`] 則回傳 `res`，否則回傳 `self` 的 [`Err`] 值。
     ///
-    /// Arguments passed to `and` are eagerly evaluated; if you are passing the
-    /// result of a function call, it is recommended to use [`and_then`], which is
-    /// lazily evaluated.
+    /// 傳遞給 `and` 的參數是立即求值的；若您傳遞的是函數呼叫的結果，
+    /// 建議使用延遲求值的 [`and_then`]。
     ///
     /// [`and_then`]: Result::and_then
     ///
@@ -1451,10 +1381,10 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Calls `op` if the result is [`Ok`], otherwise returns the [`Err`] value of `self`.
+    /// 若 result 是 [`Ok`] 則呼叫 `op`，否則回傳 `self` 的 [`Err`] 值。
     ///
     ///
-    /// This function can be used for control flow based on `Result` values.
+    /// 此函數可用於基於 `Result` 值的控制流。
     ///
     /// # Examples
     ///
@@ -1468,7 +1398,7 @@ impl<T, E> Result<T, E> {
     /// assert_eq!(Err("not a number").and_then(sq_then_to_string), Err("not a number"));
     /// ```
     ///
-    /// Often used to chain fallible operations that may return [`Err`].
+    /// 常用於串連可能回傳 [`Err`] 的可失敗操作。
     ///
     /// ```
     /// use std::{io::ErrorKind, path::Path};
@@ -1495,11 +1425,10 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns `res` if the result is [`Err`], otherwise returns the [`Ok`] value of `self`.
+    /// 若 result 是 [`Err`] 則回傳 `res`，否則回傳 `self` 的 [`Ok`] 值。
     ///
-    /// Arguments passed to `or` are eagerly evaluated; if you are passing the
-    /// result of a function call, it is recommended to use [`or_else`], which is
-    /// lazily evaluated.
+    /// 傳遞給 `or` 的參數是立即求值的；若您傳遞的是函數呼叫的結果，
+    /// 建議使用延遲求值的 [`or_else`]。
     ///
     /// [`or_else`]: Result::or_else
     ///
@@ -1537,9 +1466,9 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Calls `op` if the result is [`Err`], otherwise returns the [`Ok`] value of `self`.
+    /// 若 result 是 [`Err`] 則呼叫 `op`，否則回傳 `self` 的 [`Ok`] 值。
     ///
-    /// This function can be used for control flow based on result values.
+    /// 此函數可用於基於 result 值的控制流。
     ///
     ///
     /// # Examples
@@ -1566,11 +1495,10 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Ok`] value or a provided default.
+    /// 回傳包含的 [`Ok`] 值或提供的預設值。
     ///
-    /// Arguments passed to `unwrap_or` are eagerly evaluated; if you are passing
-    /// the result of a function call, it is recommended to use [`unwrap_or_else`],
-    /// which is lazily evaluated.
+    /// 傳遞給 `unwrap_or` 的參數是立即求值的；若您傳遞的是函數呼叫的結果，
+    /// 建議使用延遲求值的 [`unwrap_or_else`]。
     ///
     /// [`unwrap_or_else`]: Result::unwrap_or_else
     ///
@@ -1598,7 +1526,7 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Ok`] value or computes it from a closure.
+    /// 回傳包含的 [`Ok`] 值，或從閉包中計算得到。
     ///
     ///
     /// # Examples
@@ -1623,12 +1551,12 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Ok`] value, consuming the `self` value,
-    /// without checking that the value is not an [`Err`].
+    /// 回傳包含的 [`Ok`] 值，消耗 `self` 值，
+    /// 不檢查該值是否不是 [`Err`]。
     ///
     /// # Safety
     ///
-    /// Calling this method on an [`Err`] is *[undefined behavior]*.
+    /// 在 [`Err`] 上呼叫此方法是*[未定義行為][undefined behavior]*。
     ///
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
@@ -1659,12 +1587,12 @@ impl<T, E> Result<T, E> {
         }
     }
 
-    /// Returns the contained [`Err`] value, consuming the `self` value,
-    /// without checking that the value is not an [`Ok`].
+    /// 回傳包含的 [`Err`] 值，消耗 `self` 值，
+    /// 不檢查該值是否不是 [`Ok`]。
     ///
     /// # Safety
     ///
-    /// Calling this method on an [`Ok`] is *[undefined behavior]*.
+    /// 在 [`Ok`] 上呼叫此方法是*[未定義行為][undefined behavior]*。
     ///
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
@@ -1692,8 +1620,7 @@ impl<T, E> Result<T, E> {
 }
 
 impl<T, E> Result<&T, E> {
-    /// Maps a `Result<&T, E>` to a `Result<T, E>` by copying the contents of the
-    /// `Ok` part.
+    /// 透過複製 `Ok` 部分的內容，將 `Result<&T, E>` 對映為 `Result<T, E>`。
     ///
     /// # Examples
     ///
@@ -1720,8 +1647,7 @@ impl<T, E> Result<&T, E> {
         }
     }
 
-    /// Maps a `Result<&T, E>` to a `Result<T, E>` by cloning the contents of the
-    /// `Ok` part.
+    /// 透過克隆 `Ok` 部分的內容，將 `Result<&T, E>` 對映為 `Result<T, E>`。
     ///
     /// # Examples
     ///
@@ -1743,8 +1669,7 @@ impl<T, E> Result<&T, E> {
 }
 
 impl<T, E> Result<&mut T, E> {
-    /// Maps a `Result<&mut T, E>` to a `Result<T, E>` by copying the contents of the
-    /// `Ok` part.
+    /// 透過複製 `Ok` 部分的內容，將 `Result<&mut T, E>` 對映為 `Result<T, E>`。
     ///
     /// # Examples
     ///
@@ -1771,8 +1696,7 @@ impl<T, E> Result<&mut T, E> {
         }
     }
 
-    /// Maps a `Result<&mut T, E>` to a `Result<T, E>` by cloning the contents of the
-    /// `Ok` part.
+    /// 透過克隆 `Ok` 部分的內容，將 `Result<&mut T, E>` 對映為 `Result<T, E>`。
     ///
     /// # Examples
     ///
@@ -1794,10 +1718,10 @@ impl<T, E> Result<&mut T, E> {
 }
 
 impl<T, E> Result<Option<T>, E> {
-    /// Transposes a `Result` of an `Option` into an `Option` of a `Result`.
+    /// 將 `Option` 的 `Result` 轉置為 `Result` 的 `Option`。
     ///
-    /// `Ok(None)` will be mapped to `None`.
-    /// `Ok(Some(_))` and `Err(_)` will be mapped to `Some(Ok(_))` and `Some(Err(_))`.
+    /// `Ok(None)` 將被對映為 `None`。
+    /// `Ok(Some(_))` 和 `Err(_)` 將分別被對映為 `Some(Ok(_))` 和 `Some(Err(_))`。
     ///
     /// # Examples
     ///
@@ -1823,7 +1747,7 @@ impl<T, E> Result<Option<T>, E> {
 }
 
 impl<T, E> Result<Result<T, E>, E> {
-    /// Converts from `Result<Result<T, E>, E>` to `Result<T, E>`
+    /// 從 `Result<Result<T, E>, E>` 轉換為 `Result<T, E>`
     ///
     /// # Examples
     ///
@@ -1838,7 +1762,7 @@ impl<T, E> Result<Result<T, E>, E> {
     /// assert_eq!(Err(6), x.flatten());
     /// ```
     ///
-    /// Flattening only removes one level of nesting at a time:
+    /// 展開每次只移除一層巢狀：
     ///
     /// ```
     /// let x: Result<Result<Result<&'static str, u32>, u32>, u32> = Ok(Ok(Ok("hello")));
@@ -1920,9 +1844,9 @@ impl<T, E> IntoIterator for Result<T, E> {
     type Item = T;
     type IntoIter = IntoIter<T>;
 
-    /// Returns a consuming iterator over the possibly contained value.
+    /// 回傳一個消耗 `self` 的迭代器，迭代可能包含的值。
     ///
-    /// The iterator yields one value if the result is [`Result::Ok`], otherwise none.
+    /// 若 result 是 [`Result::Ok`] 則迭代器產生一個值，否則不產生任何值。
     ///
     /// # Examples
     ///
@@ -1965,11 +1889,11 @@ impl<'a, T, E> IntoIterator for &'a mut Result<T, E> {
 // The Result Iterators
 /////////////////////////////////////////////////////////////////////////////
 
-/// An iterator over a reference to the [`Ok`] variant of a [`Result`].
+/// 對 [`Result`] 的 [`Ok`] 變體的參考進行迭代的迭代器。
 ///
-/// The iterator yields one value if the result is [`Ok`], otherwise none.
+/// 若 result 是 [`Ok`] 則迭代器產生一個值，否則不產生任何值。
 ///
-/// Created by [`Result::iter`].
+/// 由 [`Result::iter`] 建立。
 #[derive(Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Iter<'a, T: 'a> {
@@ -2016,9 +1940,9 @@ impl<T> Clone for Iter<'_, T> {
     }
 }
 
-/// An iterator over a mutable reference to the [`Ok`] variant of a [`Result`].
+/// 對 [`Result`] 的 [`Ok`] 變體的可變參考進行迭代的迭代器。
 ///
-/// Created by [`Result::iter_mut`].
+/// 由 [`Result::iter_mut`] 建立。
 #[derive(Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct IterMut<'a, T: 'a> {
@@ -2057,12 +1981,12 @@ impl<T> FusedIterator for IterMut<'_, T> {}
 #[unstable(feature = "trusted_len", issue = "37572")]
 unsafe impl<A> TrustedLen for IterMut<'_, A> {}
 
-/// An iterator over the value in a [`Ok`] variant of a [`Result`].
+/// 對 [`Result`] 的 [`Ok`] 變體中的值進行迭代的迭代器。
 ///
-/// The iterator yields one value if the result is [`Ok`], otherwise none.
+/// 若 result 是 [`Ok`] 則迭代器產生一個值，否則不產生任何值。
 ///
-/// This struct is created by the [`into_iter`] method on
-/// [`Result`] (provided by the [`IntoIterator`] trait).
+/// 此 struct 由 [`Result`]（由 [`IntoIterator`] 特徵提供）上的
+/// [`into_iter`] 方法建立。
 ///
 /// [`into_iter`]: IntoIterator::into_iter
 #[derive(Clone, Debug)]
@@ -2109,12 +2033,10 @@ unsafe impl<A> TrustedLen for IntoIter<A> {}
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<A, E, V: FromIterator<A>> FromIterator<Result<A, E>> for Result<V, E> {
-    /// Takes each element in the `Iterator`: if it is an `Err`, no further
-    /// elements are taken, and the `Err` is returned. Should no `Err` occur, a
-    /// container with the values of each `Result` is returned.
+    /// 取出 `Iterator` 中的每個元素：若某個元素是 `Err`，則不再取出後續元素，
+    /// 並回傳 `Err`。若沒有出現 `Err`，則回傳一個包含每個 `Result` 值的容器。
     ///
-    /// Here is an example which increments every integer in a vector,
-    /// checking for overflow:
+    /// 以下範例對向量中的每個整數進行遞增，並檢查溢位：
     ///
     /// ```
     /// let v = vec![1, 2];
@@ -2124,8 +2046,7 @@ impl<A, E, V: FromIterator<A>> FromIterator<Result<A, E>> for Result<V, E> {
     /// assert_eq!(res, Ok(vec![2, 3]));
     /// ```
     ///
-    /// Here is another example that tries to subtract one from another list
-    /// of integers, this time checking for underflow:
+    /// 以下是另一個嘗試從整數列表中各減一的範例，這次檢查下溢：
     ///
     /// ```
     /// let v = vec![1, 2, 0];
@@ -2135,8 +2056,8 @@ impl<A, E, V: FromIterator<A>> FromIterator<Result<A, E>> for Result<V, E> {
     /// assert_eq!(res, Err("Underflow!"));
     /// ```
     ///
-    /// Here is a variation on the previous example, showing that no
-    /// further elements are taken from `iter` after the first `Err`.
+    /// 以下是前一個範例的變體，說明在第一個 `Err` 出現後，
+    /// 不再從 `iter` 中取出更多元素。
     ///
     /// ```
     /// let v = vec![3, 2, 1, 10];
@@ -2149,8 +2070,8 @@ impl<A, E, V: FromIterator<A>> FromIterator<Result<A, E>> for Result<V, E> {
     /// assert_eq!(shared, 6);
     /// ```
     ///
-    /// Since the third element caused an underflow, no further elements were taken,
-    /// so the final value of `shared` is 6 (= `3 + 2 + 1`), not 16.
+    /// 由於第三個元素導致下溢，不再取出後續元素，
+    /// 因此 `shared` 的最終值為 6（= `3 + 2 + 1`），而非 16。
     #[inline]
     fn from_iter<I: IntoIterator<Item = Result<A, E>>>(iter: I) -> Result<V, E> {
         iter::try_process(iter.into_iter(), |i| i.collect())

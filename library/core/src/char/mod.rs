@@ -1,21 +1,19 @@
-//! Utilities for the `char` primitive type.
+//! `char` 原始型別的工具函式。
 //!
-//! *[See also the `char` primitive type](primitive@char).*
+//! *[參見 `char` 原始型別][`char` 原始型別][primitive@char]。*
 //!
-//! The `char` type represents a single character. More specifically, since
-//! 'character' isn't a well-defined concept in Unicode, `char` is a '[Unicode
-//! scalar value]', which is similar to, but not the same as, a '[Unicode code
-//! point]'.
+//! `char` 型別代表單一字元。更精確地說，由於「字元」在 Unicode 中並非一個
+//! 定義明確的概念，`char` 是一個「[Unicode 純量值][Unicode scalar value]」，
+//! 它與「[Unicode 碼點][Unicode code point]」相似但不完全相同。
 //!
 //! [Unicode scalar value]: https://www.unicode.org/glossary/#unicode_scalar_value
 //! [Unicode code point]: https://www.unicode.org/glossary/#code_point
 //!
-//! This module exists for technical reasons, the primary documentation for
-//! `char` is directly on [the `char` primitive type][char] itself.
+//! 此模組因技術原因而存在，`char` 的主要文件直接位於
+//! [`char` 原始型別][char]本身。
 //!
-//! This module is the home of the iterator implementations for the iterators
-//! implemented on `char`, as well as some useful constants and conversion
-//! functions that convert various types to `char`.
+//! 此模組是 `char` 上實作的迭代器實作的所在地，以及一些有用的常數和
+//! 將各種型別轉換為 `char` 的轉換函式。
 
 #![allow(non_snake_case)]
 #![stable(feature = "rust1", since = "1.0.0")]
@@ -91,39 +89,35 @@ const MAX_THREE_B: u32 = 0x10000;
     Cn  Unassigned              a reserved unassigned code point or a noncharacter
 */
 
-/// The highest valid code point a `char` can have, `'\u{10FFFF}'`. Use [`char::MAX`] instead.
+/// `char` 可擁有的最高有效碼點，`'\u{10FFFF}'`。請改用 [`char::MAX`]。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub const MAX: char = char::MAX;
 
-/// The maximum number of bytes required to [encode](char::encode_utf8) a `char` to
-/// UTF-8 encoding.
+/// 將 `char` [編碼](char::encode_utf8)為 UTF-8 所需的最大位元組數。
 #[unstable(feature = "char_max_len", issue = "121714")]
 pub const MAX_LEN_UTF8: usize = char::MAX_LEN_UTF8;
 
-/// The maximum number of two-byte units required to [encode](char::encode_utf16) a `char`
-/// to UTF-16 encoding.
+/// 將 `char` [編碼](char::encode_utf16)為 UTF-16 所需的最大雙位元組單元數。
 #[unstable(feature = "char_max_len", issue = "121714")]
 pub const MAX_LEN_UTF16: usize = char::MAX_LEN_UTF16;
 
-/// `U+FFFD REPLACEMENT CHARACTER` (�) is used in Unicode to represent a
-/// decoding error. Use [`char::REPLACEMENT_CHARACTER`] instead.
+/// `U+FFFD REPLACEMENT CHARACTER`（�）在 Unicode 中用於表示解碼錯誤。請改用 [`char::REPLACEMENT_CHARACTER`]。
 #[stable(feature = "decode_utf16", since = "1.9.0")]
 pub const REPLACEMENT_CHARACTER: char = char::REPLACEMENT_CHARACTER;
 
-/// The version of [Unicode](https://www.unicode.org/) that the Unicode parts of
-/// `char` and `str` methods are based on. Use [`char::UNICODE_VERSION`] instead.
+/// `char` 和 `str` 方法所基於的 [Unicode](https://www.unicode.org/) 版本。請改用 [`char::UNICODE_VERSION`]。
 #[stable(feature = "unicode_version", since = "1.45.0")]
 pub const UNICODE_VERSION: (u8, u8, u8) = char::UNICODE_VERSION;
 
-/// Creates an iterator over the UTF-16 encoded code points in `iter`, returning
-/// unpaired surrogates as `Err`s. Use [`char::decode_utf16`] instead.
+/// 建立一個迭代器，對 `iter` 中的 UTF-16 編碼碼點進行迭代，
+/// 並將未配對的代理對作為 `Err` 回傳。請改用 [`char::decode_utf16`]。
 #[stable(feature = "decode_utf16", since = "1.9.0")]
 #[inline]
 pub fn decode_utf16<I: IntoIterator<Item = u16>>(iter: I) -> DecodeUtf16<I::IntoIter> {
     self::decode::decode_utf16(iter)
 }
 
-/// Converts a `u32` to a `char`. Use [`char::from_u32`] instead.
+/// 將 `u32` 轉換為 `char`。請改用 [`char::from_u32`]。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_stable(feature = "const_char_convert", since = "1.67.0")]
 #[must_use]
@@ -132,8 +126,7 @@ pub const fn from_u32(i: u32) -> Option<char> {
     self::convert::from_u32(i)
 }
 
-/// Converts a `u32` to a `char`, ignoring validity. Use [`char::from_u32_unchecked`]
-/// instead.
+/// 將 `u32` 轉換為 `char`，忽略有效性檢查。請改用 [`char::from_u32_unchecked`]。
 #[stable(feature = "char_from_unchecked", since = "1.5.0")]
 #[rustc_const_stable(feature = "const_char_from_u32_unchecked", since = "1.81.0")]
 #[must_use]
@@ -143,7 +136,7 @@ pub const unsafe fn from_u32_unchecked(i: u32) -> char {
     unsafe { self::convert::from_u32_unchecked(i) }
 }
 
-/// Converts a digit in the given radix to a `char`. Use [`char::from_digit`] instead.
+/// 將給定進位制中的數字轉換為 `char`。請改用 [`char::from_digit`]。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_stable(feature = "const_char_convert", since = "1.67.0")]
 #[must_use]
@@ -152,11 +145,10 @@ pub const fn from_digit(num: u32, radix: u32) -> Option<char> {
     self::convert::from_digit(num, radix)
 }
 
-/// Returns an iterator that yields the hexadecimal Unicode escape of a
-/// character, as `char`s.
+/// 回傳一個迭代器，以 `char` 的形式產生字元的十六進位 Unicode 跳脫序列。
 ///
-/// This `struct` is created by the [`escape_unicode`] method on [`char`]. See
-/// its documentation for more.
+/// 此 `struct` 由 [`char`] 上的 [`escape_unicode`] 方法建立。詳情請參閱
+/// 其文件說明。
 ///
 /// [`escape_unicode`]: char::escape_unicode
 #[derive(Clone, Debug)]
@@ -219,10 +211,10 @@ impl fmt::Display for EscapeUnicode {
     }
 }
 
-/// An iterator that yields the literal escape code of a `char`.
+/// 產生 `char` 字面跳脫碼的迭代器。
 ///
-/// This `struct` is created by the [`escape_default`] method on [`char`]. See
-/// its documentation for more.
+/// 此 `struct` 由 [`char`] 上的 [`escape_default`] 方法建立。詳情請參閱
+/// 其文件說明。
 ///
 /// [`escape_default`]: char::escape_default
 #[derive(Clone, Debug)]
@@ -296,10 +288,10 @@ impl fmt::Display for EscapeDefault {
     }
 }
 
-/// An iterator that yields the literal escape code of a `char`.
+/// 產生 `char` 字面跳脫碼的迭代器。
 ///
-/// This `struct` is created by the [`escape_debug`] method on [`char`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`char`] 上的 [`escape_debug`] 方法建立。詳情請參閱
+/// 其文件說明。
 ///
 /// [`escape_debug`]: char::escape_debug
 #[stable(feature = "char_escape_debug", since = "1.20.0")]
@@ -464,20 +456,20 @@ macro_rules! casemappingiter_impls {
 }
 
 casemappingiter_impls! {
-    /// Returns an iterator that yields the lowercase equivalent of a `char`.
+    /// 回傳一個迭代器，產生 `char` 的小寫等效字元。
     ///
-    /// This `struct` is created by the [`to_lowercase`] method on [`char`]. See
-    /// its documentation for more.
+    /// 此 `struct` 由 [`char`] 上的 [`to_lowercase`] 方法建立。詳情請參閱
+    /// 其文件說明。
     ///
     /// [`to_lowercase`]: char::to_lowercase
     ToLowercase
 }
 
 casemappingiter_impls! {
-    /// Returns an iterator that yields the uppercase equivalent of a `char`.
+    /// 回傳一個迭代器，產生 `char` 的大寫等效字元。
     ///
-    /// This `struct` is created by the [`to_uppercase`] method on [`char`]. See
-    /// its documentation for more.
+    /// 此 `struct` 由 [`char`] 上的 [`to_uppercase`] 方法建立。詳情請參閱
+    /// 其文件說明。
     ///
     /// [`to_uppercase`]: char::to_uppercase
     ToUppercase
@@ -589,7 +581,7 @@ impl fmt::Display for CaseMappingIter {
     }
 }
 
-/// The error type returned when a checked char conversion fails.
+/// 當有效 char 轉換失敗時回傳的錯誤型別。
 #[stable(feature = "u8_from_char", since = "1.59.0")]
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct TryFromCharError(pub(crate) ());

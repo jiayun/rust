@@ -12,19 +12,16 @@ macro_rules! panic {
     };
 }
 
-/// Asserts that two expressions are equal to each other (using [`PartialEq`]).
+/// 斷言兩個表達式彼此相等（使用 [`PartialEq`]）。
 ///
-/// Assertions are always checked in both debug and release builds, and cannot
-/// be disabled. See [`debug_assert_eq!`] for assertions that are disabled in
-/// release builds by default.
+/// 斷言在偵錯和發布版本中都會被檢查，且無法停用。
+/// 若要使用在發布版本中預設停用的斷言，請參閱 [`debug_assert_eq!`]。
 ///
 /// [`debug_assert_eq!`]: crate::debug_assert_eq
 ///
-/// On panic, this macro will print the values of the expressions with their
-/// debug representations.
+/// 發生 panic 時，此巨集會以偵錯表示法印出表達式的值。
 ///
-/// Like [`assert!`], this macro has a second form, where a custom
-/// panic message can be provided.
+/// 與 [`assert!`] 相同，此巨集有第二種形式，可提供自訂 panic 訊息。
 ///
 /// # Examples
 ///
@@ -68,19 +65,16 @@ macro_rules! assert_eq {
     };
 }
 
-/// Asserts that two expressions are not equal to each other (using [`PartialEq`]).
+/// 斷言兩個表達式彼此不相等（使用 [`PartialEq`]）。
 ///
-/// Assertions are always checked in both debug and release builds, and cannot
-/// be disabled. See [`debug_assert_ne!`] for assertions that are disabled in
-/// release builds by default.
+/// 斷言在偵錯和發布版本中都會被檢查，且無法停用。
+/// 若要使用在發布版本中預設停用的斷言，請參閱 [`debug_assert_ne!`]。
 ///
 /// [`debug_assert_ne!`]: crate::debug_assert_ne
 ///
-/// On panic, this macro will print the values of the expressions with their
-/// debug representations.
+/// 發生 panic 時，此巨集會以偵錯表示法印出表達式的值。
 ///
-/// Like [`assert!`], this macro has a second form, where a custom
-/// panic message can be provided.
+/// 與 [`assert!`] 相同，此巨集有第二種形式，可提供自訂 panic 訊息。
 ///
 /// # Examples
 ///
@@ -124,25 +118,23 @@ macro_rules! assert_ne {
     };
 }
 
-/// Asserts that an expression matches the provided pattern.
+/// 斷言表達式符合所提供的模式。
 ///
-/// This macro is generally preferable to `assert!(matches!(value, pattern))`, because it can print
-/// the debug representation of the actual value shape that did not meet expectations. In contrast,
-/// using [`assert!`] will only print that expectations were not met, but not why.
+/// 此巨集通常優於 `assert!(matches!(value, pattern))`，因為它可以印出
+/// 不符合預期的實際值的偵錯表示法。相較之下，使用 [`assert!`] 只會印出
+/// 不符合預期，但不會說明原因。
 ///
-/// The pattern syntax is exactly the same as found in a match arm and the `matches!` macro. The
-/// optional if guard can be used to add additional checks that must be true for the matched value,
-/// otherwise this macro will panic.
+/// 模式語法與匹配分支和 `matches!` 巨集中的完全相同。可選的 if 守衛
+/// 可用於新增對匹配值必須為真的額外檢查，否則此巨集會 panic。
 ///
-/// Assertions are always checked in both debug and release builds, and cannot
-/// be disabled. See [`debug_assert_matches!`] for assertions that are disabled in
-/// release builds by default.
+/// 斷言在偵錯和發布版本中都會被檢查，且無法停用。
+/// 若要使用在發布版本中預設停用的斷言，請參閱 [`debug_assert_matches!`]。
 ///
 /// [`debug_assert_matches!`]: crate::assert_matches::debug_assert_matches
 ///
-/// On panic, this macro will print the value of the expression with its debug representation.
+/// 發生 panic 時，此巨集會以偵錯表示法印出表達式的值。
 ///
-/// Like [`assert!`], this macro has a second form, where a custom panic message can be provided.
+/// 與 [`assert!`] 相同，此巨集有第二種形式，可提供自訂 panic 訊息。
 ///
 /// # Examples
 ///
@@ -196,14 +188,13 @@ pub macro assert_matches {
     },
 }
 
-/// Selects code at compile-time based on `cfg` predicates.
+/// 根據 `cfg` 謂詞在編譯時選取程式碼。
 ///
-/// This macro evaluates, at compile-time, a series of `cfg` predicates,
-/// selects the first that is true, and emits the code guarded by that
-/// predicate. The code guarded by other predicates is not emitted.
+/// 此巨集在編譯時評估一系列 `cfg` 謂詞，選取第一個為真的謂詞，
+/// 並輸出由該謂詞保護的程式碼。由其他謂詞保護的程式碼不會被輸出。
 ///
-/// An optional trailing `_` wildcard can be used to specify a fallback. If
-/// none of the predicates are true, a [`compile_error`] is emitted.
+/// 可選的尾端 `_` 萬用字元可用於指定備選方案。若所有謂詞均不為真，
+/// 則會輸出 [`compile_error`]。
 ///
 /// # Example
 ///
@@ -223,8 +214,7 @@ pub macro assert_matches {
 /// }
 /// ```
 ///
-/// The `cfg_select!` macro can also be used in expression position, with or without braces on the
-/// right-hand side:
+/// `cfg_select!` 巨集也可以在表達式位置使用，右手邊可帶或不帶大括號：
 ///
 /// ```
 /// #![feature(cfg_select)]
@@ -241,29 +231,24 @@ pub macro cfg_select($($tt:tt)*) {
     /* compiler built-in */
 }
 
-/// Asserts that a boolean expression is `true` at runtime.
+/// 在執行時斷言布林表達式為 `true`。
 ///
-/// This will invoke the [`panic!`] macro if the provided expression cannot be
-/// evaluated to `true` at runtime.
+/// 若提供的表達式在執行時無法被評估為 `true`，將會呼叫 [`panic!`] 巨集。
 ///
-/// Like [`assert!`], this macro also has a second version, where a custom panic
-/// message can be provided.
+/// 與 [`assert!`] 相同，此巨集也有第二種版本，可提供自訂 panic 訊息。
 ///
 /// # Uses
 ///
-/// Unlike [`assert!`], `debug_assert!` statements are only enabled in non
-/// optimized builds by default. An optimized build will not execute
-/// `debug_assert!` statements unless `-C debug-assertions` is passed to the
-/// compiler. This makes `debug_assert!` useful for checks that are too
-/// expensive to be present in a release build but may be helpful during
-/// development. The result of expanding `debug_assert!` is always type checked.
+/// 與 [`assert!`] 不同，`debug_assert!` 陳述式預設僅在未最佳化的版本中啟用。
+/// 最佳化版本不會執行 `debug_assert!` 陳述式，除非向編譯器傳入
+/// `-C debug-assertions`。這使得 `debug_assert!` 適合用於代價過高而不適合
+/// 出現在發布版本、但在開發期間可能有幫助的檢查。展開 `debug_assert!` 的結果
+/// 永遠都會進行型別檢查。
 ///
-/// An unchecked assertion allows a program in an inconsistent state to keep
-/// running, which might have unexpected consequences but does not introduce
-/// unsafety as long as this only happens in safe code. The performance cost
-/// of assertions, however, is not measurable in general. Replacing [`assert!`]
-/// with `debug_assert!` is thus only encouraged after thorough profiling, and
-/// more importantly, only in safe code!
+/// 未檢查的斷言允許處於不一致狀態的程式繼續執行，這可能產生意外後果，
+/// 但只要此情況僅發生在安全程式碼中，就不會引入不安全性。然而，斷言的效能
+/// 成本通常無法量化。因此，只鼓勵在充分剖析效能後才以 `debug_assert!` 取代
+/// [`assert!`]，更重要的是，僅限在安全程式碼中！
 ///
 /// # Examples
 ///
@@ -297,17 +282,15 @@ macro_rules! debug_assert {
     };
 }
 
-/// Asserts that two expressions are equal to each other.
+/// 斷言兩個表達式彼此相等。
 ///
-/// On panic, this macro will print the values of the expressions with their
-/// debug representations.
+/// 發生 panic 時，此巨集會以偵錯表示法印出表達式的值。
 ///
-/// Unlike [`assert_eq!`], `debug_assert_eq!` statements are only enabled in non
-/// optimized builds by default. An optimized build will not execute
-/// `debug_assert_eq!` statements unless `-C debug-assertions` is passed to the
-/// compiler. This makes `debug_assert_eq!` useful for checks that are too
-/// expensive to be present in a release build but may be helpful during
-/// development. The result of expanding `debug_assert_eq!` is always type checked.
+/// 與 [`assert_eq!`] 不同，`debug_assert_eq!` 陳述式預設僅在未最佳化的版本中啟用。
+/// 最佳化版本不會執行 `debug_assert_eq!` 陳述式，除非向編譯器傳入
+/// `-C debug-assertions`。這使得 `debug_assert_eq!` 適合用於代價過高而不適合
+/// 出現在發布版本、但在開發期間可能有幫助的檢查。展開 `debug_assert_eq!` 的結果
+/// 永遠都會進行型別檢查。
 ///
 /// # Examples
 ///
@@ -327,17 +310,15 @@ macro_rules! debug_assert_eq {
     };
 }
 
-/// Asserts that two expressions are not equal to each other.
+/// 斷言兩個表達式彼此不相等。
 ///
-/// On panic, this macro will print the values of the expressions with their
-/// debug representations.
+/// 發生 panic 時，此巨集會以偵錯表示法印出表達式的值。
 ///
-/// Unlike [`assert_ne!`], `debug_assert_ne!` statements are only enabled in non
-/// optimized builds by default. An optimized build will not execute
-/// `debug_assert_ne!` statements unless `-C debug-assertions` is passed to the
-/// compiler. This makes `debug_assert_ne!` useful for checks that are too
-/// expensive to be present in a release build but may be helpful during
-/// development. The result of expanding `debug_assert_ne!` is always type checked.
+/// 與 [`assert_ne!`] 不同，`debug_assert_ne!` 陳述式預設僅在未最佳化的版本中啟用。
+/// 最佳化版本不會執行 `debug_assert_ne!` 陳述式，除非向編譯器傳入
+/// `-C debug-assertions`。這使得 `debug_assert_ne!` 適合用於代價過高而不適合
+/// 出現在發布版本、但在開發期間可能有幫助的檢查。展開 `debug_assert_ne!` 的結果
+/// 永遠都會進行型別檢查。
 ///
 /// # Examples
 ///
@@ -357,25 +338,24 @@ macro_rules! debug_assert_ne {
     };
 }
 
-/// Asserts that an expression matches the provided pattern.
+/// 斷言表達式符合所提供的模式。
 ///
-/// This macro is generally preferable to `debug_assert!(matches!(value, pattern))`, because it can
-/// print the debug representation of the actual value shape that did not meet expectations. In
-/// contrast, using [`debug_assert!`] will only print that expectations were not met, but not why.
+/// 此巨集通常優於 `debug_assert!(matches!(value, pattern))`，因為它可以印出
+/// 不符合預期的實際值的偵錯表示法。相較之下，使用 [`debug_assert!`] 只會印出
+/// 不符合預期，但不會說明原因。
 ///
-/// The pattern syntax is exactly the same as found in a match arm and the `matches!` macro. The
-/// optional if guard can be used to add additional checks that must be true for the matched value,
-/// otherwise this macro will panic.
+/// 模式語法與匹配分支和 `matches!` 巨集中的完全相同。可選的 if 守衛
+/// 可用於新增對匹配值必須為真的額外檢查，否則此巨集會 panic。
 ///
-/// On panic, this macro will print the value of the expression with its debug representation.
+/// 發生 panic 時，此巨集會以偵錯表示法印出表達式的值。
 ///
-/// Like [`assert!`], this macro has a second form, where a custom panic message can be provided.
+/// 與 [`assert!`] 相同，此巨集有第二種形式，可提供自訂 panic 訊息。
 ///
-/// Unlike [`assert_matches!`], `debug_assert_matches!` statements are only enabled in non optimized
-/// builds by default. An optimized build will not execute `debug_assert_matches!` statements unless
-/// `-C debug-assertions` is passed to the compiler. This makes `debug_assert_matches!` useful for
-/// checks that are too expensive to be present in a release build but may be helpful during
-/// development. The result of expanding `debug_assert_matches!` is always type checked.
+/// 與 [`assert_matches!`] 不同，`debug_assert_matches!` 陳述式預設僅在未最佳化的版本
+/// 中啟用。最佳化版本不會執行 `debug_assert_matches!` 陳述式，除非向編譯器傳入
+/// `-C debug-assertions`。這使得 `debug_assert_matches!` 適合用於代價過高而不適合
+/// 出現在發布版本、但在開發期間可能有幫助的檢查。展開 `debug_assert_matches!` 的結果
+/// 永遠都會進行型別檢查。
 ///
 /// # Examples
 ///
@@ -408,15 +388,13 @@ pub macro debug_assert_matches($($arg:tt)*) {
     }
 }
 
-/// Returns whether the given expression matches the provided pattern.
+/// 回傳給定表達式是否符合所提供的模式。
 ///
-/// The pattern syntax is exactly the same as found in a match arm. The optional if guard can be
-/// used to add additional checks that must be true for the matched value, otherwise this macro will
-/// return `false`.
+/// 模式語法與匹配分支中的完全相同。可選的 if 守衛可用於新增對匹配值
+/// 必須為真的額外檢查，否則此巨集將回傳 `false`。
 ///
-/// When testing that a value matches a pattern, it's generally preferable to use
-/// [`assert_matches!`] as it will print the debug representation of the value if the assertion
-/// fails.
+/// 在測試值是否符合某個模式時，通常優先使用 [`assert_matches!`]，
+/// 因為它會在斷言失敗時印出值的偵錯表示法。
 ///
 /// # Examples
 ///
@@ -441,26 +419,22 @@ macro_rules! matches {
     };
 }
 
-/// Unwraps a result or propagates its error.
+/// 解包一個結果，或傳播其錯誤。
 ///
-/// The [`?` operator][propagating-errors] was added to replace `try!`
-/// and should be used instead. Furthermore, `try` is a reserved word
-/// in Rust 2018, so if you must use it, you will need to use the
-/// [raw-identifier syntax][ris]: `r#try`.
+/// [`?` 運算子][propagating-errors] 的新增是為了取代 `try!`，
+/// 應優先使用之。此外，`try` 在 Rust 2018 中是保留字，
+/// 若必須使用，需採用[原始識別碼語法][ris]：`r#try`。
 ///
 /// [propagating-errors]: https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#a-shortcut-for-propagating-errors-the--operator
 /// [ris]: https://doc.rust-lang.org/nightly/rust-by-example/compatibility/raw_identifiers.html
 ///
-/// `try!` matches the given [`Result`]. In case of the `Ok` variant, the
-/// expression has the value of the wrapped value.
+/// `try!` 匹配給定的 [`Result`]。若為 `Ok` 變體，表達式的值為
+/// 被包裝的值。
 ///
-/// In case of the `Err` variant, it retrieves the inner error. `try!` then
-/// performs conversion using `From`. This provides automatic conversion
-/// between specialized errors and more general ones. The resulting
-/// error is then immediately returned.
+/// 若為 `Err` 變體，則取出內部錯誤。`try!` 接著使用 `From` 進行轉換。
+/// 這提供了從特定錯誤到更通用錯誤的自動轉換。產生的錯誤隨後立即被回傳。
 ///
-/// Because of the early return, `try!` can only be used in functions that
-/// return [`Result`].
+/// 由於提前回傳，`try!` 只能在回傳 [`Result`] 的函式中使用。
 ///
 /// # Examples
 ///
@@ -518,16 +492,15 @@ macro_rules! r#try {
     };
 }
 
-/// Writes formatted data into a buffer.
+/// 將格式化資料寫入緩衝區。
 ///
-/// This macro accepts a 'writer', a format string, and a list of arguments. Arguments will be
-/// formatted according to the specified format string and the result will be passed to the writer.
-/// The writer may be any value with a `write_fmt` method; generally this comes from an
-/// implementation of either the [`fmt::Write`] or the [`io::Write`] trait. The macro
-/// returns whatever the `write_fmt` method returns; commonly a [`fmt::Result`], or an
-/// [`io::Result`].
+/// 此巨集接受一個「writer」、一個格式字串以及一串參數。參數將根據
+/// 指定的格式字串進行格式化，結果將傳遞給 writer。writer 可以是任何
+/// 具有 `write_fmt` 方法的值；通常來自 [`fmt::Write`] 或 [`io::Write`]
+/// 特徵的實作。此巨集回傳 `write_fmt` 方法所回傳的任何值；通常是
+/// [`fmt::Result`] 或 [`io::Result`]。
 ///
-/// See [`std::fmt`] for more information on the format string syntax.
+/// 有關格式字串語法的更多資訊，請參閱 [`std::fmt`]。
 ///
 /// [`std::fmt`]: ../std/fmt/index.html
 /// [`fmt::Write`]: crate::fmt::Write
@@ -550,10 +523,9 @@ macro_rules! r#try {
 /// }
 /// ```
 ///
-/// A module can import both `std::fmt::Write` and `std::io::Write` and call `write!` on objects
-/// implementing either, as objects do not typically implement both. However, the module must
-/// avoid conflict between the trait names, such as by importing them as `_` or otherwise renaming
-/// them:
+/// 模組可以同時匯入 `std::fmt::Write` 和 `std::io::Write`，並在實作
+/// 任一特徵的物件上呼叫 `write!`，因為物件通常不會同時實作兩者。
+/// 但模組必須避免特徵名稱衝突，例如將它們匯入為 `_` 或重新命名：
 ///
 /// ```
 /// use std::fmt::Write as _;
@@ -570,8 +542,8 @@ macro_rules! r#try {
 /// }
 /// ```
 ///
-/// If you also need the trait names themselves, such as to implement one or both on your types,
-/// import the containing module and then name them with a prefix:
+/// 若還需要特徵名稱本身，例如在型別上實作一個或兩個特徵，
+/// 請匯入包含的模組，然後加上前綴來命名它們：
 ///
 /// ```
 /// # #![allow(unused_imports)]
@@ -587,8 +559,8 @@ macro_rules! r#try {
 /// }
 /// ```
 ///
-/// Note: This macro can be used in `no_std` setups as well.
-/// In a `no_std` setup you are responsible for the implementation details of the components.
+/// 注意：此巨集也可以在 `no_std` 環境中使用。
+/// 在 `no_std` 環境中，您需要負責元件的實作細節。
 ///
 /// ```no_run
 /// use core::fmt::Write;
@@ -613,13 +585,13 @@ macro_rules! write {
     };
 }
 
-/// Writes formatted data into a buffer, with a newline appended.
+/// 將格式化資料寫入緩衝區，並在末尾附加換行符。
 ///
-/// On all platforms, the newline is the LINE FEED character (`\n`/`U+000A`) alone
-/// (no additional CARRIAGE RETURN (`\r`/`U+000D`).
+/// 在所有平台上，換行符僅為換行字元（`\n`/`U+000A`）
+/// （不包含額外的歸位字元（`\r`/`U+000D`））。
 ///
-/// For more information, see [`write!`]. For information on the format string syntax, see
-/// [`std::fmt`].
+/// 更多資訊請參閱 [`write!`]。有關格式字串語法的資訊，請參閱
+/// [`std::fmt`]。
 ///
 /// [`std::fmt`]: ../std/fmt/index.html
 ///
@@ -651,33 +623,31 @@ macro_rules! writeln {
     };
 }
 
-/// Indicates unreachable code.
+/// 表示不可到達的程式碼。
 ///
-/// This is useful any time that the compiler can't determine that some code is unreachable. For
-/// example:
+/// 這在編譯器無法確定某些程式碼不可到達時非常有用。例如：
 ///
-/// * Match arms with guard conditions.
-/// * Loops that dynamically terminate.
-/// * Iterators that dynamically terminate.
+/// * 含有守衛條件的匹配分支。
+/// * 動態終止的迴圈。
+/// * 動態終止的迭代器。
 ///
-/// If the determination that the code is unreachable proves incorrect, the
-/// program immediately terminates with a [`panic!`].
+/// 若「程式碼不可到達」的判斷被證明是錯誤的，程式將立即以 [`panic!`] 終止。
 ///
-/// The unsafe counterpart of this macro is the [`unreachable_unchecked`] function, which
-/// will cause undefined behavior if the code is reached.
+/// 此巨集的不安全版本是 [`unreachable_unchecked`] 函式，若程式碼被到達，
+/// 將導致未定義行為。
 ///
 /// [`unreachable_unchecked`]: crate::hint::unreachable_unchecked
 ///
 /// # Panics
 ///
-/// This will always [`panic!`] because `unreachable!` is just a shorthand for `panic!` with a
-/// fixed, specific message.
+/// 此巨集總是會 [`panic!`]，因為 `unreachable!` 只是 `panic!` 的簡寫，
+/// 帶有固定的特定訊息。
 ///
-/// Like `panic!`, this macro has a second form for displaying custom values.
+/// 與 `panic!` 相同，此巨集有第二種形式可顯示自訂值。
 ///
 /// # Examples
 ///
-/// Match arms:
+/// 匹配分支：
 ///
 /// ```
 /// # #[allow(dead_code)]
@@ -691,7 +661,7 @@ macro_rules! writeln {
 /// }
 /// ```
 ///
-/// Iterators:
+/// 迭代器：
 ///
 /// ```
 /// # #[allow(dead_code)]
@@ -716,29 +686,29 @@ macro_rules! unreachable {
     };
 }
 
-/// Indicates unimplemented code by panicking with a message of "not implemented".
+/// 以「not implemented」訊息 panic 來表示未實作的程式碼。
 ///
-/// This allows your code to type-check, which is useful if you are prototyping or
-/// implementing a trait that requires multiple methods which you don't plan to use all of.
+/// 這允許您的程式碼通過型別檢查，當您在原型開發或實作一個需要多個方法
+/// 但並非全部都打算使用的特徵時非常有用。
 ///
-/// The difference between `unimplemented!` and [`todo!`] is that while `todo!`
-/// conveys an intent of implementing the functionality later and the message is "not yet
-/// implemented", `unimplemented!` makes no such claims. Its message is "not implemented".
+/// `unimplemented!` 與 [`todo!`] 的差異在於：`todo!` 傳達了稍後實作
+/// 此功能的意圖，訊息為「not yet implemented」；而 `unimplemented!`
+/// 不作此宣稱，其訊息為「not implemented」。
 ///
-/// Also, some IDEs will mark `todo!`s.
+/// 此外，某些 IDE 會標記 `todo!`。
 ///
 /// # Panics
 ///
-/// This will always [`panic!`] because `unimplemented!` is just a shorthand for `panic!` with a
-/// fixed, specific message.
+/// 此巨集總是會 [`panic!`]，因為 `unimplemented!` 只是 `panic!` 的簡寫，
+/// 帶有固定的特定訊息。
 ///
-/// Like `panic!`, this macro has a second form for displaying custom values.
+/// 與 `panic!` 相同，此巨集有第二種形式可顯示自訂值。
 ///
 /// [`todo!`]: crate::todo
 ///
 /// # Examples
 ///
-/// Say we have a trait `Foo`:
+/// 假設我們有一個特徵 `Foo`：
 ///
 /// ```
 /// trait Foo {
@@ -748,13 +718,11 @@ macro_rules! unreachable {
 /// }
 /// ```
 ///
-/// We want to implement `Foo` for 'MyStruct', but for some reason it only makes sense
-/// to implement the `bar()` function. `baz()` and `qux()` will still need to be defined
-/// in our implementation of `Foo`, but we can use `unimplemented!` in their definitions
-/// to allow our code to compile.
+/// 我們想為 'MyStruct' 實作 `Foo`，但由於某些原因，只有實作 `bar()` 函式
+/// 才有意義。`baz()` 和 `qux()` 仍然需要在我們的 `Foo` 實作中定義，
+/// 但我們可以在其定義中使用 `unimplemented!` 以允許程式碼編譯。
 ///
-/// We still want to have our program stop running if the unimplemented methods are
-/// reached.
+/// 若到達未實作的方法，我們仍然希望程式停止執行。
 ///
 /// ```
 /// # trait Foo {
@@ -803,27 +771,26 @@ macro_rules! unimplemented {
     };
 }
 
-/// Indicates unfinished code.
+/// 表示未完成的程式碼。
 ///
-/// This can be useful if you are prototyping and just
-/// want a placeholder to let your code pass type analysis.
+/// 當您在原型開發並只需要一個佔位符讓程式碼通過型別分析時，這非常有用。
 ///
-/// The difference between [`unimplemented!`] and `todo!` is that while `todo!` conveys
-/// an intent of implementing the functionality later and the message is "not yet
-/// implemented", `unimplemented!` makes no such claims. Its message is "not implemented".
+/// [`unimplemented!`] 與 `todo!` 的差異在於：`todo!` 傳達了稍後實作
+/// 此功能的意圖，訊息為「not yet implemented」；而 `unimplemented!`
+/// 不作此宣稱，其訊息為「not implemented」。
 ///
-/// Also, some IDEs will mark `todo!`s.
+/// 此外，某些 IDE 會標記 `todo!`。
 ///
 /// # Panics
 ///
-/// This will always [`panic!`] because `todo!` is just a shorthand for `panic!` with a
-/// fixed, specific message.
+/// 此巨集總是會 [`panic!`]，因為 `todo!` 只是 `panic!` 的簡寫，
+/// 帶有固定的特定訊息。
 ///
-/// Like `panic!`, this macro has a second form for displaying custom values.
+/// 與 `panic!` 相同，此巨集有第二種形式可顯示自訂值。
 ///
 /// # Examples
 ///
-/// Here's an example of some in-progress code. We have a trait `Foo`:
+/// 以下是一個正在開發中的程式碼範例。我們有一個特徵 `Foo`：
 ///
 /// ```
 /// trait Foo {
@@ -833,9 +800,8 @@ macro_rules! unimplemented {
 /// }
 /// ```
 ///
-/// We want to implement `Foo` on one of our types, but we also want to work on
-/// just `bar()` first. In order for our code to compile, we need to implement
-/// `baz()` and `qux()`, so we can use `todo!`:
+/// 我們想在某個型別上實作 `Foo`，但也想先只處理 `bar()`。為了讓程式碼能夠
+/// 編譯，我們需要實作 `baz()` 和 `qux()`，所以可以使用 `todo!`：
 ///
 /// ```
 /// # trait Foo {
@@ -883,26 +849,25 @@ macro_rules! todo {
     };
 }
 
-/// Definitions of built-in macros.
+/// 內建巨集的定義。
 ///
-/// Most of the macro properties (stability, visibility, etc.) are taken from the source code here,
-/// with exception of expansion functions transforming macro inputs into outputs,
-/// those functions are provided by the compiler.
+/// 大多數巨集屬性（穩定性、可見性等）取自這裡的原始碼，
+/// 但將巨集輸入轉換為輸出的展開函式除外，
+/// 那些函式由編譯器提供。
 pub(crate) mod builtin {
 
-    /// Causes compilation to fail with the given error message when encountered.
+    /// 在遇到時使編譯失敗，並顯示給定的錯誤訊息。
     ///
-    /// This macro should be used when a crate uses a conditional compilation strategy to provide
-    /// better error messages for erroneous conditions. It's the compiler-level form of [`panic!`],
-    /// but emits an error during *compilation* rather than at *runtime*.
+    /// 當 crate 使用條件式編譯策略，以便為錯誤條件提供更好的錯誤訊息時，
+    /// 應使用此巨集。它是 [`panic!`] 的編譯器層級形式，但在*編譯*時而非
+    /// *執行時*輸出錯誤。
     ///
     /// # Examples
     ///
-    /// Two such examples are macros and `#[cfg]` environments.
+    /// 以下是兩個這樣的範例：巨集和 `#[cfg]` 環境。
     ///
-    /// Emit a better compiler error if a macro is passed invalid values. Without the final branch,
-    /// the compiler would still emit an error, but the error's message would not mention the two
-    /// valid values.
+    /// 若巨集傳入無效值，則輸出更好的編譯器錯誤。若沒有最後的分支，
+    /// 編譯器仍然會輸出錯誤，但錯誤訊息不會提及兩個有效值。
     ///
     /// ```compile_fail
     /// macro_rules! give_me_foo_or_bar {
@@ -917,7 +882,7 @@ pub(crate) mod builtin {
     /// // ^ will fail at compile time with message "This macro only accepts `foo` or `bar`"
     /// ```
     ///
-    /// Emit a compiler error if one of a number of features isn't available.
+    /// 若某些功能不可用，則輸出編譯器錯誤。
     ///
     /// ```compile_fail
     /// #[cfg(not(any(feature = "foo", feature = "bar")))]
@@ -930,25 +895,21 @@ pub(crate) mod builtin {
         ($msg:expr $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// Constructs parameters for the other string-formatting macros.
+    /// 為其他字串格式化巨集建構參數。
     ///
-    /// This macro functions by taking a formatting string literal containing
-    /// `{}` for each additional argument passed. `format_args!` prepares the
-    /// additional parameters to ensure the output can be interpreted as a string
-    /// and canonicalizes the arguments into a single type. Any value that implements
-    /// the [`Display`] trait can be passed to `format_args!`, as can any
-    /// [`Debug`] implementation be passed to a `{:?}` within the formatting string.
+    /// 此巨集透過取得一個包含 `{}` 的格式字串字面量（每個額外參數對應一個）
+    /// 來運作。`format_args!` 準備額外的參數以確保輸出可以被解讀為字串，
+    /// 並將參數規範化為單一型別。任何實作 [`Display`] 特徵的值都可以傳入
+    /// `format_args!`，任何 [`Debug`] 實作也可以傳入格式字串中的 `{:?}`。
     ///
-    /// This macro produces a value of type [`fmt::Arguments`]. This value can be
-    /// passed to the macros within [`std::fmt`] for performing useful redirection.
-    /// All other formatting macros ([`format!`], [`write!`], [`println!`], etc) are
-    /// proxied through this one. `format_args!`, unlike its derived macros, avoids
-    /// heap allocations.
+    /// 此巨集產生一個 [`fmt::Arguments`] 型別的值。此值可以傳遞給 [`std::fmt`]
+    /// 中的巨集以執行有用的重定向。所有其他格式化巨集（[`format!`]、
+    /// [`write!`]、[`println!`] 等）都透過此巨集代理。`format_args!` 與其衍生
+    /// 巨集不同，它避免了堆積記憶體分配。
     ///
-    /// You can use the [`fmt::Arguments`] value that `format_args!` returns
-    /// in `Debug` and `Display` contexts as seen below. The example also shows
-    /// that `Debug` and `Display` format to the same thing: the interpolated
-    /// format string in `format_args!`.
+    /// 您可以在 `Debug` 和 `Display` 上下文中使用 `format_args!` 回傳的
+    /// [`fmt::Arguments`] 值，如下所示。範例也展示了 `Debug` 和 `Display` 的
+    /// 格式化結果相同：即 `format_args!` 中插值的格式字串。
     ///
     /// ```rust
     /// let args = format_args!("{} foo {:?}", 1, 2);
@@ -958,8 +919,8 @@ pub(crate) mod builtin {
     /// assert_eq!(display, debug);
     /// ```
     ///
-    /// See [the formatting documentation in `std::fmt`](../std/fmt/index.html)
-    /// for details of the macro argument syntax, and further information.
+    /// 有關巨集參數語法和進一步資訊，請參閱
+    /// [`std::fmt` 中的格式化文件](../std/fmt/index.html)。
     ///
     /// [`Display`]: crate::fmt::Display
     /// [`Debug`]: crate::fmt::Debug
@@ -979,12 +940,10 @@ pub(crate) mod builtin {
     ///
     /// # Argument lifetimes
     ///
-    /// Except when no formatting arguments are used,
-    /// the produced `fmt::Arguments` value borrows temporary values.
-    /// To allow it to be stored for later use, the arguments' lifetimes, as well as those of
-    /// temporaries they borrow, may be [extended] when `format_args!` appears in the initializer
-    /// expression of a `let` statement. The syntactic rules used to determine when temporaries'
-    /// lifetimes are extended are documented in the [Reference].
+    /// 除非未使用任何格式化參數，否則產生的 `fmt::Arguments` 值會借用臨時值。
+    /// 為了允許儲存以供後續使用，當 `format_args!` 出現在 `let` 陳述式的初始化
+    /// 表達式中時，參數的生命週期以及它們借用的臨時值的生命週期可以[延長][extended]。
+    /// 用於確定臨時值生命週期何時延長的語法規則記錄在[參考手冊][Reference]中。
     ///
     /// [extended]: ../reference/destructors.html#temporary-lifetime-extension
     /// [Reference]: ../reference/destructors.html#extending-based-on-expressions
@@ -999,11 +958,11 @@ pub(crate) mod builtin {
         ($fmt:expr, $($args:tt)*) => {{ /* compiler built-in */ }};
     }
 
-    /// Same as [`format_args`], but can be used in some const contexts.
+    /// 與 [`format_args`] 相同，但可在某些 const 上下文中使用。
     ///
-    /// This macro is used by the panic macros for the `const_panic` feature.
+    /// 此巨集由 `const_panic` 功能的 panic 巨集使用。
     ///
-    /// This macro will be removed once `format_args` is allowed in const contexts.
+    /// 一旦 `format_args` 被允許在 const 上下文中使用，此巨集將被移除。
     #[unstable(feature = "const_format_args", issue = "none")]
     #[allow_internal_unstable(fmt_internals, fmt_arguments_from_str)]
     #[rustc_builtin_macro]
@@ -1013,7 +972,7 @@ pub(crate) mod builtin {
         ($fmt:expr, $($args:tt)*) => {{ /* compiler built-in */ }};
     }
 
-    /// Same as [`format_args`], but adds a newline in the end.
+    /// 與 [`format_args`] 相同，但在末尾加上換行符。
     #[unstable(
         feature = "format_args_nl",
         issue = "none",
@@ -1029,18 +988,16 @@ pub(crate) mod builtin {
         ($fmt:expr, $($args:tt)*) => {{ /* compiler built-in */ }};
     }
 
-    /// Inspects an environment variable at compile time.
+    /// 在編譯時檢視環境變數。
     ///
-    /// This macro will expand to the value of the named environment variable at
-    /// compile time, yielding an expression of type `&'static str`. Use
-    /// [`std::env::var`] instead if you want to read the value at runtime.
+    /// 此巨集將展開為在編譯時所指定環境變數的值，產生一個 `&'static str`
+    /// 型別的表達式。若想在執行時讀取值，請使用 [`std::env::var`]。
     ///
     /// [`std::env::var`]: ../std/env/fn.var.html
     ///
-    /// If the environment variable is not defined, then a compilation error
-    /// will be emitted. To not emit a compile error, use the [`option_env!`]
-    /// macro instead. A compilation error will also be emitted if the
-    /// environment variable is not a valid Unicode string.
+    /// 若環境變數未定義，將輸出編譯錯誤。若不想輸出編譯錯誤，
+    /// 請改用 [`option_env!`] 巨集。若環境變數不是有效的 Unicode 字串，
+    /// 也會輸出編譯錯誤。
     ///
     /// # Examples
     ///
@@ -1049,15 +1006,13 @@ pub(crate) mod builtin {
     /// println!("the $PATH variable at the time of compiling was: {path}");
     /// ```
     ///
-    /// You can customize the error message by passing a string as the second
-    /// parameter:
+    /// 您可以透過傳入字串作為第二個參數來自訂錯誤訊息：
     ///
     /// ```compile_fail
     /// let doc: &'static str = env!("documentation", "what's that?!");
     /// ```
     ///
-    /// If the `documentation` environment variable is not defined, you'll get
-    /// the following error:
+    /// 若 `documentation` 環境變數未定義，您將收到以下錯誤：
     ///
     /// ```text
     /// error: what's that?!
@@ -1071,23 +1026,18 @@ pub(crate) mod builtin {
         ($name:expr, $error_msg:expr $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// Optionally inspects an environment variable at compile time.
+    /// 在編譯時可選地檢視環境變數。
     ///
-    /// If the named environment variable is present at compile time, this will
-    /// expand into an expression of type `Option<&'static str>` whose value is
-    /// `Some` of the value of the environment variable (a compilation error
-    /// will be emitted if the environment variable is not a valid Unicode
-    /// string). If the environment variable is not present, then this will
-    /// expand to `None`. See [`Option<T>`][Option] for more information on this
-    /// type.  Use [`std::env::var`] instead if you want to read the value at
-    /// runtime.
+    /// 若在編譯時存在指定的環境變數，此巨集將展開為 `Option<&'static str>` 型別
+    /// 的表達式，其值為環境變數值的 `Some`（若環境變數不是有效的 Unicode 字串，
+    /// 將輸出編譯錯誤）。若環境變數不存在，則展開為 `None`。有關此型別的更多
+    /// 資訊，請參閱 [`Option<T>`][Option]。若想在執行時讀取值，請使用
+    /// [`std::env::var`]。
     ///
     /// [`std::env::var`]: ../std/env/fn.var.html
     ///
-    /// A compile time error is only emitted when using this macro if the
-    /// environment variable exists and is not a valid Unicode string. To also
-    /// emit a compile error if the environment variable is not present, use the
-    /// [`env!`] macro instead.
+    /// 使用此巨集時，只有在環境變數存在且不是有效的 Unicode 字串時才會輸出
+    /// 編譯時錯誤。若還要在環境變數不存在時輸出編譯錯誤，請改用 [`env!`] 巨集。
     ///
     /// # Examples
     ///
@@ -1103,15 +1053,15 @@ pub(crate) mod builtin {
         ($name:expr $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// Concatenates literals into a byte slice.
+    /// 將字面量串接成位元組切片。
     ///
-    /// This macro takes any number of comma-separated literals, and concatenates them all into
-    /// one, yielding an expression of type `&[u8; _]`, which represents all of the literals
-    /// concatenated left-to-right. The literals passed can be any combination of:
+    /// 此巨集取得任意數量的以逗號分隔的字面量，並將它們全部串接成一個，
+    /// 產生 `&[u8; _]` 型別的表達式，代表所有字面量從左到右串接的結果。
+    /// 傳入的字面量可以是以下任意組合：
     ///
-    /// - byte literals (`b'r'`)
-    /// - byte strings (`b"Rust"`)
-    /// - arrays of bytes/numbers (`[b'A', 66, b'C']`)
+    /// - 位元組字面量（`b'r'`）
+    /// - 位元組字串（`b"Rust"`）
+    /// - 位元組/數字陣列（`[b'A', 66, b'C']`）
     ///
     /// # Examples
     ///
@@ -1130,14 +1080,12 @@ pub(crate) mod builtin {
         ($($e:literal),+ $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// Concatenates literals into a static string slice.
+    /// 將字面量串接成靜態字串切片。
     ///
-    /// This macro takes any number of comma-separated literals, yielding an
-    /// expression of type `&'static str` which represents all of the literals
-    /// concatenated left-to-right.
+    /// 此巨集取得任意數量的以逗號分隔的字面量，產生 `&'static str` 型別的
+    /// 表達式，代表所有字面量從左到右串接的結果。
     ///
-    /// Integer and floating point literals are [stringified](core::stringify) in order to be
-    /// concatenated.
+    /// 整數和浮點數字面量會被[字串化](core::stringify)後才進行串接。
     ///
     /// # Examples
     ///
@@ -1153,17 +1101,15 @@ pub(crate) mod builtin {
         ($($e:expr),* $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// Expands to the line number on which it was invoked.
+    /// 展開為呼叫它的行號。
     ///
-    /// With [`column!`] and [`file!`], these macros provide debugging information for
-    /// developers about the location within the source.
+    /// 與 [`column!`] 和 [`file!`] 一起，這些巨集為開發者提供關於原始碼中
+    /// 位置的偵錯資訊。
     ///
-    /// The expanded expression has type `u32` and is 1-based, so the first line
-    /// in each file evaluates to 1, the second to 2, etc. This is consistent
-    /// with error messages by common compilers or popular editors.
-    /// The returned line is *not necessarily* the line of the `line!` invocation itself,
-    /// but rather the first macro invocation leading up to the invocation
-    /// of the `line!` macro.
+    /// 展開的表達式型別為 `u32`，從 1 開始計數，因此每個檔案中的第一行
+    /// 評估為 1，第二行為 2，以此類推。這與常見編譯器或流行編輯器的錯誤訊息一致。
+    /// 回傳的行號*不一定*是 `line!` 呼叫本身的行，而是最終呼叫 `line!` 巨集的
+    /// 第一個巨集呼叫所在的行。
     ///
     /// # Examples
     ///
@@ -1180,17 +1126,15 @@ pub(crate) mod builtin {
         };
     }
 
-    /// Expands to the column number at which it was invoked.
+    /// 展開為呼叫它的欄號。
     ///
-    /// With [`line!`] and [`file!`], these macros provide debugging information for
-    /// developers about the location within the source.
+    /// 與 [`line!`] 和 [`file!`] 一起，這些巨集為開發者提供關於原始碼中
+    /// 位置的偵錯資訊。
     ///
-    /// The expanded expression has type `u32` and is 1-based, so the first column
-    /// in each line evaluates to 1, the second to 2, etc. This is consistent
-    /// with error messages by common compilers or popular editors.
-    /// The returned column is *not necessarily* the line of the `column!` invocation itself,
-    /// but rather the first macro invocation leading up to the invocation
-    /// of the `column!` macro.
+    /// 展開的表達式型別為 `u32`，從 1 開始計數，因此每行的第一欄評估為 1，
+    /// 第二欄為 2，以此類推。這與常見編譯器或流行編輯器的錯誤訊息一致。
+    /// 回傳的欄號*不一定*是 `column!` 呼叫本身的欄，而是最終呼叫 `column!`
+    /// 巨集的第一個巨集呼叫所在的欄。
     ///
     /// # Examples
     ///
@@ -1199,8 +1143,8 @@ pub(crate) mod builtin {
     /// println!("defined on column: {current_col}");
     /// ```
     ///
-    /// `column!` counts Unicode code points, not bytes or graphemes. As a result, the first two
-    /// invocations return the same value, but the third does not.
+    /// `column!` 計算 Unicode 碼位，而非位元組或字素。因此，前兩次呼叫
+    /// 回傳相同的值，但第三次不同。
     ///
     /// ```
     /// let a = ("foobar", column!()).1;
@@ -1219,28 +1163,25 @@ pub(crate) mod builtin {
         };
     }
 
-    /// Expands to the file name in which it was invoked.
+    /// 展開為呼叫它的檔案名稱。
     ///
-    /// With [`line!`] and [`column!`], these macros provide debugging information for
-    /// developers about the location within the source.
+    /// 與 [`line!`] 和 [`column!`] 一起，這些巨集為開發者提供關於原始碼中
+    /// 位置的偵錯資訊。
     ///
-    /// The expanded expression has type `&'static str`, and the returned file
-    /// is not the invocation of the `file!` macro itself, but rather the
-    /// first macro invocation leading up to the invocation of the `file!`
-    /// macro.
+    /// 展開的表達式型別為 `&'static str`，回傳的檔案不是 `file!` 巨集本身的
+    /// 呼叫位置，而是最終呼叫 `file!` 巨集的第一個巨集呼叫所在位置。
     ///
-    /// The file name is derived from the crate root's source path passed to the Rust compiler
-    /// and the sequence the compiler takes to get from the crate root to the
-    /// module containing `file!`, modified by any flags passed to the Rust compiler (e.g.
-    /// `--remap-path-prefix`).  If the crate's source path is relative, the initial base
-    /// directory will be the working directory of the Rust compiler.  For example, if the source
-    /// path passed to the compiler is `./src/lib.rs` which has a `mod foo;` with a source path of
-    /// `src/foo/mod.rs`, then calling `file!` inside `mod foo;` will return `./src/foo/mod.rs`.
+    /// 檔案名稱由傳入 Rust 編譯器的 crate 根目錄原始碼路徑衍生而來，以及
+    /// 編譯器從 crate 根目錄到包含 `file!` 的模組所經過的路徑序列，並受傳入
+    /// Rust 編譯器的任何旗標影響（例如 `--remap-path-prefix`）。若 crate 的
+    /// 原始碼路徑是相對路徑，初始基礎目錄將是 Rust 編譯器的工作目錄。例如，
+    /// 若傳入編譯器的原始碼路徑是 `./src/lib.rs`，其中有一個 `mod foo;`，
+    /// 原始碼路徑為 `src/foo/mod.rs`，則在 `mod foo;` 中呼叫 `file!` 將
+    /// 回傳 `./src/foo/mod.rs`。
     ///
-    /// Future compiler options might make further changes to the behavior of `file!`,
-    /// including potentially making it entirely empty. Code (e.g. test libraries)
-    /// relying on `file!` producing an openable file path would be incompatible
-    /// with such options, and might wish to recommend not using those options.
+    /// 未來的編譯器選項可能會進一步改變 `file!` 的行為，包括可能使其完全為空。
+    /// 依賴 `file!` 產生可開啟檔案路徑的程式碼（例如測試函式庫）將與此類選項
+    /// 不相容，可能需要建議不使用這些選項。
     ///
     /// # Examples
     ///
@@ -1257,14 +1198,12 @@ pub(crate) mod builtin {
         };
     }
 
-    /// Stringifies its arguments.
+    /// 將其參數字串化。
     ///
-    /// This macro will yield an expression of type `&'static str` which is the
-    /// stringification of all the tokens passed to the macro. No restrictions
-    /// are placed on the syntax of the macro invocation itself.
+    /// 此巨集將產生 `&'static str` 型別的表達式，代表傳入巨集的所有記號
+    /// 的字串化結果。對巨集呼叫本身的語法沒有任何限制。
     ///
-    /// Note that the expanded results of the input tokens may change in the
-    /// future. You should be careful if you rely on the output.
+    /// 注意，輸入記號的展開結果在未來可能會改變。若您依賴此輸出，請謹慎行事。
     ///
     /// # Examples
     ///
@@ -1281,15 +1220,13 @@ pub(crate) mod builtin {
         };
     }
 
-    /// Includes a UTF-8 encoded file as a string.
+    /// 以字串形式包含 UTF-8 編碼的檔案。
     ///
-    /// The file is located relative to the current file (similarly to how
-    /// modules are found). The provided path is interpreted in a platform-specific
-    /// way at compile time. So, for instance, an invocation with a Windows path
-    /// containing backslashes `\` would not compile correctly on Unix.
+    /// 檔案相對於當前檔案的位置尋找（類似模組的查找方式）。提供的路徑在
+    /// 編譯時以平台特定的方式解讀。因此，例如，使用包含反斜線 `\` 的
+    /// Windows 路徑的呼叫在 Unix 上無法正確編譯。
     ///
-    /// This macro will yield an expression of type `&'static str` which is the
-    /// contents of the file.
+    /// 此巨集將產生 `&'static str` 型別的表達式，代表檔案的內容。
     ///
     /// # Examples
     ///
@@ -1321,15 +1258,13 @@ pub(crate) mod builtin {
         ($file:expr $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// Includes a file as a reference to a byte array.
+    /// 以位元組陣列的參考形式包含檔案。
     ///
-    /// The file is located relative to the current file (similarly to how
-    /// modules are found). The provided path is interpreted in a platform-specific
-    /// way at compile time. So, for instance, an invocation with a Windows path
-    /// containing backslashes `\` would not compile correctly on Unix.
+    /// 檔案相對於當前檔案的位置尋找（類似模組的查找方式）。提供的路徑在
+    /// 編譯時以平台特定的方式解讀。因此，例如，使用包含反斜線 `\` 的
+    /// Windows 路徑的呼叫在 Unix 上無法正確編譯。
     ///
-    /// This macro will yield an expression of type `&'static [u8; N]` which is
-    /// the contents of the file.
+    /// 此巨集將產生 `&'static [u8; N]` 型別的表達式，代表檔案的內容。
     ///
     /// # Examples
     ///
@@ -1361,11 +1296,10 @@ pub(crate) mod builtin {
         ($file:expr $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// Expands to a string that represents the current module path.
+    /// 展開為代表當前模組路徑的字串。
     ///
-    /// The current module path can be thought of as the hierarchy of modules
-    /// leading back up to the crate root. The first component of the path
-    /// returned is the name of the crate currently being compiled.
+    /// 當前模組路徑可以視為從當前模組一路回到 crate 根目錄的模組層次結構。
+    /// 回傳路徑的第一個元件是當前正在編譯的 crate 名稱。
     ///
     /// # Examples
     ///
@@ -1387,18 +1321,16 @@ pub(crate) mod builtin {
         };
     }
 
-    /// Evaluates boolean combinations of configuration flags at compile-time.
+    /// 在編譯時評估設定旗標的布林組合。
     ///
-    /// In addition to the `#[cfg]` attribute, this macro is provided to allow
-    /// boolean expression evaluation of configuration flags. This frequently
-    /// leads to less duplicated code.
+    /// 除了 `#[cfg]` 屬性之外，提供此巨集以允許對設定旗標進行布林表達式評估。
+    /// 這通常能減少重複的程式碼。
     ///
-    /// The syntax given to this macro is the same syntax as the [`cfg`]
-    /// attribute.
+    /// 傳入此巨集的語法與 [`cfg`] 屬性的語法相同。
     ///
-    /// `cfg!`, unlike `#[cfg]`, does not remove any code and only evaluates to true or false. For
-    /// example, all blocks in an if/else expression need to be valid when `cfg!` is used for
-    /// the condition, regardless of what `cfg!` is evaluating.
+    /// `cfg!` 與 `#[cfg]` 不同，它不會移除任何程式碼，僅評估為 true 或 false。
+    /// 例如，當 `cfg!` 用於條件時，if/else 表達式中的所有區塊都需要是有效的，
+    /// 無論 `cfg!` 評估什麼。
     ///
     /// [`cfg`]: ../reference/conditional-compilation.html#the-cfg-attribute
     ///
@@ -1420,39 +1352,36 @@ pub(crate) mod builtin {
         };
     }
 
-    /// Parses a file as an expression or an item according to the context.
+    /// 根據上下文將檔案解析為表達式或項目。
     ///
-    /// **Warning**: For multi-file Rust projects, the `include!` macro is probably not what you
-    /// are looking for. Usually, multi-file Rust projects use
-    /// [modules](https://doc.rust-lang.org/reference/items/modules.html). Multi-file projects and
-    /// modules are explained in the Rust-by-Example book
-    /// [here](https://doc.rust-lang.org/rust-by-example/mod/split.html) and the module system is
-    /// explained in the Rust Book
-    /// [here](https://doc.rust-lang.org/book/ch07-02-defining-modules-to-control-scope-and-privacy.html).
+    /// **警告**：對於多檔案 Rust 專案，`include!` 巨集可能不是您想要的。
+    /// 通常，多檔案 Rust 專案使用
+    /// [模組](https://doc.rust-lang.org/reference/items/modules.html)。
+    /// 多檔案專案和模組在 Rust-by-Example 書籍
+    /// [此處](https://doc.rust-lang.org/rust-by-example/mod/split.html)有說明，
+    /// 模組系統在 Rust 書籍
+    /// [此處](https://doc.rust-lang.org/book/ch07-02-defining-modules-to-control-scope-and-privacy.html)有說明。
     ///
-    /// The included file is placed in the surrounding code
-    /// [unhygienically](https://doc.rust-lang.org/reference/macros-by-example.html#hygiene). If
-    /// the included file is parsed as an expression and variables or functions share names across
-    /// both files, it could result in variables or functions being different from what the
-    /// included file expected.
+    /// 包含的檔案以
+    /// [非衛生方式](https://doc.rust-lang.org/reference/macros-by-example.html#hygiene)
+    /// 放置在周圍的程式碼中。若包含的檔案被解析為表達式，且兩個檔案中的
+    /// 變數或函式共用名稱，可能會導致變數或函式與包含檔案所預期的不同。
     ///
-    /// The included file is located relative to the current file (similarly to how modules are
-    /// found). The provided path is interpreted in a platform-specific way at compile time. So,
-    /// for instance, an invocation with a Windows path containing backslashes `\` would not
-    /// compile correctly on Unix.
+    /// 包含的檔案相對於當前檔案的位置尋找（類似模組的查找方式）。提供的路徑
+    /// 在編譯時以平台特定的方式解讀。因此，例如，使用包含反斜線 `\` 的
+    /// Windows 路徑的呼叫在 Unix 上無法正確編譯。
     ///
     /// # Uses
     ///
-    /// The `include!` macro is primarily used for two purposes. It is used to include
-    /// documentation that is written in a separate file and it is used to include [build artifacts
-    /// usually as a result from the `build.rs`
-    /// script](https://doc.rust-lang.org/cargo/reference/build-scripts.html#outputs-of-the-build-script).
+    /// `include!` 巨集主要用於兩個目的。它用於包含寫在獨立檔案中的文件，
+    /// 以及用於包含[通常作為 `build.rs` 腳本結果的建置成品
+    /// ](https://doc.rust-lang.org/cargo/reference/build-scripts.html#outputs-of-the-build-script)。
     ///
-    /// When using the `include` macro to include stretches of documentation, remember that the
-    /// included file still needs to be a valid Rust syntax. It is also possible to
-    /// use the [`include_str`] macro as `#![doc = include_str!("...")]` (at the module level) or
-    /// `#[doc = include_str!("...")]` (at the item level) to include documentation from a plain
-    /// text or markdown file.
+    /// 當使用 `include` 巨集包含大段文件時，請記住包含的檔案仍然需要是有效的
+    /// Rust 語法。也可以使用 [`include_str`] 巨集作為
+    /// `#![doc = include_str!("...")]`（模組層級）或
+    /// `#[doc = include_str!("...")]`（項目層級）來從純文字或 markdown 檔案
+    /// 包含文件。
     ///
     /// # Examples
     ///
@@ -1488,28 +1417,26 @@ pub(crate) mod builtin {
         ($file:expr $(,)?) => {{ /* compiler built-in */ }};
     }
 
-    /// This macro uses forward-mode automatic differentiation to generate a new function.
-    /// It may only be applied to a function. The new function will compute the derivative
-    /// of the function to which the macro was applied.
+    /// 此巨集使用前向模式自動微分來產生新函式。它只能應用於函式。
+    /// 新函式將計算所應用函式的導數。
     ///
-    /// The expected usage syntax is:
+    /// 預期的使用語法為：
     /// `#[autodiff_forward(NAME, INPUT_ACTIVITIES, OUTPUT_ACTIVITY)]`
     ///
-    /// - `NAME`: A string that represents a valid function name.
-    /// - `INPUT_ACTIVITIES`: Specifies one valid activity for each input parameter.
-    /// - `OUTPUT_ACTIVITY`: Must not be set if the function implicitly returns nothing
-    ///   (or explicitly returns `-> ()`). Otherwise, it must be set to one of the allowed activities.
+    /// - `NAME`：代表有效函式名稱的字串。
+    /// - `INPUT_ACTIVITIES`：為每個輸入參數指定一個有效的活動類型。
+    /// - `OUTPUT_ACTIVITY`：若函式隱式地不回傳任何值（或明確地回傳 `-> ()`），
+    ///   則不必設定。否則，必須設定為允許的活動類型之一。
     ///
-    /// ACTIVITIES might either be `Dual` or `Const`, more options will be exposed later.
+    /// ACTIVITIES 可以是 `Dual` 或 `Const`，稍後將公開更多選項。
     ///
-    /// `Const` should be used on non-float arguments, or float-based arguments as an optimization
-    /// if we are not interested in computing the derivatives with respect to this argument.
+    /// `Const` 應用於非浮點數參數，或作為最佳化用於不需要計算其導數的
+    /// 浮點數參數。
     ///
-    /// `Dual` can be used for float scalar values or for references, raw pointers, or other
-    /// indirect input arguments. It can also be used on a scalar float return value.
-    /// If used on a return value, the generated function will return a tuple of two float scalars.
-    /// If used on an input argument, a new shadow argument of the same type will be created,
-    /// directly following the original argument.
+    /// `Dual` 可用於浮點數純量值或參考、原始指標或其他間接輸入參數。
+    /// 也可用於純量浮點數回傳值。若用於回傳值，產生的函式將回傳兩個浮點數
+    /// 純量的元組。若用於輸入參數，將建立相同型別的新影子參數，緊跟在原始
+    /// 參數之後。
     ///
     /// ### Usage examples:
     ///
@@ -1541,13 +1468,11 @@ pub(crate) mod builtin {
     /// }
     /// ```
     ///
-    /// We might want to track how one input float affects one or more output floats. In this case,
-    /// the shadow of one input should be initialized to `1.0`, while the shadows of the other
-    /// inputs should be initialized to `0.0`. The shadow of the output(s) should be initialized to
-    /// `0.0`. After calling the generated function, the shadow of the input will be zeroed,
-    /// while the shadow(s) of the output(s) will contain the derivatives. Forward mode is generally
-    /// more efficient if we have more output floats marked as `Dual` than input floats.
-    /// Related information can also be found under the term "Vector-Jacobian product" (VJP).
+    /// 我們可能想追蹤一個輸入浮點數如何影響一個或多個輸出浮點數。在此情況下，
+    /// 一個輸入的影子應初始化為 `1.0`，而其他輸入的影子應初始化為 `0.0`。
+    /// 輸出的影子應初始化為 `0.0`。呼叫產生的函式後，輸入的影子將被清零，
+    /// 而輸出的影子將包含導數。當標記為 `Dual` 的輸出浮點數多於輸入浮點數時，
+    /// 前向模式通常更有效率。相關資訊也可在「向量-雅可比積」（VJP）這一術語下找到。
     #[unstable(feature = "autodiff", issue = "124509")]
     #[allow_internal_unstable(rustc_attrs)]
     #[allow_internal_unstable(core_intrinsics)]
@@ -1556,31 +1481,29 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// This macro uses reverse-mode automatic differentiation to generate a new function.
-    /// It may only be applied to a function. The new function will compute the derivative
-    /// of the function to which the macro was applied.
+    /// 此巨集使用反向模式自動微分來產生新函式。它只能應用於函式。
+    /// 新函式將計算所應用函式的導數。
     ///
-    /// The expected usage syntax is:
+    /// 預期的使用語法為：
     /// `#[autodiff_reverse(NAME, INPUT_ACTIVITIES, OUTPUT_ACTIVITY)]`
     ///
-    /// - `NAME`: A string that represents a valid function name.
-    /// - `INPUT_ACTIVITIES`: Specifies one valid activity for each input parameter.
-    /// - `OUTPUT_ACTIVITY`: Must not be set if the function implicitly returns nothing
-    ///   (or explicitly returns `-> ()`). Otherwise, it must be set to one of the allowed activities.
+    /// - `NAME`：代表有效函式名稱的字串。
+    /// - `INPUT_ACTIVITIES`：為每個輸入參數指定一個有效的活動類型。
+    /// - `OUTPUT_ACTIVITY`：若函式隱式地不回傳任何值（或明確地回傳 `-> ()`），
+    ///   則不必設定。否則，必須設定為允許的活動類型之一。
     ///
-    /// ACTIVITIES might either be `Active`, `Duplicated` or `Const`, more options will be exposed later.
+    /// ACTIVITIES 可以是 `Active`、`Duplicated` 或 `Const`，稍後將公開更多選項。
     ///
-    /// `Active` can be used for float scalar values.
-    /// If used on an input, a new float will be appended to the return tuple of the generated
-    /// function. If the function returns a float scalar, `Active` can be used for the return as
-    /// well. In this case a float scalar will be appended to the argument list, it works as seed.
+    /// `Active` 可用於浮點數純量值。若用於輸入，一個新的浮點數將被附加到
+    /// 產生函式的回傳元組中。若函式回傳浮點數純量，`Active` 也可用於回傳值。
+    /// 在此情況下，一個浮點數純量將被附加到參數列表，作為種子值。
     ///
-    /// `Duplicated` can be used on references, raw pointers, or other indirect input
-    /// arguments. It creates a new shadow argument of the same type, following the original argument.
-    /// A const reference or pointer argument will receive a mutable reference or pointer as shadow.
+    /// `Duplicated` 可用於參考、原始指標或其他間接輸入參數。它建立相同型別
+    /// 的新影子參數，緊跟在原始參數之後。const 參考或指標參數將收到可變參考
+    /// 或指標作為影子。
     ///
-    /// `Const` should be used on non-float arguments, or float-based arguments as an optimization
-    /// if we are not interested in computing the derivatives with respect to this argument.
+    /// `Const` 應用於非浮點數參數，或作為最佳化用於不需要計算其導數的
+    /// 浮點數參數。
     ///
     /// ### Usage examples:
     ///
@@ -1607,20 +1530,17 @@ pub(crate) mod builtin {
     /// ```
     ///
     ///
-    /// We often want to track how one or more input floats affect one output float. This output can
-    /// be a scalar return value, or a mutable reference or pointer argument. In the latter case, the
-    /// mutable input should be marked as duplicated and its shadow initialized to `0.0`. The shadow of
-    /// the output should be marked as active or duplicated and initialized to `1.0`. After calling
-    /// the generated function, the shadow(s) of the input(s) will contain the derivatives. The
-    /// shadow of the outputs ("seed") will be reset to zero.
-    /// If the function has more than one output float marked as active or duplicated, users might want to
-    /// set one of them to `1.0` and the others to `0.0` to compute partial derivatives.
-    /// Unlike forward-mode, a call to the generated function does not reset the shadow of the
-    /// inputs.
-    /// Reverse mode is generally more efficient if we have more active/duplicated input than
-    /// output floats.
+    /// 我們通常想追蹤一個或多個輸入浮點數如何影響一個輸出浮點數。此輸出可以是
+    /// 純量回傳值，或可變參考或指標參數。在後一種情況下，可變輸入應標記為
+    /// duplicated，其影子初始化為 `0.0`。輸出的影子應標記為 active 或
+    /// duplicated，並初始化為 `1.0`。呼叫產生的函式後，輸入的影子將包含導數。
+    /// 輸出的影子（「種子」）將被重置為零。
+    /// 若函式有多個標記為 active 或 duplicated 的輸出浮點數，使用者可能想要
+    /// 將其中一個設為 `1.0`，其他設為 `0.0`，以計算偏導數。
+    /// 與前向模式不同，呼叫產生的函式不會重置輸入的影子。
+    /// 當活躍/重複的輸入浮點數多於輸出浮點數時，反向模式通常更有效率。
     ///
-    /// Related information can also be found under the term "Jacobian-Vector Product" (JVP).
+    /// 相關資訊也可在「雅可比-向量積」（JVP）這一術語下找到。
     #[unstable(feature = "autodiff", issue = "124509")]
     #[allow_internal_unstable(rustc_attrs)]
     #[allow_internal_unstable(core_intrinsics)]
@@ -1629,29 +1549,26 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Asserts that a boolean expression is `true` at runtime.
+    /// 在執行時斷言布林表達式為 `true`。
     ///
-    /// This will invoke the [`panic!`] macro if the provided expression cannot be
-    /// evaluated to `true` at runtime.
+    /// 若提供的表達式在執行時無法被評估為 `true`，將會呼叫 [`panic!`] 巨集。
     ///
     /// # Uses
     ///
-    /// Assertions are always checked in both debug and release builds, and cannot
-    /// be disabled. See [`debug_assert!`] for assertions that are not enabled in
-    /// release builds by default.
+    /// 斷言在偵錯和發布版本中都會被檢查，且無法停用。若要使用在發布版本中
+    /// 預設未啟用的斷言，請參閱 [`debug_assert!`]。
     ///
-    /// Unsafe code may rely on `assert!` to enforce run-time invariants that, if
-    /// violated could lead to unsafety.
+    /// 不安全程式碼可能依賴 `assert!` 來強制執行時不變量，若違反這些不變量
+    /// 可能導致不安全性。
     ///
-    /// Other use-cases of `assert!` include testing and enforcing run-time
-    /// invariants in safe code (whose violation cannot result in unsafety).
+    /// `assert!` 的其他使用場景包括在安全程式碼中進行測試和強制執行時不變量
+    /// （違反這些不變量不會導致不安全性）。
     ///
     /// # Custom Messages
     ///
-    /// This macro has a second form, where a custom panic message can
-    /// be provided with or without arguments for formatting. See [`std::fmt`]
-    /// for syntax for this form. Expressions used as format arguments will only
-    /// be evaluated if the assertion fails.
+    /// 此巨集有第二種形式，可以提供帶或不帶格式化參數的自訂 panic 訊息。
+    /// 有關此形式的語法，請參閱 [`std::fmt`]。用作格式化參數的表達式只有在
+    /// 斷言失敗時才會被評估。
     ///
     /// [`std::fmt`]: ../std/fmt/index.html
     ///
@@ -1691,7 +1608,7 @@ pub(crate) mod builtin {
         ($cond:expr, $($arg:tt)+) => {{ /* compiler built-in */ }};
     }
 
-    /// Prints passed tokens into the standard output.
+    /// 將傳入的記號印到標準輸出。
     #[unstable(
         feature = "log_syntax",
         issue = "29598",
@@ -1705,7 +1622,7 @@ pub(crate) mod builtin {
         };
     }
 
-    /// Enables or disables tracing functionality used for debugging other macros.
+    /// 啟用或停用用於偵錯其他巨集的追蹤功能。
     #[unstable(
         feature = "trace_macros",
         issue = "29598",
@@ -1718,9 +1635,9 @@ pub(crate) mod builtin {
         (false) => {{ /* compiler built-in */ }};
     }
 
-    /// Attribute macro used to apply derive macros.
+    /// 用於套用 derive 巨集的屬性巨集。
     ///
-    /// See [the reference] for more info.
+    /// 更多資訊請參閱[參考手冊][the reference]。
     ///
     /// [the reference]: ../../../reference/attributes/derive.html
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -1729,10 +1646,9 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Attribute macro used to apply derive macros for implementing traits
-    /// in a const context.
+    /// 用於在 const 上下文中套用 derive 巨集以實作特徵的屬性巨集。
     ///
-    /// See [the reference] for more info.
+    /// 更多資訊請參閱[參考手冊][the reference]。
     ///
     /// [the reference]: ../../../reference/attributes/derive.html
     #[unstable(feature = "derive_const", issue = "118304")]
@@ -1741,9 +1657,9 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Attribute macro applied to a function to turn it into a unit test.
+    /// 套用於函式以將其轉換為單元測試的屬性巨集。
     ///
-    /// See [the reference] for more info.
+    /// 更多資訊請參閱[參考手冊][the reference]。
     ///
     /// [the reference]: ../../../reference/attributes/testing.html#the-test-attribute
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -1753,7 +1669,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Attribute macro applied to a function to turn it into a benchmark test.
+    /// 套用於函式以將其轉換為基準測試的屬性巨集。
     #[unstable(
         feature = "test",
         issue = "50297",
@@ -1765,7 +1681,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// An implementation detail of the `#[test]` and `#[bench]` macros.
+    /// `#[test]` 和 `#[bench]` 巨集的實作細節。
     #[unstable(
         feature = "custom_test_frameworks",
         issue = "50297",
@@ -1777,9 +1693,9 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Attribute macro applied to a static to register it as a global allocator.
+    /// 套用於靜態變數以將其登記為全域分配器的屬性巨集。
     ///
-    /// See also [`std::alloc::GlobalAlloc`](../../../std/alloc/trait.GlobalAlloc.html).
+    /// 另請參閱 [`std::alloc::GlobalAlloc`](../../../std/alloc/trait.GlobalAlloc.html)。
     #[stable(feature = "global_allocator", since = "1.28.0")]
     #[allow_internal_unstable(rustc_attrs)]
     #[rustc_builtin_macro]
@@ -1787,11 +1703,10 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Attribute macro applied to a function to give it a post-condition.
+    /// 套用於函式以為其提供後置條件的屬性巨集。
     ///
-    /// The attribute carries an argument token-tree which is
-    /// eventually parsed as a unary closure expression that is
-    /// invoked on a reference to the return value.
+    /// 此屬性帶有一個參數記號樹，最終被解析為一元閉包表達式，
+    /// 並在回傳值的參考上被呼叫。
     #[unstable(feature = "contracts", issue = "128044")]
     #[allow_internal_unstable(contracts_internals)]
     #[rustc_builtin_macro]
@@ -1799,11 +1714,10 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Attribute macro applied to a function to give it a precondition.
+    /// 套用於函式以為其提供前置條件的屬性巨集。
     ///
-    /// The attribute carries an argument token-tree which is
-    /// eventually parsed as an boolean expression with access to the
-    /// function's formal parameters
+    /// 此屬性帶有一個參數記號樹，最終被解析為能存取函式形式參數的
+    /// 布林表達式。
     #[unstable(feature = "contracts", issue = "128044")]
     #[allow_internal_unstable(contracts_internals)]
     #[rustc_builtin_macro]
@@ -1811,9 +1725,9 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Attribute macro applied to a function to register it as a handler for allocation failure.
+    /// 套用於函式以將其登記為記憶體分配失敗處理器的屬性巨集。
     ///
-    /// See also [`std::alloc::handle_alloc_error`](../../../std/alloc/fn.handle_alloc_error.html).
+    /// 另請參閱 [`std::alloc::handle_alloc_error`](../../../std/alloc/fn.handle_alloc_error.html)。
     #[unstable(feature = "alloc_error_handler", issue = "51540")]
     #[allow_internal_unstable(rustc_attrs)]
     #[rustc_builtin_macro]
@@ -1821,7 +1735,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Keeps the item it's applied to if the passed path is accessible, and removes it otherwise.
+    /// 若傳入的路徑可存取，則保留所套用的項目；否則移除它。
     #[unstable(
         feature = "cfg_accessible",
         issue = "64797",
@@ -1832,7 +1746,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Expands all `#[cfg]` and `#[cfg_attr]` attributes in the code fragment it's applied to.
+    /// 展開所套用的程式碼片段中的所有 `#[cfg]` 和 `#[cfg_attr]` 屬性。
     #[unstable(
         feature = "cfg_eval",
         issue = "82679",
@@ -1843,10 +1757,9 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Provide a list of type aliases and other opaque-type-containing type definitions
-    /// to an item with a body. This list will be used in that body to define opaque
-    /// types' hidden types.
-    /// Can only be applied to things that have bodies.
+    /// 向帶有主體的項目提供型別別名和其他包含不透明型別的型別定義列表。
+    /// 此列表將用於該主體中以定義不透明型別的隱藏型別。
+    /// 只能應用於有主體的項目。
     #[unstable(
         feature = "type_alias_impl_trait",
         issue = "63063",
@@ -1857,7 +1770,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Unstable placeholder for type ascription.
+    /// 型別標注的不穩定佔位符。
     #[allow_internal_unstable(builtin_syntax)]
     #[unstable(
         feature = "type_ascription",
@@ -1869,7 +1782,7 @@ pub(crate) mod builtin {
         builtin # type_ascribe($expr, $ty)
     }
 
-    /// Unstable placeholder for deref patterns.
+    /// 解參考模式的不穩定佔位符。
     #[allow_internal_unstable(builtin_syntax)]
     #[unstable(
         feature = "deref_patterns",
@@ -1880,8 +1793,8 @@ pub(crate) mod builtin {
         builtin # deref($pat)
     }
 
-    /// Derive macro generating an impl of the trait `From`.
-    /// Currently, it can only be used on single-field structs.
+    /// 產生 `From` 特徵實作的 derive 巨集。
+    /// 目前只能用於單欄位結構體。
     // Note that the macro is in a different module than the `From` trait,
     // to avoid triggering an unstable feature being used if someone imports
     // `std::convert::From`.
@@ -1891,8 +1804,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Externally Implementable Item: Defines an attribute macro that can override the item
-    /// this is applied to.
+    /// 外部可實作項目：定義一個屬性巨集，可覆寫所套用的項目。
     #[unstable(feature = "extern_item_impls", issue = "125418")]
     #[rustc_builtin_macro]
     #[allow_internal_unstable(eii_internals, decl_macro, rustc_attrs)]
@@ -1900,8 +1812,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Unsafely Externally Implementable Item: Defines an unsafe attribute macro that can override
-    /// the item this is applied to.
+    /// 不安全外部可實作項目：定義一個不安全的屬性巨集，可覆寫所套用的項目。
     #[unstable(feature = "extern_item_impls", issue = "125418")]
     #[rustc_builtin_macro]
     #[allow_internal_unstable(eii_internals, decl_macro, rustc_attrs)]
@@ -1909,7 +1820,7 @@ pub(crate) mod builtin {
         /* compiler built-in */
     }
 
-    /// Impl detail of EII
+    /// EII 的實作細節
     #[unstable(feature = "eii_internals", issue = "none")]
     #[rustc_builtin_macro]
     pub macro eii_declaration($item:item) {

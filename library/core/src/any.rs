@@ -1,28 +1,25 @@
-//! Utilities for dynamic typing or type reflection.
+//! 動態型別或型別反射的工具。
 //!
-//! # `Any` and `TypeId`
+//! # `Any` 和 `TypeId`
 //!
-//! `Any` itself can be used to get a `TypeId`, and has more features when used
-//! as a trait object. As `&dyn Any` (a borrowed trait object), it has the `is`
-//! and `downcast_ref` methods, to test if the contained value is of a given type,
-//! and to get a reference to the inner value as a type. As `&mut dyn Any`, there
-//! is also the `downcast_mut` method, for getting a mutable reference to the
-//! inner value. `Box<dyn Any>` adds the `downcast` method, which attempts to
-//! convert to a `Box<T>`. See the [`Box`] documentation for the full details.
+//! `Any` 本身可以用來取得 `TypeId`，當用作特徵物件時具有更多功能。
+//! 作為 `&dyn Any`（借用的特徵物件），它具有 `is` 和 `downcast_ref` 方法，
+//! 用於測試所包含的值是否為給定型別，以及取得內部值的型別參考。
+//! 作為 `&mut dyn Any`，還有 `downcast_mut` 方法，用於取得內部值的可變參考。
+//! `Box<dyn Any>` 新增了 `downcast` 方法，嘗試轉換為 `Box<T>`。
+//! 詳細資訊請參閱 [`Box`] 文件。
 //!
-//! Note that `&dyn Any` is limited to testing whether a value is of a specified
-//! concrete type, and cannot be used to test whether a type implements a trait.
+//! 注意，`&dyn Any` 僅限於測試值是否為指定的具體型別，
+//! 不能用於測試型別是否實作了某個特徵。
 //!
 //! [`Box`]: ../../std/boxed/struct.Box.html
 //!
-//! # Smart pointers and `dyn Any`
+//! # 智慧型指標和 `dyn Any`
 //!
-//! One piece of behavior to keep in mind when using `Any` as a trait object,
-//! especially with types like `Box<dyn Any>` or `Arc<dyn Any>`, is that simply
-//! calling `.type_id()` on the value will produce the `TypeId` of the
-//! *container*, not the underlying trait object. This can be avoided by
-//! converting the smart pointer into a `&dyn Any` instead, which will return
-//! the object's `TypeId`. For example:
+//! 當使用 `Any` 作為特徵物件時（特別是像 `Box<dyn Any>` 或 `Arc<dyn Any>` 這樣的型別），
+//! 需要注意的一點是：直接對值呼叫 `.type_id()` 會產生*容器*的 `TypeId`，
+//! 而不是底層特徵物件的 `TypeId`。可以透過將智慧型指標轉換為 `&dyn Any` 來避免這個問題，
+//! 這樣會回傳物件的 `TypeId`。例如：
 //!
 //! ```
 //! use std::any::{Any, TypeId};
@@ -38,14 +35,12 @@
 //! assert_eq!(boxed_id, TypeId::of::<Box<dyn Any>>());
 //! ```
 //!
-//! ## Examples
+//! ## 範例
 //!
-//! Consider a situation where we want to log a value passed to a function.
-//! We know the value we're working on implements `Debug`, but we don't know its
-//! concrete type. We want to give special treatment to certain types: in this
-//! case printing out the length of `String` values prior to their value.
-//! We don't know the concrete type of our value at compile time, so we need to
-//! use runtime reflection instead.
+//! 考慮一種情況，我們想要記錄傳遞給函式的值。
+//! 我們知道我們正在處理的值實作了 `Debug`，但我們不知道其具體型別。
+//! 我們希望對某些型別進行特殊處理：在這種情況下，在列印 `String` 值之前先列印其長度。
+//! 我們在編譯時不知道值的具體型別，因此需要使用執行期反射。
 //!
 //! ```rust
 //! use std::fmt::Debug;
@@ -92,10 +87,10 @@ use crate::{fmt, hash, intrinsics, ptr};
 // Any trait
 ///////////////////////////////////////////////////////////////////////////////
 
-/// A trait to emulate dynamic typing.
+/// 用於模擬動態型別的特徵。
 ///
-/// Most types implement `Any`. However, any type which contains a non-`'static` reference does not.
-/// See the [module-level documentation][mod] for more details.
+/// 大多數型別實作了 `Any`。但是，任何包含非 `'static` 參考的型別都不實作。
+/// 詳細資訊請參閱[模組層級文件][mod]。
 ///
 /// [mod]: crate::any
 // This trait is not unsafe, though we rely on the specifics of it's sole impl's
@@ -111,12 +106,12 @@ use crate::{fmt, hash, intrinsics, ptr};
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "Any"]
 pub trait Any: 'static {
-    /// Gets the `TypeId` of `self`.
+    /// 取得 `self` 的 `TypeId`。
     ///
-    /// If called on a `dyn Any` trait object
-    /// (or a trait object of a subtrait of `Any`),
-    /// this returns the `TypeId` of the underlying
-    /// concrete type, not that of `dyn Any` itself.
+    /// 如果在 `dyn Any` 特徵物件
+    /// （或 `Any` 的子特徵的特徵物件）上呼叫，
+    /// 這會回傳底層具體型別的 `TypeId`，
+    /// 而非 `dyn Any` 本身的 `TypeId`。
     ///
     /// # Examples
     ///
@@ -170,7 +165,7 @@ impl fmt::Debug for dyn Any + Send + Sync {
 }
 
 impl dyn Any {
-    /// Returns `true` if the inner type is the same as `T`.
+    /// 如果內部型別與 `T` 相同，則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -201,8 +196,7 @@ impl dyn Any {
         t == concrete
     }
 
-    /// Returns some reference to the inner value if it is of type `T`, or
-    /// `None` if it isn't.
+    /// 如果內部值的型別為 `T`，則回傳其參考，否則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -233,8 +227,7 @@ impl dyn Any {
         }
     }
 
-    /// Returns some mutable reference to the inner value if it is of type `T`, or
-    /// `None` if it isn't.
+    /// 如果內部值的型別為 `T`，則回傳其可變參考，否則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -269,7 +262,7 @@ impl dyn Any {
         }
     }
 
-    /// Returns a reference to the inner value as type `dyn T`.
+    /// 以型別 `dyn T` 回傳內部值的參考。
     ///
     /// # Examples
     ///
@@ -287,8 +280,8 @@ impl dyn Any {
     ///
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所包含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     #[unstable(feature = "downcast_unchecked", issue = "90850")]
     #[inline]
     pub unsafe fn downcast_unchecked_ref<T: Any>(&self) -> &T {
@@ -297,7 +290,7 @@ impl dyn Any {
         unsafe { &*(self as *const dyn Any as *const T) }
     }
 
-    /// Returns a mutable reference to the inner value as type `dyn T`.
+    /// 以型別 `dyn T` 回傳內部值的可變參考。
     ///
     /// # Examples
     ///
@@ -317,8 +310,8 @@ impl dyn Any {
     ///
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所包含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     #[unstable(feature = "downcast_unchecked", issue = "90850")]
     #[inline]
     pub unsafe fn downcast_unchecked_mut<T: Any>(&mut self) -> &mut T {
@@ -329,7 +322,7 @@ impl dyn Any {
 }
 
 impl dyn Any + Send {
-    /// Forwards to the method defined on the type `dyn Any`.
+    /// 轉發到 `dyn Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -353,7 +346,7 @@ impl dyn Any + Send {
         <dyn Any>::is::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `dyn Any`.
+    /// 轉發到 `dyn Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -377,7 +370,7 @@ impl dyn Any + Send {
         <dyn Any>::downcast_ref::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `dyn Any`.
+    /// 轉發到 `dyn Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -405,7 +398,7 @@ impl dyn Any + Send {
         <dyn Any>::downcast_mut::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `dyn Any`.
+    /// 轉發到 `dyn Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -423,8 +416,8 @@ impl dyn Any + Send {
     ///
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所包含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     #[unstable(feature = "downcast_unchecked", issue = "90850")]
     #[inline]
     pub unsafe fn downcast_unchecked_ref<T: Any>(&self) -> &T {
@@ -432,7 +425,7 @@ impl dyn Any + Send {
         unsafe { <dyn Any>::downcast_unchecked_ref::<T>(self) }
     }
 
-    /// Forwards to the method defined on the type `dyn Any`.
+    /// 轉發到 `dyn Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -452,8 +445,8 @@ impl dyn Any + Send {
     ///
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所包含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     #[unstable(feature = "downcast_unchecked", issue = "90850")]
     #[inline]
     pub unsafe fn downcast_unchecked_mut<T: Any>(&mut self) -> &mut T {
@@ -463,7 +456,7 @@ impl dyn Any + Send {
 }
 
 impl dyn Any + Send + Sync {
-    /// Forwards to the method defined on the type `Any`.
+    /// 轉發到 `Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -487,7 +480,7 @@ impl dyn Any + Send + Sync {
         <dyn Any>::is::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `Any`.
+    /// 轉發到 `Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -511,7 +504,7 @@ impl dyn Any + Send + Sync {
         <dyn Any>::downcast_ref::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `Any`.
+    /// 轉發到 `Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -539,7 +532,7 @@ impl dyn Any + Send + Sync {
         <dyn Any>::downcast_mut::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `Any`.
+    /// 轉發到 `Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -556,8 +549,8 @@ impl dyn Any + Send + Sync {
     /// ```
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所包含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     #[unstable(feature = "downcast_unchecked", issue = "90850")]
     #[inline]
     pub unsafe fn downcast_unchecked_ref<T: Any>(&self) -> &T {
@@ -565,7 +558,7 @@ impl dyn Any + Send + Sync {
         unsafe { <dyn Any>::downcast_unchecked_ref::<T>(self) }
     }
 
-    /// Forwards to the method defined on the type `Any`.
+    /// 轉發到 `Any` 型別上定義的方法。
     ///
     /// # Examples
     ///
@@ -584,8 +577,8 @@ impl dyn Any + Send + Sync {
     /// ```
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所包含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     #[unstable(feature = "downcast_unchecked", issue = "90850")]
     #[inline]
     pub unsafe fn downcast_unchecked_mut<T: Any>(&mut self) -> &mut T {
@@ -598,58 +591,53 @@ impl dyn Any + Send + Sync {
 // TypeID and its methods
 ///////////////////////////////////////////////////////////////////////////////
 
-/// A `TypeId` represents a globally unique identifier for a type.
+/// `TypeId` 代表型別的全域唯一識別碼。
 ///
-/// Each `TypeId` is an opaque object which does not allow inspection of what's
-/// inside but does allow basic operations such as cloning, comparison,
-/// printing, and showing.
+/// 每個 `TypeId` 都是一個不透明的物件，不允許檢查其內部，
+/// 但允許基本操作，如複製、比較、列印和顯示。
 ///
-/// A `TypeId` is currently only available for types which ascribe to `'static`,
-/// but this limitation may be removed in the future.
+/// `TypeId` 目前僅適用於符合 `'static` 的型別，
+/// 但此限制在未來可能會移除。
 ///
-/// While `TypeId` implements `Hash`, `PartialOrd`, and `Ord`, it is worth
-/// noting that the hashes and ordering will vary between Rust releases. Beware
-/// of relying on them inside of your code!
+/// 雖然 `TypeId` 實作了 `Hash`、`PartialOrd` 和 `Ord`，但值得注意的是，
+/// 雜湊值和排序在不同 Rust 版本之間可能有所不同。
+/// 請小心不要在您的程式碼中依賴它們！
 ///
-/// # Layout
+/// # 記憶體佈局
 ///
-/// Like other [`Rust`-representation][repr-rust] types, `TypeId`'s size and layout are unstable.
-/// In particular, this means that you cannot rely on the size and layout of `TypeId` remaining the
-/// same between Rust releases; they are subject to change without prior notice between Rust
-/// releases.
+/// 與其他 [`Rust` 表示法][repr-rust]型別一樣，`TypeId` 的大小和佈局是不穩定的。
+/// 特別是，這意味著您不能依賴 `TypeId` 的大小和佈局在不同 Rust 版本之間保持不變；
+/// 它們可能在不同 Rust 版本之間在沒有事先通知的情況下發生變化。
 ///
 /// [repr-rust]: https://doc.rust-lang.org/reference/type-layout.html#r-layout.repr.rust.unspecified
 ///
-/// # Danger of Improper Variance
+/// # 不當變異性的危險
 ///
-/// You might think that subtyping is impossible between two static types,
-/// but this is false; there exists a static type with a static subtype.
-/// To wit, `fn(&str)`, which is short for `for<'any> fn(&'any str)`, and
-/// `fn(&'static str)`, are two distinct, static types, and yet,
-/// `fn(&str)` is a subtype of `fn(&'static str)`, since any value of type
-/// `fn(&str)` can be used where a value of type `fn(&'static str)` is needed.
+/// 您可能認為兩個靜態型別之間不可能存在子型別關係，
+/// 但這是錯誤的；存在一個具有靜態子型別的靜態型別。
+/// 也就是說，`fn(&str)`（是 `for<'any> fn(&'any str)` 的縮寫）和
+/// `fn(&'static str)` 是兩個不同的靜態型別，但是，
+/// `fn(&str)` 是 `fn(&'static str)` 的子型別，因為任何型別為
+/// `fn(&str)` 的值都可以在需要型別為 `fn(&'static str)` 的值時使用。
 ///
-/// This means that abstractions around `TypeId`, despite its
-/// `'static` bound on arguments, still need to worry about unnecessary
-/// and improper variance: it is advisable to strive for invariance
-/// first. The usability impact will be negligible, while the reduction
-/// in the risk of unsoundness will be most welcome.
+/// 這意味著圍繞 `TypeId` 的抽象，儘管其對參數有 `'static` 界，
+/// 仍然需要擔心不必要的和不當的變異性：建議首先努力實現不變性。
+/// 可用性影響將微乎其微，而不健全性風險的降低將非常受歡迎。
 ///
-/// ## Examples
+/// ## 範例
 ///
-/// Suppose `SubType` is a subtype of `SuperType`, that is,
-/// a value of type `SubType` can be used wherever
-/// a value of type `SuperType` is expected.
-/// Suppose also that `CoVar<T>` is a generic type, which is covariant over `T`
-/// (like many other types, including `PhantomData<T>` and `Vec<T>`).
+/// 假設 `SubType` 是 `SuperType` 的子型別，也就是說，
+/// 型別為 `SubType` 的值可以在任何需要型別為 `SuperType` 的值的地方使用。
+/// 還假設 `CoVar<T>` 是一個泛型型別，它對 `T` 是協變的
+/// （就像許多其他型別，包括 `PhantomData<T>` 和 `Vec<T>`）。
 ///
-/// Then, by covariance, `CoVar<SubType>` is a subtype of `CoVar<SuperType>`,
-/// that is, a value of type `CoVar<SubType>` can be used wherever
-/// a value of type `CoVar<SuperType>` is expected.
+/// 那麼，透過協變性，`CoVar<SubType>` 是 `CoVar<SuperType>` 的子型別，
+/// 也就是說，型別為 `CoVar<SubType>` 的值可以在任何需要型別為
+/// `CoVar<SuperType>` 的值的地方使用。
 ///
-/// Then if `CoVar<SuperType>` relies on `TypeId::of::<SuperType>()` to uphold any invariants,
-/// those invariants may be broken because a value of type `CoVar<SuperType>` can be created
-/// without going through any of its methods, like so:
+/// 那麼如果 `CoVar<SuperType>` 依賴 `TypeId::of::<SuperType>()` 來維持任何不變量，
+/// 這些不變量可能會被破壞，因為型別為 `CoVar<SuperType>` 的值可以在不經過其任何方法的情況下建立，
+/// 就像這樣：
 /// ```
 /// type SubType = fn(&());
 /// type SuperType = fn(&'static ());
@@ -661,9 +649,9 @@ impl dyn Any + Send + Sync {
 /// let fake_super: CoVar<SuperType> = sub;
 /// ```
 ///
-/// The following is an example program that tries to use `TypeId::of` to
-/// implement a generic type `Unique<T>` that guarantees unique instances for each `Unique<T>`,
-/// that is, and for each type `T` there can be at most one value of type `Unique<T>` at any time.
+/// 以下是一個範例程式，嘗試使用 `TypeId::of` 來
+/// 實作一個泛型型別 `Unique<T>`，保證每個 `Unique<T>` 的唯一實例，
+/// 也就是說，對於每種型別 `T`，在任何時候最多只能存在一個型別為 `Unique<T>` 的值。
 ///
 /// ```
 /// mod unique {
@@ -767,7 +755,7 @@ impl const PartialEq for TypeId {
 }
 
 impl TypeId {
-    /// Returns the `TypeId` of the generic type parameter.
+    /// 回傳泛型型別參數的 `TypeId`。
     ///
     /// # Examples
     ///
@@ -833,24 +821,20 @@ impl fmt::Debug for TypeId {
     }
 }
 
-/// Returns the name of a type as a string slice.
+/// 以字串切片形式回傳型別的名稱。
 ///
-/// # Note
+/// # 注意
 ///
-/// This is intended for diagnostic use. The exact contents and format of the
-/// string returned are not specified, other than being a best-effort
-/// description of the type. For example, amongst the strings
-/// that `type_name::<Option<String>>()` might return are `"Option<String>"` and
-/// `"std::option::Option<std::string::String>"`.
+/// 這旨在用於診斷目的。回傳的字串的確切內容和格式未被指定，
+/// 只是盡力描述型別。例如，`type_name::<Option<String>>()` 可能回傳的字串
+/// 包括 `"Option<String>"` 和 `"std::option::Option<std::string::String>"`。
 ///
-/// The returned string must not be considered to be a unique identifier of a
-/// type as multiple types may map to the same type name. Similarly, there is no
-/// guarantee that all parts of a type will appear in the returned string. In
-/// addition, the output may change between versions of the compiler. For
-/// example, lifetime specifiers were omitted in some earlier versions.
+/// 回傳的字串不應被視為型別的唯一識別碼，因為多個型別可能對應到相同的型別名稱。
+/// 同樣，不保證型別的所有部分都會出現在回傳的字串中。
+/// 此外，輸出可能在不同版本的編譯器之間發生變化。
+/// 例如，在某些早期版本中省略了生命週期指定符。
 ///
-/// The current implementation uses the same infrastructure as compiler
-/// diagnostics and debuginfo, but this is not guaranteed.
+/// 當前實作使用與編譯器診斷和偵錯資訊相同的基礎設施，但這不被保證。
 ///
 /// # Examples
 ///
@@ -867,27 +851,25 @@ pub const fn type_name<T: ?Sized>() -> &'static str {
     const { intrinsics::type_name::<T>() }
 }
 
-/// Returns the type name of the pointed-to value as a string slice.
+/// 以字串切片形式回傳被指向值的型別名稱。
 ///
-/// This is the same as `type_name::<T>()`, but can be used where the type of a
-/// variable is not easily available.
+/// 這與 `type_name::<T>()` 相同，但可以在變數型別不易取得時使用。
 ///
-/// # Note
+/// # 注意
 ///
-/// Like [`type_name`], this is intended for diagnostic use and the exact output is not
-/// guaranteed. It provides a best-effort description, but the output may change between
-/// versions of the compiler.
+/// 與 [`type_name`] 一樣，這旨在用於診斷目的，確切的輸出不被保證。
+/// 它提供盡力而為的描述，但輸出可能在不同版本的編譯器之間發生變化。
 ///
-/// In short: use this for debugging, avoid using the output to affect program behavior. More
-/// information is available at [`type_name`].
+/// 簡而言之：將其用於偵錯，避免使用輸出來影響程式行為。
+/// 更多資訊請參閱 [`type_name`]。
 ///
-/// Additionally, this function does not resolve trait objects. This means that
-/// `type_name_of_val(&7u32 as &dyn Debug)` may return `"dyn Debug"`, but will not return `"u32"`
-/// at this time.
+/// 此外，此函式不解析特徵物件。這意味著
+/// `type_name_of_val(&7u32 as &dyn Debug)` 目前可能回傳 `"dyn Debug"`，
+/// 但不會回傳 `"u32"`。
 ///
 /// # Examples
 ///
-/// Prints the default integer and float types.
+/// 列印預設的整數和浮點數型別。
 ///
 /// ```rust
 /// use std::any::type_name_of_val;
@@ -907,12 +889,12 @@ pub const fn type_name_of_val<T: ?Sized>(_val: &T) -> &'static str {
     type_name::<T>()
 }
 
-/// Returns `Some(&U)` if `T` can be coerced to the trait object type `U`. Otherwise, it returns `None`.
+/// 如果 `T` 可以強制轉換為特徵物件型別 `U`，則回傳 `Some(&U)`；否則回傳 `None`。
 ///
-/// # Compile-time failures
-/// Determining whether `T` can be coerced to the trait object type `U` requires compiler trait resolution.
-/// In some cases, that resolution can exceed the recursion limit,
-/// and compilation will fail instead of this function returning `None`.
+/// # 編譯時失敗
+/// 確定 `T` 是否可以強制轉換為特徵物件型別 `U` 需要編譯器特徵解析。
+/// 在某些情況下，該解析可能超出遞迴限制，
+/// 導致編譯失敗，而不是此函式回傳 `None`。
 /// # Examples
 ///
 /// ```rust
@@ -960,12 +942,12 @@ pub const fn try_as_dyn<
     }
 }
 
-/// Returns `Some(&mut U)` if `T` can be coerced to the trait object type `U`. Otherwise, it returns `None`.
+/// 如果 `T` 可以強制轉換為特徵物件型別 `U`，則回傳 `Some(&mut U)`；否則回傳 `None`。
 ///
-/// # Compile-time failures
-/// Determining whether `T` can be coerced to the trait object type `U` requires compiler trait resolution.
-/// In some cases, that resolution can exceed the recursion limit,
-/// and compilation will fail instead of this function returning `None`.
+/// # 編譯時失敗
+/// 確定 `T` 是否可以強制轉換為特徵物件型別 `U` 需要編譯器特徵解析。
+/// 在某些情況下，該解析可能超出遞迴限制，
+/// 導致編譯失敗，而不是此函式回傳 `None`。
 /// # Examples
 ///
 /// ```rust

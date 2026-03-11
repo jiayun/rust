@@ -1,4 +1,4 @@
-//! Character conversions.
+//! 字元轉換。
 
 use crate::char::TryFromCharError;
 use crate::error::Error;
@@ -7,7 +7,7 @@ use crate::mem::transmute;
 use crate::str::FromStr;
 use crate::ub_checks::assert_unsafe_precondition;
 
-/// Converts a `u32` to a `char`. See [`char::from_u32`].
+/// 將 `u32` 轉換為 `char`。請參閱 [`char::from_u32`]。
 #[must_use]
 #[inline]
 pub(super) const fn from_u32(i: u32) -> Option<char> {
@@ -18,7 +18,7 @@ pub(super) const fn from_u32(i: u32) -> Option<char> {
     }
 }
 
-/// Converts a `u32` to a `char`, ignoring validity. See [`char::from_u32_unchecked`].
+/// 將 `u32` 轉換為 `char`，忽略有效性檢查。請參閱 [`char::from_u32_unchecked`]。
 #[inline]
 #[must_use]
 #[allow(unnecessary_transmutes)]
@@ -38,7 +38,7 @@ pub(super) const unsafe fn from_u32_unchecked(i: u32) -> char {
 #[stable(feature = "char_convert", since = "1.13.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<char> for u32 {
-    /// Converts a [`char`] into a [`u32`].
+    /// 將 [`char`] 轉換為 [`u32`]。
     ///
     /// # Examples
     ///
@@ -57,7 +57,7 @@ impl const From<char> for u32 {
 #[stable(feature = "more_char_conversions", since = "1.51.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<char> for u64 {
-    /// Converts a [`char`] into a [`u64`].
+    /// 將 [`char`] 轉換為 [`u64`]。
     ///
     /// # Examples
     ///
@@ -78,7 +78,7 @@ impl const From<char> for u64 {
 #[stable(feature = "more_char_conversions", since = "1.51.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<char> for u128 {
-    /// Converts a [`char`] into a [`u128`].
+    /// 將 [`char`] 轉換為 [`u128`]。
     ///
     /// # Examples
     ///
@@ -96,16 +96,16 @@ impl const From<char> for u128 {
     }
 }
 
-/// Maps a `char` with a code point from U+0000 to U+00FF (inclusive) to a byte in `0x00..=0xFF` with
-/// the same value, failing if the code point is greater than U+00FF.
+/// 將碼點在 U+0000 到 U+00FF（含）範圍內的 `char` 映射到具有相同值的 `0x00..=0xFF` 位元組，
+/// 若碼點大於 U+00FF 則失敗。
 ///
-/// See [`impl From<u8> for char`](char#impl-From<u8>-for-char) for details on the encoding.
+/// 關於編碼的詳情，請參閱 [`impl From<u8> for char`](char#impl-From<u8>-for-char)。
 #[stable(feature = "u8_from_char", since = "1.59.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const TryFrom<char> for u8 {
     type Error = TryFromCharError;
 
-    /// Tries to convert a [`char`] into a [`u8`].
+    /// 嘗試將 [`char`] 轉換為 [`u8`]。
     ///
     /// # Examples
     ///
@@ -126,16 +126,16 @@ impl const TryFrom<char> for u8 {
     }
 }
 
-/// Maps a `char` with a code point from U+0000 to U+FFFF (inclusive) to a `u16` in `0x0000..=0xFFFF`
-/// with the same value, failing if the code point is greater than U+FFFF.
+/// 將碼點在 U+0000 到 U+FFFF（含）範圍內的 `char` 映射到具有相同值的 `u16`（`0x0000..=0xFFFF`），
+/// 若碼點大於 U+FFFF 則失敗。
 ///
-/// This corresponds to the UCS-2 encoding, as specified in ISO/IEC 10646:2003.
+/// 這對應於 ISO/IEC 10646:2003 中規定的 UCS-2 編碼。
 #[stable(feature = "u16_from_char", since = "1.74.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const TryFrom<char> for u16 {
     type Error = TryFromCharError;
 
-    /// Tries to convert a [`char`] into a [`u16`].
+    /// 嘗試將 [`char`] 轉換為 [`u16`]。
     ///
     /// # Examples
     ///
@@ -156,24 +156,22 @@ impl const TryFrom<char> for u16 {
     }
 }
 
-/// Maps a `char` with a code point from U+0000 to U+10FFFF (inclusive) to a `usize` in
-/// `0x0000..=0x10FFFF` with the same value, failing if the final value is unrepresentable by
-/// `usize`.
+/// 將碼點在 U+0000 到 U+10FFFF（含）範圍內的 `char` 映射到具有相同值的 `usize`
+/// （`0x0000..=0x10FFFF`），若最終值無法被 `usize` 表示則失敗。
 ///
-/// Generally speaking, this conversion can be seen as obtaining the character's corresponding
-/// UTF-32 code point to the extent representable by pointer addresses.
+/// 一般而言，此轉換可視為在指標位址可表示的範圍內，獲取字元對應的 UTF-32 碼點。
 #[stable(feature = "usize_try_from_char", since = "1.94.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const TryFrom<char> for usize {
     type Error = TryFromCharError;
 
-    /// Tries to convert a [`char`] into a [`usize`].
+    /// 嘗試將 [`char`] 轉換為 [`usize`]。
     ///
     /// # Examples
     ///
     /// ```
-    /// let a = '\u{FFFF}'; // Always succeeds.
-    /// let b = '\u{10FFFF}'; // Conditionally succeeds.
+    /// let a = '\u{FFFF}'; // 始終成功。
+    /// let b = '\u{10FFFF}'; // 有條件地成功。
     ///
     /// assert_eq!(usize::try_from(a), Ok(0xFFFF));
     ///
@@ -193,29 +191,26 @@ impl const TryFrom<char> for usize {
     }
 }
 
-/// Maps a byte in `0x00..=0xFF` to a `char` whose code point has the same value from U+0000 to U+00FF
-/// (inclusive).
+/// 將 `0x00..=0xFF` 中的位元組映射到碼點具有相同值（U+0000 到 U+00FF，含）的 `char`。
 ///
-/// Unicode is designed such that this effectively decodes bytes
-/// with the character encoding that IANA calls ISO-8859-1.
-/// This encoding is compatible with ASCII.
+/// Unicode 的設計使得此操作實際上以 IANA 稱為 ISO-8859-1 的字元編碼解碼位元組。
+/// 此編碼與 ASCII 相容。
 ///
-/// Note that this is different from ISO/IEC 8859-1 a.k.a. ISO 8859-1 (with one less hyphen),
-/// which leaves some "blanks", byte values that are not assigned to any character.
-/// ISO-8859-1 (the IANA one) assigns them to the C0 and C1 control codes.
+/// 注意，這與 ISO/IEC 8859-1（即少一個連字號的 ISO 8859-1）不同，
+/// 後者留有一些「空白」，即未分配給任何字元的位元組值。
+/// ISO-8859-1（IANA 版本）將這些位元組分配給 C0 和 C1 控制碼。
 ///
-/// Note that this is *also* different from Windows-1252 a.k.a. code page 1252,
-/// which is a superset ISO/IEC 8859-1 that assigns some (not all!) blanks
-/// to punctuation and various Latin characters.
+/// 注意，這*也*與 Windows-1252（即 code page 1252）不同，
+/// 後者是 ISO/IEC 8859-1 的超集，將部分（非全部！）空白分配給標點符號和
+/// 各種拉丁字元。
 ///
-/// To confuse things further, [on the Web](https://encoding.spec.whatwg.org/)
-/// `ascii`, `iso-8859-1`, and `windows-1252` are all aliases
-/// for a superset of Windows-1252 that fills the remaining blanks with corresponding
-/// C0 and C1 control codes.
+/// 更令人困惑的是，[在網路上](https://encoding.spec.whatwg.org/)，
+/// `ascii`、`iso-8859-1` 和 `windows-1252` 都是 Windows-1252 超集的別名，
+/// 該超集以對應的 C0 和 C1 控制碼填補剩餘空白。
 #[stable(feature = "char_convert", since = "1.13.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl const From<u8> for char {
-    /// Converts a [`u8`] into a [`char`].
+    /// 將 [`u8`] 轉換為 [`char`]。
     ///
     /// # Examples
     ///
@@ -231,9 +226,9 @@ impl const From<u8> for char {
     }
 }
 
-/// An error which can be returned when parsing a char.
+/// 解析 char 時可能回傳的錯誤。
 ///
-/// This `struct` is created when using the [`char::from_str`] method.
+/// 此 `struct` 在使用 [`char::from_str`] 方法時建立。
 #[stable(feature = "char_from_str", since = "1.20.0")]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ParseCharError {
@@ -309,10 +304,10 @@ impl const TryFrom<u32> for char {
     }
 }
 
-/// The error type returned when a conversion from [`prim@u32`] to [`prim@char`] fails.
+/// 從 [`prim@u32`] 轉換為 [`prim@char`] 失敗時回傳的錯誤型別。
 ///
-/// This `struct` is created by the [`char::try_from<u32>`](char#impl-TryFrom<u32>-for-char) method.
-/// See its documentation for more.
+/// 此 `struct` 由 [`char::try_from<u32>`](char#impl-TryFrom<u32>-for-char) 方法建立。
+/// 詳情請參閱其文件說明。
 #[stable(feature = "try_from", since = "1.34.0")]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct CharTryFromError(());
@@ -324,7 +319,7 @@ impl fmt::Display for CharTryFromError {
     }
 }
 
-/// Converts a digit in the given radix to a `char`. See [`char::from_digit`].
+/// 將給定進位制中的數字轉換為 `char`。請參閱 [`char::from_digit`]。
 #[inline]
 #[must_use]
 pub(super) const fn from_digit(num: u32, radix: u32) -> Option<char> {

@@ -1,13 +1,13 @@
-//! UTF-8 and UTF-16 decoding iterators
+//! UTF-8 與 UTF-16 解碼迭代器
 
 use crate::error::Error;
 use crate::fmt;
 use crate::iter::FusedIterator;
 
-/// An iterator that decodes UTF-16 encoded code points from an iterator of `u16`s.
+/// 從 `u16` 迭代器解碼 UTF-16 編碼碼點的迭代器。
 ///
-/// This `struct` is created by the [`decode_utf16`] method on [`char`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`char`] 上的 [`decode_utf16`] 方法建立。詳情請參閱
+/// 其文件說明。
 ///
 /// [`decode_utf16`]: char::decode_utf16
 #[stable(feature = "decode_utf16", since = "1.9.0")]
@@ -20,17 +20,17 @@ where
     buf: Option<u16>,
 }
 
-/// An error that can be returned when decoding UTF-16 code points.
+/// 解碼 UTF-16 碼點時可能回傳的錯誤。
 ///
-/// This `struct` is created when using the [`DecodeUtf16`] type.
+/// 此 `struct` 在使用 [`DecodeUtf16`] 型別時建立。
 #[stable(feature = "decode_utf16", since = "1.9.0")]
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub struct DecodeUtf16Error {
     code: u16,
 }
 
-/// Creates an iterator over the UTF-16 encoded code points in `iter`,
-/// returning unpaired surrogates as `Err`s. See [`char::decode_utf16`].
+/// 建立一個迭代器，對 `iter` 中的 UTF-16 編碼碼點進行迭代，
+/// 並將未配對的代理對作為 `Err` 回傳。請參閱 [`char::decode_utf16`]。
 #[inline]
 pub(super) fn decode_utf16<I: IntoIterator<Item = u16>>(iter: I) -> DecodeUtf16<I::IntoIter> {
     DecodeUtf16 { iter: iter.into_iter(), buf: None }
@@ -110,7 +110,7 @@ impl<I: Iterator<Item = u16>> Iterator for DecodeUtf16<I> {
 impl<I: Iterator<Item = u16> + FusedIterator> FusedIterator for DecodeUtf16<I> {}
 
 impl DecodeUtf16Error {
-    /// Returns the unpaired surrogate which caused this error.
+    /// 回傳造成此錯誤的未配對代理對。
     #[must_use]
     #[stable(feature = "decode_utf16", since = "1.9.0")]
     pub fn unpaired_surrogate(&self) -> u16 {

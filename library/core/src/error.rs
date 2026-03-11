@@ -4,34 +4,31 @@
 use crate::any::TypeId;
 use crate::fmt::{self, Debug, Display, Formatter};
 
-/// `Error` is a trait representing the basic expectations for error values,
-/// i.e., values of type `E` in [`Result<T, E>`].
+/// `Error` 是一個特徵，代表對錯誤值的基本期望，
+/// 即 [`Result<T, E>`] 中型別 `E` 的值。
 ///
-/// Errors must describe themselves through the [`Display`] and [`Debug`]
-/// traits. Error messages are typically concise lowercase sentences without
-/// trailing punctuation:
+/// 錯誤必須透過 [`Display`] 和 [`Debug`] 特徵描述自身。
+/// 錯誤訊息通常是簡潔的小寫句子，末尾不帶標點符號：
 ///
 /// ```
 /// let err = "NaN".parse::<u32>().unwrap_err();
 /// assert_eq!(err.to_string(), "invalid digit found in string");
 /// ```
 ///
-/// # Error source
+/// # 錯誤來源
 ///
-/// Errors may provide cause information. [`Error::source()`] is generally
-/// used when errors cross "abstraction boundaries". If one module must report
-/// an error that is caused by an error from a lower-level module, it can allow
-/// accessing that error via `Error::source()`. This makes it possible for the
-/// high-level module to provide its own errors while also revealing some of the
-/// implementation for debugging.
+/// 錯誤可以提供原因資訊。[`Error::source()`] 通常在錯誤跨越「抽象邊界」時使用。
+/// 如果一個模組必須回報由較低層模組的錯誤引起的錯誤，
+/// 它可以允許透過 `Error::source()` 存取該錯誤。
+/// 這使得高層模組可以提供自己的錯誤，同時也揭示一些實作以便偵錯。
 ///
-/// In error types that wrap an underlying error, the underlying error
-/// should be either returned by the outer error's `Error::source()`, or rendered
-/// by the outer error's `Display` implementation, but not both.
+/// 在包裝底層錯誤的錯誤型別中，底層錯誤
+/// 應由外層錯誤的 `Error::source()` 回傳，或由外層錯誤的 `Display` 實作呈現，
+/// 但不應兩者都做。
 ///
-/// # Example
+/// # 範例
 ///
-/// Implementing the `Error` trait only requires that `Debug` and `Display` are implemented too.
+/// 實作 `Error` 特徵只需要同時實作 `Debug` 和 `Display`。
 ///
 /// ```
 /// use std::error::Error;
@@ -57,7 +54,7 @@ use crate::fmt::{self, Debug, Display, Formatter};
 #[rustc_has_incoherent_inherent_impls]
 #[allow(multiple_supertrait_upcastable)]
 pub trait Error: Debug + Display {
-    /// Returns the lower-level source of this error, if any.
+    /// 回傳此錯誤的較低層來源（如果有）。
     ///
     /// # Examples
     ///
@@ -112,7 +109,7 @@ pub trait Error: Debug + Display {
         None
     }
 
-    /// Gets the `TypeId` of `self`.
+    /// 取得 `self` 的 `TypeId`。
     #[doc(hidden)]
     #[unstable(
         feature = "error_type_id",
@@ -148,12 +145,12 @@ pub trait Error: Debug + Display {
         self.source()
     }
 
-    /// Provides type-based access to context intended for error reports.
+    /// 提供基於型別的存取，用於存取旨在用於錯誤報告的上下文。
     ///
-    /// Used in conjunction with [`Request::provide_value`] and [`Request::provide_ref`] to extract
-    /// references to member variables from `dyn Error` trait objects.
+    /// 與 [`Request::provide_value`] 和 [`Request::provide_ref`] 結合使用，
+    /// 從 `dyn Error` 特徵物件中提取成員變數的參考。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```rust
     /// #![feature(error_generic_member_access)]
@@ -206,22 +203,20 @@ pub trait Error: Debug + Display {
     /// }
     /// ```
     ///
-    /// # Delegating Impls
+    /// # 委派實作
     ///
     /// <div class="warning">
     ///
-    /// **Warning**: We recommend implementors avoid delegating implementations of `provide` to
-    /// source error implementations.
+    /// **警告**：我們建議實作者避免將 `provide` 的實作委派給來源錯誤實作。
     ///
     /// </div>
     ///
-    /// This method should expose context from the current piece of the source chain only, not from
-    /// sources that are exposed in the chain of sources. Delegating `provide` implementations cause
-    /// the same context to be provided by multiple errors in the chain of sources which can cause
-    /// unintended duplication of information in error reports or require heuristics to deduplicate.
+    /// 此方法應只公開當前來源鏈片段的上下文，而不是來源鏈中公開的來源的上下文。
+    /// 委派 `provide` 實作會導致同一上下文被來源鏈中的多個錯誤提供，
+    /// 這可能導致錯誤報告中資訊的意外重複，或需要啟發式方法進行去重複。
     ///
-    /// In other words, the following implementation pattern for `provide` is discouraged and should
-    /// not be used for [`Error`] types exposed in public APIs to third parties.
+    /// 換句話說，以下 `provide` 的實作模式是不建議的，
+    /// 不應用於向第三方公開 API 中的 [`Error`] 型別。
     ///
     /// ```rust
     /// # #![feature(error_generic_member_access)]
@@ -251,7 +246,7 @@ pub trait Error: Debug + Display {
     ///     }
     ///
     ///     fn provide<'a>(&'a self, request: &mut Request<'a>) {
-    ///         self.source.provide(request) // <--- Discouraged
+    ///         self.source.provide(request) // <--- 不建議
     ///     }
     /// }
     /// ```
@@ -273,7 +268,7 @@ impl Error for ! {}
 
 // Copied from `any.rs`.
 impl dyn Error + 'static {
-    /// Returns `true` if the inner type is the same as `T`.
+    /// 如果內部型別與 `T` 相同，則回傳 `true`。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn is<T: Error + 'static>(&self) -> bool {
@@ -287,8 +282,7 @@ impl dyn Error + 'static {
         t == concrete
     }
 
-    /// Returns some reference to the inner value if it is of type `T`, or
-    /// `None` if it isn't.
+    /// 如果內部值的型別為 `T`，則回傳其參考，否則回傳 `None`。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn downcast_ref<T: Error + 'static>(&self) -> Option<&T> {
@@ -300,8 +294,7 @@ impl dyn Error + 'static {
         }
     }
 
-    /// Returns some mutable reference to the inner value if it is of type `T`, or
-    /// `None` if it isn't.
+    /// 如果內部值的型別為 `T`，則回傳其可變參考，否則回傳 `None`。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn downcast_mut<T: Error + 'static>(&mut self) -> Option<&mut T> {
@@ -315,21 +308,21 @@ impl dyn Error + 'static {
 }
 
 impl dyn Error + 'static + Send {
-    /// Forwards to the method defined on the type `dyn Error`.
+    /// 轉發到 `dyn Error` 型別上定義的方法。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn is<T: Error + 'static>(&self) -> bool {
         <dyn Error + 'static>::is::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `dyn Error`.
+    /// 轉發到 `dyn Error` 型別上定義的方法。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn downcast_ref<T: Error + 'static>(&self) -> Option<&T> {
         <dyn Error + 'static>::downcast_ref::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `dyn Error`.
+    /// 轉發到 `dyn Error` 型別上定義的方法。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn downcast_mut<T: Error + 'static>(&mut self) -> Option<&mut T> {
@@ -338,21 +331,21 @@ impl dyn Error + 'static + Send {
 }
 
 impl dyn Error + 'static + Send + Sync {
-    /// Forwards to the method defined on the type `dyn Error`.
+    /// 轉發到 `dyn Error` 型別上定義的方法。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn is<T: Error + 'static>(&self) -> bool {
         <dyn Error + 'static>::is::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `dyn Error`.
+    /// 轉發到 `dyn Error` 型別上定義的方法。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn downcast_ref<T: Error + 'static>(&self) -> Option<&T> {
         <dyn Error + 'static>::downcast_ref::<T>(self)
     }
 
-    /// Forwards to the method defined on the type `dyn Error`.
+    /// 轉發到 `dyn Error` 型別上定義的方法。
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[inline]
     pub fn downcast_mut<T: Error + 'static>(&mut self) -> Option<&mut T> {
@@ -361,11 +354,10 @@ impl dyn Error + 'static + Send + Sync {
 }
 
 impl dyn Error {
-    /// Returns an iterator starting with the current error and continuing with
-    /// recursively calling [`Error::source`].
+    /// 回傳一個迭代器，從當前錯誤開始，並透過遞迴呼叫 [`Error::source`] 繼續。
     ///
-    /// If you want to omit the current error and only use its sources,
-    /// use `skip(1)`.
+    /// 如果您想省略當前錯誤而只使用其來源，
+    /// 請使用 `skip(1)`。
     ///
     /// # Examples
     ///
@@ -431,11 +423,11 @@ impl dyn Error {
     }
 }
 
-/// Requests a value of type `T` from the given `impl Error`.
+/// 從給定的 `impl Error` 請求型別 `T` 的值。
 ///
 /// # Examples
 ///
-/// Get a string value from an error.
+/// 從錯誤中取得字串值。
 ///
 /// ```rust
 /// #![feature(error_generic_member_access)]
@@ -454,11 +446,11 @@ where
     request_by_type_tag::<'a, tags::Value<T>>(err)
 }
 
-/// Requests a reference of type `T` from the given `impl Error`.
+/// 從給定的 `impl Error` 請求型別 `T` 的參考。
 ///
 /// # Examples
 ///
-/// Get a string reference from an error.
+/// 從錯誤中取得字串參考。
 ///
 /// ```rust
 /// #![feature(error_generic_member_access)]
@@ -491,40 +483,36 @@ where
 // Request and its methods
 ///////////////////////////////////////////////////////////////////////////////
 
-/// `Request` supports generic, type-driven access to data. Its use is currently restricted to the
-/// standard library in cases where trait authors wish to allow trait implementors to share generic
-/// information across trait boundaries. The motivating and prototypical use case is
-/// `core::error::Error` which would otherwise require a method per concrete type (eg.
-/// `std::backtrace::Backtrace` instance that implementors want to expose to users).
+/// `Request` 支援對資料的泛型、型別驅動的存取。其使用目前僅限於
+/// 標準函式庫，用於特徵作者希望允許特徵實作者跨特徵邊界共享泛型資訊的情況。
+/// 動機性和典型的使用案例是 `core::error::Error`，
+/// 否則每種具體型別都需要一個方法（例如，實作者想向使用者公開的
+/// `std::backtrace::Backtrace` 實例）。
 ///
-/// # Data flow
+/// # 資料流
 ///
-/// To describe the intended data flow for Request objects, let's consider two conceptual users
-/// separated by API boundaries:
+/// 為了描述 Request 物件的預期資料流，讓我們考慮兩個被 API 邊界分隔的概念使用者：
 ///
-/// * Consumer - the consumer requests objects using a Request instance; eg a crate that offers
-///   fancy `Error`/`Result` reporting to users wants to request a Backtrace from a given `dyn Error`.
+/// * 消費者 - 消費者使用 Request 實例請求物件；例如，向使用者提供
+///   精美 `Error`/`Result` 報告的 crate 想從給定的 `dyn Error` 請求 Backtrace。
 ///
-/// * Producer - the producer provides objects when requested via Request; eg. a library with an
-///   an `Error` implementation that automatically captures backtraces at the time instances are
-///   created.
+/// * 生產者 - 生產者在透過 Request 請求時提供物件；例如，具有
+///   在建立實例時自動捕獲 backtrace 的 `Error` 實作的函式庫。
 ///
-/// The consumer only needs to know where to submit their request and are expected to handle the
-/// request not being fulfilled by the use of `Option<T>` in the responses offered by the producer.
+/// 消費者只需知道在哪裡提交請求，並且預期透過生產者提供的回應中
+/// 使用 `Option<T>` 來處理請求未被滿足的情況。
 ///
-/// * A Producer initializes the value of one of its fields of a specific type. (or is otherwise
-///   prepared to generate a value requested). eg, `backtrace::Backtrace` or
-///   `std::backtrace::Backtrace`
-/// * A Consumer requests an object of a specific type (say `std::backtrace::Backtrace`). In the
-///   case of a `dyn Error` trait object (the Producer), there are functions called `request_ref` and
-///   `request_value` to simplify obtaining an `Option<T>` for a given type.
-/// * The Producer, when requested, populates the given Request object which is given as a mutable
-///   reference.
-/// * The Consumer extracts a value or reference to the requested type from the `Request` object
-///   wrapped in an `Option<T>`; in the case of `dyn Error` the aforementioned `request_ref` and `
-///   request_value` methods mean that `dyn Error` users don't have to deal with the `Request` type at
-///   all (but `Error` implementors do). The `None` case of the `Option` suggests only that the
-///   Producer cannot currently offer an instance of the requested type, not it can't or never will.
+/// * 生產者初始化其特定型別的某個欄位的值（或以其他方式準備好生成請求的值）。
+///   例如，`backtrace::Backtrace` 或 `std::backtrace::Backtrace`
+/// * 消費者請求特定型別的物件（例如 `std::backtrace::Backtrace`）。
+///   在 `dyn Error` 特徵物件（生產者）的情況下，有名為 `request_ref` 和
+///   `request_value` 的函式，以簡化獲取給定型別的 `Option<T>`。
+/// * 生產者在被請求時，填充作為可變參考給出的 Request 物件。
+/// * 消費者從包裝在 `Option<T>` 中的 `Request` 物件中提取請求型別的值或參考；
+///   在 `dyn Error` 的情況下，上述 `request_ref` 和 `request_value` 方法意味著
+///   `dyn Error` 使用者根本不必處理 `Request` 型別（但 `Error` 實作者必須）。
+///   `Option` 的 `None` 情況僅表示生產者目前無法提供所請求型別的實例，
+///   而不是說它不能或永遠不會提供。
 ///
 /// # Examples
 ///
@@ -588,11 +576,11 @@ where
 pub struct Request<'a>(Tagged<dyn Erased<'a> + 'a>);
 
 impl<'a> Request<'a> {
-    /// Provides a value or other type with only static lifetimes.
+    /// 提供只具有靜態生命週期的值或其他型別。
     ///
     /// # Examples
     ///
-    /// Provides an `u8`.
+    /// 提供一個 `u8`。
     ///
     /// ```rust
     /// #![feature(error_generic_member_access)]
@@ -622,11 +610,11 @@ impl<'a> Request<'a> {
         self.provide::<tags::Value<T>>(value)
     }
 
-    /// Provides a value or other type with only static lifetimes computed using a closure.
+    /// 使用閉包計算只具有靜態生命週期的值或其他型別，並提供它。
     ///
     /// # Examples
     ///
-    /// Provides a `String` by cloning.
+    /// 透過複製提供一個 `String`。
     ///
     /// ```rust
     /// #![feature(error_generic_member_access)]
@@ -656,12 +644,11 @@ impl<'a> Request<'a> {
         self.provide_with::<tags::Value<T>>(fulfil)
     }
 
-    /// Provides a reference. The referee type must be bounded by `'static`,
-    /// but may be unsized.
+    /// 提供一個參考。被參考的型別必須以 `'static` 為界，但可以是不定大小的。
     ///
     /// # Examples
     ///
-    /// Provides a reference to a field as a `&str`.
+    /// 將欄位參考作為 `&str` 提供。
     ///
     /// ```rust
     /// #![feature(error_generic_member_access)]
@@ -688,12 +675,12 @@ impl<'a> Request<'a> {
         self.provide::<tags::Ref<tags::MaybeSizedValue<T>>>(value)
     }
 
-    /// Provides a reference computed using a closure. The referee type
-    /// must be bounded by `'static`, but may be unsized.
+    /// 使用閉包計算並提供一個參考。被參考的型別
+    /// 必須以 `'static` 為界，但可以是不定大小的。
     ///
     /// # Examples
     ///
-    /// Provides a reference to a field as a `&str`.
+    /// 將欄位參考作為 `&str` 提供。
     ///
     /// ```rust
     /// #![feature(error_generic_member_access)]
@@ -752,14 +739,12 @@ impl<'a> Request<'a> {
         self
     }
 
-    /// Checks if the `Request` would be satisfied if provided with a
-    /// value of the specified type. If the type does not match or has
-    /// already been provided, returns false.
+    /// 檢查如果提供指定型別的值，`Request` 是否會被滿足。
+    /// 如果型別不匹配或已經提供，則回傳 false。
     ///
     /// # Examples
     ///
-    /// Checks if a `u8` still needs to be provided and then provides
-    /// it.
+    /// 檢查是否仍需要提供 `u8`，然後提供它。
     ///
     /// ```rust
     /// #![feature(error_generic_member_access)]
@@ -839,15 +824,13 @@ impl<'a> Request<'a> {
         self.would_be_satisfied_by::<tags::Value<T>>()
     }
 
-    /// Checks if the `Request` would be satisfied if provided with a
-    /// reference to a value of the specified type.
+    /// 檢查如果提供指定型別值的參考，`Request` 是否會被滿足。
     ///
-    /// If the type does not match or has already been provided, returns false.
+    /// 如果型別不匹配或已經提供，則回傳 false。
     ///
     /// # Examples
     ///
-    /// Checks if a `&str` still needs to be provided and then provides
-    /// it.
+    /// 檢查是否仍需要提供 `&str`，然後提供它。
     ///
     /// ```rust
     /// #![feature(error_generic_member_access)]
@@ -1004,11 +987,11 @@ pub(crate) mod tags {
     }
 }
 
-/// An `Option` with a type tag `I`.
+/// 帶有型別標籤 `I` 的 `Option`。
 ///
-/// Since this struct implements `Erased`, the type can be erased to make a dynamically typed
-/// option. The type can be checked dynamically using `Tagged::tag_id` and since this is statically
-/// checked for the concrete type, there is some degree of type safety.
+/// 由於此結構體實作了 `Erased`，型別可以被抹除以建立動態型別的 option。
+/// 型別可以使用 `Tagged::tag_id` 動態檢查，由於這對具體型別進行了靜態檢查，
+/// 因此具有一定程度的型別安全性。
 #[repr(transparent)]
 pub(crate) struct TaggedOption<'a, I: tags::Type<'a>>(pub Option<I::Reified>);
 
@@ -1021,9 +1004,9 @@ impl<'a, I: tags::Type<'a>> Tagged<TaggedOption<'a, I>> {
     }
 }
 
-/// Represents a type-erased but identifiable object.
+/// 代表一個型別已抹除但可識別的物件。
 ///
-/// This trait is exclusively implemented by the `TaggedOption` type.
+/// 此特徵僅由 `TaggedOption` 型別實作。
 unsafe trait Erased<'a>: 'a {}
 
 unsafe impl<'a, I: tags::Type<'a>> Erased<'a> for TaggedOption<'a, I> {}
@@ -1034,8 +1017,7 @@ struct Tagged<E: ?Sized> {
 }
 
 impl<'a> Tagged<dyn Erased<'a> + 'a> {
-    /// Returns some reference to the dynamic value if it is tagged with `I`,
-    /// or `None` otherwise.
+    /// 如果動態值被標記為 `I`，則回傳其參考，否則回傳 `None`。
     #[inline]
     fn downcast<I>(&self) -> Option<&TaggedOption<'a, I>>
     where
@@ -1049,8 +1031,7 @@ impl<'a> Tagged<dyn Erased<'a> + 'a> {
         }
     }
 
-    /// Returns some mutable reference to the dynamic value if it is tagged with `I`,
-    /// or `None` otherwise.
+    /// 如果動態值被標記為 `I`，則回傳其可變參考，否則回傳 `None`。
     #[inline]
     fn downcast_mut<I>(&mut self) -> Option<&mut TaggedOption<'a, I>>
     where
@@ -1068,10 +1049,9 @@ impl<'a> Tagged<dyn Erased<'a> + 'a> {
     }
 }
 
-/// An iterator over an [`Error`] and its sources.
+/// 一個迭代 [`Error`] 及其來源的迭代器。
 ///
-/// If you want to omit the initial error and only process
-/// its sources, use `skip(1)`.
+/// 如果您想省略初始錯誤而只處理其來源，請使用 `skip(1)`。
 #[unstable(feature = "error_iter", issue = "58520")]
 #[derive(Clone, Debug)]
 pub struct Source<'a> {

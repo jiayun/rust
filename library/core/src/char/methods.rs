@@ -9,12 +9,11 @@ use crate::unicode::printable::is_printable;
 use crate::unicode::{self, conversions};
 
 impl char {
-    /// The lowest valid code point a `char` can have, `'\0'`.
+    /// `char` 可擁有的最低有效碼點，`'\0'`。
     ///
-    /// Unlike integer types, `char` actually has a gap in the middle,
-    /// meaning that the range of possible `char`s is smaller than you
-    /// might expect. Ranges of `char` will automatically hop this gap
-    /// for you:
+    /// 與整數型別不同，`char` 在中間實際上有一個空缺，
+    /// 這意味著可能的 `char` 範圍比你預期的要小。`char` 的範圍會自動
+    /// 跳過這個空缺：
     ///
     /// ```
     /// let dist = u32::from(char::MAX) - u32::from(char::MIN);
@@ -22,8 +21,7 @@ impl char {
     /// assert!(size < dist);
     /// ```
     ///
-    /// Despite this gap, the `MIN` and [`MAX`] values can be used as bounds for
-    /// all `char` values.
+    /// 儘管有此空缺，`MIN` 和 [`MAX`] 值仍可作為所有 `char` 值的邊界使用。
     ///
     /// [`MAX`]: char::MAX
     ///
@@ -40,12 +38,11 @@ impl char {
     #[stable(feature = "char_min", since = "1.83.0")]
     pub const MIN: char = '\0';
 
-    /// The highest valid code point a `char` can have, `'\u{10FFFF}'`.
+    /// `char` 可擁有的最高有效碼點，`'\u{10FFFF}'`。
     ///
-    /// Unlike integer types, `char` actually has a gap in the middle,
-    /// meaning that the range of possible `char`s is smaller than you
-    /// might expect. Ranges of `char` will automatically hop this gap
-    /// for you:
+    /// 與整數型別不同，`char` 在中間實際上有一個空缺，
+    /// 這意味著可能的 `char` 範圍比你預期的要小。`char` 的範圍會自動
+    /// 跳過這個空缺：
     ///
     /// ```
     /// let dist = u32::from(char::MAX) - u32::from(char::MIN);
@@ -53,8 +50,7 @@ impl char {
     /// assert!(size < dist);
     /// ```
     ///
-    /// Despite this gap, the [`MIN`] and `MAX` values can be used as bounds for
-    /// all `char` values.
+    /// 儘管有此空缺，[`MIN`] 和 `MAX` 值仍可作為所有 `char` 值的邊界使用。
     ///
     /// [`MIN`]: char::MIN
     ///
@@ -72,43 +68,39 @@ impl char {
     #[stable(feature = "assoc_char_consts", since = "1.52.0")]
     pub const MAX: char = '\u{10FFFF}';
 
-    /// The maximum number of bytes required to [encode](char::encode_utf8) a `char` to
-    /// UTF-8 encoding.
+    /// 將 `char` [編碼](char::encode_utf8)為 UTF-8 所需的最大位元組數。
     #[stable(feature = "char_max_len_assoc", since = "1.93.0")]
     pub const MAX_LEN_UTF8: usize = 4;
 
-    /// The maximum number of two-byte units required to [encode](char::encode_utf16) a `char`
-    /// to UTF-16 encoding.
+    /// 將 `char` [編碼](char::encode_utf16)為 UTF-16 所需的最大雙位元組單元數。
     #[stable(feature = "char_max_len_assoc", since = "1.93.0")]
     pub const MAX_LEN_UTF16: usize = 2;
 
-    /// `U+FFFD REPLACEMENT CHARACTER` (�) is used in Unicode to represent a
-    /// decoding error.
+    /// `U+FFFD REPLACEMENT CHARACTER`（�）在 Unicode 中用於表示解碼錯誤。
     ///
-    /// It can occur, for example, when giving ill-formed UTF-8 bytes to
-    /// [`String::from_utf8_lossy`](../std/string/struct.String.html#method.from_utf8_lossy).
+    /// 例如，當向
+    /// [`String::from_utf8_lossy`](../std/string/struct.String.html#method.from_utf8_lossy)
+    /// 傳入格式不正確的 UTF-8 位元組時可能發生此情況。
     #[stable(feature = "assoc_char_consts", since = "1.52.0")]
     pub const REPLACEMENT_CHARACTER: char = '\u{FFFD}';
 
-    /// The version of [Unicode](https://www.unicode.org/) that the Unicode parts of
-    /// `char` and `str` methods are based on.
+    /// `char` 和 `str` 方法中 Unicode 相關部分所基於的 [Unicode](https://www.unicode.org/) 版本。
     ///
-    /// New versions of Unicode are released regularly and subsequently all methods
-    /// in the standard library depending on Unicode are updated. Therefore the
-    /// behavior of some `char` and `str` methods and the value of this constant
-    /// changes over time. This is *not* considered to be a breaking change.
+    /// Unicode 定期發布新版本，標準函式庫中所有依賴 Unicode 的方法會隨之更新。
+    /// 因此，某些 `char` 和 `str` 方法的行為以及此常數的值會隨時間變化。
+    /// 這*不*被視為重大變更（breaking change）。
     ///
-    /// The version numbering scheme is explained in
-    /// [Unicode 11.0 or later, Section 3.1 Versions of the Unicode Standard](https://www.unicode.org/versions/Unicode11.0.0/ch03.pdf#page=4).
+    /// 版本編號方案說明於
+    /// [Unicode 11.0 或更新版本，第 3.1 節「Unicode 標準的版本」](https://www.unicode.org/versions/Unicode11.0.0/ch03.pdf#page=4)。
     #[stable(feature = "assoc_char_consts", since = "1.52.0")]
     pub const UNICODE_VERSION: (u8, u8, u8) = crate::unicode::UNICODE_VERSION;
 
-    /// Creates an iterator over the native endian UTF-16 encoded code points in `iter`,
-    /// returning unpaired surrogates as `Err`s.
+    /// 建立一個迭代器，對 `iter` 中的原生位元組序 UTF-16 編碼碼點進行迭代，
+    /// 並將未配對的代理對作為 `Err` 回傳。
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// // 𝄞mus<invalid>ic<invalid>
@@ -130,7 +122,7 @@ impl char {
     /// );
     /// ```
     ///
-    /// A lossy decoder can be obtained by replacing `Err` results with the replacement character:
+    /// 可透過將 `Err` 結果替換為替代字元來獲得容錯解碼器：
     ///
     /// ```
     /// // 𝄞mus<invalid>ic<invalid>
@@ -151,10 +143,10 @@ impl char {
         super::decode::decode_utf16(iter)
     }
 
-    /// Converts a `u32` to a `char`.
+    /// 將 `u32` 轉換為 `char`。
     ///
-    /// Note that all `char`s are valid [`u32`]s, and can be cast to one with
-    /// [`as`](../std/keyword.as.html):
+    /// 注意，所有 `char` 都是有效的 [`u32`]，可以使用
+    /// [`as`](../std/keyword.as.html) 進行轉換：
     ///
     /// ```
     /// let c = '💯';
@@ -163,18 +155,16 @@ impl char {
     /// assert_eq!(128175, i);
     /// ```
     ///
-    /// However, the reverse is not true: not all valid [`u32`]s are valid
-    /// `char`s. `from_u32()` will return `None` if the input is not a valid value
-    /// for a `char`.
+    /// 然而，反過來則不成立：並非所有有效的 [`u32`] 都是有效的 `char`。
+    /// 若輸入對 `char` 來說不是有效值，`from_u32()` 將回傳 `None`。
     ///
-    /// For an unsafe version of this function which ignores these checks, see
-    /// [`from_u32_unchecked`].
+    /// 若需要忽略這些檢查的不安全版本，請參閱 [`from_u32_unchecked`]。
     ///
     /// [`from_u32_unchecked`]: #method.from_u32_unchecked
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let c = char::from_u32(0x2764);
@@ -182,7 +172,7 @@ impl char {
     /// assert_eq!(Some('❤'), c);
     /// ```
     ///
-    /// Returning `None` when the input is not a valid `char`:
+    /// 當輸入不是有效 `char` 時回傳 `None`：
     ///
     /// ```
     /// let c = char::from_u32(0x110000);
@@ -197,10 +187,9 @@ impl char {
         super::convert::from_u32(i)
     }
 
-    /// Converts a `u32` to a `char`, ignoring validity.
+    /// 將 `u32` 轉換為 `char`，忽略有效性檢查。
     ///
-    /// Note that all `char`s are valid [`u32`]s, and can be cast to one with
-    /// `as`:
+    /// 注意，所有 `char` 都是有效的 [`u32`]，可以使用 `as` 進行轉換：
     ///
     /// ```
     /// let c = '💯';
@@ -209,21 +198,20 @@ impl char {
     /// assert_eq!(128175, i);
     /// ```
     ///
-    /// However, the reverse is not true: not all valid [`u32`]s are valid
-    /// `char`s. `from_u32_unchecked()` will ignore this, and blindly cast to
-    /// `char`, possibly creating an invalid one.
+    /// 然而，反過來則不成立：並非所有有效的 [`u32`] 都是有效的 `char`。
+    /// `from_u32_unchecked()` 會忽略此點，直接轉換為 `char`，可能建立無效的 `char`。
     ///
     /// # Safety
     ///
-    /// This function is unsafe, as it may construct invalid `char` values.
+    /// 此函式是不安全的，因為它可能建構無效的 `char` 值。
     ///
-    /// For a safe version of this function, see the [`from_u32`] function.
+    /// 若需要此函式的安全版本，請參閱 [`from_u32`] 函式。
     ///
     /// [`from_u32`]: #method.from_u32
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let c = unsafe { char::from_u32_unchecked(0x2764) };
@@ -239,36 +227,33 @@ impl char {
         unsafe { super::convert::from_u32_unchecked(i) }
     }
 
-    /// Converts a digit in the given radix to a `char`.
+    /// 將給定進位制中的數字轉換為 `char`。
     ///
-    /// A 'radix' here is sometimes also called a 'base'. A radix of two
-    /// indicates a binary number, a radix of ten, decimal, and a radix of
-    /// sixteen, hexadecimal, to give some common values. Arbitrary
-    /// radices are supported.
+    /// 這裡的「進位制」有時也稱為「基數」。進位制為 2 表示二進位數，
+    /// 10 表示十進位，16 表示十六進位，以上只是一些常見值。任意進位制均受支援。
     ///
-    /// `from_digit()` will return `None` if the input is not a digit in
-    /// the given radix.
+    /// 若輸入在給定進位制中不是有效數字，`from_digit()` 將回傳 `None`。
     ///
     /// # Panics
     ///
-    /// Panics if given a radix larger than 36.
+    /// 若給定的進位制大於 36，則發生 panic。
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let c = char::from_digit(4, 10);
     ///
     /// assert_eq!(Some('4'), c);
     ///
-    /// // Decimal 11 is a single digit in base 16
+    /// // 十進位的 11 在十六進位中是單個數字
     /// let c = char::from_digit(11, 16);
     ///
     /// assert_eq!(Some('b'), c);
     /// ```
     ///
-    /// Returning `None` when the input is not a digit:
+    /// 當輸入不是數字時回傳 `None`：
     ///
     /// ```
     /// let c = char::from_digit(20, 10);
@@ -276,10 +261,10 @@ impl char {
     /// assert_eq!(None, c);
     /// ```
     ///
-    /// Passing a large radix, causing a panic:
+    /// 傳入過大的進位制，導致 panic：
     ///
     /// ```should_panic
-    /// // this panics
+    /// // 這會發生 panic
     /// let _c = char::from_digit(1, 37);
     /// ```
     #[stable(feature = "assoc_char_funcs", since = "1.52.0")]
@@ -290,33 +275,30 @@ impl char {
         super::convert::from_digit(num, radix)
     }
 
-    /// Checks if a `char` is a digit in the given radix.
+    /// 檢查 `char` 是否是給定進位制中的數字。
     ///
-    /// A 'radix' here is sometimes also called a 'base'. A radix of two
-    /// indicates a binary number, a radix of ten, decimal, and a radix of
-    /// sixteen, hexadecimal, to give some common values. Arbitrary
-    /// radices are supported.
+    /// 這裡的「進位制」有時也稱為「基數」。進位制為 2 表示二進位數，
+    /// 10 表示十進位，16 表示十六進位，以上只是一些常見值。任意進位制均受支援。
     ///
-    /// Compared to [`is_numeric()`], this function only recognizes the characters
-    /// `0-9`, `a-z` and `A-Z`.
+    /// 與 [`is_numeric()`] 相比，此函式只識別字元 `0-9`、`a-z` 和 `A-Z`。
     ///
-    /// 'Digit' is defined to be only the following characters:
+    /// 「數字」僅定義為以下字元：
     ///
     /// * `0-9`
     /// * `a-z`
     /// * `A-Z`
     ///
-    /// For a more comprehensive understanding of 'digit', see [`is_numeric()`].
+    /// 若需要對「數字」有更全面的理解，請參閱 [`is_numeric()`]。
     ///
     /// [`is_numeric()`]: #method.is_numeric
     ///
     /// # Panics
     ///
-    /// Panics if given a radix smaller than 2 or larger than 36.
+    /// 若給定的進位制小於 2 或大於 36，則發生 panic。
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert!('1'.is_digit(10));
@@ -324,17 +306,17 @@ impl char {
     /// assert!(!'f'.is_digit(10));
     /// ```
     ///
-    /// Passing a large radix, causing a panic:
+    /// 傳入過大的進位制，導致 panic：
     ///
     /// ```should_panic
-    /// // this panics
+    /// // 這會發生 panic
     /// '1'.is_digit(37);
     /// ```
     ///
-    /// Passing a small radix, causing a panic:
+    /// 傳入過小的進位制，導致 panic：
     ///
     /// ```should_panic
-    /// // this panics
+    /// // 這會發生 panic
     /// '1'.is_digit(1);
     /// ```
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -344,14 +326,12 @@ impl char {
         self.to_digit(radix).is_some()
     }
 
-    /// Converts a `char` to a digit in the given radix.
+    /// 將 `char` 轉換為給定進位制中的數字。
     ///
-    /// A 'radix' here is sometimes also called a 'base'. A radix of two
-    /// indicates a binary number, a radix of ten, decimal, and a radix of
-    /// sixteen, hexadecimal, to give some common values. Arbitrary
-    /// radices are supported.
+    /// 這裡的「進位制」有時也稱為「基數」。進位制為 2 表示二進位數，
+    /// 10 表示十進位，16 表示十六進位，以上只是一些常見值。任意進位制均受支援。
     ///
-    /// 'Digit' is defined to be only the following characters:
+    /// 「數字」僅定義為以下字元：
     ///
     /// * `0-9`
     /// * `a-z`
@@ -359,38 +339,38 @@ impl char {
     ///
     /// # Errors
     ///
-    /// Returns `None` if the `char` does not refer to a digit in the given radix.
+    /// 若 `char` 在給定進位制中不是數字，則回傳 `None`。
     ///
     /// # Panics
     ///
-    /// Panics if given a radix smaller than 2 or larger than 36.
+    /// 若給定的進位制小於 2 或大於 36，則發生 panic。
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert_eq!('1'.to_digit(10), Some(1));
     /// assert_eq!('f'.to_digit(16), Some(15));
     /// ```
     ///
-    /// Passing a non-digit results in failure:
+    /// 傳入非數字字元會失敗：
     ///
     /// ```
     /// assert_eq!('f'.to_digit(10), None);
     /// assert_eq!('z'.to_digit(16), None);
     /// ```
     ///
-    /// Passing a large radix, causing a panic:
+    /// 傳入過大的進位制，導致 panic：
     ///
     /// ```should_panic
-    /// // this panics
+    /// // 這會發生 panic
     /// let _ = '1'.to_digit(37);
     /// ```
-    /// Passing a small radix, causing a panic:
+    /// 傳入過小的進位制，導致 panic：
     ///
     /// ```should_panic
-    /// // this panics
+    /// // 這會發生 panic
     /// let _ = '1'.to_digit(1);
     /// ```
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -423,15 +403,14 @@ impl char {
         if value < radix { Some(value) } else { None }
     }
 
-    /// Returns an iterator that yields the hexadecimal Unicode escape of a
-    /// character as `char`s.
+    /// 回傳一個迭代器，以 `char` 的形式產生字元的十六進位 Unicode 跳脫序列。
     ///
-    /// This will escape characters with the Rust syntax of the form
-    /// `\u{NNNNNN}` where `NNNNNN` is a hexadecimal representation.
+    /// 這將使用 `\u{NNNNNN}` 形式的 Rust 語法跳脫字元，
+    /// 其中 `NNNNNN` 是十六進位表示。
     ///
     /// # Examples
     ///
-    /// As an iterator:
+    /// 作為迭代器使用：
     ///
     /// ```
     /// for c in '❤'.escape_unicode() {
@@ -440,19 +419,19 @@ impl char {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", '❤'.escape_unicode());
     /// ```
     ///
-    /// Both are equivalent to:
+    /// 兩者等效於：
     ///
     /// ```
     /// println!("\\u{{2764}}");
     /// ```
     ///
-    /// Using [`to_string`](../std/string/trait.ToString.html#tymethod.to_string):
+    /// 使用 [`to_string`](../std/string/trait.ToString.html#tymethod.to_string)：
     ///
     /// ```
     /// assert_eq!('❤'.escape_unicode().to_string(), "\\u{2764}");
@@ -465,11 +444,9 @@ impl char {
         EscapeUnicode::new(self)
     }
 
-    /// An extended version of `escape_debug` that optionally permits escaping
-    /// Extended Grapheme codepoints, single quotes, and double quotes. This
-    /// allows us to format characters like nonspacing marks better when they're
-    /// at the start of a string, and allows escaping single quotes in
-    /// characters, and double quotes in strings.
+    /// `escape_debug` 的擴充版本，可選擇性地跳脫擴充字形叢集碼點、
+    /// 單引號和雙引號。這使得我們在格式化字串開頭的非間距標記等字元時，
+    /// 能獲得更好的效果，並允許在字元中跳脫單引號，在字串中跳脫雙引號。
     #[inline]
     pub(crate) fn escape_debug_ext(self, args: EscapeDebugExtArgs) -> EscapeDebug {
         match self {
@@ -488,15 +465,13 @@ impl char {
         }
     }
 
-    /// Returns an iterator that yields the literal escape code of a character
-    /// as `char`s.
+    /// 回傳一個迭代器，以 `char` 的形式產生字元的字面跳脫碼。
     ///
-    /// This will escape the characters similar to the [`Debug`](core::fmt::Debug) implementations
-    /// of `str` or `char`.
+    /// 這將以類似 `str` 或 `char` 的 [`Debug`](core::fmt::Debug) 實作的方式跳脫字元。
     ///
     /// # Examples
     ///
-    /// As an iterator:
+    /// 作為迭代器使用：
     ///
     /// ```
     /// for c in '\n'.escape_debug() {
@@ -505,19 +480,19 @@ impl char {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", '\n'.escape_debug());
     /// ```
     ///
-    /// Both are equivalent to:
+    /// 兩者等效於：
     ///
     /// ```
     /// println!("\\n");
     /// ```
     ///
-    /// Using [`to_string`](../std/string/trait.ToString.html#tymethod.to_string):
+    /// 使用 [`to_string`](../std/string/trait.ToString.html#tymethod.to_string)：
     ///
     /// ```
     /// assert_eq!('\n'.escape_debug().to_string(), "\\n");
@@ -530,29 +505,25 @@ impl char {
         self.escape_debug_ext(EscapeDebugExtArgs::ESCAPE_ALL)
     }
 
-    /// Returns an iterator that yields the literal escape code of a character
-    /// as `char`s.
+    /// 回傳一個迭代器，以 `char` 的形式產生字元的字面跳脫碼。
     ///
-    /// The default is chosen with a bias toward producing literals that are
-    /// legal in a variety of languages, including C++11 and similar C-family
-    /// languages. The exact rules are:
+    /// 預設選擇偏向於產生在多種語言（包括 C++11 和類似 C 系列語言）中合法的字面值。
+    /// 確切規則如下：
     ///
-    /// * Tab is escaped as `\t`.
-    /// * Carriage return is escaped as `\r`.
-    /// * Line feed is escaped as `\n`.
-    /// * Single quote is escaped as `\'`.
-    /// * Double quote is escaped as `\"`.
-    /// * Backslash is escaped as `\\`.
-    /// * Any character in the 'printable ASCII' range `0x20` .. `0x7e`
-    ///   inclusive is not escaped.
-    /// * All other characters are given hexadecimal Unicode escapes; see
-    ///   [`escape_unicode`].
+    /// * Tab 跳脫為 `\t`。
+    /// * 回車符跳脫為 `\r`。
+    /// * 換行符跳脫為 `\n`。
+    /// * 單引號跳脫為 `\'`。
+    /// * 雙引號跳脫為 `\"`.
+    /// * 反斜線跳脫為 `\\`。
+    /// * 「可列印 ASCII」範圍 `0x20` .. `0x7e`（含）內的字元不進行跳脫。
+    /// * 所有其他字元使用十六進位 Unicode 跳脫；請參閱 [`escape_unicode`]。
     ///
     /// [`escape_unicode`]: #method.escape_unicode
     ///
     /// # Examples
     ///
-    /// As an iterator:
+    /// 作為迭代器使用：
     ///
     /// ```
     /// for c in '"'.escape_default() {
@@ -561,19 +532,19 @@ impl char {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", '"'.escape_default());
     /// ```
     ///
-    /// Both are equivalent to:
+    /// 兩者等效於：
     ///
     /// ```
     /// println!("\\\"");
     /// ```
     ///
-    /// Using [`to_string`](../std/string/trait.ToString.html#tymethod.to_string):
+    /// 使用 [`to_string`](../std/string/trait.ToString.html#tymethod.to_string)：
     ///
     /// ```
     /// assert_eq!('"'.escape_default().to_string(), "\\\"");
@@ -593,13 +564,13 @@ impl char {
         }
     }
 
-    /// Returns the number of bytes this `char` would need if encoded in UTF-8.
+    /// 回傳此 `char` 在 UTF-8 編碼時所需的位元組數。
     ///
-    /// That number of bytes is always between 1 and 4, inclusive.
+    /// 該位元組數始終在 1 到 4 之間（含）。
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let len = 'A'.len_utf8();
@@ -615,27 +586,27 @@ impl char {
     /// assert_eq!(len, 4);
     /// ```
     ///
-    /// The `&str` type guarantees that its contents are UTF-8, and so we can compare the length it
-    /// would take if each code point was represented as a `char` vs in the `&str` itself:
+    /// `&str` 型別保證其內容為 UTF-8，因此我們可以比較每個碼點以 `char` 表示
+    /// 與在 `&str` 本身中所佔的長度：
     ///
     /// ```
-    /// // as chars
+    /// // 作為 char
     /// let eastern = '東';
     /// let capital = '京';
     ///
-    /// // both can be represented as three bytes
+    /// // 兩者都可以用三個位元組表示
     /// assert_eq!(3, eastern.len_utf8());
     /// assert_eq!(3, capital.len_utf8());
     ///
-    /// // as a &str, these two are encoded in UTF-8
+    /// // 作為 &str，這兩個字以 UTF-8 編碼
     /// let tokyo = "東京";
     ///
     /// let len = eastern.len_utf8() + capital.len_utf8();
     ///
-    /// // we can see that they take six bytes total...
+    /// // 可以看到它們總共佔用六個位元組...
     /// assert_eq!(6, tokyo.len());
     ///
-    /// // ... just like the &str
+    /// // ...與 &str 相同
     /// assert_eq!(len, tokyo.len());
     /// ```
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -646,14 +617,13 @@ impl char {
         len_utf8(self as u32)
     }
 
-    /// Returns the number of 16-bit code units this `char` would need if
-    /// encoded in UTF-16.
+    /// 回傳此 `char` 在 UTF-16 編碼時所需的 16 位元碼元數。
     ///
-    /// That number of code units is always either 1 or 2, for unicode scalar values in
-    /// the [basic multilingual plane] or [supplementary planes] respectively.
+    /// 該碼元數始終為 1 或 2，分別對應[基本多文種平面][basic multilingual plane]
+    /// 和[補充平面][supplementary planes]中的 Unicode 純量值。
     ///
-    /// See the documentation for [`len_utf8()`] for more explanation of this
-    /// concept. This function is a mirror, but for UTF-16 instead of UTF-8.
+    /// 有關此概念的詳細說明，請參閱 [`len_utf8()`] 的文件。此函式是其鏡像，
+    /// 但針對 UTF-16 而非 UTF-8。
     ///
     /// [basic multilingual plane]: http://www.unicode.org/glossary/#basic_multilingual_plane
     /// [supplementary planes]: http://www.unicode.org/glossary/#supplementary_planes
@@ -661,7 +631,7 @@ impl char {
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let n = 'ß'.len_utf16();
@@ -678,17 +648,16 @@ impl char {
         len_utf16(self as u32)
     }
 
-    /// Encodes this character as UTF-8 into the provided byte buffer,
-    /// and then returns the subslice of the buffer that contains the encoded character.
+    /// 將此字元編碼為 UTF-8 寫入提供的位元組緩衝區，
+    /// 然後回傳包含已編碼字元的緩衝區子切片。
     ///
     /// # Panics
     ///
-    /// Panics if the buffer is not large enough.
-    /// A buffer of length four is large enough to encode any `char`.
+    /// 若緩衝區不夠大則發生 panic。長度為四的緩衝區足以編碼任何 `char`。
     ///
     /// # Examples
     ///
-    /// In both of these examples, 'ß' takes two bytes to encode.
+    /// 在以下兩個範例中，'ß' 需要兩個位元組來編碼。
     ///
     /// ```
     /// let mut b = [0; 2];
@@ -700,12 +669,12 @@ impl char {
     /// assert_eq!(result.len(), 2);
     /// ```
     ///
-    /// A buffer that's too small:
+    /// 緩衝區太小時：
     ///
     /// ```should_panic
     /// let mut b = [0; 1];
     ///
-    /// // this panics
+    /// // 這會發生 panic
     /// 'ß'.encode_utf8(&mut b);
     /// ```
     #[stable(feature = "unicode_encode_char", since = "1.15.0")]
@@ -716,17 +685,16 @@ impl char {
         unsafe { from_utf8_unchecked_mut(encode_utf8_raw(self as u32, dst)) }
     }
 
-    /// Encodes this character as native endian UTF-16 into the provided `u16` buffer,
-    /// and then returns the subslice of the buffer that contains the encoded character.
+    /// 將此字元編碼為原生位元組序 UTF-16 寫入提供的 `u16` 緩衝區，
+    /// 然後回傳包含已編碼字元的緩衝區子切片。
     ///
     /// # Panics
     ///
-    /// Panics if the buffer is not large enough.
-    /// A buffer of length 2 is large enough to encode any `char`.
+    /// 若緩衝區不夠大則發生 panic。長度為 2 的緩衝區足以編碼任何 `char`。
     ///
     /// # Examples
     ///
-    /// In both of these examples, '𝕊' takes two `u16`s to encode.
+    /// 在以下兩個範例中，'𝕊' 需要兩個 `u16` 來編碼。
     ///
     /// ```
     /// let mut b = [0; 2];
@@ -736,12 +704,12 @@ impl char {
     /// assert_eq!(result.len(), 2);
     /// ```
     ///
-    /// A buffer that's too small:
+    /// 緩衝區太小時：
     ///
     /// ```should_panic
     /// let mut b = [0; 1];
     ///
-    /// // this panics
+    /// // 這會發生 panic
     /// '𝕊'.encode_utf16(&mut b);
     /// ```
     #[stable(feature = "unicode_encode_char", since = "1.15.0")]
@@ -751,10 +719,10 @@ impl char {
         encode_utf16_raw(self as u32, dst)
     }
 
-    /// Returns `true` if this `char` has the `Alphabetic` property.
+    /// 若此 `char` 具有 `Alphabetic` 屬性則回傳 `true`。
     ///
-    /// `Alphabetic` is described in Chapter 4 (Character Properties) of the [Unicode Standard] and
-    /// specified in the [Unicode Character Database][ucd] [`DerivedCoreProperties.txt`].
+    /// `Alphabetic` 描述於 [Unicode 標準][Unicode Standard]第 4 章（字元屬性），
+    /// 並在 [Unicode 字元資料庫][ucd] 的 [`DerivedCoreProperties.txt`] 中規定。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -762,14 +730,14 @@ impl char {
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert!('a'.is_alphabetic());
     /// assert!('京'.is_alphabetic());
     ///
     /// let c = '💝';
-    /// // love is many things, but it is not alphabetic
+    /// // 愛有很多種形式，但它不是字母
     /// assert!(!c.is_alphabetic());
     /// ```
     #[must_use]
@@ -782,10 +750,10 @@ impl char {
         }
     }
 
-    /// Returns `true` if this `char` has the `Lowercase` property.
+    /// 若此 `char` 具有 `Lowercase` 屬性則回傳 `true`。
     ///
-    /// `Lowercase` is described in Chapter 4 (Character Properties) of the [Unicode Standard] and
-    /// specified in the [Unicode Character Database][ucd] [`DerivedCoreProperties.txt`].
+    /// `Lowercase` 描述於 [Unicode 標準][Unicode Standard]第 4 章（字元屬性），
+    /// 並在 [Unicode 字元資料庫][ucd] 的 [`DerivedCoreProperties.txt`] 中規定。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -793,7 +761,7 @@ impl char {
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert!('a'.is_lowercase());
@@ -801,12 +769,12 @@ impl char {
     /// assert!(!'A'.is_lowercase());
     /// assert!(!'Δ'.is_lowercase());
     ///
-    /// // The various Chinese scripts and punctuation do not have case, and so:
+    /// // 各種中文文字和標點符號沒有大小寫之分，因此：
     /// assert!(!'中'.is_lowercase());
     /// assert!(!' '.is_lowercase());
     /// ```
     ///
-    /// In a const context:
+    /// 在常數上下文中：
     ///
     /// ```
     /// const CAPITAL_DELTA_IS_LOWERCASE: bool = 'Δ'.is_lowercase();
@@ -823,10 +791,10 @@ impl char {
         }
     }
 
-    /// Returns `true` if this `char` has the `Uppercase` property.
+    /// 若此 `char` 具有 `Uppercase` 屬性則回傳 `true`。
     ///
-    /// `Uppercase` is described in Chapter 4 (Character Properties) of the [Unicode Standard] and
-    /// specified in the [Unicode Character Database][ucd] [`DerivedCoreProperties.txt`].
+    /// `Uppercase` 描述於 [Unicode 標準][Unicode Standard]第 4 章（字元屬性），
+    /// 並在 [Unicode 字元資料庫][ucd] 的 [`DerivedCoreProperties.txt`] 中規定。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -834,7 +802,7 @@ impl char {
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert!(!'a'.is_uppercase());
@@ -842,12 +810,12 @@ impl char {
     /// assert!('A'.is_uppercase());
     /// assert!('Δ'.is_uppercase());
     ///
-    /// // The various Chinese scripts and punctuation do not have case, and so:
+    /// // 各種中文文字和標點符號沒有大小寫之分，因此：
     /// assert!(!'中'.is_uppercase());
     /// assert!(!' '.is_uppercase());
     /// ```
     ///
-    /// In a const context:
+    /// 在常數上下文中：
     ///
     /// ```
     /// const CAPITAL_DELTA_IS_UPPERCASE: bool = 'Δ'.is_uppercase();
@@ -864,24 +832,24 @@ impl char {
         }
     }
 
-    /// Returns `true` if this `char` has the `White_Space` property.
+    /// 若此 `char` 具有 `White_Space` 屬性則回傳 `true`。
     ///
-    /// `White_Space` is specified in the [Unicode Character Database][ucd] [`PropList.txt`].
+    /// `White_Space` 在 [Unicode 字元資料庫][ucd] 的 [`PropList.txt`] 中規定。
     ///
     /// [ucd]: https://www.unicode.org/reports/tr44/
     /// [`PropList.txt`]: https://www.unicode.org/Public/UCD/latest/ucd/PropList.txt
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert!(' '.is_whitespace());
     ///
-    /// // line break
+    /// // 換行符
     /// assert!('\n'.is_whitespace());
     ///
-    /// // a non-breaking space
+    /// // 不間斷空格
     /// assert!('\u{A0}'.is_whitespace());
     ///
     /// assert!(!'越'.is_whitespace());
@@ -897,14 +865,14 @@ impl char {
         }
     }
 
-    /// Returns `true` if this `char` satisfies either [`is_alphabetic()`] or [`is_numeric()`].
+    /// 若此 `char` 滿足 [`is_alphabetic()`] 或 [`is_numeric()`] 其中之一則回傳 `true`。
     ///
     /// [`is_alphabetic()`]: #method.is_alphabetic
     /// [`is_numeric()`]: #method.is_numeric
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert!('٣'.is_alphanumeric());
@@ -927,11 +895,10 @@ impl char {
         }
     }
 
-    /// Returns `true` if this `char` has the general category for control codes.
+    /// 若此 `char` 具有控制碼的一般類別則回傳 `true`。
     ///
-    /// Control codes (code points with the general category of `Cc`) are described in Chapter 4
-    /// (Character Properties) of the [Unicode Standard] and specified in the [Unicode Character
-    /// Database][ucd] [`UnicodeData.txt`].
+    /// 控制碼（一般類別為 `Cc` 的碼點）描述於 [Unicode 標準][Unicode Standard]
+    /// 第 4 章（字元屬性），並在 [Unicode 字元資料庫][ucd] 的 [`UnicodeData.txt`] 中規定。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -939,10 +906,10 @@ impl char {
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
-    /// // U+009C, STRING TERMINATOR
+    /// // U+009C，字串終止符
     /// assert!(''.is_control());
     /// assert!(!'q'.is_control());
     /// ```
@@ -957,11 +924,10 @@ impl char {
         matches!(self, '\0'..='\x1f' | '\x7f'..='\u{9f}')
     }
 
-    /// Returns `true` if this `char` has the `Grapheme_Extend` property.
+    /// 若此 `char` 具有 `Grapheme_Extend` 屬性則回傳 `true`。
     ///
-    /// `Grapheme_Extend` is described in [Unicode Standard Annex #29 (Unicode Text
-    /// Segmentation)][uax29] and specified in the [Unicode Character Database][ucd]
-    /// [`DerivedCoreProperties.txt`].
+    /// `Grapheme_Extend` 描述於 [Unicode 標準附錄 #29（Unicode 文字分割）][uax29]，
+    /// 並在 [Unicode 字元資料庫][ucd] 的 [`DerivedCoreProperties.txt`] 中規定。
     ///
     /// [uax29]: https://www.unicode.org/reports/tr29/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -972,10 +938,10 @@ impl char {
         !self.is_ascii() && unicode::Grapheme_Extend(self)
     }
 
-    /// Returns `true` if this `char` has the `Cased` property.
+    /// 若此 `char` 具有 `Cased` 屬性則回傳 `true`。
     ///
-    /// `Cased` is described in Chapter 4 (Character Properties) of the [Unicode Standard] and
-    /// specified in the [Unicode Character Database][ucd] [`DerivedCoreProperties.txt`].
+    /// `Cased` 描述於 [Unicode 標準][Unicode Standard]第 4 章（字元屬性），
+    /// 並在 [Unicode 字元資料庫][ucd] 的 [`DerivedCoreProperties.txt`] 中規定。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -988,10 +954,10 @@ impl char {
         if self.is_ascii() { self.is_ascii_alphabetic() } else { unicode::Cased(self) }
     }
 
-    /// Returns `true` if this `char` has the `Case_Ignorable` property.
+    /// 若此 `char` 具有 `Case_Ignorable` 屬性則回傳 `true`。
     ///
-    /// `Case_Ignorable` is described in Chapter 4 (Character Properties) of the [Unicode Standard] and
-    /// specified in the [Unicode Character Database][ucd] [`DerivedCoreProperties.txt`].
+    /// `Case_Ignorable` 描述於 [Unicode 標準][Unicode Standard]第 4 章（字元屬性），
+    /// 並在 [Unicode 字元資料庫][ucd] 的 [`DerivedCoreProperties.txt`] 中規定。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -1008,19 +974,17 @@ impl char {
         }
     }
 
-    /// Returns `true` if this `char` has one of the general categories for numbers.
+    /// 若此 `char` 具有數字的一般類別之一則回傳 `true`。
     ///
-    /// The general categories for numbers (`Nd` for decimal digits, `Nl` for letter-like numeric
-    /// characters, and `No` for other numeric characters) are specified in the [Unicode Character
-    /// Database][ucd] [`UnicodeData.txt`].
+    /// 數字的一般類別（`Nd` 代表十進位數字，`Nl` 代表字母型數字字元，
+    /// `No` 代表其他數字字元）在 [Unicode 字元資料庫][ucd] 的 [`UnicodeData.txt`] 中規定。
     ///
-    /// This method doesn't cover everything that could be considered a number, e.g. ideographic numbers like '三'.
-    /// If you want everything including characters with overlapping purposes then you might want to use
-    /// a unicode or language-processing library that exposes the appropriate character properties instead
-    /// of looking at the unicode categories.
+    /// 此方法不涵蓋所有可能被視為數字的字元，例如表意數字如「三」。
+    /// 若需要包含具有重疊用途的字元，您可能需要使用能公開適當字元屬性的
+    /// Unicode 或語言處理函式庫，而非查看 Unicode 類別。
     ///
-    /// If you want to parse ASCII decimal digits (0-9) or ASCII base-N, use
-    /// `is_ascii_digit` or `is_digit` instead.
+    /// 若要解析 ASCII 十進位數字（0-9）或 ASCII N 進位數，
+    /// 請改用 `is_ascii_digit` 或 `is_digit`。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     /// [ucd]: https://www.unicode.org/reports/tr44/
@@ -1028,7 +992,7 @@ impl char {
     ///
     /// # Examples
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert!('٣'.is_numeric());
@@ -1051,33 +1015,32 @@ impl char {
         }
     }
 
-    /// Returns an iterator that yields the lowercase mapping of this `char` as one or more
-    /// `char`s.
+    /// 回傳一個迭代器，產生此 `char` 的小寫對應字元（一個或多個 `char`）。
     ///
-    /// If this `char` does not have a lowercase mapping, the iterator yields the same `char`.
+    /// 若此 `char` 沒有小寫對應，迭代器則產生相同的 `char`。
     ///
-    /// If this `char` has a one-to-one lowercase mapping given by the [Unicode Character
-    /// Database][ucd] [`UnicodeData.txt`], the iterator yields that `char`.
+    /// 若此 `char` 具有 [Unicode 字元資料庫][ucd] [`UnicodeData.txt`] 中給定的
+    /// 一對一小寫對應，迭代器則產生該 `char`。
     ///
     /// [ucd]: https://www.unicode.org/reports/tr44/
     /// [`UnicodeData.txt`]: https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt
     ///
-    /// If this `char` requires special considerations (e.g. multiple `char`s) the iterator yields
-    /// the `char`(s) given by [`SpecialCasing.txt`].
+    /// 若此 `char` 需要特殊處理（例如多個 `char`），迭代器則產生
+    /// [`SpecialCasing.txt`] 中給定的 `char`。
     ///
     /// [`SpecialCasing.txt`]: https://www.unicode.org/Public/UCD/latest/ucd/SpecialCasing.txt
     ///
-    /// This operation performs an unconditional mapping without tailoring. That is, the conversion
-    /// is independent of context and language.
+    /// 此操作對所有字元執行無條件的映射，不進行定制化調整。
+    /// 亦即，轉換與上下文和語言無關。
     ///
-    /// In the [Unicode Standard], Chapter 4 (Character Properties) discusses case mapping in
-    /// general and Chapter 3 (Conformance) discusses the default algorithm for case conversion.
+    /// 在 [Unicode 標準][Unicode Standard]中，第 4 章（字元屬性）討論大小寫映射
+    /// 的一般情況，第 3 章（一致性）討論大小寫轉換的預設演算法。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     ///
     /// # Examples
     ///
-    /// As an iterator:
+    /// 作為迭代器使用：
     ///
     /// ```
     /// for c in 'İ'.to_lowercase() {
@@ -1086,28 +1049,28 @@ impl char {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", 'İ'.to_lowercase());
     /// ```
     ///
-    /// Both are equivalent to:
+    /// 兩者等效於：
     ///
     /// ```
     /// println!("i\u{307}");
     /// ```
     ///
-    /// Using [`to_string`](../std/string/trait.ToString.html#tymethod.to_string):
+    /// 使用 [`to_string`](../std/string/trait.ToString.html#tymethod.to_string)：
     ///
     /// ```
     /// assert_eq!('C'.to_lowercase().to_string(), "c");
     ///
-    /// // Sometimes the result is more than one character:
+    /// // 有時結果不止一個字元：
     /// assert_eq!('İ'.to_lowercase().to_string(), "i\u{307}");
     ///
-    /// // Characters that do not have both uppercase and lowercase
-    /// // convert into themselves.
+    /// // 沒有同時具有大寫和小寫的字元
+    /// // 會轉換為它自身。
     /// assert_eq!('山'.to_lowercase().to_string(), "山");
     /// ```
     #[must_use = "this returns the lowercase character as a new iterator, \
@@ -1118,34 +1081,33 @@ impl char {
         ToLowercase(CaseMappingIter::new(conversions::to_lower(self)))
     }
 
-    /// Returns an iterator that yields the uppercase mapping of this `char` as one or more
-    /// `char`s.
+    /// 回傳一個迭代器，產生此 `char` 的大寫對應字元（一個或多個 `char`）。
     ///
-    /// If this `char` does not have an uppercase mapping, the iterator yields the same `char`.
+    /// 若此 `char` 沒有大寫對應，迭代器則產生相同的 `char`。
     ///
-    /// If this `char` has a one-to-one uppercase mapping given by the [Unicode Character
-    /// Database][ucd] [`UnicodeData.txt`], the iterator yields that `char`.
+    /// 若此 `char` 具有 [Unicode 字元資料庫][ucd] [`UnicodeData.txt`] 中給定的
+    /// 一對一大寫對應，迭代器則產生該 `char`。
     ///
     /// [ucd]: https://www.unicode.org/reports/tr44/
     /// [`UnicodeData.txt`]: https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt
     ///
-    /// If this `char` requires special considerations (e.g. multiple `char`s) the iterator yields
-    /// the `char`(s) given by [`SpecialCasing.txt`].
+    /// 若此 `char` 需要特殊處理（例如多個 `char`），迭代器則產生
+    /// [`SpecialCasing.txt`] 中給定的 `char`。
     ///
     /// [`SpecialCasing.txt`]: https://www.unicode.org/Public/UCD/latest/ucd/SpecialCasing.txt
     ///
-    /// This operation performs an unconditional mapping without tailoring. That is, the conversion
-    /// is independent of context and language.
+    /// 此操作對所有字元執行無條件的映射，不進行定制化調整。
+    /// 亦即，轉換與上下文和語言無關。
     ///
-    /// In the [Unicode Standard], Chapter 4 (Character Properties) discusses case mapping in
-    /// general and Chapter 3 (Conformance) discusses the default algorithm for case conversion.
+    /// 在 [Unicode 標準][Unicode Standard]中，第 4 章（字元屬性）討論大小寫映射
+    /// 的一般情況，第 3 章（一致性）討論大小寫轉換的預設演算法。
     ///
     /// [Unicode Standard]: https://www.unicode.org/versions/latest/
     ///
     /// # Examples
-    /// `'ﬅ'` (U+FB05) is a single Unicode code point (a ligature) that maps to "ST" in uppercase.
+    /// `'ﬅ'`（U+FB05）是一個 Unicode 碼點（合字），在大寫時映射為 "ST"。
     ///
-    /// As an iterator:
+    /// 作為迭代器使用：
     ///
     /// ```
     /// for c in 'ﬅ'.to_uppercase() {
@@ -1154,47 +1116,46 @@ impl char {
     /// println!();
     /// ```
     ///
-    /// Using `println!` directly:
+    /// 直接使用 `println!`：
     ///
     /// ```
     /// println!("{}", 'ﬅ'.to_uppercase());
     /// ```
     ///
-    /// Both are equivalent to:
+    /// 兩者等效於：
     ///
     /// ```
     /// println!("ST");
     /// ```
     ///
-    /// Using [`to_string`](../std/string/trait.ToString.html#tymethod.to_string):
+    /// 使用 [`to_string`](../std/string/trait.ToString.html#tymethod.to_string)：
     ///
     /// ```
     /// assert_eq!('c'.to_uppercase().to_string(), "C");
     ///
-    /// // Sometimes the result is more than one character:
+    /// // 有時結果不止一個字元：
     /// assert_eq!('ﬅ'.to_uppercase().to_string(), "ST");
     ///
-    /// // Characters that do not have both uppercase and lowercase
-    /// // convert into themselves.
+    /// // 沒有同時具有大寫和小寫的字元
+    /// // 會轉換為它自身。
     /// assert_eq!('山'.to_uppercase().to_string(), "山");
     /// ```
     ///
-    /// # Note on locale
+    /// # 語言區域注意事項
     ///
-    /// In Turkish, the equivalent of 'i' in Latin has five forms instead of two:
+    /// 在土耳其語中，拉丁字母 'i' 的等效字有五种形式，而非兩種：
     ///
-    /// * 'Dotless': I / ı, sometimes written ï
-    /// * 'Dotted': İ / i
+    /// * '無點型': I / ı，有時寫作 ï
+    /// * '有點型': İ / i
     ///
-    /// Note that the lowercase dotted 'i' is the same as the Latin. Therefore:
+    /// 注意，小寫有點的 'i' 與拉丁字母相同。因此：
     ///
     /// ```
     /// let upper_i = 'i'.to_uppercase().to_string();
     /// ```
     ///
-    /// The value of `upper_i` here relies on the language of the text: if we're
-    /// in `en-US`, it should be `"I"`, but if we're in `tr_TR`, it should
-    /// be `"İ"`. `to_uppercase()` does not take this into account, and so:
+    /// `upper_i` 的値取決於文字的語言：如果我們使用 `en-US`，應為 `"I"`，
+    /// 但如果使用 `tr_TR`，應為 `"İ"`。`to_uppercase()` 不考慮這點，因此：
     ///
     /// ```
     /// let upper_i = 'i'.to_uppercase().to_string();
@@ -1202,7 +1163,7 @@ impl char {
     /// assert_eq!(upper_i, "I");
     /// ```
     ///
-    /// holds across languages.
+    /// 這在所有語言中均成立。
     #[must_use = "this returns the uppercase character as a new iterator, \
                   without modifying the original"]
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -1211,7 +1172,7 @@ impl char {
         ToUppercase(CaseMappingIter::new(conversions::to_upper(self)))
     }
 
-    /// Checks if the value is within the ASCII range.
+    /// 檢查字元值是否在 ASCII 範圍內。
     ///
     /// # Examples
     ///
@@ -1231,12 +1192,11 @@ impl char {
         *self as u32 <= 0x7F
     }
 
-    /// Returns `Some` if the value is within the ASCII range,
-    /// or `None` if it's not.
+    /// 若字元在 ASCII 範圍內則回傳 `Some`，否則回傳 `None`。
     ///
-    /// This is preferred to [`Self::is_ascii`] when you're passing the value
-    /// along to something else that can take [`ascii::Char`] rather than
-    /// needing to check again for itself whether the value is in ASCII.
+    /// 當您要將字元小傳給可接受 [`ascii::Char`] 的地方時，
+    /// 應優先使用此方法而非 [`Self::is_ascii`]，
+    /// 這樣就不需要在小傳後再次自行檢查是否為 ASCII。
     #[must_use]
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
@@ -1249,12 +1209,11 @@ impl char {
         }
     }
 
-    /// Converts this char into an [ASCII character](`ascii::Char`), without
-    /// checking whether it is valid.
+    /// 將此 char 轉換為 [ASCII 字元](`ascii::Char`)，不檢查是否有效。
     ///
     /// # Safety
     ///
-    /// This char must be within the ASCII range, or else this is UB.
+    /// 此 char 必須在 ASCII 範圍內，否則為未定義行為（UB）。
     #[must_use]
     #[unstable(feature = "ascii_char", issue = "110998")]
     #[inline]
@@ -1269,15 +1228,14 @@ impl char {
         unsafe { ascii::Char::from_u8_unchecked(*self as u8) }
     }
 
-    /// Makes a copy of the value in its ASCII upper case equivalent.
+    /// 返回字元對應的 ASCII 大寫副本。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To uppercase the value in-place, use [`make_ascii_uppercase()`].
+    /// 若要就地將字元轉為大寫，請使用 [`make_ascii_uppercase()`]。
     ///
-    /// To uppercase ASCII characters in addition to non-ASCII characters, use
-    /// [`to_uppercase()`].
+    /// 若要除 ASCII 字元外還要轉換非 ASCII 字元，請使用 [`to_uppercase()`]。
     ///
     /// # Examples
     ///
@@ -1303,15 +1261,14 @@ impl char {
         }
     }
 
-    /// Makes a copy of the value in its ASCII lower case equivalent.
+    /// 返回字元對應的 ASCII 小寫副本。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To lowercase the value in-place, use [`make_ascii_lowercase()`].
+    /// 若要就地將字元轉為小寫，請使用 [`make_ascii_lowercase()`]。
     ///
-    /// To lowercase ASCII characters in addition to non-ASCII characters, use
-    /// [`to_lowercase()`].
+    /// 若要除 ASCII 字元外還要轉換非 ASCII 字元，請使用 [`to_lowercase()`]。
     ///
     /// # Examples
     ///
@@ -1337,9 +1294,9 @@ impl char {
         }
     }
 
-    /// Checks that two values are an ASCII case-insensitive match.
+    /// 檢查兩個字元對應的 ASCII 大小寫不敏感等效性。
     ///
-    /// Equivalent to <code>[to_ascii_lowercase]\(a) == [to_ascii_lowercase]\(b)</code>.
+    /// 等效於 <code>[to_ascii_lowercase]\(a) == [to_ascii_lowercase]\(b)</code>。
     ///
     /// # Examples
     ///
@@ -1361,13 +1318,13 @@ impl char {
         self.to_ascii_lowercase() == other.to_ascii_lowercase()
     }
 
-    /// Converts this type to its ASCII upper case equivalent in-place.
+    /// 就地將此型別轉換為對應的 ASCII 大寫形式。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new uppercased value without modifying the existing one, use
-    /// [`to_ascii_uppercase()`].
+    /// 若要回傳新的大寫字元而不修改現有字元，請使用
+    /// [`to_ascii_uppercase()`]。
     ///
     /// # Examples
     ///
@@ -1387,13 +1344,13 @@ impl char {
         *self = self.to_ascii_uppercase();
     }
 
-    /// Converts this type to its ASCII lower case equivalent in-place.
+    /// 就地將此型別轉換為對應的 ASCII 小寫形式。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new lowercased value without modifying the existing one, use
-    /// [`to_ascii_lowercase()`].
+    /// 若要回傳新的小寫字元而不修改現有字元，請使用
+    /// [`to_ascii_lowercase()`]。
     ///
     /// # Examples
     ///
@@ -1413,10 +1370,10 @@ impl char {
         *self = self.to_ascii_lowercase();
     }
 
-    /// Checks if the value is an ASCII alphabetic character:
+    /// 檢查字元值是否為 ASCII 字母字元：
     ///
-    /// - U+0041 'A' ..= U+005A 'Z', or
-    /// - U+0061 'a' ..= U+007A 'z'.
+    /// - U+0041 'A' ..= U+005A 'Z'，或
+    /// - U+0061 'a' ..= U+007A 'z'。
     ///
     /// # Examples
     ///
@@ -1449,8 +1406,8 @@ impl char {
         matches!(*self, 'A'..='Z' | 'a'..='z')
     }
 
-    /// Checks if the value is an ASCII uppercase character:
-    /// U+0041 'A' ..= U+005A 'Z'.
+    /// 檢查字元值是否為 ASCII 大寫字元：
+    /// U+0041 'A' ..= U+005A 'Z'。
     ///
     /// # Examples
     ///
@@ -1483,8 +1440,8 @@ impl char {
         matches!(*self, 'A'..='Z')
     }
 
-    /// Checks if the value is an ASCII lowercase character:
-    /// U+0061 'a' ..= U+007A 'z'.
+    /// 檢查字元值是否為 ASCII 小寫字元：
+    /// U+0061 'a' ..= U+007A 'z'。
     ///
     /// # Examples
     ///
@@ -1517,11 +1474,11 @@ impl char {
         matches!(*self, 'a'..='z')
     }
 
-    /// Checks if the value is an ASCII alphanumeric character:
+    /// 檢查字元值是否為 ASCII 字母數字字元：
     ///
-    /// - U+0041 'A' ..= U+005A 'Z', or
-    /// - U+0061 'a' ..= U+007A 'z', or
-    /// - U+0030 '0' ..= U+0039 '9'.
+    /// - U+0041 'A' ..= U+005A 'Z'，或
+    /// - U+0061 'a' ..= U+007A 'z'，或
+    /// - U+0030 '0' ..= U+0039 '9'。
     ///
     /// # Examples
     ///
@@ -1554,8 +1511,8 @@ impl char {
         matches!(*self, '0'..='9') | matches!(*self, 'A'..='Z') | matches!(*self, 'a'..='z')
     }
 
-    /// Checks if the value is an ASCII decimal digit:
-    /// U+0030 '0' ..= U+0039 '9'.
+    /// 檢查字元值是否為 ASCII 十進位數字：
+    /// U+0030 '0' ..= U+0039 '9'。
     ///
     /// # Examples
     ///
@@ -1588,8 +1545,8 @@ impl char {
         matches!(*self, '0'..='9')
     }
 
-    /// Checks if the value is an ASCII octal digit:
-    /// U+0030 '0' ..= U+0037 '7'.
+    /// 檢查字元值是否為 ASCII 八進位數字：
+    /// U+0030 '0' ..= U+0037 '7'。
     ///
     /// # Examples
     ///
@@ -1619,11 +1576,11 @@ impl char {
         matches!(*self, '0'..='7')
     }
 
-    /// Checks if the value is an ASCII hexadecimal digit:
+    /// 檢查字元值是否為 ASCII 十六進位數字：
     ///
-    /// - U+0030 '0' ..= U+0039 '9', or
-    /// - U+0041 'A' ..= U+0046 'F', or
-    /// - U+0061 'a' ..= U+0066 'f'.
+    /// - U+0030 '0' ..= U+0039 '9'，或
+    /// - U+0041 'A' ..= U+0046 'F'，或
+    /// - U+0061 'a' ..= U+0066 'f'。
     ///
     /// # Examples
     ///
@@ -1656,11 +1613,11 @@ impl char {
         matches!(*self, '0'..='9') | matches!(*self, 'A'..='F') | matches!(*self, 'a'..='f')
     }
 
-    /// Checks if the value is an ASCII punctuation character:
+    /// 檢查字元值是否為 ASCII 標點符號字元：
     ///
-    /// - U+0021 ..= U+002F `! " # $ % & ' ( ) * + , - . /`, or
-    /// - U+003A ..= U+0040 `: ; < = > ? @`, or
-    /// - U+005B ..= U+0060 ``[ \ ] ^ _ ` ``, or
+    /// - U+0021 ..= U+002F `! " # $ % & ' ( ) * + , - . /`，或
+    /// - U+003A ..= U+0040 `: ; < = > ? @`，或
+    /// - U+005B ..= U+0060 ``[ \ ] ^ _ ` ``，或
     /// - U+007B ..= U+007E `{ | } ~`
     ///
     /// # Examples
@@ -1697,8 +1654,8 @@ impl char {
             | matches!(*self, '{'..='~')
     }
 
-    /// Checks if the value is an ASCII graphic character:
-    /// U+0021 '!' ..= U+007E '~'.
+    /// 檢查字元值是否為 ASCII 圖形字元：
+    /// U+0021 '!' ..= U+007E '~'。
     ///
     /// # Examples
     ///
@@ -1731,21 +1688,18 @@ impl char {
         matches!(*self, '!'..='~')
     }
 
-    /// Checks if the value is an ASCII whitespace character:
-    /// U+0020 SPACE, U+0009 HORIZONTAL TAB, U+000A LINE FEED,
-    /// U+000C FORM FEED, or U+000D CARRIAGE RETURN.
+    /// 檢查字元值是否為 ASCII 空白字元：
+    /// U+0020 SPACE、U+0009 HORIZONTAL TAB、U+000A LINE FEED、
+    /// U+000C FORM FEED 或 U+000D CARRIAGE RETURN。
     ///
-    /// Rust uses the WhatWG Infra Standard's [definition of ASCII
-    /// whitespace][infra-aw]. There are several other definitions in
-    /// wide use. For instance, [the POSIX locale][pct] includes
-    /// U+000B VERTICAL TAB as well as all the above characters,
-    /// but—from the very same specification—[the default rule for
-    /// "field splitting" in the Bourne shell][bfs] considers *only*
-    /// SPACE, HORIZONTAL TAB, and LINE FEED as whitespace.
+    /// Rust 使用 WhatWG Infra 標準對 [ASCII 空白][infra-aw] 的定義。
+    /// 還有其他幾種廣泛使用的定義。例如，[POSIX 區域設定][pct]除了上述
+    /// 所有字元外還包含 U+000B VERTICAL TAB，
+    /// 但——在同一規格中——[Bourne shell 中「欄位分割」的預設規則][bfs]
+    /// *僅*將空格、水平制表符和换行符視為空白。
     ///
-    /// If you are writing a program that will process an existing
-    /// file format, check what that format's definition of whitespace is
-    /// before using this function.
+    /// 如果您正在撰寫處理現有檔案格式的程式，請在使用此函式前
+    /// 檢查該格式對空白的定義。
     ///
     /// [infra-aw]: https://infra.spec.whatwg.org/#ascii-whitespace
     /// [pct]: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap07.html#tag_07_03_01
@@ -1782,10 +1736,9 @@ impl char {
         matches!(*self, '\t' | '\n' | '\x0C' | '\r' | ' ')
     }
 
-    /// Checks if the value is an ASCII control character:
-    /// U+0000 NUL ..= U+001F UNIT SEPARATOR, or U+007F DELETE.
-    /// Note that most ASCII whitespace characters are control
-    /// characters, but SPACE is not.
+    /// 檢查字元值是否為 ASCII 控制字元：
+    /// U+0000 NUL ..= U+001F UNIT SEPARATOR 或 U+007F DELETE。
+    /// 注意，大多數 ASCII 空白字元是控制字元，但 SPACE 不是。
     ///
     /// # Examples
     ///
@@ -1855,19 +1808,19 @@ const fn len_utf16(code: u32) -> usize {
     if (code & 0xFFFF) == code { 1 } else { 2 }
 }
 
-/// Encodes a raw `u32` value as UTF-8 into the provided byte buffer,
-/// and then returns the subslice of the buffer that contains the encoded character.
+/// 將原始 `u32` 値編碼為 UTF-8 寫入提供的位元組緩衝區，
+/// 然後回傳包含已編碼字元的緩衝區子切片。
 ///
-/// Unlike `char::encode_utf8`, this method also handles codepoints in the surrogate range.
-/// (Creating a `char` in the surrogate range is UB.)
-/// The result is valid [generalized UTF-8] but not valid UTF-8.
+/// 與 `char::encode_utf8` 不同，此方法還處理代理對範圍內的碼點。
+/// （在代理對範圍內建立 `char` 為未定義行為（UB）。）
+/// 結果是有效的 [廣義 UTF-8][generalized UTF-8]，但不是有效的 UTF-8。
 ///
 /// [generalized UTF-8]: https://simonsapin.github.io/wtf-8/#generalized-utf8
 ///
 /// # Panics
 ///
-/// Panics if the buffer is not large enough.
-/// A buffer of length four is large enough to encode any `char`.
+/// 若緩衝區不夠大則發生 panic。
+/// 長度為四的緩衝區足夠編碼任何 `char`。
 #[unstable(feature = "char_internals", reason = "exposed only for libstd", issue = "none")]
 #[doc(hidden)]
 #[inline]
@@ -1890,21 +1843,20 @@ pub const fn encode_utf8_raw(code: u32, dst: &mut [u8]) -> &mut [u8] {
     unsafe { slice::from_raw_parts_mut(dst.as_mut_ptr(), len) }
 }
 
-/// Encodes a raw `u32` value as UTF-8 into the byte buffer pointed to by `dst`.
+/// 將原始 `u32` 値編碼為 UTF-8 寫入 `dst` 指向的位元組緩衝區。
 ///
-/// Unlike `char::encode_utf8`, this method also handles codepoints in the surrogate range.
-/// (Creating a `char` in the surrogate range is UB.)
-/// The result is valid [generalized UTF-8] but not valid UTF-8.
+/// 與 `char::encode_utf8` 不同，此方法還處理代理對範圍內的碼點。
+/// （在代理對範圍內建立 `char` 為未定義行為（UB）。）
+/// 結果是有效的 [廣義 UTF-8][generalized UTF-8]，但不是有效的 UTF-8。
 ///
 /// [generalized UTF-8]: https://simonsapin.github.io/wtf-8/#generalized-utf8
 ///
 /// # Safety
 ///
-/// The behavior is undefined if the buffer pointed to by `dst` is not
-/// large enough to hold the encoded codepoint. A buffer of length four
-/// is large enough to encode any `char`.
+/// 若 `dst` 指向的緩衝區不夠大以容納編碼後的碼點，則行為未定義。
+/// 長度為四的緩衝區足夠編碼任何 `char`。
 ///
-/// For a safe version of this function, see the [`encode_utf8_raw`] function.
+/// 若需此函式的安全版本，請參閱 [`encode_utf8_raw`] 函式。
 #[unstable(feature = "char_internals", reason = "exposed only for libstd", issue = "none")]
 #[doc(hidden)]
 #[inline]
@@ -1943,16 +1895,16 @@ pub const unsafe fn encode_utf8_raw_unchecked(code: u32, dst: *mut u8) {
     }
 }
 
-/// Encodes a raw `u32` value as native endian UTF-16 into the provided `u16` buffer,
-/// and then returns the subslice of the buffer that contains the encoded character.
+/// 將原始 `u32` 値編碼為原生位元組序 UTF-16 寫入提供的 `u16` 緩衝區，
+/// 然後回傳包含已編碼字元的緩衝區子切片。
 ///
-/// Unlike `char::encode_utf16`, this method also handles codepoints in the surrogate range.
-/// (Creating a `char` in the surrogate range is UB.)
+/// 與 `char::encode_utf16` 不同，此方法還處理代理對範圍內的碼點。
+/// （在代理對範圍內建立 `char` 為未定義行為（UB）。）
 ///
 /// # Panics
 ///
-/// Panics if the buffer is not large enough.
-/// A buffer of length 2 is large enough to encode any `char`.
+/// 若緩衝區不夠大則發生 panic。
+/// 長度為 2 的緩衝區足夠編碼任何 `char`。
 #[unstable(feature = "char_internals", reason = "exposed only for libstd", issue = "none")]
 #[doc(hidden)]
 #[inline]

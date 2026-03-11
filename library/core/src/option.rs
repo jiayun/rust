@@ -1,23 +1,21 @@
-//! Optional values.
+//! 可選值。
 //!
-//! Type [`Option`] represents an optional value: every [`Option`]
-//! is either [`Some`] and contains a value, or [`None`], and
-//! does not. [`Option`] types are very common in Rust code, as
-//! they have a number of uses:
+//! 型別 [`Option`] 代表一個可選值：每個 [`Option`]
+//! 若非 [`Some`] 並包含一個值，就是 [`None`]，
+//! 不包含任何值。[`Option`] 型別在 Rust 程式碼中非常常見，
+//! 因為它們有多種用途：
 //!
-//! * Initial values
-//! * Return values for functions that are not defined
-//!   over their entire input range (partial functions)
-//! * Return value for otherwise reporting simple errors, where [`None`] is
-//!   returned on error
-//! * Optional struct fields
-//! * Struct fields that can be loaned or "taken"
-//! * Optional function arguments
-//! * Nullable pointers
-//! * Swapping things out of difficult situations
+//! * 初始值
+//! * 未在整個輸入範圍內定義的函數的回傳值（偏函數）
+//! * 用於回報簡單錯誤的回傳值，其中 [`None`] 表示錯誤
+//! * 可選的結構體欄位
+//! * 可以借出或「取走」的結構體欄位
+//! * 可選的函數參數
+//! * 可為空的指標
+//! * 在困難情況下替換值
 //!
-//! [`Option`]s are commonly paired with pattern matching to query the presence
-//! of a value and take action, always accounting for the [`None`] case.
+//! [`Option`] 通常與模式匹配搭配使用，以查詢值是否存在並採取動作，
+//! 始終考慮 [`None`] 的情況。
 //!
 //! ```
 //! fn divide(numerator: f64, denominator: f64) -> Option<f64> {
@@ -43,19 +41,19 @@
 //
 // FIXME: Show how `Option` is used in practice, with lots of methods
 //
-//! # Options and pointers ("nullable" pointers)
+//! # Options 與指標（「可為空」指標）
 //!
-//! Rust's pointer types must always point to a valid location; there are
-//! no "null" references. Instead, Rust has *optional* pointers, like
-//! the optional owned box, <code>[Option]<[Box\<T>]></code>.
+//! Rust 的指標型別必須始終指向有效的位置；不存在「null」參考。
+//! 取而代之，Rust 有*可選*指標，例如
+//! 可選的擁有 box，<code>[Option]<[Box\<T>]></code>。
 //!
 //! [Box\<T>]: ../../std/boxed/struct.Box.html
 //!
-//! The following example uses [`Option`] to create an optional box of
-//! [`i32`]. Notice that in order to use the inner [`i32`] value, the
-//! `check_optional` function first needs to use pattern matching to
-//! determine whether the box has a value (i.e., it is [`Some(...)`][`Some`]) or
-//! not ([`None`]).
+//! 以下範例使用 [`Option`] 建立一個可選的 [`i32`] box。
+//! 請注意，為了使用內部的 [`i32`] 值，
+//! `check_optional` 函數首先需要使用模式匹配來
+//! 確定 box 是否有值（即它是 [`Some(...)`][`Some`]）
+//! 或沒有（[`None`]）。
 //!
 //! ```
 //! let optional = None;
@@ -72,14 +70,13 @@
 //! }
 //! ```
 //!
-//! # The question mark operator, `?`
+//! # 問號運算子，`?`
 //!
-//! Similar to the [`Result`] type, when writing code that calls many functions that return the
-//! [`Option`] type, handling `Some`/`None` can be tedious. The question mark
-//! operator, [`?`], hides some of the boilerplate of propagating values
-//! up the call stack.
+//! 與 [`Result`] 型別類似，在撰寫呼叫許多回傳
+//! [`Option`] 型別的函數的程式碼時，處理 `Some`/`None` 可能會很繁瑣。
+//! 問號運算子 [`?`] 隱藏了將值傳播到呼叫堆疊上的部分樣板程式碼。
 //!
-//! It replaces this:
+//! 它取代了這段程式碼：
 //!
 //! ```
 //! # #![allow(dead_code)]
@@ -95,7 +92,7 @@
 //!
 //! ```
 //!
-//! With this:
+//! 改為這段程式碼：
 //!
 //! ```
 //! # #![allow(dead_code)]
@@ -104,48 +101,47 @@
 //! }
 //! ```
 //!
-//! *It's much nicer!*
+//! *簡潔多了！*
 //!
-//! Ending the expression with [`?`] will result in the [`Some`]'s unwrapped value, unless the
-//! result is [`None`], in which case [`None`] is returned early from the enclosing function.
+//! 在運算式後加上 [`?`] 會得到 [`Some`] 的解包值，除非
+//! 結果是 [`None`]，在此情況下 [`None`] 會從外層函數提前回傳。
 //!
-//! [`?`] can be used in functions that return [`Option`] because of the
-//! early return of [`None`] that it provides.
+//! [`?`] 可以在回傳 [`Option`] 的函數中使用，因為它提供了
+//! [`None`] 的提前回傳機制。
 //!
 //! [`?`]: crate::ops::Try
 //! [`Some`]: Some
 //! [`None`]: None
 //!
-//! # Representation
+//! # 記憶體表示
 //!
-//! Rust guarantees to optimize the following types `T` such that [`Option<T>`]
-//! has the same size, alignment, and [function call ABI] as `T`. It is
-//! therefore sound, when `T` is one of these types, to transmute a value `t` of
-//! type `T` to type `Option<T>` (producing the value `Some(t)`) and to
-//! transmute a value `Some(t)` of type `Option<T>` to type `T` (producing the
-//! value `t`).
+//! Rust 保證對以下型別 `T` 進行最佳化，使得 [`Option<T>`]
+//! 與 `T` 具有相同的大小、對齊方式和[函數呼叫 ABI][function call ABI]。
+//! 因此，當 `T` 是這些型別之一時，可以安全地將型別 `T` 的值 `t`
+//! transmute 為型別 `Option<T>`（產生值 `Some(t)`），以及將
+//! 型別 `Option<T>` 的值 `Some(t)` transmute 為型別 `T`（產生值 `t`）。
 //!
-//! In some of these cases, Rust further guarantees the following:
-//! - `transmute::<_, Option<T>>([0u8; size_of::<T>()])` is sound and produces
+//! 在某些情況下，Rust 進一步保證以下內容：
+//! - `transmute::<_, Option<T>>([0u8; size_of::<T>()])` 是安全的，並產生
 //!   `Option::<T>::None`
-//! - `transmute::<_, [u8; size_of::<T>()]>(Option::<T>::None)` is sound and produces
+//! - `transmute::<_, [u8; size_of::<T>()]>(Option::<T>::None)` 是安全的，並產生
 //!   `[0u8; size_of::<T>()]`
 //!
-//! These cases are identified by the second column:
+//! 這些情況由第二欄標識：
 //!
-//! | `T`                                                                 | Transmuting between `[0u8; size_of::<T>()]` and `Option::<T>::None` sound? |
+//! | `T`                                                                 | 在 `[0u8; size_of::<T>()]` 和 `Option::<T>::None` 之間 transmute 是否安全？ |
 //! |---------------------------------------------------------------------|----------------------------------------------------------------------------|
-//! | [`Box<U>`] (specifically, only `Box<U, Global>`)                    | when `U: Sized`                                                            |
-//! | `&U`                                                                | when `U: Sized`                                                            |
-//! | `&mut U`                                                            | when `U: Sized`                                                            |
-//! | `fn`, `extern "C" fn`[^extern_fn]                                   | always                                                                     |
-//! | [`num::NonZero*`]                                                   | always                                                                     |
-//! | [`ptr::NonNull<U>`]                                                 | when `U: Sized`                                                            |
-//! | `#[repr(transparent)]` struct around one of the types in this list. | when it holds for the inner type                                           |
+//! | [`Box<U>`]（特指僅 `Box<U, Global>`）                               | 當 `U: Sized` 時                                                           |
+//! | `&U`                                                                | 當 `U: Sized` 時                                                           |
+//! | `&mut U`                                                            | 當 `U: Sized` 時                                                           |
+//! | `fn`, `extern "C" fn`[^extern_fn]                                   | 始終                                                                       |
+//! | [`num::NonZero*`]                                                   | 始終                                                                       |
+//! | [`ptr::NonNull<U>`]                                                 | 當 `U: Sized` 時                                                           |
+//! | 包裹此列表中某個型別的 `#[repr(transparent)]` 結構體。              | 當內部型別滿足條件時                                                       |
 //!
-//! [^extern_fn]: this remains true for `unsafe` variants, any argument/return types, and any other ABI: `[unsafe] extern "abi" fn` (_e.g._, `extern "system" fn`)
+//! [^extern_fn]: 這對 `unsafe` 變體、任何參數/回傳型別，以及任何其他 ABI 同樣成立：`[unsafe] extern "abi" fn`（例如 `extern "system" fn`）
 //!
-//! Under some conditions the above types `T` are also null pointer optimized when wrapped in a [`Result`][result_repr].
+//! 在某些條件下，上述型別 `T` 在包裹於 [`Result`][result_repr] 中時也會進行空指標最佳化。
 //!
 //! [`Box<U>`]: ../../std/boxed/struct.Box.html
 //! [`num::NonZero*`]: crate::num
@@ -153,48 +149,47 @@
 //! [function call ABI]: ../primitive.fn.html#abi-compatibility
 //! [result_repr]: crate::result#representation
 //!
-//! This is called the "null pointer optimization" or NPO.
+//! 這被稱為「空指標最佳化」（NPO）。
 //!
-//! It is further guaranteed that, for the cases above, one can
-//! [`mem::transmute`] from all valid values of `T` to `Option<T>` and
-//! from `Some::<T>(_)` to `T` (but transmuting `None::<T>` to `T`
-//! is undefined behavior).
+//! 進一步保證，對於上述情況，可以
+//! 從 `T` 的所有有效值 [`mem::transmute`] 為 `Option<T>`，以及
+//! 從 `Some::<T>(_)` transmute 為 `T`（但將 `None::<T>` transmute 為 `T`
+//! 是未定義行為）。
 //!
-//! # Method overview
+//! # 方法概覽
 //!
-//! In addition to working with pattern matching, [`Option`] provides a wide
-//! variety of different methods.
+//! 除了使用模式匹配之外，[`Option`] 還提供了多種不同的方法。
 //!
-//! ## Querying the variant
+//! ## 查詢變體
 //!
-//! The [`is_some`] and [`is_none`] methods return [`true`] if the [`Option`]
-//! is [`Some`] or [`None`], respectively.
+//! [`is_some`] 和 [`is_none`] 方法分別在 [`Option`]
+//! 是 [`Some`] 或 [`None`] 時回傳 [`true`]。
 //!
-//! The [`is_some_and`] and [`is_none_or`] methods apply the provided function
-//! to the contents of the [`Option`] to produce a boolean value.
-//! If this is [`None`] then a default result is returned instead without executing the function.
+//! [`is_some_and`] 和 [`is_none_or`] 方法將提供的函數
+//! 應用於 [`Option`] 的內容以產生布林值。
+//! 若值為 [`None`]，則不執行函數，而是回傳預設結果。
 //!
 //! [`is_none`]: Option::is_none
 //! [`is_some`]: Option::is_some
 //! [`is_some_and`]: Option::is_some_and
 //! [`is_none_or`]: Option::is_none_or
 //!
-//! ## Adapters for working with references
+//! ## 用於處理參考的轉接器
 //!
-//! * [`as_ref`] converts from <code>[&][][Option]\<T></code> to <code>[Option]<[&]T></code>
-//! * [`as_mut`] converts from <code>[&mut] [Option]\<T></code> to <code>[Option]<[&mut] T></code>
-//! * [`as_deref`] converts from <code>[&][][Option]\<T></code> to
+//! * [`as_ref`] 從 <code>[&][][Option]\<T></code> 轉換為 <code>[Option]<[&]T></code>
+//! * [`as_mut`] 從 <code>[&mut] [Option]\<T></code> 轉換為 <code>[Option]<[&mut] T></code>
+//! * [`as_deref`] 從 <code>[&][][Option]\<T></code> 轉換為
 //!   <code>[Option]<[&]T::[Target]></code>
-//! * [`as_deref_mut`] converts from <code>[&mut] [Option]\<T></code> to
+//! * [`as_deref_mut`] 從 <code>[&mut] [Option]\<T></code> 轉換為
 //!   <code>[Option]<[&mut] T::[Target]></code>
-//! * [`as_pin_ref`] converts from <code>[Pin]<[&][][Option]\<T>></code> to
+//! * [`as_pin_ref`] 從 <code>[Pin]<[&][][Option]\<T>></code> 轉換為
 //!   <code>[Option]<[Pin]<[&]T>></code>
-//! * [`as_pin_mut`] converts from <code>[Pin]<[&mut] [Option]\<T>></code> to
+//! * [`as_pin_mut`] 從 <code>[Pin]<[&mut] [Option]\<T>></code> 轉換為
 //!   <code>[Option]<[Pin]<[&mut] T>></code>
-//! * [`as_slice`] returns a one-element slice of the contained value, if any.
-//!   If this is [`None`], an empty slice is returned.
-//! * [`as_mut_slice`] returns a mutable one-element slice of the contained value, if any.
-//!   If this is [`None`], an empty slice is returned.
+//! * [`as_slice`] 回傳包含值的單元素切片（如果有的話）。
+//!   若為 [`None`]，則回傳空切片。
+//! * [`as_mut_slice`] 回傳包含值的可變單元素切片（如果有的話）。
+//!   若為 [`None`]，則回傳空切片。
 //!
 //! [&]: reference "shared reference"
 //! [&mut]: reference "mutable reference"
@@ -208,19 +203,18 @@
 //! [`as_slice`]: Option::as_slice
 //! [`as_mut_slice`]: Option::as_mut_slice
 //!
-//! ## Extracting the contained value
+//! ## 提取包含的值
 //!
-//! These methods extract the contained value in an [`Option<T>`] when it
-//! is the [`Some`] variant. If the [`Option`] is [`None`]:
+//! 這些方法在 [`Option<T>`] 是 [`Some`] 變體時提取包含的值。
+//! 若 [`Option`] 是 [`None`]：
 //!
-//! * [`expect`] panics with a provided custom message
-//! * [`unwrap`] panics with a generic message
-//! * [`unwrap_or`] returns the provided default value
-//! * [`unwrap_or_default`] returns the default value of the type `T`
-//!   (which must implement the [`Default`] trait)
-//! * [`unwrap_or_else`] returns the result of evaluating the provided
-//!   function
-//! * [`unwrap_unchecked`] produces *[undefined behavior]*
+//! * [`expect`] 使用提供的自訂訊息 panic
+//! * [`unwrap`] 使用通用訊息 panic
+//! * [`unwrap_or`] 回傳提供的預設值
+//! * [`unwrap_or_default`] 回傳型別 `T` 的預設值
+//!   （型別必須實作 [`Default`] 特徵）
+//! * [`unwrap_or_else`] 回傳執行提供函數的結果
+//! * [`unwrap_unchecked`] 產生*[未定義行為][undefined behavior]*
 //!
 //! [`expect`]: Option::expect
 //! [`unwrap`]: Option::unwrap
@@ -230,16 +224,16 @@
 //! [`unwrap_unchecked`]: Option::unwrap_unchecked
 //! [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
 //!
-//! ## Transforming contained values
+//! ## 轉換包含的值
 //!
-//! These methods transform [`Option`] to [`Result`]:
+//! 這些方法將 [`Option`] 轉換為 [`Result`]：
 //!
-//! * [`ok_or`] transforms [`Some(v)`] to [`Ok(v)`], and [`None`] to
-//!   [`Err(err)`] using the provided default `err` value
-//! * [`ok_or_else`] transforms [`Some(v)`] to [`Ok(v)`], and [`None`] to
-//!   a value of [`Err`] using the provided function
-//! * [`transpose`] transposes an [`Option`] of a [`Result`] into a
-//!   [`Result`] of an [`Option`]
+//! * [`ok_or`] 將 [`Some(v)`] 轉換為 [`Ok(v)`]，並使用提供的預設 `err` 值
+//!   將 [`None`] 轉換為 [`Err(err)`]
+//! * [`ok_or_else`] 將 [`Some(v)`] 轉換為 [`Ok(v)`]，並使用提供的函數
+//!   將 [`None`] 轉換為 [`Err`] 的值
+//! * [`transpose`] 將 [`Result`] 的 [`Option`] 轉置為
+//!   [`Option`] 的 [`Result`]
 //!
 //! [`Err(err)`]: Err
 //! [`Ok(v)`]: Ok
@@ -248,17 +242,15 @@
 //! [`ok_or_else`]: Option::ok_or_else
 //! [`transpose`]: Option::transpose
 //!
-//! These methods transform the [`Some`] variant:
+//! 這些方法轉換 [`Some`] 變體：
 //!
-//! * [`filter`] calls the provided predicate function on the contained
-//!   value `t` if the [`Option`] is [`Some(t)`], and returns [`Some(t)`]
-//!   if the function returns `true`; otherwise, returns [`None`]
-//! * [`flatten`] removes one level of nesting from an [`Option<Option<T>>`]
-//! * [`inspect`] method takes ownership of the [`Option`] and applies
-//!   the provided function to the contained value by reference if [`Some`]
-//! * [`map`] transforms [`Option<T>`] to [`Option<U>`] by applying the
-//!   provided function to the contained value of [`Some`] and leaving
-//!   [`None`] values unchanged
+//! * [`filter`] 在 [`Option`] 是 [`Some(t)`] 時對包含的值 `t` 呼叫提供的謂詞函數，
+//!   若函數回傳 `true` 則回傳 [`Some(t)`]；否則回傳 [`None`]
+//! * [`flatten`] 從 [`Option<Option<T>>`] 中移除一層巢狀
+//! * [`inspect`] 方法取得 [`Option`] 的擁有權，若為 [`Some`] 則以參考方式
+//!   對包含的值應用提供的函數
+//! * [`map`] 透過對 [`Some`] 的包含值應用提供的函數將 [`Option<T>`] 轉換為 [`Option<U>`]，
+//!   保持 [`None`] 值不變
 //!
 //! [`Some(t)`]: Some
 //! [`filter`]: Option::filter
@@ -266,26 +258,22 @@
 //! [`inspect`]: Option::inspect
 //! [`map`]: Option::map
 //!
-//! These methods transform [`Option<T>`] to a value of a possibly
-//! different type `U`:
+//! 這些方法將 [`Option<T>`] 轉換為可能不同型別 `U` 的值：
 //!
-//! * [`map_or`] applies the provided function to the contained value of
-//!   [`Some`], or returns the provided default value if the [`Option`] is
-//!   [`None`]
-//! * [`map_or_else`] applies the provided function to the contained value
-//!   of [`Some`], or returns the result of evaluating the provided
-//!   fallback function if the [`Option`] is [`None`]
+//! * [`map_or`] 對 [`Some`] 的包含值應用提供的函數，
+//!   若 [`Option`] 是 [`None`] 則回傳提供的預設值
+//! * [`map_or_else`] 對 [`Some`] 的包含值應用提供的函數，
+//!   若 [`Option`] 是 [`None`] 則回傳執行提供的回退函數的結果
 //!
 //! [`map_or`]: Option::map_or
 //! [`map_or_else`]: Option::map_or_else
 //!
-//! These methods combine the [`Some`] variants of two [`Option`] values:
+//! 這些方法結合兩個 [`Option`] 值的 [`Some`] 變體：
 //!
-//! * [`zip`] returns [`Some((s, o))`] if `self` is [`Some(s)`] and the
-//!   provided [`Option`] value is [`Some(o)`]; otherwise, returns [`None`]
-//! * [`zip_with`] calls the provided function `f` and returns
-//!   [`Some(f(s, o))`] if `self` is [`Some(s)`] and the provided
-//!   [`Option`] value is [`Some(o)`]; otherwise, returns [`None`]
+//! * [`zip`] 若 `self` 是 [`Some(s)`] 且提供的 [`Option`] 值是 [`Some(o)`]，
+//!   則回傳 [`Some((s, o))`]；否則回傳 [`None`]
+//! * [`zip_with`] 若 `self` 是 [`Some(s)`] 且提供的 [`Option`] 值是 [`Some(o)`]，
+//!   則呼叫提供的函數 `f` 並回傳 [`Some(f(s, o))`]；否則回傳 [`None`]
 //!
 //! [`Some(f(s, o))`]: Some
 //! [`Some(o)`]: Some
@@ -294,26 +282,24 @@
 //! [`zip`]: Option::zip
 //! [`zip_with`]: Option::zip_with
 //!
-//! ## Boolean operators
+//! ## 布林運算子
 //!
-//! These methods treat the [`Option`] as a boolean value, where [`Some`]
-//! acts like [`true`] and [`None`] acts like [`false`]. There are two
-//! categories of these methods: ones that take an [`Option`] as input, and
-//! ones that take a function as input (to be lazily evaluated).
+//! 這些方法將 [`Option`] 視為布林值，其中 [`Some`]
+//! 類似 [`true`]，[`None`] 類似 [`false`]。這些方法分兩類：
+//! 以 [`Option`] 作為輸入的方法，以及以函數作為輸入的方法（惰性求值）。
 //!
-//! The [`and`], [`or`], and [`xor`] methods take another [`Option`] as
-//! input, and produce an [`Option`] as output. Only the [`and`] method can
-//! produce an [`Option<U>`] value having a different inner type `U` than
-//! [`Option<T>`].
+//! [`and`]、[`or`] 和 [`xor`] 方法以另一個 [`Option`] 作為
+//! 輸入，並產生一個 [`Option`] 作為輸出。只有 [`and`] 方法能夠
+//! 產生內部型別 `U` 與 [`Option<T>`] 不同的 [`Option<U>`] 值。
 //!
-//! | method  | self      | input     | output    |
+//! | 方法    | self      | 輸入      | 輸出      |
 //! |---------|-----------|-----------|-----------|
-//! | [`and`] | `None`    | (ignored) | `None`    |
+//! | [`and`] | `None`    | （忽略）  | `None`    |
 //! | [`and`] | `Some(x)` | `None`    | `None`    |
 //! | [`and`] | `Some(x)` | `Some(y)` | `Some(y)` |
 //! | [`or`]  | `None`    | `None`    | `None`    |
 //! | [`or`]  | `None`    | `Some(y)` | `Some(y)` |
-//! | [`or`]  | `Some(x)` | (ignored) | `Some(x)` |
+//! | [`or`]  | `Some(x)` | （忽略）  | `Some(x)` |
 //! | [`xor`] | `None`    | `None`    | `None`    |
 //! | [`xor`] | `None`    | `Some(y)` | `Some(y)` |
 //! | [`xor`] | `Some(x)` | `None`    | `Some(x)` |
@@ -323,28 +309,25 @@
 //! [`or`]: Option::or
 //! [`xor`]: Option::xor
 //!
-//! The [`and_then`] and [`or_else`] methods take a function as input, and
-//! only evaluate the function when they need to produce a new value. Only
-//! the [`and_then`] method can produce an [`Option<U>`] value having a
-//! different inner type `U` than [`Option<T>`].
+//! [`and_then`] 和 [`or_else`] 方法以函數作為輸入，僅在需要產生新值時
+//! 才求值該函數。只有 [`and_then`] 方法能產生內部型別 `U` 與
+//! [`Option<T>`] 不同的 [`Option<U>`] 值。
 //!
-//! | method       | self      | function input | function result | output    |
+//! | 方法         | self      | 函數輸入       | 函數結果        | 輸出      |
 //! |--------------|-----------|----------------|-----------------|-----------|
-//! | [`and_then`] | `None`    | (not provided) | (not evaluated) | `None`    |
+//! | [`and_then`] | `None`    | （未提供）     | （未求值）      | `None`    |
 //! | [`and_then`] | `Some(x)` | `x`            | `None`          | `None`    |
 //! | [`and_then`] | `Some(x)` | `x`            | `Some(y)`       | `Some(y)` |
-//! | [`or_else`]  | `None`    | (not provided) | `None`          | `None`    |
-//! | [`or_else`]  | `None`    | (not provided) | `Some(y)`       | `Some(y)` |
-//! | [`or_else`]  | `Some(x)` | (not provided) | (not evaluated) | `Some(x)` |
+//! | [`or_else`]  | `None`    | （未提供）     | `None`          | `None`    |
+//! | [`or_else`]  | `None`    | （未提供）     | `Some(y)`       | `Some(y)` |
+//! | [`or_else`]  | `Some(x)` | （未提供）     | （未求值）      | `Some(x)` |
 //!
 //! [`and_then`]: Option::and_then
 //! [`or_else`]: Option::or_else
 //!
-//! This is an example of using methods like [`and_then`] and [`or`] in a
-//! pipeline of method calls. Early stages of the pipeline pass failure
-//! values ([`None`]) through unchanged, and continue processing on
-//! success values ([`Some`]). Toward the end, [`or`] substitutes an error
-//! message if it receives [`None`].
+//! 以下是在方法呼叫管線中使用 [`and_then`] 和 [`or`] 等方法的範例。
+//! 管線的早期階段將失敗值（[`None`]）原樣傳遞，並繼續處理
+//! 成功值（[`Some`]）。最後，如果接收到 [`None`]，[`or`] 會替換為錯誤訊息。
 //!
 //! ```
 //! # use std::collections::BTreeMap;
@@ -370,50 +353,43 @@
 //! assert_eq!(res, ["error!", "error!", "foo", "error!", "bar"]);
 //! ```
 //!
-//! ## Comparison operators
+//! ## 比較運算子
 //!
-//! If `T` implements [`PartialOrd`] then [`Option<T>`] will derive its
-//! [`PartialOrd`] implementation.  With this order, [`None`] compares as
-//! less than any [`Some`], and two [`Some`] compare the same way as their
-//! contained values would in `T`.  If `T` also implements
-//! [`Ord`], then so does [`Option<T>`].
+//! 若 `T` 實作了 [`PartialOrd`]，則 [`Option<T>`] 將衍生其
+//! [`PartialOrd`] 實作。按此順序，[`None`] 比任何 [`Some`] 都小，
+//! 兩個 [`Some`] 的比較方式與 `T` 中包含的值相同。
+//! 若 `T` 也實作了 [`Ord`]，則 [`Option<T>`] 也是如此。
 //!
 //! ```
 //! assert!(None < Some(0));
 //! assert!(Some(0) < Some(1));
 //! ```
 //!
-//! ## Iterating over `Option`
+//! ## 迭代 `Option`
 //!
-//! An [`Option`] can be iterated over. This can be helpful if you need an
-//! iterator that is conditionally empty. The iterator will either produce
-//! a single value (when the [`Option`] is [`Some`]), or produce no values
-//! (when the [`Option`] is [`None`]). For example, [`into_iter`] acts like
-//! [`once(v)`] if the [`Option`] is [`Some(v)`], and like [`empty()`] if
-//! the [`Option`] is [`None`].
+//! [`Option`] 可以被迭代。若你需要一個有條件地為空的迭代器，這很有用。
+//! 迭代器在 [`Option`] 是 [`Some`] 時產生單個值，在 [`Option`] 是 [`None`] 時
+//! 不產生任何值。例如，如果 [`Option`] 是 [`Some(v)`]，[`into_iter`] 的行為
+//! 類似 [`once(v)`]；如果 [`Option`] 是 [`None`]，則行為類似 [`empty()`]。
 //!
 //! [`Some(v)`]: Some
 //! [`empty()`]: crate::iter::empty
 //! [`once(v)`]: crate::iter::once
 //!
-//! Iterators over [`Option<T>`] come in three types:
+//! [`Option<T>`] 的迭代器有三種類型：
 //!
-//! * [`into_iter`] consumes the [`Option`] and produces the contained
-//!   value
-//! * [`iter`] produces an immutable reference of type `&T` to the
-//!   contained value
-//! * [`iter_mut`] produces a mutable reference of type `&mut T` to the
-//!   contained value
+//! * [`into_iter`] 消耗 [`Option`] 並產生包含的值
+//! * [`iter`] 產生指向包含值的型別為 `&T` 的不可變參考
+//! * [`iter_mut`] 產生指向包含值的型別為 `&mut T` 的可變參考
 //!
 //! [`into_iter`]: Option::into_iter
 //! [`iter`]: Option::iter
 //! [`iter_mut`]: Option::iter_mut
 //!
-//! An iterator over [`Option`] can be useful when chaining iterators, for
-//! example, to conditionally insert items. (It's not always necessary to
-//! explicitly call an iterator constructor: many [`Iterator`] methods that
-//! accept other iterators will also accept iterable types that implement
-//! [`IntoIterator`], which includes [`Option`].)
+//! 在鏈接迭代器時，[`Option`] 上的迭代器很有用，
+//! 例如有條件地插入項目。（不一定總是需要顯式呼叫迭代器建構子：
+//! 許多接受其他迭代器的 [`Iterator`] 方法也會接受實作 [`IntoIterator`] 的
+//! 可迭代型別，這包括 [`Option`]。）
 //!
 //! ```
 //! let yep = Some(42);
@@ -425,9 +401,8 @@
 //! assert_eq!(nums, [0, 1, 2, 3, 4, 5, 6, 7]);
 //! ```
 //!
-//! One reason to chain iterators in this way is that a function returning
-//! `impl Iterator` must have all possible return values be of the same
-//! concrete type. Chaining an iterated [`Option`] can help with that.
+//! 以這種方式鏈接迭代器的原因之一是：回傳 `impl Iterator` 的函數
+//! 的所有可能回傳值必須是相同的具體型別。鏈接一個迭代的 [`Option`] 可以解決這個問題。
 //!
 //! ```
 //! fn make_iter(do_insert: bool) -> impl Iterator<Item = i32> {
@@ -441,9 +416,8 @@
 //! println!("{:?}", make_iter(false).collect::<Vec<_>>());
 //! ```
 //!
-//! If we try to do the same thing, but using [`once()`] and [`empty()`],
-//! we can't return `impl Iterator` anymore because the concrete types of
-//! the return values differ.
+//! 如果我們嘗試使用 [`once()`] 和 [`empty()`] 做同樣的事情，
+//! 就無法再回傳 `impl Iterator`，因為回傳值的具體型別不同。
 //!
 //! [`empty()`]: crate::iter::empty
 //! [`once()`]: crate::iter::once
@@ -461,12 +435,12 @@
 //! }
 //! ```
 //!
-//! ## Collecting into `Option`
+//! ## 收集到 `Option`
 //!
-//! [`Option`] implements the [`FromIterator`][impl-FromIterator] trait,
-//! which allows an iterator over [`Option`] values to be collected into an
-//! [`Option`] of a collection of each contained value of the original
-//! [`Option`] values, or [`None`] if any of the elements was [`None`].
+//! [`Option`] 實作了 [`FromIterator`][impl-FromIterator] 特徵，
+//! 允許將 [`Option`] 值的迭代器收集到一個 [`Option`] 中，
+//! 包含原始 [`Option`] 值中每個包含值的集合，
+//! 若任何元素為 [`None`] 則回傳 [`None`]。
 //!
 //! [impl-FromIterator]: Option#impl-FromIterator%3COption%3CA%3E%3E-for-Option%3CV%3E
 //!
@@ -479,10 +453,10 @@
 //! assert_eq!(res, Some(vec![2, 4, 8]));
 //! ```
 //!
-//! [`Option`] also implements the [`Product`][impl-Product] and
-//! [`Sum`][impl-Sum] traits, allowing an iterator over [`Option`] values
-//! to provide the [`product`][Iterator::product] and
-//! [`sum`][Iterator::sum] methods.
+//! [`Option`] 也實作了 [`Product`][impl-Product] 和
+//! [`Sum`][impl-Sum] 特徵，允許 [`Option`] 值的迭代器
+//! 提供 [`product`][Iterator::product] 和
+//! [`sum`][Iterator::sum] 方法。
 //!
 //! [impl-Product]: Option#impl-Product%3COption%3CU%3E%3E-for-Option%3CT%3E
 //! [impl-Sum]: Option#impl-Sum%3COption%3CU%3E%3E-for-Option%3CT%3E
@@ -496,40 +470,33 @@
 //! assert_eq!(res, Some(42));
 //! ```
 //!
-//! ## Modifying an [`Option`] in-place
+//! ## 就地修改 [`Option`]
 //!
-//! These methods return a mutable reference to the contained value of an
-//! [`Option<T>`]:
+//! 這些方法回傳 [`Option<T>`] 中包含值的可變參考：
 //!
-//! * [`insert`] inserts a value, dropping any old contents
-//! * [`get_or_insert`] gets the current value, inserting a provided
-//!   default value if it is [`None`]
-//! * [`get_or_insert_default`] gets the current value, inserting the
-//!   default value of type `T` (which must implement [`Default`]) if it is
-//!   [`None`]
-//! * [`get_or_insert_with`] gets the current value, inserting a default
-//!   computed by the provided function if it is [`None`]
+//! * [`insert`] 插入一個值，丟棄任何舊內容
+//! * [`get_or_insert`] 取得當前值，若為 [`None`] 則插入提供的預設值
+//! * [`get_or_insert_default`] 取得當前值，若為 [`None`] 則插入型別 `T` 的預設值
+//!   （必須實作 [`Default`]）
+//! * [`get_or_insert_with`] 取得當前值，若為 [`None`] 則插入由提供的函數計算的預設值
 //!
 //! [`get_or_insert`]: Option::get_or_insert
 //! [`get_or_insert_default`]: Option::get_or_insert_default
 //! [`get_or_insert_with`]: Option::get_or_insert_with
 //! [`insert`]: Option::insert
 //!
-//! These methods transfer ownership of the contained value of an
-//! [`Option`]:
+//! 這些方法轉移 [`Option`] 包含值的擁有權：
 //!
-//! * [`take`] takes ownership of the contained value of an [`Option`], if
-//!   any, replacing the [`Option`] with [`None`]
-//! * [`replace`] takes ownership of the contained value of an [`Option`],
-//!   if any, replacing the [`Option`] with a [`Some`] containing the
-//!   provided value
+//! * [`take`] 取得 [`Option`] 包含值的擁有權（如果有的話），並以 [`None`] 替換 [`Option`]
+//! * [`replace`] 取得 [`Option`] 包含值的擁有權（如果有的話），
+//!   並以包含提供值的 [`Some`] 替換 [`Option`]
 //!
 //! [`replace`]: Option::replace
 //! [`take`]: Option::take
 //!
 //! # Examples
 //!
-//! Basic pattern matching on [`Option`]:
+//! [`Option`] 的基本模式匹配：
 //!
 //! ```
 //! let msg = Some("howdy");
@@ -543,7 +510,7 @@
 //! let unwrapped_msg = msg.unwrap_or("default message");
 //! ```
 //!
-//! Initialize a result to [`None`] before a loop:
+//! 在迴圈前將結果初始化為 [`None`]：
 //!
 //! ```
 //! enum Kingdom { Plant(u32, &'static str), Animal(u32, &'static str) }
@@ -589,7 +556,7 @@ use crate::panicking::{panic, panic_display};
 use crate::pin::Pin;
 use crate::{cmp, convert, hint, mem, slice};
 
-/// The `Option` type. See [the module level documentation](self) for more.
+/// `Option` 型別。詳見[模組層級文件](self)。
 #[doc(search_unbox)]
 #[derive(Copy, Debug, Hash)]
 #[derive_const(Eq)]
@@ -598,11 +565,11 @@ use crate::{cmp, convert, hint, mem, slice};
 #[stable(feature = "rust1", since = "1.0.0")]
 #[allow(clippy::derived_hash_with_manual_eq)] // PartialEq is manually implemented equivalently
 pub enum Option<T> {
-    /// No value.
+    /// 無值。
     #[lang = "None"]
     #[stable(feature = "rust1", since = "1.0.0")]
     None,
-    /// Some value of type `T`.
+    /// 型別 `T` 的某個值。
     #[lang = "Some"]
     #[stable(feature = "rust1", since = "1.0.0")]
     Some(#[stable(feature = "rust1", since = "1.0.0")] T),
@@ -617,7 +584,7 @@ impl<T> Option<T> {
     // Querying the contained values
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns `true` if the option is a [`Some`] value.
+    /// 若選項是 [`Some`] 值則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -636,7 +603,7 @@ impl<T> Option<T> {
         matches!(*self, Some(_))
     }
 
-    /// Returns `true` if the option is a [`Some`] and the value inside of it matches a predicate.
+    /// 若選項是 [`Some`] 且其內部值符合謂詞則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -665,7 +632,7 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns `true` if the option is a [`None`] value.
+    /// 若選項是 [`None`] 值則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -685,7 +652,7 @@ impl<T> Option<T> {
         !self.is_some()
     }
 
-    /// Returns `true` if the option is a [`None`] or the value inside of it matches a predicate.
+    /// 若選項是 [`None`] 或其內部值符合謂詞則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -718,14 +685,14 @@ impl<T> Option<T> {
     // Adapter for working with references
     /////////////////////////////////////////////////////////////////////////
 
-    /// Converts from `&Option<T>` to `Option<&T>`.
+    /// 從 `&Option<T>` 轉換為 `Option<&T>`。
     ///
     /// # Examples
     ///
-    /// Calculates the length of an <code>Option<[String]></code> as an <code>Option<[usize]></code>
-    /// without moving the [`String`]. The [`map`] method takes the `self` argument by value,
-    /// consuming the original, so this technique uses `as_ref` to first take an `Option` to a
-    /// reference to the value inside the original.
+    /// 在不移動 [`String`] 的情況下，將 <code>Option<[String]></code> 的長度
+    /// 計算為 <code>Option<[usize]></code>。[`map`] 方法按值取 `self` 參數，
+    /// 消耗原始值，因此此技術使用 `as_ref` 先取得一個指向原始值內部值的
+    /// `Option` 參考。
     ///
     /// [`map`]: Option::map
     /// [String]: ../../std/string/struct.String.html "String"
@@ -748,7 +715,7 @@ impl<T> Option<T> {
         }
     }
 
-    /// Converts from `&mut Option<T>` to `Option<&mut T>`.
+    /// 從 `&mut Option<T>` 轉換為 `Option<&mut T>`。
     ///
     /// # Examples
     ///
@@ -770,7 +737,7 @@ impl<T> Option<T> {
         }
     }
 
-    /// Converts from <code>[Pin]<[&]Option\<T>></code> to <code>Option<[Pin]<[&]T>></code>.
+    /// 從 <code>[Pin]<[&]Option\<T>></code> 轉換為 <code>Option<[Pin]<[&]T>></code>。
     ///
     /// [&]: reference "shared reference"
     #[inline]
@@ -787,7 +754,7 @@ impl<T> Option<T> {
         }
     }
 
-    /// Converts from <code>[Pin]<[&mut] Option\<T>></code> to <code>Option<[Pin]<[&mut] T>></code>.
+    /// 從 <code>[Pin]<[&mut] Option\<T>></code> 轉換為 <code>Option<[Pin]<[&mut] T>></code>。
     ///
     /// [&mut]: reference "mutable reference"
     #[inline]
@@ -813,12 +780,11 @@ impl<T> Option<T> {
         discriminant as usize
     }
 
-    /// Returns a slice of the contained value, if any. If this is `None`, an
-    /// empty slice is returned. This can be useful to have a single type of
-    /// iterator over an `Option` or slice.
+    /// 回傳包含值的切片（如果有的話）。若為 `None`，則回傳
+    /// 空切片。這對於在 `Option` 或切片上使用單一型別的迭代器很有用。
     ///
-    /// Note: Should you have an `Option<&T>` and wish to get a slice of `T`,
-    /// you can unpack it via `opt.map_or(&[], std::slice::from_ref)`.
+    /// 注意：若你有 `Option<&T>` 並希望取得 `T` 的切片，
+    /// 可以透過 `opt.map_or(&[], std::slice::from_ref)` 解包。
     ///
     /// # Examples
     ///
@@ -829,8 +795,7 @@ impl<T> Option<T> {
     /// );
     /// ```
     ///
-    /// The inverse of this function is (discounting
-    /// borrowing) [`[_]::first`](slice::first):
+    /// 此函數的反函數是（忽略借用）[`[_]::first`](slice::first)：
     ///
     /// ```rust
     /// for i in [Some(1234_u16), None] {
@@ -860,13 +825,12 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns a mutable slice of the contained value, if any. If this is
-    /// `None`, an empty slice is returned. This can be useful to have a
-    /// single type of iterator over an `Option` or slice.
+    /// 回傳包含值的可變切片（如果有的話）。若為
+    /// `None`，則回傳空切片。這對於在 `Option` 或切片上使用
+    /// 單一型別的迭代器很有用。
     ///
-    /// Note: Should you have an `Option<&mut T>` instead of a
-    /// `&mut Option<T>`, which this method takes, you can obtain a mutable
-    /// slice via `opt.map_or(&mut [], std::slice::from_mut)`.
+    /// 注意：若你有 `Option<&mut T>` 而非此方法接受的
+    /// `&mut Option<T>`，可以透過 `opt.map_or(&mut [], std::slice::from_mut)` 取得可變切片。
     ///
     /// # Examples
     ///
@@ -877,8 +841,7 @@ impl<T> Option<T> {
     /// );
     /// ```
     ///
-    /// The result is a mutable slice of zero or one items that points into
-    /// our original `Option`:
+    /// 結果是指向我們原始 `Option` 的零或一個項目的可變切片：
     ///
     /// ```rust
     /// let mut x = Some(1234);
@@ -886,8 +849,7 @@ impl<T> Option<T> {
     /// assert_eq!(x, Some(1235));
     /// ```
     ///
-    /// The inverse of this method (discounting borrowing)
-    /// is [`[_]::first_mut`](slice::first_mut):
+    /// 此方法的反函數（忽略借用）是 [`[_]::first_mut`](slice::first_mut)：
     ///
     /// ```rust
     /// assert_eq!(Some(123).as_mut_slice().first_mut(), Some(&mut 123))
@@ -921,12 +883,11 @@ impl<T> Option<T> {
     // Getting to contained values
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns the contained [`Some`] value, consuming the `self` value.
+    /// 回傳包含的 [`Some`] 值，消耗 `self` 值。
     ///
     /// # Panics
     ///
-    /// Panics if the value is a [`None`] with a custom panic message provided by
-    /// `msg`.
+    /// 若值為 [`None`]，則使用 `msg` 提供的自訂 panic 訊息 panic。
     ///
     /// # Examples
     ///
@@ -940,10 +901,9 @@ impl<T> Option<T> {
     /// x.expect("fruits are healthy"); // panics with `fruits are healthy`
     /// ```
     ///
-    /// # Recommended Message Style
+    /// # 建議的訊息風格
     ///
-    /// We recommend that `expect` messages are used to describe the reason you
-    /// _expect_ the `Option` should be `Some`.
+    /// 我們建議使用 `expect` 訊息來描述你*預期* `Option` 應該是 `Some` 的原因。
     ///
     /// ```should_panic
     /// # let slice: &[u8] = &[];
@@ -951,14 +911,13 @@ impl<T> Option<T> {
     ///     .expect("slice should not be empty");
     /// ```
     ///
-    /// **Hint**: If you're having trouble remembering how to phrase expect
-    /// error messages remember to focus on the word "should" as in "env
-    /// variable should be set by blah" or "the given binary should be available
-    /// and executable by the current user".
+    /// **提示**：如果你很難記住如何措辭 expect 錯誤訊息，
+    /// 請記得專注於「should」這個詞，例如「env variable should be set by blah」
+    /// 或「the given binary should be available and executable by the current user」。
     ///
-    /// For more detail on expect message styles and the reasoning behind our
-    /// recommendation please refer to the section on ["Common Message
-    /// Styles"](../../std/error/index.html#common-message-styles) in the [`std::error`](../../std/error/index.html) module docs.
+    /// 有關 expect 訊息風格及我們建議背後理由的詳細資訊，
+    /// 請參閱 [`std::error`](../../std/error/index.html) 模組文件中的
+    /// [「常見訊息風格」](../../std/error/index.html#common-message-styles)一節。
     #[inline]
     #[track_caller]
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -972,16 +931,16 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns the contained [`Some`] value, consuming the `self` value.
+    /// 回傳包含的 [`Some`] 值，消耗 `self` 值。
     ///
-    /// Because this function may panic, its use is generally discouraged.
-    /// Panics are meant for unrecoverable errors, and
-    /// [may abort the entire program][panic-abort].
+    /// 因為此函數可能 panic，通常不鼓勵使用。
+    /// Panic 是為不可恢復的錯誤而設計，
+    /// 且[可能中止整個程式][panic-abort]。
     ///
-    /// Instead, prefer to use pattern matching and handle the [`None`]
-    /// case explicitly, or call [`unwrap_or`], [`unwrap_or_else`], or
-    /// [`unwrap_or_default`]. In functions returning `Option`, you can use
-    /// [the `?` (try) operator][try-option].
+    /// 建議改用模式匹配並顯式處理 [`None`] 情況，
+    /// 或呼叫 [`unwrap_or`]、[`unwrap_or_else`] 或
+    /// [`unwrap_or_default`]。在回傳 `Option` 的函數中，你可以使用
+    /// [`?`（try）運算子][try-option]。
     ///
     /// [panic-abort]: https://doc.rust-lang.org/book/ch09-01-unrecoverable-errors-with-panic.html
     /// [try-option]: https://doc.rust-lang.org/book/ch09-02-recoverable-errors-with-result.html#where-the--operator-can-be-used
@@ -991,7 +950,7 @@ impl<T> Option<T> {
     ///
     /// # Panics
     ///
-    /// Panics if the self value equals [`None`].
+    /// 若 self 值等於 [`None`] 則 panic。
     ///
     /// # Examples
     ///
@@ -1017,11 +976,10 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns the contained [`Some`] value or a provided default.
+    /// 回傳包含的 [`Some`] 值或提供的預設值。
     ///
-    /// Arguments passed to `unwrap_or` are eagerly evaluated; if you are passing
-    /// the result of a function call, it is recommended to use [`unwrap_or_else`],
-    /// which is lazily evaluated.
+    /// 傳遞給 `unwrap_or` 的參數會被立即求值；如果你傳遞的是函數呼叫的結果，
+    /// 建議使用 [`unwrap_or_else`]，它是惰性求值的。
     ///
     /// [`unwrap_or_else`]: Option::unwrap_or_else
     ///
@@ -1045,7 +1003,7 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns the contained [`Some`] value or computes it from a closure.
+    /// 回傳包含的 [`Some`] 值或從閉包計算它。
     ///
     /// # Examples
     ///
@@ -1068,11 +1026,10 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns the contained [`Some`] value or a default.
+    /// 回傳包含的 [`Some`] 值或預設值。
     ///
-    /// Consumes the `self` argument then, if [`Some`], returns the contained
-    /// value, otherwise if [`None`], returns the [default value] for that
-    /// type.
+    /// 消耗 `self` 參數，若為 [`Some`] 則回傳包含的值，
+    /// 若為 [`None`] 則回傳該型別的[預設值][default value]。
     ///
     /// # Examples
     ///
@@ -1100,12 +1057,12 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns the contained [`Some`] value, consuming the `self` value,
-    /// without checking that the value is not [`None`].
+    /// 回傳包含的 [`Some`] 值，消耗 `self` 值，
+    /// 不檢查值是否為 [`None`]。
     ///
     /// # Safety
     ///
-    /// Calling this method on [`None`] is *[undefined behavior]*.
+    /// 在 [`None`] 上呼叫此方法是*[未定義行為][undefined behavior]*。
     ///
     /// [undefined behavior]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html
     ///
@@ -1137,12 +1094,13 @@ impl<T> Option<T> {
     // Transforming contained values
     /////////////////////////////////////////////////////////////////////////
 
-    /// Maps an `Option<T>` to `Option<U>` by applying a function to a contained value (if `Some`) or returns `None` (if `None`).
+    /// 透過對包含的值（若為 `Some`）應用函數將 `Option<T>` 映射為 `Option<U>`，
+    /// 或（若為 `None`）回傳 `None`。
     ///
     /// # Examples
     ///
-    /// Calculates the length of an <code>Option<[String]></code> as an
-    /// <code>Option<[usize]></code>, consuming the original:
+    /// 計算 <code>Option<[String]></code> 的長度，
+    /// 消耗原始值，得到 <code>Option<[usize]></code>：
     ///
     /// [String]: ../../std/string/struct.String.html "String"
     /// ```
@@ -1167,9 +1125,9 @@ impl<T> Option<T> {
         }
     }
 
-    /// Calls a function with a reference to the contained value if [`Some`].
+    /// 若為 [`Some`]，以包含值的參考呼叫函數。
     ///
-    /// Returns the original option.
+    /// 回傳原始選項。
     ///
     /// # Examples
     ///
@@ -1199,12 +1157,11 @@ impl<T> Option<T> {
         self
     }
 
-    /// Returns the provided default result (if none),
-    /// or applies a function to the contained value (if any).
+    /// 若為 None 則回傳提供的預設結果，
+    /// 或對包含的值（若有）應用函數。
     ///
-    /// Arguments passed to `map_or` are eagerly evaluated; if you are passing
-    /// the result of a function call, it is recommended to use [`map_or_else`],
-    /// which is lazily evaluated.
+    /// 傳遞給 `map_or` 的參數會被立即求值；如果你傳遞的是函數呼叫的結果，
+    /// 建議使用 [`map_or_else`]，它是惰性求值的。
     ///
     /// [`map_or_else`]: Option::map_or_else
     ///
@@ -1232,10 +1189,10 @@ impl<T> Option<T> {
         }
     }
 
-    /// Computes a default function result (if none), or
-    /// applies a different function to the contained value (if any).
+    /// 計算預設函數結果（若為 None），或
+    /// 對包含的值應用不同的函數（若有）。
     ///
-    /// # Basic examples
+    /// # 基本範例
     ///
     /// ```
     /// let k = 21;
@@ -1247,14 +1204,13 @@ impl<T> Option<T> {
     /// assert_eq!(x.map_or_else(|| 2 * k, |v| v.len()), 42);
     /// ```
     ///
-    /// # Handling a Result-based fallback
+    /// # 處理基於 Result 的回退
     ///
-    /// A somewhat common occurrence when dealing with optional values
-    /// in combination with [`Result<T, E>`] is the case where one wants to invoke
-    /// a fallible fallback if the option is not present.  This example
-    /// parses a command line argument (if present), or the contents of a file to
-    /// an integer.  However, unlike accessing the command line argument, reading
-    /// the file is fallible, so it must be wrapped with `Ok`.
+    /// 在處理可選值與 [`Result<T, E>`] 組合時，一個較常見的情況是
+    /// 當選項不存在時想要呼叫可能失敗的回退。此範例
+    /// 解析命令列參數（如果存在），或將檔案內容解析為整數。
+    /// 然而，與存取命令列參數不同，讀取檔案是可能失敗的，
+    /// 因此必須用 `Ok` 包裝。
     ///
     /// ```no_run
     /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -1279,9 +1235,8 @@ impl<T> Option<T> {
         }
     }
 
-    /// Maps an `Option<T>` to a `U` by applying function `f` to the contained
-    /// value if the option is [`Some`], otherwise if [`None`], returns the
-    /// [default value] for the type `U`.
+    /// 若選項是 [`Some`]，則透過對包含的值應用函數 `f` 將 `Option<T>` 映射為 `U`；
+    /// 若為 [`None`]，則回傳型別 `U` 的[預設值][default value]。
     ///
     /// # Examples
     ///
@@ -1310,12 +1265,11 @@ impl<T> Option<T> {
         }
     }
 
-    /// Transforms the `Option<T>` into a [`Result<T, E>`], mapping [`Some(v)`] to
-    /// [`Ok(v)`] and [`None`] to [`Err(err)`].
+    /// 將 `Option<T>` 轉換為 [`Result<T, E>`]，將 [`Some(v)`] 映射為
+    /// [`Ok(v)`]，將 [`None`] 映射為 [`Err(err)`]。
     ///
-    /// Arguments passed to `ok_or` are eagerly evaluated; if you are passing the
-    /// result of a function call, it is recommended to use [`ok_or_else`], which is
-    /// lazily evaluated.
+    /// 傳遞給 `ok_or` 的參數會被立即求值；如果你傳遞的是函數呼叫的結果，
+    /// 建議使用 [`ok_or_else`]，它是惰性求值的。
     ///
     /// [`Ok(v)`]: Ok
     /// [`Err(err)`]: Err
@@ -1341,8 +1295,8 @@ impl<T> Option<T> {
         }
     }
 
-    /// Transforms the `Option<T>` into a [`Result<T, E>`], mapping [`Some(v)`] to
-    /// [`Ok(v)`] and [`None`] to [`Err(err())`].
+    /// 將 `Option<T>` 轉換為 [`Result<T, E>`]，將 [`Some(v)`] 映射為
+    /// [`Ok(v)`]，將 [`None`] 映射為 [`Err(err())`]。
     ///
     /// [`Ok(v)`]: Ok
     /// [`Err(err())`]: Err
@@ -1370,10 +1324,10 @@ impl<T> Option<T> {
         }
     }
 
-    /// Converts from `Option<T>` (or `&Option<T>`) to `Option<&T::Target>`.
+    /// 從 `Option<T>`（或 `&Option<T>`）轉換為 `Option<&T::Target>`。
     ///
-    /// Leaves the original Option in-place, creating a new one with a reference
-    /// to the original one, additionally coercing the contents via [`Deref`].
+    /// 保留原始 Option 不變，建立一個新的 Option 以參考到原始值，
+    /// 並透過 [`Deref`] 額外強制轉換內容。
     ///
     /// # Examples
     ///
@@ -1394,10 +1348,10 @@ impl<T> Option<T> {
         self.as_ref().map(Deref::deref)
     }
 
-    /// Converts from `Option<T>` (or `&mut Option<T>`) to `Option<&mut T::Target>`.
+    /// 從 `Option<T>`（或 `&mut Option<T>`）轉換為 `Option<&mut T::Target>`。
     ///
-    /// Leaves the original `Option` in-place, creating a new one containing a mutable reference to
-    /// the inner type's [`Deref::Target`] type.
+    /// 保留原始 `Option` 不變，建立一個新的 Option 包含指向
+    /// 內部型別 [`Deref::Target`] 型別的可變參考。
     ///
     /// # Examples
     ///
@@ -1422,7 +1376,7 @@ impl<T> Option<T> {
     // Iterator constructors
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns an iterator over the possibly contained value.
+    /// 回傳可能包含的值的迭代器。
     ///
     /// # Examples
     ///
@@ -1439,7 +1393,7 @@ impl<T> Option<T> {
         Iter { inner: Item { opt: self.as_ref() } }
     }
 
-    /// Returns a mutable iterator over the possibly contained value.
+    /// 回傳可能包含的值的可變迭代器。
     ///
     /// # Examples
     ///
@@ -1464,11 +1418,10 @@ impl<T> Option<T> {
     // Boolean operations on the values, eager and lazy
     /////////////////////////////////////////////////////////////////////////
 
-    /// Returns [`None`] if the option is [`None`], otherwise returns `optb`.
+    /// 若選項為 [`None`] 則回傳 [`None`]，否則回傳 `optb`。
     ///
-    /// Arguments passed to `and` are eagerly evaluated; if you are passing the
-    /// result of a function call, it is recommended to use [`and_then`], which is
-    /// lazily evaluated.
+    /// 傳遞給 `and` 的參數會被立即求值；如果你傳遞的是函數呼叫的結果，
+    /// 建議使用 [`and_then`]，它是惰性求值的。
     ///
     /// [`and_then`]: Option::and_then
     ///
@@ -1505,10 +1458,9 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns [`None`] if the option is [`None`], otherwise calls `f` with the
-    /// wrapped value and returns the result.
+    /// 若選項為 [`None`] 則回傳 [`None`]，否則以包裝的值呼叫 `f` 並回傳結果。
     ///
-    /// Some languages call this operation flatmap.
+    /// 某些語言將此操作稱為 flatmap。
     ///
     /// # Examples
     ///
@@ -1522,7 +1474,7 @@ impl<T> Option<T> {
     /// assert_eq!(None.and_then(sq_then_to_string), None);
     /// ```
     ///
-    /// Often used to chain fallible operations that may return [`None`].
+    /// 常用於鏈接可能回傳 [`None`] 的可失敗操作。
     ///
     /// ```
     /// let arr_2d = [["A0", "A1"], ["B0", "B1"]];
@@ -1548,16 +1500,14 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns [`None`] if the option is [`None`], otherwise calls `predicate`
-    /// with the wrapped value and returns:
+    /// 若選項為 [`None`] 則回傳 [`None`]，否則以包裝的值呼叫 `predicate` 並回傳：
     ///
-    /// - [`Some(t)`] if `predicate` returns `true` (where `t` is the wrapped
-    ///   value), and
-    /// - [`None`] if `predicate` returns `false`.
+    /// - 若 `predicate` 回傳 `true` 則回傳 [`Some(t)`]（其中 `t` 是包裝的值），
+    /// - 若 `predicate` 回傳 `false` 則回傳 [`None`]。
     ///
-    /// This function works similar to [`Iterator::filter()`]. You can imagine
-    /// the `Option<T>` being an iterator over one or zero elements. `filter()`
-    /// lets you decide which elements to keep.
+    /// 此函數的工作方式類似 [`Iterator::filter()`]。你可以將
+    /// `Option<T>` 想像成一個包含零或一個元素的迭代器。`filter()`
+    /// 讓你決定保留哪些元素。
     ///
     /// # Examples
     ///
@@ -1588,11 +1538,10 @@ impl<T> Option<T> {
         None
     }
 
-    /// Returns the option if it contains a value, otherwise returns `optb`.
+    /// 若選項包含值則回傳該選項，否則回傳 `optb`。
     ///
-    /// Arguments passed to `or` are eagerly evaluated; if you are passing the
-    /// result of a function call, it is recommended to use [`or_else`], which is
-    /// lazily evaluated.
+    /// 傳遞給 `or` 的參數會被立即求值；如果你傳遞的是函數呼叫的結果，
+    /// 建議使用 [`or_else`]，它是惰性求值的。
     ///
     /// [`or_else`]: Option::or_else
     ///
@@ -1628,8 +1577,7 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns the option if it contains a value, otherwise calls `f` and
-    /// returns the result.
+    /// 若選項包含值則回傳該選項，否則呼叫 `f` 並回傳結果。
     ///
     /// # Examples
     ///
@@ -1657,7 +1605,7 @@ impl<T> Option<T> {
         }
     }
 
-    /// Returns [`Some`] if exactly one of `self`, `optb` is [`Some`], otherwise returns [`None`].
+    /// 若 `self` 和 `optb` 中恰好有一個是 [`Some`] 則回傳 [`Some`]，否則回傳 [`None`]。
     ///
     /// # Examples
     ///
@@ -1696,12 +1644,11 @@ impl<T> Option<T> {
     // Entry-like operations to insert a value and return a reference
     /////////////////////////////////////////////////////////////////////////
 
-    /// Inserts `value` into the option, then returns a mutable reference to it.
+    /// 將 `value` 插入選項，然後回傳其可變參考。
     ///
-    /// If the option already contains a value, the old value is dropped.
+    /// 若選項已包含值，舊值將被丟棄。
     ///
-    /// See also [`Option::get_or_insert`], which doesn't update the value if
-    /// the option already contains [`Some`].
+    /// 另見 [`Option::get_or_insert`]，若選項已包含 [`Some`] 時不更新值。
     ///
     /// # Example
     ///
@@ -1729,11 +1676,10 @@ impl<T> Option<T> {
         unsafe { self.as_mut().unwrap_unchecked() }
     }
 
-    /// Inserts `value` into the option if it is [`None`], then
-    /// returns a mutable reference to the contained value.
+    /// 若選項為 [`None`] 則插入 `value`，然後
+    /// 回傳包含值的可變參考。
     ///
-    /// See also [`Option::insert`], which updates the value even if
-    /// the option already contains [`Some`].
+    /// 另見 [`Option::insert`]，即使選項已包含 [`Some`] 時也會更新值。
     ///
     /// # Examples
     ///
@@ -1755,8 +1701,8 @@ impl<T> Option<T> {
         self.get_or_insert_with(|| value)
     }
 
-    /// Inserts the default value into the option if it is [`None`], then
-    /// returns a mutable reference to the contained value.
+    /// 若選項為 [`None`] 則插入預設值，然後
+    /// 回傳包含值的可變參考。
     ///
     /// # Examples
     ///
@@ -1782,8 +1728,8 @@ impl<T> Option<T> {
         self.get_or_insert_with(T::default)
     }
 
-    /// Inserts a value computed from `f` into the option if it is [`None`],
-    /// then returns a mutable reference to the contained value.
+    /// 若選項為 [`None`] 則插入由 `f` 計算的值，
+    /// 然後回傳包含值的可變參考。
     ///
     /// # Examples
     ///
@@ -1820,7 +1766,7 @@ impl<T> Option<T> {
     // Misc
     /////////////////////////////////////////////////////////////////////////
 
-    /// Takes the value out of the option, leaving a [`None`] in its place.
+    /// 從選項中取出值，在原位留下 [`None`]。
     ///
     /// # Examples
     ///
@@ -1843,11 +1789,11 @@ impl<T> Option<T> {
         mem::replace(self, None)
     }
 
-    /// Takes the value out of the option, but only if the predicate evaluates to
-    /// `true` on a mutable reference to the value.
+    /// 從選項中取出值，但僅在謂詞對值的可變參考求值為
+    /// `true` 時才取出。
     ///
-    /// In other words, replaces `self` with `None` if the predicate returns `true`.
-    /// This method operates similar to [`Option::take`] but conditional.
+    /// 換句話說，若謂詞回傳 `true` 則以 `None` 替換 `self`。
+    /// 此方法的操作類似 [`Option::take`] 但有條件。
     ///
     /// # Examples
     ///
@@ -1877,9 +1823,9 @@ impl<T> Option<T> {
         if self.as_mut().map_or(false, predicate) { self.take() } else { None }
     }
 
-    /// Replaces the actual value in the option by the value given in parameter,
-    /// returning the old value if present,
-    /// leaving a [`Some`] in its place without deinitializing either one.
+    /// 以參數中給定的值替換選項中的實際值，
+    /// 若存在則回傳舊值，
+    /// 在原位留下 [`Some`] 而不反初始化任何一個。
     ///
     /// # Examples
     ///
@@ -1901,10 +1847,10 @@ impl<T> Option<T> {
         mem::replace(self, Some(value))
     }
 
-    /// Zips `self` with another `Option`.
+    /// 將 `self` 與另一個 `Option` 壓縮。
     ///
-    /// If `self` is `Some(s)` and `other` is `Some(o)`, this method returns `Some((s, o))`.
-    /// Otherwise, `None` is returned.
+    /// 若 `self` 是 `Some(s)` 且 `other` 是 `Some(o)`，此方法回傳 `Some((s, o))`。
+    /// 否則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -1929,10 +1875,10 @@ impl<T> Option<T> {
         }
     }
 
-    /// Zips `self` and another `Option` with function `f`.
+    /// 使用函數 `f` 將 `self` 和另一個 `Option` 壓縮。
     ///
-    /// If `self` is `Some(s)` and `other` is `Some(o)`, this method returns `Some(f(s, o))`.
-    /// Otherwise, `None` is returned.
+    /// 若 `self` 是 `Some(s)` 且 `other` 是 `Some(o)`，此方法回傳 `Some(f(s, o))`。
+    /// 否則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -1971,11 +1917,11 @@ impl<T> Option<T> {
         }
     }
 
-    /// Reduces two options into one, using the provided function if both are `Some`.
+    /// 使用提供的函數將兩個 option 歸約為一個（若兩者都是 `Some`）。
     ///
-    /// If `self` is `Some(s)` and `other` is `Some(o)`, this method returns `Some(f(s, o))`.
-    /// Otherwise, if only one of `self` and `other` is `Some`, that one is returned.
-    /// If both `self` and `other` are `None`, `None` is returned.
+    /// 若 `self` 是 `Some(s)` 且 `other` 是 `Some(o)`，此方法回傳 `Some(f(s, o))`。
+    /// 否則，若 `self` 和 `other` 中只有一個是 `Some`，則回傳那個值。
+    /// 若 `self` 和 `other` 都是 `None`，則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -2009,10 +1955,10 @@ impl<T> Option<T> {
 }
 
 impl<T: IntoIterator> Option<T> {
-    /// Transforms an optional iterator into an iterator.
+    /// 將可選迭代器轉換為迭代器。
     ///
-    /// If `self` is `None`, the resulting iterator is empty.
-    /// Otherwise, an iterator is made from the `Some` value and returned.
+    /// 若 `self` 是 `None`，則產生的迭代器為空。
+    /// 否則，從 `Some` 值建立迭代器並回傳。
     /// # Examples
     /// ```
     /// #![feature(option_into_flat_iter)]
@@ -2033,10 +1979,10 @@ impl<T: IntoIterator> Option<T> {
 }
 
 impl<T, U> Option<(T, U)> {
-    /// Unzips an option containing a tuple of two options.
+    /// 將包含兩個 option 元組的 option 解壓縮。
     ///
-    /// If `self` is `Some((a, b))` this method returns `(Some(a), Some(b))`.
-    /// Otherwise, `(None, None)` is returned.
+    /// 若 `self` 是 `Some((a, b))`，此方法回傳 `(Some(a), Some(b))`。
+    /// 否則回傳 `(None, None)`。
     ///
     /// # Examples
     ///
@@ -2058,8 +2004,7 @@ impl<T, U> Option<(T, U)> {
 }
 
 impl<T> Option<&T> {
-    /// Maps an `Option<&T>` to an `Option<T>` by copying the contents of the
-    /// option.
+    /// 透過複製 option 的內容，將 `Option<&T>` 對映為 `Option<T>`。
     ///
     /// # Examples
     ///
@@ -2085,8 +2030,7 @@ impl<T> Option<&T> {
         }
     }
 
-    /// Maps an `Option<&T>` to an `Option<T>` by cloning the contents of the
-    /// option.
+    /// 透過克隆 option 的內容，將 `Option<&T>` 對映為 `Option<T>`。
     ///
     /// # Examples
     ///
@@ -2111,8 +2055,7 @@ impl<T> Option<&T> {
 }
 
 impl<T> Option<&mut T> {
-    /// Maps an `Option<&mut T>` to an `Option<T>` by copying the contents of the
-    /// option.
+    /// 透過複製 option 的內容，將 `Option<&mut T>` 對映為 `Option<T>`。
     ///
     /// # Examples
     ///
@@ -2136,8 +2079,7 @@ impl<T> Option<&mut T> {
         }
     }
 
-    /// Maps an `Option<&mut T>` to an `Option<T>` by cloning the contents of the
-    /// option.
+    /// 透過克隆 option 的內容，將 `Option<&mut T>` 對映為 `Option<T>`。
     ///
     /// # Examples
     ///
@@ -2162,11 +2104,11 @@ impl<T> Option<&mut T> {
 }
 
 impl<T, E> Option<Result<T, E>> {
-    /// Transposes an `Option` of a [`Result`] into a [`Result`] of an `Option`.
+    /// 將 [`Result`] 的 `Option` 轉置為 `Option` 的 [`Result`]。
     ///
-    /// <code>[Some]\([Ok]\(\_))</code> is mapped to <code>[Ok]\([Some]\(\_))</code>,
-    /// <code>[Some]\([Err]\(\_))</code> is mapped to <code>[Err]\(\_)</code>,
-    /// and [`None`] will be mapped to <code>[Ok]\([None])</code>.
+    /// <code>[Some]\([Ok]\(\_))</code> 被對映為 <code>[Ok]\([Some]\(\_))</code>，
+    /// <code>[Some]\([Err]\(\_))</code> 被對映為 <code>[Err]\(\_)</code>，
+    /// 而 [`None`] 將被對映為 <code>[Ok]\([None])</code>。
     ///
     /// # Examples
     ///
@@ -2248,7 +2190,7 @@ unsafe impl<T> const TrivialClone for Option<T> where T: [const] TrivialClone + 
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl<T> const Default for Option<T> {
-    /// Returns [`None`][Option::None].
+    /// 回傳 [`None`][Option::None]。
     ///
     /// # Examples
     ///
@@ -2267,7 +2209,7 @@ impl<T> IntoIterator for Option<T> {
     type Item = T;
     type IntoIter = IntoIter<T>;
 
-    /// Returns a consuming iterator over the possibly contained value.
+    /// 回傳一個消耗 `self` 的迭代器，迭代可能包含的值。
     ///
     /// # Examples
     ///
@@ -2309,7 +2251,7 @@ impl<'a, T> IntoIterator for &'a mut Option<T> {
 #[stable(since = "1.12.0", feature = "option_from")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<T> for Option<T> {
-    /// Moves `val` into a new [`Some`].
+    /// 將 `val` 移入新的 [`Some`]。
     ///
     /// # Examples
     ///
@@ -2326,14 +2268,13 @@ impl<T> const From<T> for Option<T> {
 #[stable(feature = "option_ref_from_ref_option", since = "1.30.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<'a, T> const From<&'a Option<T>> for Option<&'a T> {
-    /// Converts from `&Option<T>` to `Option<&T>`.
+    /// 從 `&Option<T>` 轉換為 `Option<&T>`。
     ///
     /// # Examples
     ///
-    /// Converts an <code>[Option]<[String]></code> into an <code>[Option]<[usize]></code>, preserving
-    /// the original. The [`map`] method takes the `self` argument by value, consuming the original,
-    /// so this technique uses `from` to first take an [`Option`] to a reference
-    /// to the value inside the original.
+    /// 將 <code>[Option]<[String]></code> 轉換為 <code>[Option]<[usize]></code>，同時保留原始值。
+    /// [`map`] 方法按值接受 `self` 參數，會消耗原始值，
+    /// 因此此技巧使用 `from` 先獲取指向原始值內部的 [`Option`] 參考。
     ///
     /// [`map`]: Option::map
     /// [String]: ../../std/string/struct.String.html "String"
@@ -2354,7 +2295,7 @@ impl<'a, T> const From<&'a Option<T>> for Option<&'a T> {
 #[stable(feature = "option_ref_from_ref_option", since = "1.30.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<'a, T> const From<&'a mut Option<T>> for Option<&'a mut T> {
-    /// Converts from `&mut Option<T>` to `Option<&mut T>`
+    /// 從 `&mut Option<T>` 轉換為 `Option<&mut T>`
     ///
     /// # Examples
     ///
@@ -2466,11 +2407,11 @@ impl<A> ExactSizeIterator for Item<A> {
 impl<A> FusedIterator for Item<A> {}
 unsafe impl<A> TrustedLen for Item<A> {}
 
-/// An iterator over a reference to the [`Some`] variant of an [`Option`].
+/// 對 [`Option`] 的 [`Some`] 變體的參考進行迭代的迭代器。
 ///
-/// The iterator yields one value if the [`Option`] is a [`Some`], otherwise none.
+/// 若 [`Option`] 是 [`Some`]，迭代器產生一個值，否則不產生任何值。
 ///
-/// This `struct` is created by the [`Option::iter`] function.
+/// 此 `struct` 由 [`Option::iter`] 函數建立。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Debug)]
 pub struct Iter<'a, A: 'a> {
@@ -2516,11 +2457,11 @@ impl<A> Clone for Iter<'_, A> {
     }
 }
 
-/// An iterator over a mutable reference to the [`Some`] variant of an [`Option`].
+/// 對 [`Option`] 的 [`Some`] 變體的可變參考進行迭代的迭代器。
 ///
-/// The iterator yields one value if the [`Option`] is a [`Some`], otherwise none.
+/// 若 [`Option`] 是 [`Some`]，迭代器產生一個值，否則不產生任何值。
 ///
-/// This `struct` is created by the [`Option::iter_mut`] function.
+/// 此 `struct` 由 [`Option::iter_mut`] 函數建立。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Debug)]
 pub struct IterMut<'a, A: 'a> {
@@ -2557,11 +2498,11 @@ impl<A> FusedIterator for IterMut<'_, A> {}
 #[unstable(feature = "trusted_len", issue = "37572")]
 unsafe impl<A> TrustedLen for IterMut<'_, A> {}
 
-/// An iterator over the value in [`Some`] variant of an [`Option`].
+/// 對 [`Option`] 的 [`Some`] 變體中的值進行迭代的迭代器。
 ///
-/// The iterator yields one value if the [`Option`] is a [`Some`], otherwise none.
+/// 若 [`Option`] 是 [`Some`]，迭代器產生一個值，否則不產生任何值。
 ///
-/// This `struct` is created by the [`Option::into_iter`] function.
+/// 此 `struct` 由 [`Option::into_iter`] 函數建立。
 #[derive(Clone, Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct IntoIter<A> {
@@ -2599,7 +2540,7 @@ impl<A> FusedIterator for IntoIter<A> {}
 #[unstable(feature = "trusted_len", issue = "37572")]
 unsafe impl<A> TrustedLen for IntoIter<A> {}
 
-/// The iterator produced by [`Option::into_flat_iter`]. See its documentation for more.
+/// 由 [`Option::into_flat_iter`] 產生的迭代器。詳見其文件。
 #[derive(Clone, Debug)]
 #[unstable(feature = "option_into_flat_iter", issue = "148441")]
 pub struct OptionFlatten<A> {
@@ -2641,16 +2582,14 @@ unsafe impl<A: TrustedLen> TrustedLen for OptionFlatten<A> {}
 
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<A, V: FromIterator<A>> FromIterator<Option<A>> for Option<V> {
-    /// Takes each element in the [`Iterator`]: if it is [`None`][Option::None],
-    /// no further elements are taken, and the [`None`][Option::None] is
-    /// returned. Should no [`None`][Option::None] occur, a container of type
-    /// `V` containing the values of each [`Option`] is returned.
+    /// 取出 [`Iterator`] 中的每個元素：若某個元素是 [`None`][Option::None]，
+    /// 則不再取出後續元素，並回傳 [`None`][Option::None]。
+    /// 若沒有出現 [`None`][Option::None]，則回傳一個包含每個 [`Option`] 值的 `V` 型別容器。
     ///
     /// # Examples
     ///
-    /// Here is an example which increments every integer in a vector.
-    /// We use the checked variant of `add` that returns `None` when the
-    /// calculation would result in an overflow.
+    /// 以下範例對向量中的每個整數進行遞增。
+    /// 我們使用 `add` 的受檢變體，當計算結果溢位時回傳 `None`。
     ///
     /// ```
     /// let items = vec![0_u16, 1, 2];
@@ -2663,10 +2602,9 @@ impl<A, V: FromIterator<A>> FromIterator<Option<A>> for Option<V> {
     /// assert_eq!(res, Some(vec![1, 2, 3]));
     /// ```
     ///
-    /// As you can see, this will return the expected, valid items.
+    /// 如您所見，這將回傳預期的有效元素。
     ///
-    /// Here is another example that tries to subtract one from another list
-    /// of integers, this time checking for underflow:
+    /// 以下是另一個嘗試從整數列表中各減一的範例，這次檢查下溢：
     ///
     /// ```
     /// let items = vec![2_u16, 1, 0];
@@ -2679,11 +2617,10 @@ impl<A, V: FromIterator<A>> FromIterator<Option<A>> for Option<V> {
     /// assert_eq!(res, None);
     /// ```
     ///
-    /// Since the last element is zero, it would underflow. Thus, the resulting
-    /// value is `None`.
+    /// 由於最後一個元素是零，它會發生下溢。因此結果值為 `None`。
     ///
-    /// Here is a variation on the previous example, showing that no
-    /// further elements are taken from `iter` after the first `None`.
+    /// 以下是前一個範例的變體，說明在第一個 `None` 出現後，
+    /// 不再從 `iter` 中取出更多元素。
     ///
     /// ```
     /// let items = vec![3_u16, 2, 1, 10];
@@ -2699,8 +2636,8 @@ impl<A, V: FromIterator<A>> FromIterator<Option<A>> for Option<V> {
     /// assert_eq!(shared, 6);
     /// ```
     ///
-    /// Since the third element caused an underflow, no further elements were taken,
-    /// so the final value of `shared` is 6 (= `3 + 2 + 1`), not 16.
+    /// 由於第三個元素導致下溢，不再取出後續元素，
+    /// 因此 `shared` 的最終值為 6（= `3 + 2 + 1`），而非 16。
     #[inline]
     fn from_iter<I: IntoIterator<Item = Option<A>>>(iter: I) -> Option<V> {
         // FIXME(#11084): This could be replaced with Iterator::scan when this

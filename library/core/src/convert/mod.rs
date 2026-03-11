@@ -1,37 +1,34 @@
-//! Traits for conversions between types.
+//! 型別之間轉換的特徵。
 //!
-//! The traits in this module provide a way to convert from one type to another type.
-//! Each trait serves a different purpose:
+//! 本模組中的特徵提供了從一種型別轉換為另一種型別的方法。
+//! 每個特徵的用途各不相同：
 //!
-//! - Implement the [`AsRef`] trait for cheap reference-to-reference conversions
-//! - Implement the [`AsMut`] trait for cheap mutable-to-mutable conversions
-//! - Implement the [`From`] trait for consuming value-to-value conversions
-//! - Implement the [`Into`] trait for consuming value-to-value conversions to types
-//!   outside the current crate
-//! - The [`TryFrom`] and [`TryInto`] traits behave like [`From`] and [`Into`],
-//!   but should be implemented when the conversion can fail.
+//! - 實作 [`AsRef`] 特徵用於低成本的參考到參考轉換
+//! - 實作 [`AsMut`] 特徵用於低成本的可變到可變轉換
+//! - 實作 [`From`] 特徵用於消耗值的值到值轉換
+//! - 實作 [`Into`] 特徵用於消耗值的值到值轉換，目標型別位於當前 crate 之外
+//! - [`TryFrom`] 和 [`TryInto`] 特徵的行為類似於 [`From`] 和 [`Into`]，
+//!   但應在轉換可能失敗時實作。
 //!
-//! The traits in this module are often used as trait bounds for generic functions such that to
-//! arguments of multiple types are supported. See the documentation of each trait for examples.
+//! 本模組中的特徵通常用作泛型函式的特徵限制，以便支援多種型別的參數。
+//! 請參閱各特徵的文件以了解範例。
 //!
-//! As a library author, you should always prefer implementing [`From<T>`][`From`] or
-//! [`TryFrom<T>`][`TryFrom`] rather than [`Into<U>`][`Into`] or [`TryInto<U>`][`TryInto`],
-//! as [`From`] and [`TryFrom`] provide greater flexibility and offer
-//! equivalent [`Into`] or [`TryInto`] implementations for free, thanks to a
-//! blanket implementation in the standard library. When targeting a version prior to Rust 1.41, it
-//! may be necessary to implement [`Into`] or [`TryInto`] directly when converting to a type
-//! outside the current crate.
+//! 身為函式庫作者，您應始終優先實作 [`From<T>`][`From`] 或
+//! [`TryFrom<T>`][`TryFrom`]，而非 [`Into<U>`][`Into`] 或 [`TryInto<U>`][`TryInto`]，
+//! 因為 [`From`] 和 [`TryFrom`] 提供更大的靈活性，並且透過標準函式庫中的
+//! 毯式實作免費提供等效的 [`Into`] 或 [`TryInto`] 實作。當目標版本早於 Rust 1.41 時，
+//! 在轉換為當前 crate 之外的型別時，可能需要直接實作 [`Into`] 或 [`TryInto`]。
 //!
-//! # Generic Implementations
+//! # 泛型實作
 //!
-//! - [`AsRef`] and [`AsMut`] auto-dereference if the inner type is a reference
-//!   (but not generally for all [dereferenceable types][core::ops::Deref])
-//! - [`From`]`<U> for T` implies [`Into`]`<T> for U`
-//! - [`TryFrom`]`<U> for T` implies [`TryInto`]`<T> for U`
-//! - [`From`] and [`Into`] are reflexive, which means that all types can
-//!   `into` themselves and `from` themselves
+//! - [`AsRef`] 和 [`AsMut`] 在內部型別為參考時會自動解參考
+//!   （但一般不適用於所有[可解參考型別][core::ops::Deref]）
+//! - [`From`]`<U> for T` 隱含 [`Into`]`<T> for U`
+//! - [`TryFrom`]`<U> for T` 隱含 [`TryInto`]`<T> for U`
+//! - [`From`] 和 [`Into`] 具有自反性，意味著所有型別都可以
+//!   `into` 自身以及 `from` 自身
 //!
-//! See each trait for usage examples.
+//! 請參閱每個特徵的使用範例。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -45,22 +42,21 @@ mod num;
 #[unstable(feature = "convert_float_to_int", issue = "67057")]
 pub use num::FloatToInt;
 
-/// The identity function.
+/// 恆等函式。
 ///
-/// Two things are important to note about this function:
+/// 關於此函式有兩點需要注意：
 ///
-/// - It is not always equivalent to a closure like `|x| x`, since the
-///   closure may coerce `x` into a different type.
+/// - 它並不總是等效於像 `|x| x` 這樣的閉包，因為
+///   閉包可能會將 `x` 強制轉換為不同的型別。
 ///
-/// - It moves the input `x` passed to the function.
+/// - 它會移動傳遞給函式的輸入 `x`。
 ///
-/// While it might seem strange to have a function that just returns back the
-/// input, there are some interesting uses.
+/// 雖然擁有一個僅回傳輸入的函式看起來很奇怪，
+/// 但它有一些有趣的用途。
 ///
 /// # Examples
 ///
-/// Using `identity` to do nothing in a sequence of other, interesting,
-/// functions:
+/// 在一系列其他有趣函式中使用 `identity` 什麼都不做：
 ///
 /// ```rust
 /// use std::convert::identity;
@@ -73,7 +69,7 @@ pub use num::FloatToInt;
 /// let _arr = &[identity, manipulation];
 /// ```
 ///
-/// Using `identity` as a "do nothing" base case in a conditional:
+/// 在條件式中使用 `identity` 作為「什麼都不做」的基本情況：
 ///
 /// ```rust
 /// use std::convert::identity;
@@ -89,7 +85,7 @@ pub use num::FloatToInt;
 /// let _results = do_stuff(42);
 /// ```
 ///
-/// Using `identity` to keep the `Some` variants of an iterator of `Option<T>`:
+/// 使用 `identity` 保留 `Option<T>` 迭代器中的 `Some` 變體：
 ///
 /// ```rust
 /// use std::convert::identity;
@@ -106,36 +102,36 @@ pub const fn identity<T>(x: T) -> T {
     x
 }
 
-/// Used to do a cheap reference-to-reference conversion.
+/// 用於低成本的參考到參考轉換。
 ///
-/// This trait is similar to [`AsMut`] which is used for converting between mutable references.
-/// If you need to do a costly conversion it is better to implement [`From`] with type
-/// `&T` or write a custom function.
+/// 此特徵類似於 [`AsMut`]，後者用於在可變參考之間進行轉換。
+/// 如果需要進行高成本的轉換，最好以型別 `&T` 實作 [`From`]
+/// 或撰寫自訂函式。
 ///
-/// # Relation to `Borrow`
+/// # 與 `Borrow` 的關係
 ///
-/// `AsRef` has the same signature as [`Borrow`], but [`Borrow`] is different in a few aspects:
+/// `AsRef` 與 [`Borrow`] 具有相同的簽名，但 [`Borrow`] 在幾個方面有所不同：
 ///
-/// - Unlike `AsRef`, [`Borrow`] has a blanket impl for any `T`, and can be used to accept either
-///   a reference or a value. (See also note on `AsRef`'s reflexibility below.)
-/// - [`Borrow`] also requires that [`Hash`], [`Eq`] and [`Ord`] for a borrowed value are
-///   equivalent to those of the owned value. For this reason, if you want to
-///   borrow only a single field of a struct you can implement `AsRef`, but not [`Borrow`].
+/// - 與 `AsRef` 不同，[`Borrow`] 對任意 `T` 都有毯式實作，並且可以用於接受
+///   參考或值。（另請參閱下方關於 `AsRef` 自反性的說明。）
+/// - [`Borrow`] 還要求借用值的 [`Hash`]、[`Eq`] 和 [`Ord`] 與
+///   擁有值的等效。因此，如果您只想借用結構體的單個欄位，
+///   可以實作 `AsRef`，但不能實作 [`Borrow`]。
 ///
-/// **Note: This trait must not fail**. If the conversion can fail, use a
-/// dedicated method which returns an [`Option<T>`] or a [`Result<T, E>`].
+/// **注意：此特徵不得失敗**。如果轉換可能失敗，請使用
+/// 回傳 [`Option<T>`] 或 [`Result<T, E>`] 的專用方法。
 ///
-/// # Generic Implementations
+/// # 泛型實作
 ///
-/// `AsRef` auto-dereferences if the inner type is a reference or a mutable reference
-/// (e.g.: `foo.as_ref()` will work the same if `foo` has type `&mut Foo` or `&&mut Foo`).
+/// 如果內部型別是參考或可變參考，`AsRef` 會自動解參考
+/// （例如：如果 `foo` 的型別為 `&mut Foo` 或 `&&mut Foo`，`foo.as_ref()` 的工作方式相同）。
 ///
-/// Note that due to historic reasons, the above currently does not hold generally for all
-/// [dereferenceable types], e.g. `foo.as_ref()` will *not* work the same as
-/// `Box::new(foo).as_ref()`. Instead, many smart pointers provide an `as_ref` implementation which
-/// simply returns a reference to the [pointed-to value] (but do not perform a cheap
-/// reference-to-reference conversion for that value). However, [`AsRef::as_ref`] should not be
-/// used for the sole purpose of dereferencing; instead ['`Deref` coercion'] can be used:
+/// 注意，由於歷史原因，上述情況目前並不普遍適用於所有
+/// [可解參考型別][dereferenceable types]，例如 `foo.as_ref()` 的工作方式將*不*與
+/// `Box::new(foo).as_ref()` 相同。相反，許多智慧型指標提供 `as_ref` 實作，
+/// 它僅回傳指向[被指向值][pointed-to value]的參考（但不對該值執行低成本的
+/// 參考到參考轉換）。但是，[`AsRef::as_ref`] 不應僅用於解參考目的；
+/// 請改用 ['`Deref` 強制轉換'][`'Deref` coercion']：
 ///
 /// [dereferenceable types]: core::ops::Deref
 /// [pointed-to value]: core::ops::Deref::Target
@@ -149,7 +145,7 @@ pub const fn identity<T>(x: T) -> T {
 /// let y: &i32 = &x;
 /// ```
 ///
-/// Types which implement [`Deref`] should consider implementing `AsRef<T>` as follows:
+/// 實作 [`Deref`] 的型別應考慮如下實作 `AsRef<T>`：
 ///
 /// [`Deref`]: core::ops::Deref
 ///
@@ -173,29 +169,28 @@ pub const fn identity<T>(x: T) -> T {
 /// }
 /// ```
 ///
-/// # Reflexivity
+/// # 自反性
 ///
-/// Ideally, `AsRef` would be reflexive, i.e. there would be an `impl<T: ?Sized> AsRef<T> for T`
-/// with [`as_ref`] simply returning its argument unchanged.
-/// Such a blanket implementation is currently *not* provided due to technical restrictions of
-/// Rust's type system (it would be overlapping with another existing blanket implementation for
-/// `&T where T: AsRef<U>` which allows `AsRef` to auto-dereference, see "Generic Implementations"
-/// above).
+/// 理想情況下，`AsRef` 應具有自反性，即存在 `impl<T: ?Sized> AsRef<T> for T`，
+/// 其中 [`as_ref`] 僅回傳其參數而不做任何更改。
+/// 由於 Rust 型別系統的技術限制，目前*不*提供此類毯式實作
+/// （它會與允許 `AsRef` 自動解參考的 `&T where T: AsRef<U>` 的現有毯式實作重疊，
+/// 請參閱上方「泛型實作」）。
 ///
 /// [`as_ref`]: AsRef::as_ref
 ///
-/// A trivial implementation of `AsRef<T> for T` must be added explicitly for a particular type `T`
-/// where needed or desired. Note, however, that not all types from `std` contain such an
-/// implementation, and those cannot be added by external code due to orphan rules.
+/// 需要時，必須為特定型別 `T` 明確新增 `AsRef<T> for T` 的簡單實作。
+/// 但請注意，並非 `std` 中的所有型別都包含此類實作，
+/// 而且由於孤兒規則，外部程式碼無法新增這些實作。
 ///
 /// # Examples
 ///
-/// By using trait bounds we can accept arguments of different types as long as they can be
-/// converted to the specified type `T`.
+/// 透過使用特徵限制，我們可以接受不同型別的參數，只要它們可以
+/// 轉換為指定的型別 `T`。
 ///
-/// For example: By creating a generic function that takes an `AsRef<str>` we express that we
-/// want to accept all references that can be converted to [`&str`] as an argument.
-/// Since both [`String`] and [`&str`] implement `AsRef<str>` we can accept both as input argument.
+/// 例如：透過建立接受 `AsRef<str>` 的泛型函式，我們表示
+/// 希望接受所有可以轉換為 [`&str`] 的參考作為參數。
+/// 由於 [`String`] 和 [`&str`] 都實作了 `AsRef<str>`，我們可以接受兩者作為輸入參數。
 ///
 /// [`&str`]: primitive@str
 /// [`Borrow`]: crate::borrow::Borrow
@@ -218,31 +213,31 @@ pub const fn identity<T>(x: T) -> T {
 #[rustc_diagnostic_item = "AsRef"]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait AsRef<T: PointeeSized>: PointeeSized {
-    /// Converts this type into a shared reference of the (usually inferred) input type.
+    /// 將此型別轉換為（通常是推斷出的）輸入型別的共享參考。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn as_ref(&self) -> &T;
 }
 
-/// Used to do a cheap mutable-to-mutable reference conversion.
+/// 用於低成本的可變到可變參考轉換。
 ///
-/// This trait is similar to [`AsRef`] but used for converting between mutable
-/// references. If you need to do a costly conversion it is better to
-/// implement [`From`] with type `&mut T` or write a custom function.
+/// 此特徵類似於 [`AsRef`]，但用於在可變參考之間進行轉換。
+/// 如果需要進行高成本的轉換，最好以型別 `&mut T` 實作 [`From`]
+/// 或撰寫自訂函式。
 ///
-/// **Note: This trait must not fail**. If the conversion can fail, use a
-/// dedicated method which returns an [`Option<T>`] or a [`Result<T, E>`].
+/// **注意：此特徵不得失敗**。如果轉換可能失敗，請使用
+/// 回傳 [`Option<T>`] 或 [`Result<T, E>`] 的專用方法。
 ///
-/// # Generic Implementations
+/// # 泛型實作
 ///
-/// `AsMut` auto-dereferences if the inner type is a mutable reference
-/// (e.g.: `foo.as_mut()` will work the same if `foo` has type `&mut Foo` or `&mut &mut Foo`).
+/// 如果內部型別是可變參考，`AsMut` 會自動解參考
+/// （例如：如果 `foo` 的型別為 `&mut Foo` 或 `&mut &mut Foo`，`foo.as_mut()` 的工作方式相同）。
 ///
-/// Note that due to historic reasons, the above currently does not hold generally for all
-/// [mutably dereferenceable types], e.g. `foo.as_mut()` will *not* work the same as
-/// `Box::new(foo).as_mut()`. Instead, many smart pointers provide an `as_mut` implementation which
-/// simply returns a reference to the [pointed-to value] (but do not perform a cheap
-/// reference-to-reference conversion for that value). However, [`AsMut::as_mut`] should not be
-/// used for the sole purpose of mutable dereferencing; instead ['`Deref` coercion'] can be used:
+/// 注意，由於歷史原因，上述情況目前並不普遍適用於所有
+/// [可變解參考型別][mutably dereferenceable types]，例如 `foo.as_mut()` 的工作方式將*不*與
+/// `Box::new(foo).as_mut()` 相同。相反，許多智慧型指標提供 `as_mut` 實作，
+/// 它僅回傳指向[被指向值][pointed-to value]的參考（但不對該值執行低成本的
+/// 參考到參考轉換）。但是，[`AsMut::as_mut`] 不應僅用於可變解參考目的；
+/// 請改用 ['`Deref` 強制轉換'][`'Deref` coercion']：
 ///
 /// [mutably dereferenceable types]: core::ops::DerefMut
 /// [pointed-to value]: core::ops::Deref::Target
@@ -256,8 +251,7 @@ pub const trait AsRef<T: PointeeSized>: PointeeSized {
 /// let y: &mut i32 = &mut x;
 /// ```
 ///
-/// Types which implement [`DerefMut`] should consider to add an implementation of `AsMut<T>` as
-/// follows:
+/// 實作 [`DerefMut`] 的型別應考慮如下新增 `AsMut<T>` 的實作：
 ///
 /// [`DerefMut`]: core::ops::DerefMut
 ///
@@ -285,31 +279,30 @@ pub const trait AsRef<T: PointeeSized>: PointeeSized {
 /// }
 /// ```
 ///
-/// # Reflexivity
+/// # 自反性
 ///
-/// Ideally, `AsMut` would be reflexive, i.e. there would be an `impl<T: ?Sized> AsMut<T> for T`
-/// with [`as_mut`] simply returning its argument unchanged.
-/// Such a blanket implementation is currently *not* provided due to technical restrictions of
-/// Rust's type system (it would be overlapping with another existing blanket implementation for
-/// `&mut T where T: AsMut<U>` which allows `AsMut` to auto-dereference, see "Generic
-/// Implementations" above).
+/// 理想情況下，`AsMut` 應具有自反性，即存在 `impl<T: ?Sized> AsMut<T> for T`，
+/// 其中 [`as_mut`] 僅回傳其參數而不做任何更改。
+/// 由於 Rust 型別系統的技術限制，目前*不*提供此類毯式實作
+/// （它會與允許 `AsMut` 自動解參考的 `&mut T where T: AsMut<U>` 的現有毯式實作重疊，
+/// 請參閱上方「泛型實作」）。
 ///
 /// [`as_mut`]: AsMut::as_mut
 ///
-/// A trivial implementation of `AsMut<T> for T` must be added explicitly for a particular type `T`
-/// where needed or desired. Note, however, that not all types from `std` contain such an
-/// implementation, and those cannot be added by external code due to orphan rules.
+/// 需要時，必須為特定型別 `T` 明確新增 `AsMut<T> for T` 的簡單實作。
+/// 但請注意，並非 `std` 中的所有型別都包含此類實作，
+/// 而且由於孤兒規則，外部程式碼無法新增這些實作。
 ///
 /// # Examples
 ///
-/// Using `AsMut` as trait bound for a generic function, we can accept all mutable references that
-/// can be converted to type `&mut T`. Unlike [dereference], which has a single [target type],
-/// there can be multiple implementations of `AsMut` for a type. In particular, `Vec<T>` implements
-/// both `AsMut<Vec<T>>` and `AsMut<[T]>`.
+/// 使用 `AsMut` 作為泛型函式的特徵限制，我們可以接受所有可以
+/// 轉換為型別 `&mut T` 的可變參考。與只有單一[目標型別][target type]的
+/// [解參考][dereference]不同，一個型別可以有多個 `AsMut` 實作。
+/// 特別是，`Vec<T>` 同時實作了 `AsMut<Vec<T>>` 和 `AsMut<[T]>`。
 ///
-/// In the following, the example functions `caesar` and `null_terminate` provide a generic
-/// interface which works with any type that can be converted by cheap mutable-to-mutable conversion
-/// into a byte slice (`[u8]`) or a byte vector (`Vec<u8>`), respectively.
+/// 在下面的範例中，範例函式 `caesar` 和 `null_terminate` 提供了泛型介面，
+/// 分別適用於任何可以透過低成本的可變到可變轉換轉換為位元組切片（`[u8]`）
+/// 或位元組向量（`Vec<u8>`）的型別。
 ///
 /// [dereference]: core::ops::DerefMut
 /// [target type]: core::ops::Deref::Target
@@ -364,39 +357,37 @@ pub const trait AsRef<T: PointeeSized>: PointeeSized {
 /// }
 /// ```
 ///
-/// Note, however, that APIs don't need to be generic. In many cases taking a `&mut [u8]` or
-/// `&mut Vec<u8>`, for example, is the better choice (callers need to pass the correct type then).
+/// 但請注意，API 不一定需要是泛型的。在許多情況下，接受 `&mut [u8]` 或
+/// `&mut Vec<u8>` 是更好的選擇（呼叫者需要傳遞正確的型別）。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_diagnostic_item = "AsMut"]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait AsMut<T: PointeeSized>: PointeeSized {
-    /// Converts this type into a mutable reference of the (usually inferred) input type.
+    /// 將此型別轉換為（通常是推斷出的）輸入型別的可變參考。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn as_mut(&mut self) -> &mut T;
 }
 
-/// A value-to-value conversion that consumes the input value. The
-/// opposite of [`From`].
+/// 消耗輸入值的值到值轉換。是 [`From`] 的反向操作。
 ///
-/// One should avoid implementing [`Into`] and implement [`From`] instead.
-/// Implementing [`From`] automatically provides one with an implementation of [`Into`]
-/// thanks to the blanket implementation in the standard library.
+/// 應避免實作 [`Into`]，而應改為實作 [`From`]。
+/// 實作 [`From`] 會透過標準函式庫中的毯式實作自動提供 [`Into`] 的實作。
 ///
-/// Prefer using [`Into`] over [`From`] when specifying trait bounds on a generic function
-/// to ensure that types that only implement [`Into`] can be used as well.
+/// 在為泛型函式指定特徵限制時，優先使用 [`Into`] 而非 [`From`]，
+/// 以確保只實作了 [`Into`] 的型別也可以使用。
 ///
-/// **Note: This trait must not fail**. If the conversion can fail, use [`TryInto`].
+/// **注意：此特徵不得失敗**。如果轉換可能失敗，請使用 [`TryInto`]。
 ///
-/// # Generic Implementations
+/// # 泛型實作
 ///
-/// - [`From`]`<T> for U` implies `Into<U> for T`
-/// - [`Into`] is reflexive, which means that `Into<T> for T` is implemented
+/// - [`From`]`<T> for U` 隱含 `Into<U> for T`
+/// - [`Into`] 具有自反性，意味著 `Into<T> for T` 已被實作
 ///
-/// # Implementing [`Into`] for conversions to external types in old versions of Rust
+/// # 在舊版 Rust 中為外部型別轉換實作 [`Into`]
 ///
-/// Prior to Rust 1.41, if the destination type was not part of the current crate
-/// then you couldn't implement [`From`] directly.
-/// For example, take this code:
+/// 在 Rust 1.41 之前，如果目標型別不是當前 crate 的一部分，
+/// 則無法直接實作 [`From`]。
+/// 例如，以下程式碼：
 ///
 /// ```
 /// # #![allow(non_local_definitions)]
@@ -407,8 +398,8 @@ pub const trait AsMut<T: PointeeSized>: PointeeSized {
 ///     }
 /// }
 /// ```
-/// This will fail to compile in older versions of the language because Rust's orphaning rules
-/// used to be a little bit more strict. To bypass this, you could implement [`Into`] directly:
+/// 在舊版語言中會編譯失敗，因為 Rust 的孤兒規則過去稍微更嚴格。
+/// 為了繞過這個問題，您可以直接實作 [`Into`]：
 ///
 /// ```
 /// struct Wrapper<T>(Vec<T>);
@@ -419,18 +410,17 @@ pub const trait AsMut<T: PointeeSized>: PointeeSized {
 /// }
 /// ```
 ///
-/// It is important to understand that [`Into`] does not provide a [`From`] implementation
-/// (as [`From`] does with [`Into`]). Therefore, you should always try to implement [`From`]
-/// and then fall back to [`Into`] if [`From`] can't be implemented.
+/// 重要的是要理解 [`Into`] 不提供 [`From`] 的實作
+/// （而 [`From`] 則提供 [`Into`] 的實作）。因此，您應始終嘗試實作 [`From`]，
+/// 如果無法實作 [`From`]，再退而求其次使用 [`Into`]。
 ///
 /// # Examples
 ///
-/// [`String`] implements [`Into`]`<`[`Vec`]`<`[`u8`]`>>`:
+/// [`String`] 實作了 [`Into`]`<`[`Vec`]`<`[`u8`]`>>`：
 ///
-/// In order to express that we want a generic function to take all arguments that can be
-/// converted to a specified type `T`, we can use a trait bound of [`Into`]`<T>`.
-/// For example: The function `is_hello` takes all arguments that can be converted into a
-/// [`Vec`]`<`[`u8`]`>`.
+/// 為了表達我們希望泛型函式接受所有可以轉換為指定型別 `T` 的參數，
+/// 我們可以使用 [`Into`]`<T>` 的特徵限制。
+/// 例如：函式 `is_hello` 接受所有可以轉換為 [`Vec`]`<`[`u8`]`>` 的參數。
 ///
 /// ```
 /// fn is_hello<T: Into<Vec<u8>>>(s: T) {
@@ -449,87 +439,76 @@ pub const trait AsMut<T: PointeeSized>: PointeeSized {
 #[doc(search_unbox)]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait Into<T>: Sized {
-    /// Converts this type into the (usually inferred) input type.
+    /// 將此型別轉換為（通常是推斷出的）輸入型別。
     #[must_use]
     #[stable(feature = "rust1", since = "1.0.0")]
     fn into(self) -> T;
 }
 
-/// Used to do value-to-value conversions while consuming the input value. It is the reciprocal of
-/// [`Into`].
+/// 在消耗輸入值的同時執行值到值轉換。是 [`Into`] 的倒數關係。
 ///
-/// One should always prefer implementing `From` over [`Into`]
-/// because implementing `From` automatically provides one with an implementation of [`Into`]
-/// thanks to the blanket implementation in the standard library.
+/// 應始終優先實作 `From` 而非 [`Into`]，
+/// 因為實作 `From` 會透過標準函式庫中的毯式實作自動提供 [`Into`] 的實作。
 ///
-/// Only implement [`Into`] when targeting a version prior to Rust 1.41 and converting to a type
-/// outside the current crate.
-/// `From` was not able to do these types of conversions in earlier versions because of Rust's
-/// orphaning rules.
-/// See [`Into`] for more details.
+/// 僅在目標版本早於 Rust 1.41 且轉換到當前 crate 之外的型別時才實作 [`Into`]。
+/// 由於 Rust 的孤兒規則，`From` 在早期版本中無法進行這些型別的轉換。
+/// 請參閱 [`Into`] 以了解更多詳情。
 ///
-/// Prefer using [`Into`] over [`From`] when specifying trait bounds on a generic function
-/// to ensure that types that only implement [`Into`] can be used as well.
+/// 在為泛型函式指定特徵限制時，優先使用 [`Into`] 而非 [`From`]，
+/// 以確保只實作了 [`Into`] 的型別也可以使用。
 ///
-/// The `From` trait is also very useful when performing error handling. When constructing a function
-/// that is capable of failing, the return type will generally be of the form `Result<T, E>`.
-/// `From` simplifies error handling by allowing a function to return a single error type
-/// that encapsulates multiple error types. See the "Examples" section and [the book][book] for more
-/// details.
+/// `From` 特徵在執行錯誤處理時也非常有用。在建構可能失敗的函式時，
+/// 回傳型別通常為 `Result<T, E>` 的形式。
+/// `From` 透過允許函式回傳一個封裝多種錯誤型別的單一錯誤型別，
+/// 簡化了錯誤處理。請參閱「範例」部分和[書籍][book]以了解更多詳情。
 ///
-/// **Note: This trait must not fail**. The `From` trait is intended for perfect conversions.
-/// If the conversion can fail or is not perfect, use [`TryFrom`].
+/// **注意：此特徵不得失敗**。`From` 特徵用於完美轉換。
+/// 如果轉換可能失敗或不完美，請使用 [`TryFrom`]。
 ///
-/// # Generic Implementations
+/// # 泛型實作
 ///
-/// - `From<T> for U` implies [`Into`]`<U> for T`
-/// - `From` is reflexive, which means that `From<T> for T` is implemented
+/// - `From<T> for U` 隱含 [`Into`]`<U> for T`
+/// - `From` 具有自反性，意味著 `From<T> for T` 已被實作
 ///
-/// # When to implement `From`
+/// # 何時實作 `From`
 ///
-/// While there's no technical restrictions on which conversions can be done using
-/// a `From` implementation, the general expectation is that the conversions
-/// should typically be restricted as follows:
+/// 雖然對使用 `From` 實作可以進行哪些轉換沒有技術限制，
+/// 但一般期望轉換通常應限制如下：
 ///
-/// * The conversion is *infallible*: if the conversion can fail, use [`TryFrom`]
-///   instead; don't provide a `From` impl that panics.
+/// * 轉換是*不可失敗的*：如果轉換可能失敗，請改用 [`TryFrom`]；
+///   不要提供會 panic 的 `From` 實作。
 ///
-/// * The conversion is *lossless*: semantically, it should not lose or discard
-///   information. For example, `i32: From<u16>` exists, where the original
-///   value can be recovered using `u16: TryFrom<i32>`.  And `String: From<&str>`
-///   exists, where you can get something equivalent to the original value via
-///   `Deref`.  But `From` cannot be used to convert from `u32` to `u16`, since
-///   that cannot succeed in a lossless way.  (There's some wiggle room here for
-///   information not considered semantically relevant.  For example,
-///   `Box<[T]>: From<Vec<T>>` exists even though it might not preserve capacity,
-///   like how two vectors can be equal despite differing capacities.)
+/// * 轉換是*無損的*：從語義上講，它不應丟失或捨棄資訊。
+///   例如，`i32: From<u16>` 存在，其中原始值可以使用 `u16: TryFrom<i32>` 恢復。
+///   `String: From<&str>` 存在，其中您可以透過 `Deref` 獲得等效於原始值的東西。
+///   但 `From` 無法用於從 `u32` 轉換為 `u16`，因為這種轉換無法以無損的方式成功。
+///   （對於不被認為在語義上相關的資訊，這裡有一些彈性空間。例如，
+///   `Box<[T]>: From<Vec<T>>` 存在，儘管它可能不保留容量，
+///   就像兩個向量儘管容量不同但可以相等一樣。）
 ///
-/// * The conversion is *value-preserving*: the conceptual kind and meaning of
-///   the resulting value is the same, even though the Rust type and technical
-///   representation might be different.  For example `-1_i8 as u8` is *lossless*,
-///   since `as` casting back can recover the original value, but that conversion
-///   is *not* available via `From` because `-1` and `255` are different conceptual
-///   values (despite being identical bit patterns technically).  But
-///   `f32: From<i16>` *is* available because `1_i16` and `1.0_f32` are conceptually
-///   the same real number (despite having very different bit patterns technically).
-///   `String: From<char>` is available because they're both *text*, but
-///   `String: From<u32>` is *not* available, since `1` (a number) and `"1"`
-///   (text) are too different.  (Converting values to text is instead covered
-///   by the [`Display`](crate::fmt::Display) trait.)
+/// * 轉換是*保值的*：結果值的概念種類和含義是相同的，
+///   即使 Rust 型別和技術表示可能不同。例如 `-1_i8 as u8` 是*無損的*，
+///   因為透過 `as` 轉換回去可以恢復原始值，但該轉換*不*透過 `From` 提供，
+///   因為 `-1` 和 `255` 在概念上是不同的值（儘管在技術上位元模式相同）。
+///   但 `f32: From<i16>` *是*可用的，因為 `1_i16` 和 `1.0_f32` 在概念上
+///   是相同的實數（儘管在技術上位元模式非常不同）。
+///   `String: From<char>` 可用，因為它們都是*文字*，但
+///   `String: From<u32>` *不*可用，因為 `1`（數字）和 `"1"`
+///   （文字）差異太大。（將值轉換為文字改由
+///   [`Display`](crate::fmt::Display) 特徵負責。）
 ///
-/// * The conversion is *obvious*: it's the only reasonable conversion between
-///   the two types.  Otherwise it's better to have it be a named method or
-///   constructor, like how [`str::as_bytes`] is a method and how integers have
-///   methods like [`u32::from_ne_bytes`], [`u32::from_le_bytes`], and
-///   [`u32::from_be_bytes`], none of which are `From` implementations.  Whereas
-///   there's only one reasonable way to wrap an [`Ipv6Addr`](crate::net::Ipv6Addr)
-///   into an [`IpAddr`](crate::net::IpAddr), thus `IpAddr: From<Ipv6Addr>` exists.
+/// * 轉換是*顯而易見的*：它是兩種型別之間唯一合理的轉換。
+///   否則最好將其作為具名方法或建構子，就像 [`str::as_bytes`] 是一個方法，
+///   以及整數具有 [`u32::from_ne_bytes`]、[`u32::from_le_bytes`] 和
+///   [`u32::from_be_bytes`] 等方法，這些都不是 `From` 實作。
+///   而將 [`Ipv6Addr`](crate::net::Ipv6Addr) 包裝到 [`IpAddr`](crate::net::IpAddr)
+///   中只有一種合理的方式，因此 `IpAddr: From<Ipv6Addr>` 存在。
 ///
 /// # Examples
 ///
-/// [`String`] implements `From<&str>`:
+/// [`String`] 實作了 `From<&str>`：
 ///
-/// An explicit conversion from a `&str` to a String is done as follows:
+/// 從 `&str` 到 String 的明確轉換如下進行：
 ///
 /// ```
 /// let string = "hello".to_string();
@@ -538,11 +517,10 @@ pub const trait Into<T>: Sized {
 /// assert_eq!(string, other_string);
 /// ```
 ///
-/// While performing error handling it is often useful to implement `From` for your own error type.
-/// By converting underlying error types to our own custom error type that encapsulates the
-/// underlying error type, we can return a single error type without losing information on the
-/// underlying cause. The '?' operator automatically converts the underlying error type to our
-/// custom error type with `From::from`.
+/// 在執行錯誤處理時，為自己的錯誤型別實作 `From` 通常很有用。
+/// 透過將底層錯誤型別轉換為封裝底層錯誤型別的自訂錯誤型別，
+/// 我們可以回傳單一錯誤型別而不丟失底層原因的資訊。
+/// '?' 運算子透過 `From::from` 自動將底層錯誤型別轉換為自訂錯誤型別。
 ///
 /// ```
 /// use std::fs;
@@ -585,70 +563,60 @@ pub const trait Into<T>: Sized {
 #[doc(search_unbox)]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait From<T>: Sized {
-    /// Converts to this type from the input type.
+    /// 從輸入型別轉換為此型別。
     #[rustc_diagnostic_item = "from_fn"]
     #[must_use]
     #[stable(feature = "rust1", since = "1.0.0")]
     fn from(value: T) -> Self;
 }
 
-/// An attempted conversion that consumes `self`, which may or may not be
-/// expensive.
+/// 消耗 `self` 的嘗試性轉換，可能昂貴也可能不昂貴。
 ///
-/// Library authors should usually not directly implement this trait,
-/// but should prefer implementing the [`TryFrom`] trait, which offers
-/// greater flexibility and provides an equivalent `TryInto`
-/// implementation for free, thanks to a blanket implementation in the
-/// standard library. For more information on this, see the
-/// documentation for [`Into`].
+/// 函式庫作者通常不應直接實作此特徵，
+/// 而應優先實作 [`TryFrom`] 特徵，後者提供更大的靈活性，
+/// 並透過標準函式庫中的毯式實作免費提供等效的 `TryInto` 實作。
+/// 有關詳細資訊，請參閱 [`Into`] 的文件。
 ///
-/// Prefer using [`TryInto`] over [`TryFrom`] when specifying trait bounds on a generic function
-/// to ensure that types that only implement [`TryInto`] can be used as well.
+/// 在為泛型函式指定特徵限制時，優先使用 [`TryInto`] 而非 [`TryFrom`]，
+/// 以確保只實作了 [`TryInto`] 的型別也可以使用。
 ///
-/// # Implementing `TryInto`
+/// # 實作 `TryInto`
 ///
-/// This suffers the same restrictions and reasoning as implementing
-/// [`Into`], see there for details.
+/// 這與實作 [`Into`] 面臨相同的限制和理由，詳情請參閱那裡。
 #[rustc_diagnostic_item = "TryInto"]
 #[stable(feature = "try_from", since = "1.34.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait TryInto<T>: Sized {
-    /// The type returned in the event of a conversion error.
+    /// 轉換錯誤時回傳的型別。
     #[stable(feature = "try_from", since = "1.34.0")]
     type Error;
 
-    /// Performs the conversion.
+    /// 執行轉換。
     #[stable(feature = "try_from", since = "1.34.0")]
     fn try_into(self) -> Result<T, Self::Error>;
 }
 
-/// Simple and safe type conversions that may fail in a controlled
-/// way under some circumstances. It is the reciprocal of [`TryInto`].
+/// 在某些情況下可能以受控方式失敗的簡單且安全的型別轉換。
+/// 是 [`TryInto`] 的倒數關係。
 ///
-/// This is useful when you are doing a type conversion that may
-/// trivially succeed but may also need special handling.
-/// For example, there is no way to convert an [`i64`] into an [`i32`]
-/// using the [`From`] trait, because an [`i64`] may contain a value
-/// that an [`i32`] cannot represent and so the conversion would lose data.
-/// This might be handled by truncating the [`i64`] to an [`i32`] or by
-/// simply returning [`i32::MAX`], or by some other method.  The [`From`]
-/// trait is intended for perfect conversions, so the `TryFrom` trait
-/// informs the programmer when a type conversion could go bad and lets
-/// them decide how to handle it.
+/// 當您進行可能輕易成功但也可能需要特殊處理的型別轉換時，這很有用。
+/// 例如，沒有辦法使用 [`From`] 特徵將 [`i64`] 轉換為 [`i32`]，
+/// 因為 [`i64`] 可能包含 [`i32`] 無法表示的值，因此轉換會丟失資料。
+/// 這可以透過截斷 [`i64`] 為 [`i32`] 或直接回傳 [`i32::MAX`] 或其他方法來處理。
+/// [`From`] 特徵用於完美轉換，因此 `TryFrom` 特徵會在型別轉換可能出錯時
+/// 通知程式設計師，讓他們決定如何處理。
 ///
-/// # Generic Implementations
+/// # 泛型實作
 ///
-/// - `TryFrom<T> for U` implies [`TryInto`]`<U> for T`
-/// - [`try_from`] is reflexive, which means that `TryFrom<T> for T`
-/// is implemented and cannot fail -- the associated `Error` type for
-/// calling `T::try_from()` on a value of type `T` is [`Infallible`].
-/// When the [`!`] type is stabilized [`Infallible`] and [`!`] will be
-/// equivalent.
+/// - `TryFrom<T> for U` 隱含 [`TryInto`]`<U> for T`
+/// - [`try_from`] 具有自反性，意味著 `TryFrom<T> for T` 已被實作且不能失敗——
+///   對型別 `T` 的值呼叫 `T::try_from()` 的關聯 `Error` 型別是 [`Infallible`]。
+///   當 [`!`] 型別穩定時，[`Infallible`] 和 [`!`] 將是等效的。
 ///
-/// Prefer using [`TryInto`] over [`TryFrom`] when specifying trait bounds on a generic function
-/// to ensure that types that only implement [`TryInto`] can be used as well.
+/// 在為泛型函式指定特徵限制時，優先使用 [`TryInto`] 而非 [`TryFrom`]，
+/// 以確保只實作了 [`TryInto`] 的型別也可以使用。
 ///
-/// `TryFrom<T>` can be implemented as follows:
+/// `TryFrom<T>` 可以如下實作：
 ///
 /// ```
 /// struct GreaterThanZero(i32);
@@ -668,7 +636,7 @@ pub const trait TryInto<T>: Sized {
 ///
 /// # Examples
 ///
-/// As described, [`i32`] implements `TryFrom<`[`i64`]`>`:
+/// 如上所述，[`i32`] 實作了 `TryFrom<`[`i64`]`>`：
 ///
 /// ```
 /// let big_number = 1_000_000_000_000i64;
@@ -692,11 +660,11 @@ pub const trait TryInto<T>: Sized {
 #[stable(feature = "try_from", since = "1.34.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 pub const trait TryFrom<T>: Sized {
-    /// The type returned in the event of a conversion error.
+    /// 轉換錯誤時回傳的型別。
     #[stable(feature = "try_from", since = "1.34.0")]
     type Error;
 
-    /// Performs the conversion.
+    /// 執行轉換。
     #[stable(feature = "try_from", since = "1.34.0")]
     #[rustc_diagnostic_item = "try_from_fn"]
     fn try_from(value: T) -> Result<Self, Self::Error>;
@@ -768,10 +736,9 @@ impl<T, U> const Into<U> for T
 where
     U: [const] From<T>,
 {
-    /// Calls `U::from(self)`.
+    /// 呼叫 `U::from(self)`。
     ///
-    /// That is, this conversion is whatever the implementation of
-    /// <code>[From]&lt;T&gt; for U</code> chooses to do.
+    /// 也就是說，此轉換是 <code>[From]&lt;T&gt; for U</code> 的實作所選擇執行的任何操作。
     #[inline]
     #[track_caller]
     fn into(self) -> U {
@@ -783,16 +750,16 @@ where
 #[stable(feature = "rust1", since = "1.0.0")]
 #[rustc_const_unstable(feature = "const_convert", issue = "143773")]
 impl<T> const From<T> for T {
-    /// Returns the argument unchanged.
+    /// 回傳參數本身，不做任何更改。
     #[inline(always)]
     fn from(t: T) -> T {
         t
     }
 }
 
-/// **Stability note:** This impl does not yet exist, but we are
-/// "reserving space" to add it in the future. See
-/// [rust-lang/rust#64715][#64715] for details.
+/// **穩定性說明：** 此實作尚不存在，但我們正在
+/// 「預留空間」以便在未來新增它。詳情請參閱
+/// [rust-lang/rust#64715][#64715]。
 ///
 /// [#64715]: https://github.com/rust-lang/rust/issues/64715
 #[stable(feature = "convert_infallible", since = "1.34.0")]
@@ -880,14 +847,14 @@ impl const AsMut<str> for str {
 // THE NO-ERROR ERROR TYPE
 ////////////////////////////////////////////////////////////////////////////////
 
-/// The error type for errors that can never happen.
+/// 永遠不會發生的錯誤的錯誤型別。
 ///
-/// Since this enum has no variant, a value of this type can never actually exist.
-/// This can be useful for generic APIs that use [`Result`] and parameterize the error type,
-/// to indicate that the result is always [`Ok`].
+/// 由於此列舉沒有變體，此型別的值實際上永遠不會存在。
+/// 這對於使用 [`Result`] 並參數化錯誤型別的泛型 API 很有用，
+/// 用於表示結果始終是 [`Ok`]。
 ///
-/// For example, the [`TryFrom`] trait (conversion that returns a [`Result`])
-/// has a blanket implementation for all types where a reverse [`Into`] implementation exists.
+/// 例如，[`TryFrom`] 特徵（回傳 [`Result`] 的轉換）
+/// 對所有存在反向 [`Into`] 實作的型別都有毯式實作。
 ///
 /// ```ignore (illustrates std code, duplicating the impl in a doctest would be an error)
 /// impl<T, U> TryFrom<U> for T where U: Into<T> {
@@ -899,21 +866,20 @@ impl const AsMut<str> for str {
 /// }
 /// ```
 ///
-/// # Future compatibility
+/// # 未來相容性
 ///
-/// This enum has the same role as [the `!` “never” type][never],
-/// which is unstable in this version of Rust.
-/// When `!` is stabilized, we plan to make `Infallible` a type alias to it:
+/// 此列舉與[`!` 「never」型別][never]具有相同的角色，
+/// 後者在此版本的 Rust 中是不穩定的。
+/// 當 `!` 穩定後，我們計劃將 `Infallible` 改為其型別別名：
 ///
 /// ```ignore (illustrates future std change)
 /// pub type Infallible = !;
 /// ```
 ///
-/// … and eventually deprecate `Infallible`.
+/// ……並最終棄用 `Infallible`。
 ///
-/// However there is one case where `!` syntax can be used
-/// before `!` is stabilized as a full-fledged type: in the position of a function’s return type.
-/// Specifically, it is possible to have implementations for two different function pointer types:
+/// 但是，有一種情況下在 `!` 作為成熟型別穩定之前可以使用 `!` 語法：
+/// 在函式回傳型別的位置。具體來說，可以為兩種不同的函式指標型別提供實作：
 ///
 /// ```
 /// trait MyTrait {}
@@ -921,10 +887,10 @@ impl const AsMut<str> for str {
 /// impl MyTrait for fn() -> std::convert::Infallible {}
 /// ```
 ///
-/// With `Infallible` being an enum, this code is valid.
-/// However when `Infallible` becomes an alias for the never type,
-/// the two `impl`s will start to overlap
-/// and therefore will be disallowed by the language’s trait coherence rules.
+/// 由於 `Infallible` 是列舉，此程式碼是有效的。
+/// 但是當 `Infallible` 成為 never 型別的別名時，
+/// 兩個 `impl` 將開始重疊，
+/// 因此將被語言的特徵一致性規則所禁止。
 #[stable(feature = "convert_infallible", since = "1.34.0")]
 #[derive(Copy)]
 pub enum Infallible {}

@@ -1,12 +1,11 @@
 //! impl bool {}
 
 impl bool {
-    /// Returns `Some(t)` if the `bool` is [`true`](../std/keyword.true.html),
-    /// or `None` otherwise.
+    /// 若 `bool` 為 [`true`](../std/keyword.true.html)，則回傳 `Some(t)`，
+    /// 否則回傳 `None`。
     ///
-    /// Arguments passed to `then_some` are eagerly evaluated; if you are
-    /// passing the result of a function call, it is recommended to use
-    /// [`then`], which is lazily evaluated.
+    /// 傳遞給 `then_some` 的參數是立即求值的；若你傳遞的是
+    /// 函數呼叫的結果，建議使用 [`then`]，它是惰性求值的。
     ///
     /// [`then`]: bool::then
     ///
@@ -34,8 +33,8 @@ impl bool {
         if self { Some(t) } else { None }
     }
 
-    /// Returns `Some(f())` if the `bool` is [`true`](../std/keyword.true.html),
-    /// or `None` otherwise.
+    /// 若 `bool` 為 [`true`](../std/keyword.true.html)，則回傳 `Some(f())`，
+    /// 否則回傳 `None`。
     ///
     /// # Examples
     ///
@@ -62,12 +61,11 @@ impl bool {
         if self { Some(f()) } else { None }
     }
 
-    /// Returns `Ok(())` if the `bool` is [`true`](../std/keyword.true.html),
-    /// or `Err(err)` otherwise.
+    /// 若 `bool` 為 [`true`](../std/keyword.true.html)，則回傳 `Ok(())`，
+    /// 否則回傳 `Err(err)`。
     ///
-    /// Arguments passed to `ok_or` are eagerly evaluated; if you are
-    /// passing the result of a function call, it is recommended to use
-    /// [`ok_or_else`], which is lazily evaluated.
+    /// 傳遞給 `ok_or` 的參數是立即求值的；若你傳遞的是
+    /// 函數呼叫的結果，建議使用 [`ok_or_else`]，它是惰性求值的。
     ///
     /// [`ok_or_else`]: bool::ok_or_else
     ///
@@ -99,8 +97,8 @@ impl bool {
         if self { Ok(()) } else { Err(err) }
     }
 
-    /// Returns `Ok(())` if the `bool` is [`true`](../std/keyword.true.html),
-    /// or `Err(f())` otherwise.
+    /// 若 `bool` 為 [`true`](../std/keyword.true.html)，則回傳 `Ok(())`，
+    /// 否則回傳 `Err(f())`。
     ///
     /// # Examples
     ///

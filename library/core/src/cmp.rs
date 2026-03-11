@@ -1,24 +1,18 @@
-//! Utilities for comparing and ordering values.
+//! 比較與排序值的工具。
 //!
-//! This module contains various tools for comparing and ordering values. In
-//! summary:
+//! 本模組包含各種用於比較和排序值的工具。摘要如下：
 //!
-//! * [`PartialEq<Rhs>`] overloads the `==` and `!=` operators. In cases where
-//!   `Rhs` (the right hand side's type) is `Self`, this trait corresponds to a
-//!   partial equivalence relation.
-//! * [`Eq`] indicates that the overloaded `==` operator corresponds to an
-//!   equivalence relation.
-//! * [`Ord`] and [`PartialOrd`] are traits that allow you to define total and
-//!   partial orderings between values, respectively. Implementing them overloads
-//!   the `<`, `<=`, `>`, and `>=` operators.
-//! * [`Ordering`] is an enum returned by the main functions of [`Ord`] and
-//!   [`PartialOrd`], and describes an ordering of two values (less, equal, or
-//!   greater).
-//! * [`Reverse`] is a struct that allows you to easily reverse an ordering.
-//! * [`max`] and [`min`] are functions that build off of [`Ord`] and allow you
-//!   to find the maximum or minimum of two values.
+//! * [`PartialEq<Rhs>`] 多載 `==` 和 `!=` 運算子。當 `Rhs`（右側型別）為 `Self` 時，
+//!   此特徵對應於部分等價關係。
+//! * [`Eq`] 表示多載的 `==` 運算子對應於等價關係。
+//! * [`Ord`] 和 [`PartialOrd`] 是允許你分別定義值之間全序和偏序的特徵。
+//!   實作它們會多載 `<`、`<=`、`>` 和 `>=` 運算子。
+//! * [`Ordering`] 是由 [`Ord`] 和 [`PartialOrd`] 主要函式回傳的列舉，
+//!   描述兩個值的排序關係（小於、等於或大於）。
+//! * [`Reverse`] 是一個可讓你輕鬆反轉排序的結構體。
+//! * [`max`] 和 [`min`] 是建立在 [`Ord`] 之上的函式，允許你找出兩個值中的最大值或最小值。
 //!
-//! For more details, see the respective documentation of each item in the list.
+//! 更多詳情請參閱清單中各項目的說明文件。
 //!
 //! [`max`]: Ord::max
 //! [`min`]: Ord::min
@@ -32,84 +26,69 @@ use self::Ordering::*;
 use crate::marker::{Destruct, PointeeSized};
 use crate::ops::ControlFlow;
 
-/// Trait for comparisons using the equality operator.
+/// 使用相等運算子進行比較的特徵。
 ///
-/// Implementing this trait for types provides the `==` and `!=` operators for
-/// those types.
+/// 為型別實作此特徵可提供 `==` 和 `!=` 運算子。
 ///
-/// `x.eq(y)` can also be written `x == y`, and `x.ne(y)` can be written `x != y`.
-/// We use the easier-to-read infix notation in the remainder of this documentation.
+/// `x.eq(y)` 也可寫成 `x == y`，`x.ne(y)` 也可寫成 `x != y`。
+/// 本文件其餘部分使用較易閱讀的中綴表示法。
 ///
-/// This trait allows for comparisons using the equality operator, for types
-/// that do not have a full equivalence relation. For example, in floating point
-/// numbers `NaN != NaN`, so floating point types implement `PartialEq` but not
-/// [`trait@Eq`]. Formally speaking, when `Rhs == Self`, this trait corresponds
-/// to a [partial equivalence relation].
+/// 此特徵允許對沒有完整等價關係的型別使用相等運算子進行比較。例如，在浮點數中
+/// `NaN != NaN`，因此浮點型別實作 `PartialEq` 但不實作 [`trait@Eq`]。
+/// 正式而言，當 `Rhs == Self` 時，此特徵對應於[部分等價關係][partial equivalence relation]。
 ///
 /// [partial equivalence relation]: https://en.wikipedia.org/wiki/Partial_equivalence_relation
 ///
-/// Implementations must ensure that `eq` and `ne` are consistent with each other:
+/// 實作必須確保 `eq` 和 `ne` 彼此一致：
 ///
-/// - `a != b` if and only if `!(a == b)`.
+/// - `a != b` 若且唯若 `!(a == b)`。
 ///
-/// The default implementation of `ne` provides this consistency and is almost
-/// always sufficient. It should not be overridden without very good reason.
+/// `ne` 的預設實作提供了這種一致性，幾乎總是足夠的。除非有非常充分的理由，否則不應覆寫它。
 ///
-/// If [`PartialOrd`] or [`Ord`] are also implemented for `Self` and `Rhs`, their methods must also
-/// be consistent with `PartialEq` (see the documentation of those traits for the exact
-/// requirements). It's easy to accidentally make them disagree by deriving some of the traits and
-/// manually implementing others.
+/// 如果 [`PartialOrd`] 或 [`Ord`] 也為 `Self` 和 `Rhs` 實作，它們的方法也必須與
+/// `PartialEq` 保持一致（請參閱這些特徵的文件以了解確切要求）。
+/// 通過 derive 某些特徵並手動實作其他特徵，很容易意外造成不一致。
 ///
-/// The equality relation `==` must satisfy the following conditions
-/// (for all `a`, `b`, `c` of type `A`, `B`, `C`):
+/// 等價關係 `==` 必須滿足以下條件（對於所有型別 `A`、`B`、`C` 的 `a`、`b`、`c`）：
 ///
-/// - **Symmetry**: if `A: PartialEq<B>` and `B: PartialEq<A>`, then **`a == b`
-///   implies `b == a`**; and
+/// - **對稱性**：如果 `A: PartialEq<B>` 且 `B: PartialEq<A>`，則 **`a == b` 蘊含 `b == a`**；以及
 ///
-/// - **Transitivity**: if `A: PartialEq<B>` and `B: PartialEq<C>` and `A:
-///   PartialEq<C>`, then **`a == b` and `b == c` implies `a == c`**.
-///   This must also work for longer chains, such as when `A: PartialEq<B>`, `B: PartialEq<C>`,
-///   `C: PartialEq<D>`, and `A: PartialEq<D>` all exist.
+/// - **傳遞性**：如果 `A: PartialEq<B>` 且 `B: PartialEq<C>` 且 `A: PartialEq<C>`，
+///   則 **`a == b` 且 `b == c` 蘊含 `a == c`**。
+///   這也必須適用於更長的鏈，例如當 `A: PartialEq<B>`、`B: PartialEq<C>`、
+///   `C: PartialEq<D>` 和 `A: PartialEq<D>` 都存在時。
 ///
-/// Note that the `B: PartialEq<A>` (symmetric) and `A: PartialEq<C>`
-/// (transitive) impls are not forced to exist, but these requirements apply
-/// whenever they do exist.
+/// 注意，`B: PartialEq<A>`（對稱）和 `A: PartialEq<C>`（傳遞）的 impl
+/// 並非強制要求存在，但這些要求在它們存在時適用。
 ///
-/// Violating these requirements is a logic error. The behavior resulting from a logic error is not
-/// specified, but users of the trait must ensure that such logic errors do *not* result in
-/// undefined behavior. This means that `unsafe` code **must not** rely on the correctness of these
-/// methods.
+/// 違反這些要求是邏輯錯誤。邏輯錯誤導致的行為未定義，但特徵的使用者必須確保此類邏輯錯誤
+/// *不會*導致未定義行為。這意味著 `unsafe` 程式碼**不得**依賴這些方法的正確性。
 ///
-/// ## Cross-crate considerations
+/// ## 跨 crate 的考量
 ///
-/// Upholding the requirements stated above can become tricky when one crate implements `PartialEq`
-/// for a type of another crate (i.e., to allow comparing one of its own types with a type from the
-/// standard library). The recommendation is to never implement this trait for a foreign type. In
-/// other words, such a crate should do `impl PartialEq<ForeignType> for LocalType`, but it should
-/// *not* do `impl PartialEq<LocalType> for ForeignType`.
+/// 當一個 crate 為另一個 crate 的型別實作 `PartialEq` 時（即允許將自己的型別與標準庫中的
+/// 型別進行比較），遵守上述要求可能會變得棘手。建議永遠不要為外部型別實作此特徵。
+/// 換句話說，此類 crate 應該做 `impl PartialEq<ForeignType> for LocalType`，
+/// 但**不應**做 `impl PartialEq<LocalType> for ForeignType`。
 ///
-/// This avoids the problem of transitive chains that criss-cross crate boundaries: for all local
-/// types `T`, you may assume that no other crate will add `impl`s that allow comparing `T == U`. In
-/// other words, if other crates add `impl`s that allow building longer transitive chains `U1 == ...
-/// == T == V1 == ...`, then all the types that appear to the right of `T` must be types that the
-/// crate defining `T` already knows about. This rules out transitive chains where downstream crates
-/// can add new `impl`s that "stitch together" comparisons of foreign types in ways that violate
-/// transitivity.
+/// 這避免了跨越 crate 邊界的傳遞鏈問題：對於所有本地型別 `T`，你可以假設沒有其他 crate
+/// 會添加允許比較 `T == U` 的 impl。換句話說，如果其他 crate 添加了允許建立更長傳遞鏈
+/// `U1 == ... == T == V1 == ...` 的 impl，則出現在 `T` 右側的所有型別必須是定義 `T` 的
+/// crate 已知的型別。這排除了下游 crate 可以添加新的 impl 來「拼接」違反傳遞性的外部型別
+/// 比較的傳遞鏈。
 ///
-/// Not having such foreign `impl`s also avoids forward compatibility issues where one crate adding
-/// more `PartialEq` implementations can cause build failures in downstream crates.
+/// 沒有此類外部 impl 也避免了向前相容性問題，即一個 crate 添加更多 `PartialEq` 實作可能
+/// 導致下游 crate 建構失敗。
 ///
-/// ## Derivable
+/// ## 可派生
 ///
-/// This trait can be used with `#[derive]`. When `derive`d on structs, two
-/// instances are equal if all fields are equal, and not equal if any fields
-/// are not equal. When `derive`d on enums, two instances are equal if they
-/// are the same variant and all fields are equal.
+/// 此特徵可以與 `#[derive]` 一起使用。當在結構體上 `derive` 時，如果所有欄位相等則兩個
+/// 實例相等，如果任何欄位不相等則不相等。當在列舉上 `derive` 時，如果兩個實例是相同的
+/// 變體且所有欄位相等，則它們相等。
 ///
-/// ## How can I implement `PartialEq`?
+/// ## 如何實作 `PartialEq`？
 ///
-/// An example implementation for a domain in which two books are considered
-/// the same book if their ISBN matches, even if the formats differ:
+/// 以下是一個範例，其中兩本書如果 ISBN 匹配則視為同一本書，即使格式不同：
 ///
 /// ```
 /// enum BookFormat {
@@ -137,10 +116,9 @@ use crate::ops::ControlFlow;
 /// assert!(b1 != b3);
 /// ```
 ///
-/// ## How can I compare two different types?
+/// ## 如何比較兩種不同型別？
 ///
-/// The type you can compare with is controlled by `PartialEq`'s type parameter.
-/// For example, let's tweak our previous code a bit:
+/// 可比較的型別由 `PartialEq` 的型別參數控制。例如，讓我們稍微調整之前的程式碼：
 ///
 /// ```
 /// // The derive implements <BookFormat> == <BookFormat> comparisons
@@ -176,16 +154,12 @@ use crate::ops::ControlFlow;
 /// assert!(BookFormat::Ebook != b1);
 /// ```
 ///
-/// By changing `impl PartialEq for Book` to `impl PartialEq<BookFormat> for Book`,
-/// we allow `BookFormat`s to be compared with `Book`s.
+/// 通過將 `impl PartialEq for Book` 改為 `impl PartialEq<BookFormat> for Book`，
+/// 我們允許 `BookFormat` 與 `Book` 進行比較。
 ///
-/// A comparison like the one above, which ignores some fields of the struct,
-/// can be dangerous. It can easily lead to an unintended violation of the
-/// requirements for a partial equivalence relation. For example, if we kept
-/// the above implementation of `PartialEq<Book>` for `BookFormat` and added an
-/// implementation of `PartialEq<Book>` for `Book` (either via a `#[derive]` or
-/// via the manual implementation from the first example) then the result would
-/// violate transitivity:
+/// 像上面那樣忽略結構體某些欄位的比較可能很危險。它很容易導致意外違反部分等價關係的要求。
+/// 例如，如果我們保留上面 `BookFormat` 的 `PartialEq<Book>` 實作，並為 `Book` 添加
+/// `PartialEq<Book>` 的實作（通過 `#[derive]` 或第一個範例中的手動實作），則結果將違反傳遞性：
 ///
 /// ```should_panic
 /// #[derive(PartialEq)]
@@ -249,14 +223,13 @@ use crate::ops::ControlFlow;
 #[rustc_diagnostic_item = "PartialEq"]
 #[rustc_const_unstable(feature = "const_cmp", issue = "143800")]
 pub const trait PartialEq<Rhs: PointeeSized = Self>: PointeeSized {
-    /// Tests for `self` and `other` values to be equal, and is used by `==`.
+    /// 測試 `self` 和 `other` 的值是否相等，由 `==` 使用。
     #[must_use]
     #[stable(feature = "rust1", since = "1.0.0")]
     #[rustc_diagnostic_item = "cmp_partialeq_eq"]
     fn eq(&self, other: &Rhs) -> bool;
 
-    /// Tests for `!=`. The default implementation is almost always sufficient,
-    /// and should not be overridden without very good reason.
+    /// 測試 `!=`。預設實作幾乎總是足夠的，除非有非常充分的理由，否則不應覆寫。
     #[inline]
     #[must_use]
     #[stable(feature = "rust1", since = "1.0.0")]
@@ -266,8 +239,8 @@ pub const trait PartialEq<Rhs: PointeeSized = Self>: PointeeSized {
     }
 }
 
-/// Derive macro generating an impl of the trait [`PartialEq`].
-/// The behavior of this macro is described in detail [here](PartialEq#derivable).
+/// 產生 [`PartialEq`] 特徵 impl 的 derive 巨集。
+/// 此巨集的行為在[這裡](PartialEq#derivable)有詳細說明。
 #[rustc_builtin_macro]
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[allow_internal_unstable(core_intrinsics, structural_match)]
@@ -275,40 +248,33 @@ pub macro PartialEq($item:item) {
     /* compiler built-in */
 }
 
-/// Trait for comparisons corresponding to [equivalence relations](
-/// https://en.wikipedia.org/wiki/Equivalence_relation).
+/// 對應於[等價關係](https://en.wikipedia.org/wiki/Equivalence_relation)的比較特徵。
 ///
-/// The primary difference to [`PartialEq`] is the additional requirement for reflexivity. A type
-/// that implements [`PartialEq`] guarantees that for all `a`, `b` and `c`:
+/// 與 [`PartialEq`] 的主要差異是多了自反性要求。實作 [`PartialEq`] 的型別保證對所有 `a`、`b` 和 `c`：
 ///
-/// - symmetric: `a == b` implies `b == a` and `a != b` implies `!(a == b)`
-/// - transitive: `a == b` and `b == c` implies `a == c`
+/// - 對稱性：`a == b` 蘊含 `b == a`，且 `a != b` 蘊含 `!(a == b)`
+/// - 傳遞性：`a == b` 且 `b == c` 蘊含 `a == c`
 ///
-/// `Eq`, which builds on top of [`PartialEq`] also implies:
+/// 建立在 [`PartialEq`] 之上的 `Eq` 還蘊含：
 ///
-/// - reflexive: `a == a`
+/// - 自反性：`a == a`
 ///
-/// This property cannot be checked by the compiler, and therefore `Eq` is a trait without methods.
+/// 此屬性無法由編譯器檢查，因此 `Eq` 是一個沒有方法的特徵。
 ///
-/// Violating this property is a logic error. The behavior resulting from a logic error is not
-/// specified, but users of the trait must ensure that such logic errors do *not* result in
-/// undefined behavior. This means that `unsafe` code **must not** rely on the correctness of these
-/// methods.
+/// 違反此屬性是邏輯錯誤。邏輯錯誤導致的行為未定義，但特徵的使用者必須確保此類邏輯錯誤
+/// *不會*導致未定義行為。這意味著 `unsafe` 程式碼**不得**依賴這些方法的正確性。
 ///
-/// Floating point types such as [`f32`] and [`f64`] implement only [`PartialEq`] but *not* `Eq`
-/// because `NaN` != `NaN`.
+/// [`f32`] 和 [`f64`] 等浮點型別只實作 [`PartialEq`] 而*不*實作 `Eq`，因為 `NaN` != `NaN`。
 ///
-/// ## Derivable
+/// ## 可派生
 ///
-/// This trait can be used with `#[derive]`. When `derive`d, because `Eq` has no extra methods, it
-/// is only informing the compiler that this is an equivalence relation rather than a partial
-/// equivalence relation. Note that the `derive` strategy requires all fields are `Eq`, which isn't
-/// always desired.
+/// 此特徵可以與 `#[derive]` 一起使用。當 `derive` 時，因為 `Eq` 沒有額外的方法，
+/// 它只是告知編譯器這是一個等價關係而非部分等價關係。注意，`derive` 策略要求所有欄位都是
+/// `Eq`，這並非總是所需的。
 ///
-/// ## How can I implement `Eq`?
+/// ## 如何實作 `Eq`？
 ///
-/// If you cannot use the `derive` strategy, specify that your type implements `Eq`, which has no
-/// extra methods:
+/// 如果無法使用 `derive` 策略，請指定你的型別實作 `Eq`，它沒有額外的方法：
 ///
 /// ```
 /// enum BookFormat {
@@ -348,7 +314,7 @@ pub const trait Eq: [const] PartialEq<Self> + PointeeSized {
     fn assert_receiver_is_total_eq(&self) {}
 }
 
-/// Derive macro generating an impl of the trait [`Eq`].
+/// 產生 [`Eq`] 特徵 impl 的 derive 巨集。
 #[rustc_builtin_macro]
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[allow_internal_unstable(core_intrinsics, derive_eq_internals, structural_match)]
@@ -372,7 +338,7 @@ pub struct AssertParamIsEq<T: Eq + PointeeSized> {
     _field: crate::marker::PhantomData<T>,
 }
 
-/// An `Ordering` is the result of a comparison between two values.
+/// `Ordering` 是比較兩個值的結果。
 ///
 /// # Examples
 ///
@@ -394,13 +360,13 @@ pub struct AssertParamIsEq<T: Eq + PointeeSized> {
 #[lang = "Ordering"]
 #[repr(i8)]
 pub enum Ordering {
-    /// An ordering where a compared value is less than another.
+    /// 比較值小於另一個值的排序。
     #[stable(feature = "rust1", since = "1.0.0")]
     Less = -1,
-    /// An ordering where a compared value is equal to another.
+    /// 比較值等於另一個值的排序。
     #[stable(feature = "rust1", since = "1.0.0")]
     Equal = 0,
-    /// An ordering where a compared value is greater than another.
+    /// 比較值大於另一個值的排序。
     #[stable(feature = "rust1", since = "1.0.0")]
     Greater = 1,
 }
@@ -412,7 +378,7 @@ impl Ordering {
         crate::intrinsics::discriminant_value(&self)
     }
 
-    /// Returns `true` if the ordering is the `Equal` variant.
+    /// 若排序為 `Equal` 變體則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -435,7 +401,7 @@ impl Ordering {
         self.as_raw() == 0
     }
 
-    /// Returns `true` if the ordering is not the `Equal` variant.
+    /// 若排序不是 `Equal` 變體則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -454,7 +420,7 @@ impl Ordering {
         self.as_raw() != 0
     }
 
-    /// Returns `true` if the ordering is the `Less` variant.
+    /// 若排序為 `Less` 變體則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -473,7 +439,7 @@ impl Ordering {
         self.as_raw() < 0
     }
 
-    /// Returns `true` if the ordering is the `Greater` variant.
+    /// 若排序為 `Greater` 變體則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -492,7 +458,7 @@ impl Ordering {
         self.as_raw() > 0
     }
 
-    /// Returns `true` if the ordering is either the `Less` or `Equal` variant.
+    /// 若排序為 `Less` 或 `Equal` 變體則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -511,7 +477,7 @@ impl Ordering {
         self.as_raw() <= 0
     }
 
-    /// Returns `true` if the ordering is either the `Greater` or `Equal` variant.
+    /// 若排序為 `Greater` 或 `Equal` 變體則回傳 `true`。
     ///
     /// # Examples
     ///
@@ -530,15 +496,15 @@ impl Ordering {
         self.as_raw() >= 0
     }
 
-    /// Reverses the `Ordering`.
+    /// 反轉 `Ordering`。
     ///
-    /// * `Less` becomes `Greater`.
-    /// * `Greater` becomes `Less`.
-    /// * `Equal` becomes `Equal`.
+    /// * `Less` 變為 `Greater`。
+    /// * `Greater` 變為 `Less`。
+    /// * `Equal` 變為 `Equal`。
     ///
     /// # Examples
     ///
-    /// Basic behavior:
+    /// 基本行為：
     ///
     /// ```
     /// use std::cmp::Ordering;
@@ -548,7 +514,7 @@ impl Ordering {
     /// assert_eq!(Ordering::Greater.reverse(), Ordering::Less);
     /// ```
     ///
-    /// This method can be used to reverse a comparison:
+    /// 此方法可用於反轉比較：
     ///
     /// ```
     /// let data: &mut [_] = &mut [2, 10, 5, 8];
@@ -571,9 +537,9 @@ impl Ordering {
         }
     }
 
-    /// Chains two orderings.
+    /// 串聯兩個排序。
     ///
-    /// Returns `self` when it's not `Equal`. Otherwise returns `other`.
+    /// 當 `self` 不是 `Equal` 時回傳 `self`，否則回傳 `other`。
     ///
     /// # Examples
     ///
@@ -609,10 +575,9 @@ impl Ordering {
         }
     }
 
-    /// Chains the ordering with the given function.
+    /// 以給定函式串聯排序。
     ///
-    /// Returns `self` when it's not `Equal`. Otherwise calls `f` and returns
-    /// the result.
+    /// 當 `self` 不是 `Equal` 時回傳 `self`，否則呼叫 `f` 並回傳結果。
     ///
     /// # Examples
     ///
@@ -652,10 +617,9 @@ impl Ordering {
     }
 }
 
-/// A helper struct for reverse ordering.
+/// 用於反轉排序的輔助結構體。
 ///
-/// This struct is a helper to be used with functions like [`Vec::sort_by_key`] and
-/// can be used to reverse order a part of a key.
+/// 此結構體是與 [`Vec::sort_by_key`] 等函式一起使用的輔助工具，可用於反轉鍵的一部分的排序。
 ///
 /// [`Vec::sort_by_key`]: ../../std/vec/struct.Vec.html#method.sort_by_key
 ///
@@ -722,47 +686,40 @@ impl<T: Clone> Clone for Reverse<T> {
     }
 }
 
-/// Trait for types that form a [total order](https://en.wikipedia.org/wiki/Total_order).
+/// 形成[全序](https://en.wikipedia.org/wiki/Total_order)的型別特徵。
 ///
-/// Implementations must be consistent with the [`PartialOrd`] implementation, and ensure `max`,
-/// `min`, and `clamp` are consistent with `cmp`:
+/// 實作必須與 [`PartialOrd`] 實作一致，並確保 `max`、`min` 和 `clamp` 與 `cmp` 一致：
 ///
-/// - `partial_cmp(a, b) == Some(cmp(a, b))`.
-/// - `max(a, b) == max_by(a, b, cmp)` (ensured by the default implementation).
-/// - `min(a, b) == min_by(a, b, cmp)` (ensured by the default implementation).
-/// - For `a.clamp(min, max)`, see the [method docs](#method.clamp) (ensured by the default
-///   implementation).
+/// - `partial_cmp(a, b) == Some(cmp(a, b))`。
+/// - `max(a, b) == max_by(a, b, cmp)`（由預設實作確保）。
+/// - `min(a, b) == min_by(a, b, cmp)`（由預設實作確保）。
+/// - 對於 `a.clamp(min, max)`，請參閱[方法文件](#method.clamp)（由預設實作確保）。
 ///
-/// Violating these requirements is a logic error. The behavior resulting from a logic error is not
-/// specified, but users of the trait must ensure that such logic errors do *not* result in
-/// undefined behavior. This means that `unsafe` code **must not** rely on the correctness of these
-/// methods.
+/// 違反這些要求是邏輯錯誤。邏輯錯誤導致的行為未定義，但特徵的使用者必須確保此類邏輯錯誤
+/// *不會*導致未定義行為。這意味著 `unsafe` 程式碼**不得**依賴這些方法的正確性。
 ///
-/// ## Corollaries
+/// ## 推論
 ///
-/// From the above and the requirements of `PartialOrd`, it follows that for all `a`, `b` and `c`:
+/// 從上述要求和 `PartialOrd` 的要求可以推論，對所有 `a`、`b` 和 `c`：
 ///
-/// - exactly one of `a < b`, `a == b` or `a > b` is true; and
-/// - `<` is transitive: `a < b` and `b < c` implies `a < c`. The same must hold for both `==` and
-///   `>`.
+/// - `a < b`、`a == b` 或 `a > b` 三者中恰好一個為真；且
+/// - `<` 具有傳遞性：`a < b` 且 `b < c` 蘊含 `a < c`。`==` 和 `>` 也必須如此。
 ///
-/// Mathematically speaking, the `<` operator defines a strict [weak order]. In cases where `==`
-/// conforms to mathematical equality, it also defines a strict [total order].
+/// 數學上，`<` 運算子定義了一個嚴格的[弱序][weak order]。當 `==` 符合數學等式時，
+/// 它也定義了一個嚴格的[全序][total order]。
 ///
 /// [weak order]: https://en.wikipedia.org/wiki/Weak_ordering
 /// [total order]: https://en.wikipedia.org/wiki/Total_order
 ///
-/// ## Derivable
+/// ## 可派生
 ///
-/// This trait can be used with `#[derive]`.
+/// 此特徵可以與 `#[derive]` 一起使用。
 ///
-/// When `derive`d on structs, it will produce a
-/// [lexicographic](https://en.wikipedia.org/wiki/Lexicographic_order) ordering based on the
-/// top-to-bottom declaration order of the struct's members.
+/// 當在結構體上 `derive` 時，它將基於結構體成員的從上到下宣告順序產生
+/// [字典序](https://en.wikipedia.org/wiki/Lexicographic_order)排序。
 ///
-/// When `derive`d on enums, variants are ordered primarily by their discriminants. Secondarily,
-/// they are ordered by their fields. By default, the discriminant is smallest for variants at the
-/// top, and largest for variants at the bottom. Here's an example:
+/// 當在列舉上 `derive` 時，變體首先按其判別值排序，其次按欄位排序。
+/// 預設情況下，頂部的變體判別值最小，底部的最大。以下是一個範例：
 ///
 /// ```
 /// #[derive(PartialEq, Eq, PartialOrd, Ord)]
@@ -774,7 +731,7 @@ impl<T: Clone> Clone for Reverse<T> {
 /// assert!(E::Top < E::Bottom);
 /// ```
 ///
-/// However, manually setting the discriminants can override this default behavior:
+/// 然而，手動設定判別值可以覆寫此預設行為：
 ///
 /// ```
 /// #[derive(PartialEq, Eq, PartialOrd, Ord)]
@@ -786,31 +743,27 @@ impl<T: Clone> Clone for Reverse<T> {
 /// assert!(E::Bottom < E::Top);
 /// ```
 ///
-/// ## Lexicographical comparison
+/// ## 字典序比較
 ///
-/// Lexicographical comparison is an operation with the following properties:
-///  - Two sequences are compared element by element.
-///  - The first mismatching element defines which sequence is lexicographically less or greater
-///    than the other.
-///  - If one sequence is a prefix of another, the shorter sequence is lexicographically less than
-///    the other.
-///  - If two sequences have equivalent elements and are of the same length, then the sequences are
-///    lexicographically equal.
-///  - An empty sequence is lexicographically less than any non-empty sequence.
-///  - Two empty sequences are lexicographically equal.
+/// 字典序比較是具有以下屬性的操作：
+///  - 逐元素比較兩個序列。
+///  - 第一個不匹配的元素定義哪個序列在字典序上小於或大於另一個。
+///  - 如果一個序列是另一個的前綴，則較短的序列在字典序上小於另一個。
+///  - 如果兩個序列具有等價的元素且長度相同，則這兩個序列在字典序上相等。
+///  - 空序列在字典序上小於任何非空序列。
+///  - 兩個空序列在字典序上相等。
 ///
-/// ## How can I implement `Ord`?
+/// ## 如何實作 `Ord`？
 ///
-/// `Ord` requires that the type also be [`PartialOrd`], [`PartialEq`], and [`Eq`].
+/// `Ord` 要求型別也實作 [`PartialOrd`]、[`PartialEq`] 和 [`Eq`]。
 ///
-/// Because `Ord` implies a stronger ordering relationship than [`PartialOrd`], and both `Ord` and
-/// [`PartialOrd`] must agree, you must choose how to implement `Ord` **first**. You can choose to
-/// derive it, or implement it manually. If you derive it, you should derive all four traits. If you
-/// implement it manually, you should manually implement all four traits, based on the
-/// implementation of `Ord`.
+/// 因為 `Ord` 蘊含比 [`PartialOrd`] 更強的排序關係，且 `Ord` 和 [`PartialOrd`] 必須一致，
+/// 你必須**先**選擇如何實作 `Ord`。你可以選擇 derive 它，或手動實作它。
+/// 如果你 derive 它，應該 derive 所有四個特徵。如果你手動實作，應該基於 `Ord` 的實作
+/// 手動實作所有四個特徵。
 ///
-/// Here's an example where you want to define the `Character` comparison by `health` and
-/// `experience` only, disregarding the field `mana`:
+/// 以下是一個範例，你希望僅按 `health` 和 `experience` 定義 `Character` 比較，
+/// 忽略欄位 `mana`：
 ///
 /// ```
 /// use std::cmp::Ordering;
@@ -844,10 +797,9 @@ impl<T: Clone> Clone for Reverse<T> {
 /// impl Eq for Character {}
 /// ```
 ///
-/// If all you need is to `slice::sort` a type by a field value, it can be simpler to use
-/// `slice::sort_by_key`.
+/// 如果你只需要按欄位值對型別進行 `slice::sort`，使用 `slice::sort_by_key` 可能更簡單。
 ///
-/// ## Examples of incorrect `Ord` implementations
+/// ## 錯誤的 `Ord` 實作範例
 ///
 /// ```
 /// use std::cmp::Ordering;
@@ -959,8 +911,7 @@ impl<T: Clone> Clone for Reverse<T> {
 /// assert_eq!((a < c) as u8 + (c < a) as u8, 2);
 /// ```
 ///
-/// The documentation of [`PartialOrd`] contains further examples, for example it's wrong for
-/// [`PartialOrd`] and [`PartialEq`] to disagree.
+/// [`PartialOrd`] 的文件包含更多範例，例如 [`PartialOrd`] 和 [`PartialEq`] 不一致是錯誤的。
 ///
 /// [`cmp`]: Ord::cmp
 #[doc(alias = "<")]
@@ -971,10 +922,9 @@ impl<T: Clone> Clone for Reverse<T> {
 #[rustc_diagnostic_item = "Ord"]
 #[rustc_const_unstable(feature = "const_cmp", issue = "143800")]
 pub const trait Ord: [const] Eq + [const] PartialOrd<Self> + PointeeSized {
-    /// This method returns an [`Ordering`] between `self` and `other`.
+    /// 此方法回傳 `self` 和 `other` 之間的 [`Ordering`]。
     ///
-    /// By convention, `self.cmp(&other)` returns the ordering matching the expression
-    /// `self <operator> other` if true.
+    /// 按慣例，若運算式 `self <operator> other` 為真，`self.cmp(&other)` 回傳對應的排序。
     ///
     /// # Examples
     ///
@@ -990,9 +940,9 @@ pub const trait Ord: [const] Eq + [const] PartialOrd<Self> + PointeeSized {
     #[rustc_diagnostic_item = "ord_cmp_method"]
     fn cmp(&self, other: &Self) -> Ordering;
 
-    /// Compares and returns the maximum of two values.
+    /// 比較並回傳兩個值中的最大值。
     ///
-    /// Returns the second argument if the comparison determines them to be equal.
+    /// 若比較結果確定兩個值相等，則回傳第二個參數。
     ///
     /// # Examples
     ///
@@ -1029,9 +979,9 @@ pub const trait Ord: [const] Eq + [const] PartialOrd<Self> + PointeeSized {
         if other < self { self } else { other }
     }
 
-    /// Compares and returns the minimum of two values.
+    /// 比較並回傳兩個值中的最小值。
     ///
-    /// Returns the first argument if the comparison determines them to be equal.
+    /// 若比較結果確定兩個值相等，則回傳第一個參數。
     ///
     /// # Examples
     ///
@@ -1068,14 +1018,14 @@ pub const trait Ord: [const] Eq + [const] PartialOrd<Self> + PointeeSized {
         if other < self { other } else { self }
     }
 
-    /// Restrict a value to a certain interval.
+    /// 將值限制在特定區間內。
     ///
-    /// Returns `max` if `self` is greater than `max`, and `min` if `self` is
-    /// less than `min`. Otherwise this returns `self`.
+    /// 若 `self` 大於 `max` 則回傳 `max`，若 `self` 小於 `min` 則回傳 `min`，
+    /// 否則回傳 `self`。
     ///
     /// # Panics
     ///
-    /// Panics if `min > max`.
+    /// 若 `min > max` 則 panic。
     ///
     /// # Examples
     ///
@@ -1102,8 +1052,8 @@ pub const trait Ord: [const] Eq + [const] PartialOrd<Self> + PointeeSized {
     }
 }
 
-/// Derive macro generating an impl of the trait [`Ord`].
-/// The behavior of this macro is described in detail [here](Ord#derivable).
+/// 產生 [`Ord`] 特徵 impl 的 derive 巨集。
+/// 此巨集的行為在[這裡](Ord#derivable)有詳細說明。
 #[rustc_builtin_macro]
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[allow_internal_unstable(core_intrinsics)]
@@ -1111,100 +1061,87 @@ pub macro Ord($item:item) {
     /* compiler built-in */
 }
 
-/// Trait for types that form a [partial order](https://en.wikipedia.org/wiki/Partial_order).
+/// 形成[偏序](https://en.wikipedia.org/wiki/Partial_order)的型別特徵。
 ///
-/// The `lt`, `le`, `gt`, and `ge` methods of this trait can be called using the `<`, `<=`, `>`, and
-/// `>=` operators, respectively.
+/// 此特徵的 `lt`、`le`、`gt` 和 `ge` 方法可分別使用 `<`、`<=`、`>`  和 `>=` 運算子呼叫。
 ///
-/// This trait should **only** contain the comparison logic for a type **if one plans on only
-/// implementing `PartialOrd` but not [`Ord`]**. Otherwise the comparison logic should be in [`Ord`]
-/// and this trait implemented with `Some(self.cmp(other))`.
+/// 此特徵**僅**應在**計劃只實作 `PartialOrd` 而不實作 [`Ord`]** 的型別中包含比較邏輯。
+/// 否則比較邏輯應放在 [`Ord`] 中，並以 `Some(self.cmp(other))` 實作此特徵。
 ///
-/// The methods of this trait must be consistent with each other and with those of [`PartialEq`].
-/// The following conditions must hold:
+/// 此特徵的方法必須彼此一致，並與 [`PartialEq`] 的方法一致。
+/// 以下條件必須成立：
 ///
-/// 1. `a == b` if and only if `partial_cmp(a, b) == Some(Equal)`.
-/// 2. `a < b` if and only if `partial_cmp(a, b) == Some(Less)`
-/// 3. `a > b` if and only if `partial_cmp(a, b) == Some(Greater)`
-/// 4. `a <= b` if and only if `a < b || a == b`
-/// 5. `a >= b` if and only if `a > b || a == b`
-/// 6. `a != b` if and only if `!(a == b)`.
+/// 1. `a == b` 若且唯若 `partial_cmp(a, b) == Some(Equal)`。
+/// 2. `a < b` 若且唯若 `partial_cmp(a, b) == Some(Less)`
+/// 3. `a > b` 若且唯若 `partial_cmp(a, b) == Some(Greater)`
+/// 4. `a <= b` 若且唯若 `a < b || a == b`
+/// 5. `a >= b` 若且唯若 `a > b || a == b`
+/// 6. `a != b` 若且唯若 `!(a == b)`。
 ///
-/// Conditions 2–5 above are ensured by the default implementation. Condition 6 is already ensured
-/// by [`PartialEq`].
+/// 上述條件 2–5 由預設實作確保。條件 6 已由 [`PartialEq`] 確保。
 ///
-/// If [`Ord`] is also implemented for `Self` and `Rhs`, it must also be consistent with
-/// `partial_cmp` (see the documentation of that trait for the exact requirements). It's easy to
-/// accidentally make them disagree by deriving some of the traits and manually implementing others.
+/// 如果 [`Ord`] 也為 `Self` 和 `Rhs` 實作，它也必須與 `partial_cmp` 一致
+/// （請參閱該特徵的文件以了解確切要求）。通過 derive 某些特徵並手動實作其他特徵，
+/// 很容易意外造成不一致。
 ///
-/// The comparison relations must satisfy the following conditions (for all `a`, `b`, `c` of type
-/// `A`, `B`, `C`):
+/// 比較關係必須滿足以下條件（對於型別 `A`、`B`、`C` 的所有 `a`、`b`、`c`）：
 ///
-/// - **Transitivity**: if `A: PartialOrd<B>` and `B: PartialOrd<C>` and `A: PartialOrd<C>`, then `a
-///   < b` and `b < c` implies `a < c`. The same must hold for both `==` and `>`. This must also
-///   work for longer chains, such as when `A: PartialOrd<B>`, `B: PartialOrd<C>`, `C:
-///   PartialOrd<D>`, and `A: PartialOrd<D>` all exist.
-/// - **Duality**: if `A: PartialOrd<B>` and `B: PartialOrd<A>`, then `a < b` if and only if `b >
-///   a`.
+/// - **傳遞性**：若 `A: PartialOrd<B>` 且 `B: PartialOrd<C>` 且 `A: PartialOrd<C>`，
+///   則 `a < b` 且 `b < c` 蘊含 `a < c`。`==` 和 `>` 也必須如此。這也必須適用於更長的鏈，
+///   例如當 `A: PartialOrd<B>`、`B: PartialOrd<C>`、`C: PartialOrd<D>` 和
+///   `A: PartialOrd<D>` 都存在時。
+/// - **對偶性**：若 `A: PartialOrd<B>` 且 `B: PartialOrd<A>`，則 `a < b` 若且唯若 `b > a`。
 ///
-/// Note that the `B: PartialOrd<A>` (dual) and `A: PartialOrd<C>` (transitive) impls are not forced
-/// to exist, but these requirements apply whenever they do exist.
+/// 注意，`B: PartialOrd<A>`（對偶）和 `A: PartialOrd<C>`（傳遞）的 impl 並非強制要求存在，
+/// 但這些要求在它們存在時適用。
 ///
-/// Violating these requirements is a logic error. The behavior resulting from a logic error is not
-/// specified, but users of the trait must ensure that such logic errors do *not* result in
-/// undefined behavior. This means that `unsafe` code **must not** rely on the correctness of these
-/// methods.
+/// 違反這些要求是邏輯錯誤。邏輯錯誤導致的行為未定義，但特徵的使用者必須確保此類邏輯錯誤
+/// *不會*導致未定義行為。這意味著 `unsafe` 程式碼**不得**依賴這些方法的正確性。
 ///
-/// ## Cross-crate considerations
+/// ## 跨 crate 的考量
 ///
-/// Upholding the requirements stated above can become tricky when one crate implements `PartialOrd`
-/// for a type of another crate (i.e., to allow comparing one of its own types with a type from the
-/// standard library). The recommendation is to never implement this trait for a foreign type. In
-/// other words, such a crate should do `impl PartialOrd<ForeignType> for LocalType`, but it should
-/// *not* do `impl PartialOrd<LocalType> for ForeignType`.
+/// 當一個 crate 為另一個 crate 的型別實作 `PartialOrd` 時（即允許將自己的型別與標準庫中的
+/// 型別進行比較），遵守上述要求可能會變得棘手。建議永遠不要為外部型別實作此特徵。
+/// 換句話說，此類 crate 應該做 `impl PartialOrd<ForeignType> for LocalType`，
+/// 但**不應**做 `impl PartialOrd<LocalType> for ForeignType`。
 ///
-/// This avoids the problem of transitive chains that criss-cross crate boundaries: for all local
-/// types `T`, you may assume that no other crate will add `impl`s that allow comparing `T < U`. In
-/// other words, if other crates add `impl`s that allow building longer transitive chains `U1 < ...
-/// < T < V1 < ...`, then all the types that appear to the right of `T` must be types that the crate
-/// defining `T` already knows about. This rules out transitive chains where downstream crates can
-/// add new `impl`s that "stitch together" comparisons of foreign types in ways that violate
-/// transitivity.
+/// 這避免了跨越 crate 邊界的傳遞鏈問題：對於所有本地型別 `T`，你可以假設沒有其他 crate
+/// 會添加允許比較 `T < U` 的 impl。換句話說，如果其他 crate 添加了允許建立更長傳遞鏈
+/// `U1 < ... < T < V1 < ...` 的 impl，則出現在 `T` 右側的所有型別必須是定義 `T` 的
+/// crate 已知的型別。這排除了下游 crate 可以添加新的 impl 來「拼接」違反傳遞性的外部型別
+/// 比較的傳遞鏈。
 ///
-/// Not having such foreign `impl`s also avoids forward compatibility issues where one crate adding
-/// more `PartialOrd` implementations can cause build failures in downstream crates.
+/// 沒有此類外部 impl 也避免了向前相容性問題，即一個 crate 添加更多 `PartialOrd` 實作可能
+/// 導致下游 crate 建構失敗。
 ///
-/// ## Corollaries
+/// ## 推論
 ///
-/// The following corollaries follow from the above requirements:
+/// 以下推論來自上述要求：
 ///
-/// - irreflexivity of `<` and `>`: `!(a < a)`, `!(a > a)`
-/// - transitivity of `>`: if `a > b` and `b > c` then `a > c`
-/// - duality of `partial_cmp`: `partial_cmp(a, b) == partial_cmp(b, a).map(Ordering::reverse)`
+/// - `<` 和 `>` 的非自反性：`!(a < a)`、`!(a > a)`
+/// - `>` 的傳遞性：若 `a > b` 且 `b > c` 則 `a > c`
+/// - `partial_cmp` 的對偶性：`partial_cmp(a, b) == partial_cmp(b, a).map(Ordering::reverse)`
 ///
-/// ## Strict and non-strict partial orders
+/// ## 嚴格和非嚴格偏序
 ///
-/// The `<` and `>` operators behave according to a *strict* partial order. However, `<=` and `>=`
-/// do **not** behave according to a *non-strict* partial order. That is because mathematically, a
-/// non-strict partial order would require reflexivity, i.e. `a <= a` would need to be true for
-/// every `a`. This isn't always the case for types that implement `PartialOrd`, for example:
+/// `<` 和 `>` 運算子按照*嚴格*偏序行為。然而，`<=` 和 `>=` **不**按照*非嚴格*偏序行為。
+/// 這是因為在數學上，非嚴格偏序要求自反性，即 `a <= a` 需對每個 `a` 為真。
+/// 對於實作 `PartialOrd` 的型別，情況並非總是如此，例如：
 ///
 /// ```
 /// let a = f64::NAN;
 /// assert_eq!(a <= a, false);
 /// ```
 ///
-/// ## Derivable
+/// ## 可派生
 ///
-/// This trait can be used with `#[derive]`.
+/// 此特徵可以與 `#[derive]` 一起使用。
 ///
-/// When `derive`d on structs, it will produce a
-/// [lexicographic](https://en.wikipedia.org/wiki/Lexicographic_order) ordering based on the
-/// top-to-bottom declaration order of the struct's members.
+/// 當在結構體上 `derive` 時，它將基於結構體成員的從上到下宣告順序產生
+/// [字典序](https://en.wikipedia.org/wiki/Lexicographic_order)排序。
 ///
-/// When `derive`d on enums, variants are primarily ordered by their discriminants. Secondarily,
-/// they are ordered by their fields. By default, the discriminant is smallest for variants at the
-/// top, and largest for variants at the bottom. Here's an example:
+/// 當在列舉上 `derive` 時，變體首先按其判別值排序，其次按欄位排序。
+/// 預設情況下，頂部的變體判別值最小，底部的最大。以下是一個範例：
 ///
 /// ```
 /// #[derive(PartialEq, PartialOrd)]
@@ -1216,7 +1153,7 @@ pub macro Ord($item:item) {
 /// assert!(E::Top < E::Bottom);
 /// ```
 ///
-/// However, manually setting the discriminants can override this default behavior:
+/// 然而，手動設定判別值可以覆寫此預設行為：
 ///
 /// ```
 /// #[derive(PartialEq, PartialOrd)]
@@ -1228,18 +1165,16 @@ pub macro Ord($item:item) {
 /// assert!(E::Bottom < E::Top);
 /// ```
 ///
-/// ## How can I implement `PartialOrd`?
+/// ## 如何實作 `PartialOrd`？
 ///
-/// `PartialOrd` only requires implementation of the [`partial_cmp`] method, with the others
-/// generated from default implementations.
+/// `PartialOrd` 只需要實作 [`partial_cmp`] 方法，其他方法由預設實作產生。
 ///
-/// However it remains possible to implement the others separately for types which do not have a
-/// total order. For example, for floating point numbers, `NaN < 0 == false` and `NaN >= 0 == false`
-/// (cf. IEEE 754-2008 section 5.11).
+/// 然而，對於沒有全序的型別，仍可以分別實作其他方法。例如，對於浮點數，
+/// `NaN < 0 == false` 且 `NaN >= 0 == false`（參見 IEEE 754-2008 第 5.11 節）。
 ///
-/// `PartialOrd` requires your type to be [`PartialEq`].
+/// `PartialOrd` 要求你的型別是 [`PartialEq`]。
 ///
-/// If your type is [`Ord`], you can implement [`partial_cmp`] by using [`cmp`]:
+/// 如果你的型別是 [`Ord`]，你可以使用 [`cmp`] 實作 [`partial_cmp`]：
 ///
 /// ```
 /// use std::cmp::Ordering;
@@ -1271,9 +1206,8 @@ pub macro Ord($item:item) {
 /// impl Eq for Person {}
 /// ```
 ///
-/// You may also find it useful to use [`partial_cmp`] on your type's fields. Here is an example of
-/// `Person` types who have a floating-point `height` field that is the only field to be used for
-/// sorting:
+/// 你也可能發現在你的型別欄位上使用 [`partial_cmp`] 很有用。以下是一個 `Person` 型別的範例，
+/// 其中浮點數 `height` 欄位是唯一用於排序的欄位：
 ///
 /// ```
 /// use std::cmp::Ordering;
@@ -1297,7 +1231,7 @@ pub macro Ord($item:item) {
 /// }
 /// ```
 ///
-/// ## Examples of incorrect `PartialOrd` implementations
+/// ## 錯誤的 `PartialOrd` 實作範例
 ///
 /// ```
 /// use std::cmp::Ordering;
@@ -1358,7 +1292,7 @@ pub macro Ord($item:item) {
 pub const trait PartialOrd<Rhs: PointeeSized = Self>:
     [const] PartialEq<Rhs> + PointeeSized
 {
-    /// This method returns an ordering between `self` and `other` values if one exists.
+    /// 此方法回傳 `self` 和 `other` 值之間的排序（若存在）。
     ///
     /// # Examples
     ///
@@ -1375,7 +1309,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
     /// assert_eq!(result, Some(Ordering::Greater));
     /// ```
     ///
-    /// When comparison is impossible:
+    /// 當比較不可能時：
     ///
     /// ```
     /// let result = f64::NAN.partial_cmp(&1.0);
@@ -1386,7 +1320,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
     #[rustc_diagnostic_item = "cmp_partialord_cmp"]
     fn partial_cmp(&self, other: &Rhs) -> Option<Ordering>;
 
-    /// Tests less than (for `self` and `other`) and is used by the `<` operator.
+    /// 測試 `self` 是否小於 `other`，由 `<` 運算子使用。
     ///
     /// # Examples
     ///
@@ -1403,8 +1337,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
         self.partial_cmp(other).is_some_and(Ordering::is_lt)
     }
 
-    /// Tests less than or equal to (for `self` and `other`) and is used by the
-    /// `<=` operator.
+    /// 測試 `self` 是否小於或等於 `other`，由 `<=` 運算子使用。
     ///
     /// # Examples
     ///
@@ -1421,8 +1354,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
         self.partial_cmp(other).is_some_and(Ordering::is_le)
     }
 
-    /// Tests greater than (for `self` and `other`) and is used by the `>`
-    /// operator.
+    /// 測試 `self` 是否大於 `other`，由 `>` 運算子使用。
     ///
     /// # Examples
     ///
@@ -1439,8 +1371,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
         self.partial_cmp(other).is_some_and(Ordering::is_gt)
     }
 
-    /// Tests greater than or equal to (for `self` and `other`) and is used by
-    /// the `>=` operator.
+    /// 測試 `self` 是否大於或等於 `other`，由 `>=` 運算子使用。
     ///
     /// # Examples
     ///
@@ -1457,13 +1388,12 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
         self.partial_cmp(other).is_some_and(Ordering::is_ge)
     }
 
-    /// If `self == other`, returns `ControlFlow::Continue(())`.
-    /// Otherwise, returns `ControlFlow::Break(self < other)`.
+    /// 若 `self == other`，回傳 `ControlFlow::Continue(())`。
+    /// 否則，回傳 `ControlFlow::Break(self < other)`。
     ///
-    /// This is useful for chaining together calls when implementing a lexical
-    /// `PartialOrd::lt`, as it allows types (like primitives) which can cheaply
-    /// check `==` and `<` separately to do rather than needing to calculate
-    /// (then optimize out) the three-way `Ordering` result.
+    /// 這對於在實作字典序 `PartialOrd::lt` 時串聯呼叫很有用，
+    /// 因為它允許可以廉價地分別檢查 `==` 和 `<` 的型別（如原始型別），
+    /// 而不需要計算（然後最佳化掉）三向 `Ordering` 結果。
     #[inline]
     // Added to improve the behaviour of tuples; not necessarily stabilization-track.
     #[unstable(feature = "partial_ord_chaining_methods", issue = "none")]
@@ -1472,7 +1402,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
         default_chaining_impl(self, other, Ordering::is_lt)
     }
 
-    /// Same as `__chaining_lt`, but for `<=` instead of `<`.
+    /// 與 `__chaining_lt` 相同，但用於 `<=` 而非 `<`。
     #[inline]
     #[unstable(feature = "partial_ord_chaining_methods", issue = "none")]
     #[doc(hidden)]
@@ -1480,7 +1410,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
         default_chaining_impl(self, other, Ordering::is_le)
     }
 
-    /// Same as `__chaining_lt`, but for `>` instead of `<`.
+    /// 與 `__chaining_lt` 相同，但用於 `>` 而非 `<`。
     #[inline]
     #[unstable(feature = "partial_ord_chaining_methods", issue = "none")]
     #[doc(hidden)]
@@ -1488,7 +1418,7 @@ pub const trait PartialOrd<Rhs: PointeeSized = Self>:
         default_chaining_impl(self, other, Ordering::is_gt)
     }
 
-    /// Same as `__chaining_lt`, but for `>=` instead of `<`.
+    /// 與 `__chaining_lt` 相同，但用於 `>=` 而非 `<`。
     #[inline]
     #[unstable(feature = "partial_ord_chaining_methods", issue = "none")]
     #[doc(hidden)]
@@ -1517,8 +1447,8 @@ where
     }
 }
 
-/// Derive macro generating an impl of the trait [`PartialOrd`].
-/// The behavior of this macro is described in detail [here](PartialOrd#derivable).
+/// 產生 [`PartialOrd`] 特徵 impl 的 derive 巨集。
+/// 此巨集的行為在[這裡](PartialOrd#derivable)有詳細說明。
 #[rustc_builtin_macro]
 #[stable(feature = "builtin_macro_prelude", since = "1.38.0")]
 #[allow_internal_unstable(core_intrinsics)]
@@ -1526,11 +1456,11 @@ pub macro PartialOrd($item:item) {
     /* compiler built-in */
 }
 
-/// Compares and returns the minimum of two values.
+/// 比較並回傳兩個值中的最小值。
 ///
-/// Returns the first argument if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳第一個參數。
 ///
-/// Internally uses an alias to [`Ord::min`].
+/// 內部使用 [`Ord::min`] 的別名。
 ///
 /// # Examples
 ///
@@ -1567,12 +1497,11 @@ pub const fn min<T: [const] Ord + [const] Destruct>(v1: T, v2: T) -> T {
     v1.min(v2)
 }
 
-/// Returns the minimum of two values with respect to the specified comparison function.
+/// 依據指定的比較函式回傳兩個值中的最小值。
 ///
-/// Returns the first argument if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳第一個參數。
 ///
-/// The parameter order is preserved when calling the `compare` function, i.e. `v1` is
-/// always passed as the first argument and `v2` as the second.
+/// 呼叫 `compare` 函式時保留參數順序，即 `v1` 總是作為第一個參數，`v2` 作為第二個參數傳遞。
 ///
 /// # Examples
 ///
@@ -1602,9 +1531,9 @@ pub const fn min_by<T: [const] Destruct, F: [const] FnOnce(&T, &T) -> Ordering>(
     if compare(&v1, &v2).is_le() { v1 } else { v2 }
 }
 
-/// Returns the element that gives the minimum value from the specified function.
+/// 回傳由指定函式給出最小值的元素。
 ///
-/// Returns the first argument if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳第一個參數。
 ///
 /// # Examples
 ///
@@ -1633,11 +1562,11 @@ where
     if f(&v2) < f(&v1) { v2 } else { v1 }
 }
 
-/// Compares and returns the maximum of two values.
+/// 比較並回傳兩個值中的最大值。
 ///
-/// Returns the second argument if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳第二個參數。
 ///
-/// Internally uses an alias to [`Ord::max`].
+/// 內部使用 [`Ord::max`] 的別名。
 ///
 /// # Examples
 ///
@@ -1674,12 +1603,11 @@ pub const fn max<T: [const] Ord + [const] Destruct>(v1: T, v2: T) -> T {
     v1.max(v2)
 }
 
-/// Returns the maximum of two values with respect to the specified comparison function.
+/// 依據指定的比較函式回傳兩個值中的最大值。
 ///
-/// Returns the second argument if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳第二個參數。
 ///
-/// The parameter order is preserved when calling the `compare` function, i.e. `v1` is
-/// always passed as the first argument and `v2` as the second.
+/// 呼叫 `compare` 函式時保留參數順序，即 `v1` 總是作為第一個參數，`v2` 作為第二個參數傳遞。
 ///
 /// # Examples
 ///
@@ -1709,9 +1637,9 @@ pub const fn max_by<T: [const] Destruct, F: [const] FnOnce(&T, &T) -> Ordering>(
     if compare(&v1, &v2).is_gt() { v1 } else { v2 }
 }
 
-/// Returns the element that gives the maximum value from the specified function.
+/// 回傳由指定函式給出最大值的元素。
 ///
-/// Returns the second argument if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳第二個參數。
 ///
 /// # Examples
 ///
@@ -1740,9 +1668,9 @@ where
     if f(&v2) < f(&v1) { v1 } else { v2 }
 }
 
-/// Compares and sorts two values, returning minimum and maximum.
+/// 比較並排序兩個值，回傳最小值和最大值。
 ///
-/// Returns `[v1, v2]` if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳 `[v1, v2]`。
 ///
 /// # Examples
 ///
@@ -1788,12 +1716,11 @@ where
     if v2 < v1 { [v2, v1] } else { [v1, v2] }
 }
 
-/// Returns minimum and maximum values with respect to the specified comparison function.
+/// 依據指定的比較函式回傳最小值和最大值。
 ///
-/// Returns `[v1, v2]` if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳 `[v1, v2]`。
 ///
-/// The parameter order is preserved when calling the `compare` function, i.e. `v1` is
-/// always passed as the first argument and `v2` as the second.
+/// 呼叫 `compare` 函式時保留參數順序，即 `v1` 總是作為第一個參數，`v2` 作為第二個參數傳遞。
 ///
 /// # Examples
 ///
@@ -1823,9 +1750,9 @@ where
     if compare(&v1, &v2).is_le() { [v1, v2] } else { [v2, v1] }
 }
 
-/// Returns minimum and maximum values with respect to the specified key function.
+/// 依據指定的鍵函式回傳最小值和最大值。
 ///
-/// Returns `[v1, v2]` if the comparison determines them to be equal.
+/// 若比較結果確定兩個值相等，則回傳 `[v1, v2]`。
 ///
 /// # Examples
 ///
