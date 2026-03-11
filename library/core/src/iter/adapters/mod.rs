@@ -61,31 +61,29 @@ pub use self::{
     scan::Scan, skip::Skip, skip_while::SkipWhile, take::Take, take_while::TakeWhile, zip::Zip,
 };
 
-/// This trait provides transitive access to source-stage in an iterator-adapter pipeline
-/// under the conditions that
-/// * the iterator source `S` itself implements `SourceIter<Source = S>`
-/// * there is a delegating implementation of this trait for each adapter in the pipeline between
-///   the source and the pipeline consumer.
+/// 此特徵在滿足以下條件時，提供對迭代器適配器管道中來源階段的傳遞存取：
+/// * 迭代器來源 `S` 本身實作了 `SourceIter<Source = S>`
+/// * 管道中介於來源與管道消費者之間的每個適配器都有委派實作此特徵。
 ///
-/// When the source is an owning iterator struct (commonly called `IntoIter`) then
-/// this can be useful for specializing [`FromIterator`] implementations or recovering the
-/// remaining elements after an iterator has been partially exhausted.
+/// 當來源是一個擁有所有權的迭代器結構（通常稱為 `IntoIter`）時，
+/// 這對於特化 [`FromIterator`][FromIterator] 實作，或在迭代器部分耗盡後
+/// 取回剩餘元素非常有用。
 ///
-/// Note that implementations do not necessarily have to provide access to the innermost
-/// source of a pipeline. A stateful intermediate adapter might eagerly evaluate a part
-/// of the pipeline and expose its internal storage as source.
+/// 請注意，實作不一定要提供對管道最內層來源的存取。
+/// 一個有狀態的中間適配器可能會預先求值管道的一部分，
+/// 並將其內部儲存作為來源暴露出來。
 ///
-/// The trait is unsafe because implementers must uphold additional safety properties.
-/// See [`as_inner`] for details.
+/// 此特徵是 unsafe 的，因為實作者必須遵守額外的安全性要求。
+/// 詳情請見 [`as_inner`][SourceIter::as_inner]。
 ///
-/// The primary use of this trait is in-place iteration. Refer to the [`vec::in_place_collect`]
-/// module documentation for more information.
+/// 此特徵的主要用途是原地迭代。請參閱 [`vec::in_place_collect`][vec::in_place_collect]
+/// 模組文件以獲取更多資訊。
 ///
 /// [`vec::in_place_collect`]: ../../../../alloc/vec/in_place_collect/index.html
 ///
-/// # Examples
+/// # 範例
 ///
-/// Retrieving a partially consumed source:
+/// 取回部分消耗的來源：
 ///
 /// ```
 /// # #![feature(inplace_iteration)]
@@ -103,52 +101,48 @@ pub use self::{
 #[doc(hidden)]
 #[rustc_specialization_trait]
 pub unsafe trait SourceIter {
-    /// A source stage in an iterator pipeline.
+    /// 迭代器管道中的來源階段。
     type Source;
 
-    /// Retrieve the source of an iterator pipeline.
+    /// 取回迭代器管道的來源。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// Implementations must return the same mutable reference for their lifetime, unless
-    /// replaced by a caller.
+    /// 實作必須在其生命週期內回傳相同的可變參考，除非被呼叫者替換。
     ///
-    /// Callers may only replace the reference when they stopped iteration and drop the
-    /// iterator pipeline after extracting the source.
+    /// 呼叫者只能在停止迭代並在提取來源後丟棄迭代器管道時才能替換參考。
     ///
-    /// This means iterator adapters can rely on the source not changing during
-    /// iteration but they cannot rely on it in their Drop implementations.
+    /// 這意味著迭代器適配器可以依賴來源在迭代期間不會改變，
+    /// 但它們在 Drop 實作中不能依賴此假設。
     ///
-    /// Implementing this method means adapters relinquish private-only access to their
-    /// source and can only rely on guarantees made based on method receiver types.
-    /// The lack of restricted access also requires that adapters must uphold the source's
-    /// public API even when they have access to its internals.
+    /// 實作此方法意味著適配器放棄了對其來源的私有存取，
+    /// 只能依賴基於方法接收者型別所做的保證。
+    /// 缺乏受限存取也要求適配器必須遵守來源的公開 API，
+    /// 即使它們能存取其內部實作。
     ///
-    /// Callers in turn must expect the source to be in any state that is consistent with
-    /// its public API since adapters sitting between it and the source have the same
-    /// access. In particular an adapter may have consumed more elements than strictly necessary.
+    /// 呼叫者反過來必須預期來源可能處於與其公開 API 一致的任何狀態，
+    /// 因為介於它與來源之間的適配器擁有相同的存取權。
+    /// 特別地，一個適配器可能消耗了比嚴格必要更多的元素。
     ///
-    /// The overall goal of these requirements is to let the consumer of a pipeline use
-    /// * whatever remains in the source after iteration has stopped
-    /// * the memory that has become unused by advancing a consuming iterator
+    /// 這些要求的整體目標是讓管道的消費者能夠使用：
+    /// * 迭代停止後來源中剩餘的任何內容
+    /// * 推進消耗性迭代器後變得未使用的記憶體
     ///
     /// [`next()`]: Iterator::next()
     unsafe fn as_inner(&mut self) -> &mut Self::Source;
 }
 
-/// An iterator adapter that produces output as long as the underlying
-/// iterator produces values where `Try::branch` says to `ControlFlow::Continue`.
+/// 一個迭代器適配器，只要底層迭代器產生的值使 `Try::branch` 回傳
+/// `ControlFlow::Continue`，就持續產生輸出。
 ///
-/// If a `ControlFlow::Break` is encountered, the iterator stops and the
-/// residual is stored.
+/// 若遇到 `ControlFlow::Break`，迭代器停止並儲存剩餘值。
 pub(crate) struct GenericShunt<'a, I, R> {
     iter: I,
     residual: &'a mut Option<R>,
 }
 
-/// Process the given iterator as if it yielded the item's `Try::Output`
-/// type instead. Any `Try::Residual`s encountered will stop the inner iterator
-/// and be propagated back to the overall result.
+/// 處理給定的迭代器，將其視為產生元素的 `Try::Output` 型別。
+/// 任何遇到的 `Try::Residual` 都會停止內部迭代器，並傳播回整體結果。
 pub(crate) fn try_process<I, T, R, F, U>(iter: I, mut f: F) -> ChangeOutputType<I::Item, U>
 where
     I: Iterator<Item: Try<Output = T, Residual = R>>,

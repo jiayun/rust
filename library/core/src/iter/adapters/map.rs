@@ -5,18 +5,19 @@ use crate::iter::{FusedIterator, InPlaceIterable, TrustedFused, TrustedLen, Unch
 use crate::num::NonZero;
 use crate::ops::Try;
 
-/// An iterator that maps the values of `iter` with `f`.
+/// 一個使用 `f` 對 `iter` 的值進行映射的迭代器。
 ///
-/// This `struct` is created by the [`map`] method on [`Iterator`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`Iterator`][Iterator] 上的 [`map`][Iterator::map] 方法建立。
+/// 詳情請參閱其文件。
 ///
 /// [`map`]: Iterator::map
 /// [`Iterator`]: trait.Iterator.html
 ///
-/// # Notes about side effects
+/// # 關於副作用的注意事項
 ///
-/// The [`map`] iterator implements [`DoubleEndedIterator`], meaning that
-/// you can also [`map`] backwards:
+/// [`map`][Iterator::map] 迭代器實作了
+/// [`DoubleEndedIterator`][DoubleEndedIterator]，
+/// 這意味著你也可以反向 [`map`][Iterator::map]：
 ///
 /// ```rust
 /// let v: Vec<i32> = [1, 2, 3].into_iter().map(|x| x + 1).rev().collect();
@@ -26,8 +27,8 @@ use crate::ops::Try;
 ///
 /// [`DoubleEndedIterator`]: trait.DoubleEndedIterator.html
 ///
-/// But if your closure has state, iterating backwards may act in a way you do
-/// not expect. Let's go through an example. First, in the forward direction:
+/// 但如果你的閉包有狀態，反向迭代的行為可能出乎意料。
+/// 讓我們來看一個例子。首先是正向迭代：
 ///
 /// ```rust
 /// let mut c = 0;
@@ -38,13 +39,13 @@ use crate::ops::Try;
 /// }
 /// ```
 ///
-/// This will print `('a', 1), ('b', 2), ('c', 3)`.
+/// 這將印出 `('a', 1), ('b', 2), ('c', 3)`。
 ///
-/// Now consider this twist where we add a call to `rev`. This version will
-/// print `('c', 1), ('b', 2), ('a', 3)`. Note that the letters are reversed,
-/// but the values of the counter still go in order. This is because `map()` is
-/// still being called lazily on each item, but we are popping items off the
-/// back of the vector now, instead of shifting them from the front.
+/// 現在考慮加入 `rev` 呼叫的變化版本。此版本將印出
+/// `('c', 1), ('b', 2), ('a', 3)`。注意字母是反向的，
+/// 但計數器的值仍然按順序遞增。這是因為 `map()` 仍然對每個
+/// 元素惰性求值，但我們現在從向量的末尾彈出元素，
+/// 而不是從前端移出。
 ///
 /// ```rust
 /// let mut c = 0;

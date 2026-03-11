@@ -3,10 +3,9 @@ use crate::iter::{TrustedLen, TrustedRandomAccess, from_fn};
 use crate::num::NonZero;
 use crate::ops::{Range, Try};
 
-/// An iterator for stepping iterators by a custom amount.
+/// 一個以自訂步長推進迭代器的迭代器。
 ///
-/// This `struct` is created by the [`step_by`] method on [`Iterator`]. See
-/// its documentation for more.
+/// 此 `struct` 由 [`Iterator`] 上的 [`step_by`] 方法建立。詳情請參閱其文件。
 ///
 /// [`step_by`]: Iterator::step_by
 /// [`Iterator`]: trait.Iterator.html
@@ -14,17 +13,14 @@ use crate::ops::{Range, Try};
 #[stable(feature = "iterator_step_by", since = "1.28.0")]
 #[derive(Clone, Debug)]
 pub struct StepBy<I> {
-    /// This field is guaranteed to be preprocessed by the specialized `SpecRangeSetup::setup`
-    /// in the constructor.
-    /// For most iterators that processing is a no-op, but for Range<{integer}> types it is lossy
-    /// which means the inner iterator cannot be returned to user code.
-    /// Additionally this type-dependent preprocessing means specialized implementations
-    /// cannot be used interchangeably.
+    /// 此欄位保證在建構子中由特化的 `SpecRangeSetup::setup` 預處理。
+    /// 對大多數迭代器而言，該處理是無操作，但對 Range<{integer}> 型別而言是有損的，
+    /// 這意味著內部迭代器無法回傳給使用者程式碼。
+    /// 此外，這種依型別的預處理意味著特化的實作不能交替使用。
     iter: I,
-    /// This field is `step - 1`, aka the correct amount to pass to `nth` when iterating.
-    /// It MUST NOT be `usize::MAX`, as `unsafe` code depends on being able to add one
-    /// without the risk of overflow.  (This is important so that length calculations
-    /// don't need to check for division-by-zero, for example.)
+    /// 此欄位為 `step - 1`，即迭代時傳給 `nth` 的正確數量。
+    /// 它絕對不能是 `usize::MAX`，因為 `unsafe` 程式碼依賴能夠加一而不溢位的能力。
+    /// （例如，這對於長度計算不需要檢查除以零非常重要。）
     step_minus_one: usize,
     first_take: bool,
 }
@@ -37,8 +33,8 @@ impl<I> StepBy<I> {
         StepBy { iter, step_minus_one: step - 1, first_take: true }
     }
 
-    /// The `step` that was originally passed to `Iterator::step_by(step)`,
-    /// aka `self.step_minus_one + 1`.
+    /// 最初傳給 `Iterator::step_by(step)` 的 `step`，
+    /// 即 `self.step_minus_one + 1`。
     #[inline]
     fn original_step(&self) -> NonZero<usize> {
         // SAFETY: By type invariant, `step_minus_one` cannot be `MAX`, which
@@ -154,16 +150,15 @@ impl<T> SpecRangeSetup<T> for T {
     }
 }
 
-/// Specialization trait to optimize `StepBy<Range<{integer}>>` iteration.
+/// 用於最佳化 `StepBy<Range<{integer}>>` 迭代的特化特徵。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// Technically this is safe to implement (look ma, no unsafe!), but in reality
-/// a lot of unsafe code relies on ranges over integers being correct.
+/// 技術上實作這個是安全的（看，沒有 unsafe！），但實際上
+/// 大量 unsafe 程式碼依賴整數範圍的正確性。
 ///
-/// For correctness *all* public StepBy methods must be specialized
-/// because `setup` drastically alters the meaning of the struct fields so that mixing
-/// different implementations would lead to incorrect results.
+/// 為了正確性，*所有*公開的 StepBy 方法都必須特化，
+/// 因為 `setup` 大幅改變了 struct 欄位的含義，混用不同實作會導致錯誤結果。
 unsafe trait StepByImpl<I> {
     type Item;
 
@@ -183,16 +178,14 @@ unsafe trait StepByImpl<I> {
         F: FnMut(Acc, Self::Item) -> Acc;
 }
 
-/// Specialization trait for double-ended iteration.
+/// 用於雙向迭代的特化特徵。
 ///
-/// See also: `StepByImpl`
+/// 另請參閱：`StepByImpl`
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The specializations must be implemented together with `StepByImpl`
-/// where applicable. I.e. if `StepBy` does support backwards iteration
-/// for a given iterator and that is specialized for forward iteration then
-/// it must also be specialized for backwards iteration.
+/// 特化必須在適用的情況下與 `StepByImpl` 一起實作。也就是說，如果 `StepBy` 確實支援
+/// 某個迭代器的反向迭代，且該迭代器的正向迭代已被特化，那麼也必須特化反向迭代。
 unsafe trait StepByBackImpl<I> {
     type Item;
 
@@ -403,21 +396,15 @@ unsafe impl<I: DoubleEndedIterator + ExactSizeIterator> StepByBackImpl<I> for St
     }
 }
 
-/// For these implementations, `SpecRangeSetup` calculates the number
-/// of iterations that will be needed and stores that in `iter.end`.
+/// 對於這些實作，`SpecRangeSetup` 計算所需的迭代次數並將其儲存在 `iter.end` 中。
 ///
-/// The various iterator implementations then rely on that to not need
-/// overflow checking, letting loops just be counted instead.
+/// 各種迭代器實作依賴此值以避免溢位檢查，讓迴圈可以僅作計數。
 ///
-/// These only work for unsigned types, and will need to be reworked
-/// if you want to use it to specialize on signed types.
+/// 這些只適用於無符號型別，如果要特化有符號型別則需要重新設計。
 ///
-/// Currently these are only implemented for integers up to `usize` due to
-/// correctness issues around `ExactSizeIterator` impls on 16bit platforms.
-/// And since `ExactSizeIterator` is a prerequisite for backwards iteration
-/// and we must consistently specialize backwards and forwards iteration
-/// that makes the situation complicated enough that it's not covered
-/// for now.
+/// 目前這些只對 `usize` 以內的整數實作，因為在 16 位元平台上 `ExactSizeIterator`
+/// 實作存在正確性問題。而且由於 `ExactSizeIterator` 是反向迭代的前提條件，
+/// 且我們必須一致地特化反向和正向迭代，這使情況足夠複雜，因此目前未涵蓋。
 macro_rules! spec_int_ranges {
     ($($t:ty)*) => ($(
 

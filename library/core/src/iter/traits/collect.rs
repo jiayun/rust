@@ -1,22 +1,20 @@
 use super::TrustedLen;
 
-/// Conversion from an [`Iterator`].
+/// 從 [`Iterator`] 進行轉換。
 ///
-/// By implementing `FromIterator` for a type, you define how it will be
-/// created from an iterator. This is common for types which describe a
-/// collection of some kind.
+/// 透過為型別實作 `FromIterator`，你定義了它將如何從迭代器建立。
+/// 這對於描述某種集合的型別來說很常見。
 ///
-/// If you want to create a collection from the contents of an iterator, the
-/// [`Iterator::collect()`] method is preferred. However, when you need to
-/// specify the container type, [`FromIterator::from_iter()`] can be more
-/// readable than using a turbofish (e.g. `::<Vec<_>>()`). See the
-/// [`Iterator::collect()`] documentation for more examples of its use.
+/// 如果你想從迭代器的內容建立集合，優先使用 [`Iterator::collect()`] 方法。
+/// 然而，當你需要指定容器型別時，[`FromIterator::from_iter()`] 比使用
+/// turbofish（例如 `::<Vec<_>>()`）更易讀。更多使用範例請參閱
+/// [`Iterator::collect()`] 的文件。
 ///
-/// See also: [`IntoIterator`].
+/// 另請參閱：[`IntoIterator`]。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// let five_fives = std::iter::repeat(5).take(5);
@@ -26,7 +24,7 @@ use super::TrustedLen;
 /// assert_eq!(v, vec![5, 5, 5, 5, 5]);
 /// ```
 ///
-/// Using [`Iterator::collect()`] to implicitly use `FromIterator`:
+/// 使用 [`Iterator::collect()`] 隱式使用 `FromIterator`：
 ///
 /// ```
 /// let five_fives = std::iter::repeat(5).take(5);
@@ -36,8 +34,7 @@ use super::TrustedLen;
 /// assert_eq!(v, vec![5, 5, 5, 5, 5]);
 /// ```
 ///
-/// Using [`FromIterator::from_iter()`] as a more readable alternative to
-/// [`Iterator::collect()`]:
+/// 使用 [`FromIterator::from_iter()`] 作為 [`Iterator::collect()`] 更易讀的替代方案：
 ///
 /// ```
 /// use std::collections::VecDeque;
@@ -47,7 +44,7 @@ use super::TrustedLen;
 /// assert_eq!(first, second);
 /// ```
 ///
-/// Implementing `FromIterator` for your type:
+/// 為你的型別實作 `FromIterator`：
 ///
 /// ```
 /// // A sample collection, that's just a wrapper over Vec<T>
@@ -132,13 +129,13 @@ use super::TrustedLen;
 )]
 #[rustc_diagnostic_item = "FromIterator"]
 pub trait FromIterator<A>: Sized {
-    /// Creates a value from an iterator.
+    /// 從迭代器建立一個值。
     ///
-    /// See the [module-level documentation] for more.
+    /// 更多詳情請參閱[模組級文件][module-level documentation]。
     ///
     /// [module-level documentation]: crate::iter
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let five_fives = std::iter::repeat(5).take(5);
@@ -152,20 +149,19 @@ pub trait FromIterator<A>: Sized {
     fn from_iter<T: IntoIterator<Item = A>>(iter: T) -> Self;
 }
 
-/// Conversion into an [`Iterator`].
+/// 轉換為 [`Iterator`]。
 ///
-/// By implementing `IntoIterator` for a type, you define how it will be
-/// converted to an iterator. This is common for types which describe a
-/// collection of some kind.
+/// 透過為型別實作 `IntoIterator`，你定義了它將如何轉換為迭代器。
+/// 這對於描述某種集合的型別來說很常見。
 ///
-/// One benefit of implementing `IntoIterator` is that your type will [work
-/// with Rust's `for` loop syntax](crate::iter#for-loops-and-intoiterator).
+/// 實作 `IntoIterator` 的一個好處是你的型別將[與 Rust 的 `for` 迴圈語法一起
+/// 運作](crate::iter#for-loops-and-intoiterator)。
 ///
-/// See also: [`FromIterator`].
+/// 另請參閱：[`FromIterator`]。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// let v = [1, 2, 3];
@@ -176,7 +172,7 @@ pub trait FromIterator<A>: Sized {
 /// assert_eq!(Some(3), iter.next());
 /// assert_eq!(None, iter.next());
 /// ```
-/// Implementing `IntoIterator` for your type:
+/// 為你的型別實作 `IntoIterator`：
 ///
 /// ```
 /// // A sample collection, that's just a wrapper over Vec<T>
@@ -219,10 +215,8 @@ pub trait FromIterator<A>: Sized {
 /// }
 /// ```
 ///
-/// It is common to use `IntoIterator` as a trait bound. This allows
-/// the input collection type to change, so long as it is still an
-/// iterator. Additional bounds can be specified by restricting on
-/// `Item`:
+/// 通常將 `IntoIterator` 用作特徵界限。這允許輸入集合型別改變，
+/// 只要它仍然是迭代器即可。可以透過限制 `Item` 來指定額外的界限：
 ///
 /// ```rust
 /// fn collect_as_strings<T>(collection: T) -> Vec<String>
@@ -280,21 +274,21 @@ pub trait FromIterator<A>: Sized {
 #[rustc_skip_during_method_dispatch(array, boxed_slice)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait IntoIterator {
-    /// The type of the elements being iterated over.
+    /// 被迭代的元素型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Item;
 
-    /// Which kind of iterator are we turning this into?
+    /// 我們要將此轉換為哪種迭代器？
     #[stable(feature = "rust1", since = "1.0.0")]
     type IntoIter: Iterator<Item = Self::Item>;
 
-    /// Creates an iterator from a value.
+    /// 從一個值建立迭代器。
     ///
-    /// See the [module-level documentation] for more.
+    /// 更多詳情請參閱[模組級文件][module-level documentation]。
     ///
     /// [module-level documentation]: crate::iter
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let v = [1, 2, 3];
@@ -321,18 +315,16 @@ impl<I: Iterator> IntoIterator for I {
     }
 }
 
-/// Extend a collection with the contents of an iterator.
+/// 用迭代器的內容擴展集合。
 ///
-/// Iterators produce a series of values, and collections can also be thought
-/// of as a series of values. The `Extend` trait bridges this gap, allowing you
-/// to extend a collection by including the contents of that iterator. When
-/// extending a collection with an already existing key, that entry is updated
-/// or, in the case of collections that permit multiple entries with equal
-/// keys, that entry is inserted.
+/// 迭代器產生一系列值，集合也可以被視為一系列值。`Extend` 特徵橋接了這個差距，
+/// 讓你透過包含該迭代器的內容來擴展集合。當用已存在的鍵擴展集合時，
+/// 該條目會被更新，或者在允許具有相等鍵的多個條目的集合的情況下，
+/// 該條目會被插入。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// // You can extend a String with some chars:
@@ -343,7 +335,7 @@ impl<I: Iterator> IntoIterator for I {
 /// assert_eq!("abc", &message[29..32]);
 /// ```
 ///
-/// Implementing `Extend`:
+/// 實作 `Extend`：
 ///
 /// ```
 /// // A sample collection, that's just a wrapper over Vec<T>
@@ -392,14 +384,14 @@ impl<I: Iterator> IntoIterator for I {
 /// ```
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait Extend<A> {
-    /// Extends a collection with the contents of an iterator.
+    /// 用迭代器的內容擴展集合。
     ///
-    /// As this is the only required method for this trait, the [trait-level] docs
-    /// contain more details.
+    /// 由於這是此特徵唯一必需的方法，[特徵級別][trait-level]文件
+    /// 包含更多詳情。
     ///
     /// [trait-level]: Extend
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // You can extend a String with some chars:
@@ -412,30 +404,31 @@ pub trait Extend<A> {
     #[stable(feature = "rust1", since = "1.0.0")]
     fn extend<T: IntoIterator<Item = A>>(&mut self, iter: T);
 
-    /// Extends a collection with exactly one element.
+    /// 用恰好一個元素擴展集合。
     #[unstable(feature = "extend_one", issue = "72631")]
     fn extend_one(&mut self, item: A) {
         self.extend(Some(item));
     }
 
-    /// Reserves capacity in a collection for the given number of additional elements.
+    /// 為集合中指定數量的額外元素預留容量。
     ///
-    /// The default implementation does nothing.
+    /// 預設實作不執行任何操作。
     #[unstable(feature = "extend_one", issue = "72631")]
     fn extend_reserve(&mut self, additional: usize) {
         let _ = additional;
     }
 
-    /// Extends a collection with one element, without checking there is enough capacity for it.
+    /// 用一個元素擴展集合，而不檢查是否有足夠的容量。
     ///
     /// # Safety
     ///
-    /// **For callers:** This must only be called when we know the collection has enough capacity
-    /// to contain the new item, for example because we previously called `extend_reserve`.
+    /// **對於呼叫者：** 只有在我們知道集合有足夠容量來容納新項目時才能呼叫此方法，
+    /// 例如因為我們之前呼叫了 `extend_reserve`。
     ///
-    /// **For implementors:** For a collection to unsafely rely on this method's safety precondition (that is,
-    /// invoke UB if they are violated), it must implement `extend_reserve` correctly. In other words,
-    /// callers may assume that if they `extend_reserve`ed enough space they can call this method.
+    /// **對於實作者：** 若集合要不安全地依賴此方法的安全前提條件（即，
+    /// 如果違反前提條件則呼叫未定義行為），它必須正確實作 `extend_reserve`。
+    /// 換句話說，呼叫者可以假設如果他們 `extend_reserve` 了足夠的空間，
+    /// 他們就可以呼叫此方法。
     // This method is for internal usage only. It is only on the trait because of specialization's limitations.
     #[unstable(feature = "extend_one_unchecked", issue = "none")]
     #[doc(hidden)]
@@ -455,19 +448,19 @@ impl Extend<()> for () {
     fn extend_one(&mut self, _item: ()) {}
 }
 
-/// This trait is implemented for tuples up to twelve items long. The `impl`s for
-/// 1- and 3- through 12-ary tuples were stabilized after 2-tuples, in 1.85.0.
+/// 此特徵為長度最多十二個項目的元組實作。1 元素及 3 到 12 元素的元組 `impl`
+/// 在 2 元素元組之後於 1.85.0 穩定化。
 #[doc(fake_variadic)] // the other implementations are below.
 #[stable(feature = "extend_for_tuple", since = "1.56.0")]
 impl<T, ExtendT> Extend<(T,)> for (ExtendT,)
 where
     ExtendT: Extend<T>,
 {
-    /// Allows to `extend` a tuple of collections that also implement `Extend`.
+    /// 允許對也實作了 `Extend` 的集合元組進行 `extend`。
     ///
-    /// See also: [`Iterator::unzip`]
+    /// 另請參閱：[`Iterator::unzip`]
     ///
-    /// # Examples
+    /// # 範例
     /// ```
     /// // Example given for a 2-tuple, but 1- through 12-tuples are supported
     /// let mut tuple = (vec![0], vec![1]);
@@ -502,11 +495,10 @@ where
     }
 }
 
-/// This implementation turns an iterator of tuples into a tuple of types which implement
-/// [`Default`] and [`Extend`].
+/// 此實作將元組的迭代器轉換為實作了 [`Default`] 和 [`Extend`] 的型別元組。
 ///
-/// This is similar to [`Iterator::unzip`], but is also composable with other [`FromIterator`]
-/// implementations:
+/// 這類似於 [`Iterator::unzip`]，但也可以與其他 [`FromIterator`]
+/// 實作組合：
 ///
 /// ```rust
 /// # fn main() -> Result<(), core::num::ParseIntError> {
@@ -535,8 +527,8 @@ where
     }
 }
 
-/// An implementation of [`extend`](Extend::extend) that calls `extend_one` or
-/// `extend_one_unchecked` for each element of the iterator.
+/// [`extend`](Extend::extend) 的一個實作，為迭代器的每個元素呼叫
+/// `extend_one` 或 `extend_one_unchecked`。
 fn default_extend<ExtendT, I, T>(collection: &mut ExtendT, iter: I)
 where
     ExtendT: Extend<T>,

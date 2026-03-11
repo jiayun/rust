@@ -1,35 +1,30 @@
-//! Composable external iteration.
+//! 可組合的外部迭代。
 //!
-//! If you've found yourself with a collection of some kind, and needed to
-//! perform an operation on the elements of said collection, you'll quickly run
-//! into 'iterators'. Iterators are heavily used in idiomatic Rust code, so
-//! it's worth becoming familiar with them.
+//! 若你曾擁有某種集合，並需要對該集合的元素執行操作，你很快就會遇到「迭代器」。
+//! 迭代器在慣用的 Rust 程式碼中被大量使用，因此值得花些時間熟悉它們。
 //!
-//! Before explaining more, let's talk about how this module is structured:
+//! 在進一步說明之前，先介紹本模組的結構：
 //!
-//! # Organization
+//! # 組織架構
 //!
-//! This module is largely organized by type:
+//! 本模組主要按型別組織：
 //!
-//! * [Traits] are the core portion: these traits define what kind of iterators
-//!   exist and what you can do with them. The methods of these traits are worth
-//!   putting some extra study time into.
-//! * [Functions] provide some helpful ways to create some basic iterators.
-//! * [Structs] are often the return types of the various methods on this
-//!   module's traits. You'll usually want to look at the method that creates
-//!   the `struct`, rather than the `struct` itself. For more detail about why,
-//!   see '[Implementing Iterator](#implementing-iterator)'.
+//! * [特徵][Traits]是核心部分：這些特徵定義了迭代器的種類以及你可以對其執行的操作。
+//!   這些特徵的方法值得額外花時間研究。
+//! * [函式][Functions]提供了一些建立基本迭代器的實用方式。
+//! * [結構體][Structs]通常是本模組特徵上各種方法的回傳型別。你通常會想查看
+//!   建立該 `struct` 的方法，而不是 `struct` 本身。關於原因的詳細說明，請參閱
+//!   「[實作迭代器](#implementing-iterator)」。
 //!
 //! [Traits]: #traits
 //! [Functions]: #functions
 //! [Structs]: #structs
 //!
-//! That's it! Let's dig into iterators.
+//! 就這些！讓我們深入了解迭代器。
 //!
 //! # Iterator
 //!
-//! The heart and soul of this module is the [`Iterator`] trait. The core of
-//! [`Iterator`] looks like this:
+//! 本模組的核心是 [`Iterator`] 特徵。[`Iterator`] 的核心如下：
 //!
 //! ```
 //! trait Iterator {
@@ -38,44 +33,39 @@
 //! }
 //! ```
 //!
-//! An iterator has a method, [`next`], which when called, returns an
-//! <code>[Option]\<Item></code>. Calling [`next`] will return [`Some(Item)`] as long as there
-//! are elements, and once they've all been exhausted, will return `None` to
-//! indicate that iteration is finished. Individual iterators may choose to
-//! resume iteration, and so calling [`next`] again may or may not eventually
-//! start returning [`Some(Item)`] again at some point (for example, see [`TryIter`]).
+//! 迭代器有一個方法 [`next`]，每次呼叫時會回傳
+//! <code>[Option]\<Item></code>。只要還有元素，呼叫 [`next`] 就會回傳 [`Some(Item)`]，
+//! 一旦全部耗盡，就會回傳 `None` 表示迭代結束。各個迭代器可以選擇繼續迭代，
+//! 因此再次呼叫 [`next`] 可能在某個時間點開始再次回傳 [`Some(Item)`]，也可能不會
+//! （例如，請參閱 [`TryIter`]）。
 //!
-//! [`Iterator`]'s full definition includes a number of other methods as well,
-//! but they are default methods, built on top of [`next`], and so you get
-//! them for free.
+//! [`Iterator`] 的完整定義還包含許多其他方法，但它們都是建立在 [`next`] 之上的
+//! 預設方法，因此你可以免費獲得這些方法。
 //!
-//! Iterators are also composable, and it's common to chain them together to do
-//! more complex forms of processing. See the [Adapters](#adapters) section
-//! below for more details.
+//! 迭代器也是可組合的，通常會將它們鏈接在一起以執行更複雜的處理形式。
+//! 請參閱下方的[適配器](#adapters)章節以取得更多詳情。
 //!
 //! [`Some(Item)`]: Some
 //! [`next`]: Iterator::next
 //! [`TryIter`]: ../../std/sync/mpsc/struct.TryIter.html
 //!
-//! # The three forms of iteration
+//! # 三種迭代形式
 //!
-//! There are three common methods which can create iterators from a collection:
+//! 有三種常見的方法可以從集合建立迭代器：
 //!
-//! * `iter()`, which iterates over `&T`.
-//! * `iter_mut()`, which iterates over `&mut T`.
-//! * `into_iter()`, which iterates over `T`.
+//! * `iter()`，迭代 `&T`。
+//! * `iter_mut()`，迭代 `&mut T`。
+//! * `into_iter()`，迭代 `T`。
 //!
-//! Various things in the standard library may implement one or more of the
-//! three, where appropriate.
+//! 標準函式庫中的各種型別可能在適當的情況下實作其中一或多種。
 //!
-//! # Implementing Iterator
+//! # 實作迭代器
 //!
-//! Creating an iterator of your own involves two steps: creating a `struct` to
-//! hold the iterator's state, and then implementing [`Iterator`] for that `struct`.
-//! This is why there are so many `struct`s in this module: there is one for
-//! each iterator and iterator adapter.
+//! 建立自己的迭代器需要兩個步驟：建立一個 `struct` 來保存迭代器的狀態，
+//! 然後為該 `struct` 實作 [`Iterator`]。這就是為什麼本模組中有這麼多 `struct`：
+//! 每個迭代器和迭代器適配器都有一個。
 //!
-//! Let's make an iterator named `Counter` which counts from `1` to `5`:
+//! 讓我們建立一個名為 `Counter` 的迭代器，從 `1` 數到 `5`：
 //!
 //! ```
 //! // First, the struct:
@@ -126,19 +116,16 @@
 //! assert_eq!(counter.next(), None);
 //! ```
 //!
-//! Calling [`next`] this way gets repetitive. Rust has a construct which can
-//! call [`next`] on your iterator, until it reaches `None`. Let's go over that
-//! next.
+//! 以這種方式反覆呼叫 [`next`] 很繁瑣。Rust 有一種構造可以呼叫迭代器的
+//! [`next`]，直到它到達 `None`。接下來讓我們看看這個。
 //!
-//! Also note that `Iterator` provides a default implementation of methods such as `nth` and `fold`
-//! which call `next` internally. However, it is also possible to write a custom implementation of
-//! methods like `nth` and `fold` if an iterator can compute them more efficiently without calling
-//! `next`.
+//! 另外請注意，`Iterator` 為 `nth` 和 `fold` 等方法提供了預設實作，
+//! 這些方法內部會呼叫 `next`。然而，如果迭代器可以在不呼叫 `next` 的情況下
+//! 更有效率地計算 `nth` 和 `fold` 等方法，也可以為它們編寫自訂實作。
 //!
-//! # `for` loops and `IntoIterator`
+//! # `for` 迴圈與 `IntoIterator`
 //!
-//! Rust's `for` loop syntax is actually sugar for iterators. Here's a basic
-//! example of `for`:
+//! Rust 的 `for` 迴圈語法實際上是迭代器的語法糖。以下是 `for` 的基本範例：
 //!
 //! ```
 //! let values = vec![1, 2, 3, 4, 5];
@@ -148,15 +135,12 @@
 //! }
 //! ```
 //!
-//! This will print the numbers one through five, each on their own line. But
-//! you'll notice something here: we never called anything on our vector to
-//! produce an iterator. What gives?
+//! 這會逐行印出一到五的數字。但你會注意到一件事：我們從未在向量上呼叫任何東西
+//! 來產生迭代器。這是怎麼回事？
 //!
-//! There's a trait in the standard library for converting something into an
-//! iterator: [`IntoIterator`]. This trait has one method, [`into_iter`],
-//! which converts the thing implementing [`IntoIterator`] into an iterator.
-//! Let's take a look at that `for` loop again, and what the compiler converts
-//! it into:
+//! 標準函式庫中有一個用於將某物轉換為迭代器的特徵：[`IntoIterator`]。
+//! 這個特徵有一個方法 [`into_iter`]，它將實作 [`IntoIterator`] 的東西轉換為迭代器。
+//! 讓我們再看看那個 `for` 迴圈，以及編譯器將其轉換成什麼：
 //!
 //! [`into_iter`]: IntoIterator::into_iter
 //!
@@ -168,7 +152,7 @@
 //! }
 //! ```
 //!
-//! Rust de-sugars this into:
+//! Rust 將其去語法糖化為：
 //!
 //! ```
 //! let values = vec![1, 2, 3, 4, 5];
@@ -188,31 +172,27 @@
 //! }
 //! ```
 //!
-//! First, we call `into_iter()` on the value. Then, we match on the iterator
-//! that returns, calling [`next`] over and over until we see a `None`. At
-//! that point, we `break` out of the loop, and we're done iterating.
+//! 首先，我們在值上呼叫 `into_iter()`。然後，我們對回傳的迭代器進行匹配，
+//! 反覆呼叫 [`next`]，直到看到 `None`。此時，我們 `break` 跳出迴圈，迭代結束。
 //!
-//! There's one more subtle bit here: the standard library contains an
-//! interesting implementation of [`IntoIterator`]:
+//! 這裡還有一個細微之處：標準函式庫包含一個有趣的 [`IntoIterator`] 實作：
 //!
 //! ```ignore (only-for-syntax-highlight)
 //! impl<I: Iterator> IntoIterator for I
 //! ```
 //!
-//! In other words, all [`Iterator`]s implement [`IntoIterator`], by just
-//! returning themselves. This means two things:
+//! 換句話說，所有 [`Iterator`] 都實作了 [`IntoIterator`]，只是回傳自身。
+//! 這意味著兩件事：
 //!
-//! 1. If you're writing an [`Iterator`], you can use it with a `for` loop.
-//! 2. If you're creating a collection, implementing [`IntoIterator`] for it
-//!    will allow your collection to be used with the `for` loop.
+//! 1. 如果你正在編寫 [`Iterator`]，你可以在 `for` 迴圈中使用它。
+//! 2. 如果你正在建立集合，為其實作 [`IntoIterator`] 將允許你的集合與
+//!    `for` 迴圈一起使用。
 //!
-//! # Iterating by reference
+//! # 以引用進行迭代
 //!
-//! Since [`into_iter()`] takes `self` by value, using a `for` loop to iterate
-//! over a collection consumes that collection. Often, you may want to iterate
-//! over a collection without consuming it. Many collections offer methods that
-//! provide iterators over references, conventionally called `iter()` and
-//! `iter_mut()` respectively:
+//! 由於 [`into_iter()`] 以值接受 `self`，使用 `for` 迴圈迭代集合會消耗該集合。
+//! 通常，你可能想要在不消耗集合的情況下進行迭代。許多集合提供了在引用上進行
+//! 迭代的方法，傳統上分別稱為 `iter()` 和 `iter_mut()`：
 //!
 //! ```
 //! let mut values = vec![41];
@@ -225,11 +205,9 @@
 //! assert_eq!(values.len(), 1); // `values` is still owned by this function.
 //! ```
 //!
-//! If a collection type `C` provides `iter()`, it usually also implements
-//! `IntoIterator` for `&C`, with an implementation that just calls `iter()`.
-//! Likewise, a collection `C` that provides `iter_mut()` generally implements
-//! `IntoIterator` for `&mut C` by delegating to `iter_mut()`. This enables a
-//! convenient shorthand:
+//! 如果集合型別 `C` 提供了 `iter()`，它通常也為 `&C` 實作了 `IntoIterator`，
+//! 其實作只是呼叫 `iter()`。同樣地，提供 `iter_mut()` 的集合 `C` 通常透過
+//! 委派給 `iter_mut()` 來為 `&mut C` 實作 `IntoIterator`。這實現了一種便捷的簡寫：
 //!
 //! ```
 //! let mut values = vec![41];
@@ -244,39 +222,35 @@
 //! assert_eq!(values.len(), 1);
 //! ```
 //!
-//! While many collections offer `iter()`, not all offer `iter_mut()`. For
-//! example, mutating the keys of a [`HashSet<T>`] could put the collection
-//! into an inconsistent state if the key hashes change, so this collection
-//! only offers `iter()`.
+//! 雖然許多集合提供 `iter()`，但並非全部都提供 `iter_mut()`。例如，修改
+//! [`HashSet<T>`] 的鍵可能會在鍵雜湊值改變時使集合進入不一致的狀態，
+//! 因此這個集合只提供 `iter()`。
 //!
 //! [`into_iter()`]: IntoIterator::into_iter
 //! [`HashSet<T>`]: ../../std/collections/struct.HashSet.html
 //!
-//! # Adapters
+//! # 適配器
 //!
-//! Functions which take an [`Iterator`] and return another [`Iterator`] are
-//! often called 'iterator adapters', as they're a form of the 'adapter
-//! pattern'.
+//! 接受 [`Iterator`] 並回傳另一個 [`Iterator`] 的函式通常被稱為「迭代器適配器」，
+//! 因為它們是「適配器模式」的一種形式。
 //!
-//! Common iterator adapters include [`map`], [`take`], and [`filter`].
-//! For more, see their documentation.
+//! 常見的迭代器適配器包括 [`map`]、[`take`] 和 [`filter`]。
+//! 更多詳情請參閱它們的文件。
 //!
-//! If an iterator adapter panics, the iterator will be in an unspecified (but
-//! memory safe) state.  This state is also not guaranteed to stay the same
-//! across versions of Rust, so you should avoid relying on the exact values
-//! returned by an iterator which panicked.
+//! 如果迭代器適配器發生 panic，迭代器將處於未指定（但記憶體安全）的狀態。
+//! 此狀態也不保證在不同版本的 Rust 之間保持相同，因此你應該避免依賴
+//! 發生 panic 的迭代器所回傳的確切值。
 //!
 //! [`map`]: Iterator::map
 //! [`take`]: Iterator::take
 //! [`filter`]: Iterator::filter
 //!
-//! # Laziness
+//! # 惰性求值
 //!
-//! Iterators (and iterator [adapters](#adapters)) are *lazy*. This means that
-//! just creating an iterator doesn't _do_ a whole lot. Nothing really happens
-//! until you call [`next`]. This is sometimes a source of confusion when
-//! creating an iterator solely for its side effects. For example, the [`map`]
-//! method calls a closure on each element it iterates over:
+//! 迭代器（及迭代器[適配器](#adapters)）是*惰性的*。這意味著僅建立迭代器
+//! 並不會_做_太多事情。在你呼叫 [`next`] 之前，什麼都不會真正發生。
+//! 當僅為了副作用而建立迭代器時，這有時會造成混淆。例如，[`map`] 方法
+//! 在迭代的每個元素上呼叫閉包：
 //!
 //! ```
 //! # #![allow(unused_must_use)]
@@ -285,16 +259,15 @@
 //! v.iter().map(|x| println!("{x}"));
 //! ```
 //!
-//! This will not print any values, as we only created an iterator, rather than
-//! using it. The compiler will warn us about this kind of behavior:
+//! 這不會印出任何值，因為我們只建立了迭代器，而沒有使用它。
+//! 編譯器會對這種行為發出警告：
 //!
 //! ```text
 //! warning: unused result that must be used: iterators are lazy and
 //! do nothing unless consumed
 //! ```
 //!
-//! The idiomatic way to write a [`map`] for its side effects is to use a
-//! `for` loop or call the [`for_each`] method:
+//! 為副作用而使用 [`map`] 的慣用方式是使用 `for` 迴圈或呼叫 [`for_each`] 方法：
 //!
 //! ```
 //! let v = vec![1, 2, 3, 4, 5];
@@ -309,22 +282,19 @@
 //! [`map`]: Iterator::map
 //! [`for_each`]: Iterator::for_each
 //!
-//! Another common way to evaluate an iterator is to use the [`collect`]
-//! method to produce a new collection.
+//! 另一種常見的求值迭代器方式是使用 [`collect`] 方法來產生新的集合。
 //!
 //! [`collect`]: Iterator::collect
 //!
-//! # Infinity
+//! # 無限性
 //!
-//! Iterators do not have to be finite. As an example, an open-ended range is
-//! an infinite iterator:
+//! 迭代器不必是有限的。舉例來說，開放式範圍是一個無限迭代器：
 //!
 //! ```
 //! let numbers = 0..;
 //! ```
 //!
-//! It is common to use the [`take`] iterator adapter to turn an infinite
-//! iterator into a finite one:
+//! 通常使用 [`take`] 迭代器適配器將無限迭代器轉換為有限迭代器：
 //!
 //! ```
 //! let numbers = 0..;
@@ -335,13 +305,11 @@
 //! }
 //! ```
 //!
-//! This will print the numbers `0` through `4`, each on their own line.
+//! 這將逐行印出 `0` 到 `4` 的數字。
 //!
-//! Bear in mind that methods on infinite iterators, even those for which a
-//! result can be determined mathematically in finite time, might not terminate.
-//! Specifically, methods such as [`min`], which in the general case require
-//! traversing every element in the iterator, are likely not to return
-//! successfully for any infinite iterators.
+//! 請記住，無限迭代器上的方法，即使是那些在數學上可以在有限時間內確定結果的方法，
+//! 也可能不會終止。特別是，像 [`min`] 這樣的方法在一般情況下需要遍歷迭代器中的
+//! 每個元素，對於任何無限迭代器都可能無法成功回傳。
 //!
 //! ```no_run
 //! let ones = std::iter::repeat(1);

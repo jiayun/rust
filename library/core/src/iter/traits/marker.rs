@@ -1,27 +1,24 @@
 use crate::iter::Step;
 use crate::num::NonZero;
 
-/// Same as FusedIterator
+/// 與 FusedIterator 相同
 ///
 /// # Safety
 ///
-/// This is used for specialization. Therefore implementations must not
-/// be lifetime-dependent.
+/// 此特徵用於特化。因此實作不得依賴於生命週期。
 #[unstable(issue = "none", feature = "trusted_fused")]
 #[doc(hidden)]
 #[rustc_specialization_trait]
 pub unsafe trait TrustedFused {}
 
-/// An iterator that always continues to yield `None` when exhausted.
+/// 耗盡後始終繼續產出 `None` 的迭代器。
 ///
-/// Calling next on a fused iterator that has returned `None` once is guaranteed
-/// to return [`None`] again. This trait should be implemented by all iterators
-/// that behave this way because it allows optimizing [`Iterator::fuse()`].
+/// 在已回傳 `None` 一次的融合迭代器上呼叫 next，保證會再次回傳 [`None`]。
+/// 所有表現出這種行為的迭代器都應該實作此特徵，因為它允許最佳化 [`Iterator::fuse()`]。
 ///
-/// Note: In general, you should not use `FusedIterator` in generic bounds if
-/// you need a fused iterator. Instead, you should just call [`Iterator::fuse()`]
-/// on the iterator. If the iterator is already fused, the additional [`Fuse`]
-/// wrapper will be a no-op with no performance penalty.
+/// 注意：一般而言，如果你需要融合的迭代器，不應在泛型界限中使用 `FusedIterator`。
+/// 相反地，你應該直接在迭代器上呼叫 [`Iterator::fuse()`]。如果迭代器已經是融合的，
+/// 額外的 [`Fuse`] 包裝器將是無操作且不帶任何效能損失。
 ///
 /// [`Fuse`]: crate::iter::Fuse
 #[stable(feature = "fused", since = "1.26.0")]
@@ -34,33 +31,29 @@ pub trait FusedIterator: Iterator {}
 #[stable(feature = "fused", since = "1.26.0")]
 impl<I: FusedIterator + ?Sized> FusedIterator for &mut I {}
 
-/// An iterator that reports an accurate length using size_hint.
+/// 使用 size_hint 回報精確長度的迭代器。
 ///
-/// The iterator reports a size hint where it is either exact
-/// (lower bound is equal to upper bound), or the upper bound is [`None`].
-/// The upper bound must only be [`None`] if the actual iterator length is
-/// larger than [`usize::MAX`]. In that case, the lower bound must be
-/// [`usize::MAX`], resulting in an [`Iterator::size_hint()`] of
-/// `(usize::MAX, None)`.
+/// 迭代器回報的大小提示是精確的（下界等於上界），或者上界為 [`None`]。
+/// 只有當實際迭代器長度大於 [`usize::MAX`] 時，上界才必須為 [`None`]。
+/// 在這種情況下，下界必須為 [`usize::MAX`]，導致 [`Iterator::size_hint()`]
+/// 為 `(usize::MAX, None)`。
 ///
-/// The iterator must produce exactly the number of elements it reported
-/// or diverge before reaching the end.
+/// 迭代器必須精確地產出它所回報的元素數量，否則在到達末尾之前發散。
 ///
-/// # When *shouldn't* an adapter be `TrustedLen`?
+/// # 何時*不應*讓適配器實作 `TrustedLen`？
 ///
-/// If an adapter makes an iterator *shorter* by a given amount, then it's
-/// usually incorrect for that adapter to implement `TrustedLen`.  The inner
-/// iterator might return more than `usize::MAX` items, but there's no way to
-/// know what `k` elements less than that will be, since the `size_hint` from
-/// the inner iterator has already saturated and lost that information.
+/// 如果適配器使迭代器*縮短*了一定數量，那麼讓該適配器實作 `TrustedLen`
+/// 通常是不正確的。內部迭代器可能回傳超過 `usize::MAX` 個項目，
+/// 但無法知道比那少 `k` 個元素是多少，因為來自內部迭代器的 `size_hint`
+/// 已經飽和並失去了該資訊。
 ///
-/// This is why [`Skip<I>`](crate::iter::Skip) isn't `TrustedLen`, even when
-/// `I` implements `TrustedLen`.
+/// 這就是為什麼 [`Skip<I>`](crate::iter::Skip) 不是 `TrustedLen`，
+/// 即使 `I` 實作了 `TrustedLen`。
 ///
 /// # Safety
 ///
-/// This trait must only be implemented when the contract is upheld. Consumers
-/// of this trait must inspect [`Iterator::size_hint()`]’s upper bound.
+/// 只有在合約被遵守的情況下才能實作此特徵。此特徵的消費者
+/// 必須檢查 [`Iterator::size_hint()`] 的上界。
 #[unstable(feature = "trusted_len", issue = "37572")]
 #[rustc_unsafe_specialization_marker]
 pub unsafe trait TrustedLen: Iterator {}
@@ -68,17 +61,15 @@ pub unsafe trait TrustedLen: Iterator {}
 #[unstable(feature = "trusted_len", issue = "37572")]
 unsafe impl<I: TrustedLen + ?Sized> TrustedLen for &mut I {}
 
-/// An iterator that when yielding an item will have taken at least one element
-/// from its underlying [`SourceIter`].
+/// 當產出一個項目時，至少會從其底層 [`SourceIter`] 取出一個元素的迭代器。
 ///
-/// Calling any method that advances the iterator, e.g.  [`next()`] or [`try_fold()`],
-/// guarantees that for each step at least one value of the iterator's underlying source
-/// has been moved out and the result of the iterator chain could be inserted
-/// in its place, assuming structural constraints of the source allow such an insertion.
-/// In other words this trait indicates that an iterator pipeline can be collected in place.
+/// 呼叫任何推進迭代器的方法，例如 [`next()`] 或 [`try_fold()`]，
+/// 保證每一步至少有一個迭代器底層來源的值被移出，且迭代器鏈的結果
+/// 可以被插入其位置，假設來源的結構約束允許這樣的插入。換句話說，
+/// 此特徵表示迭代器管道可以就地收集。
 ///
-/// The primary use of this trait is in-place iteration. Refer to the [`vec::in_place_collect`]
-/// module documentation for more information.
+/// 此特徵的主要用途是就地迭代。更多資訊請參閱 [`vec::in_place_collect`]
+/// 模組文件。
 ///
 /// [`vec::in_place_collect`]: ../../../../alloc/vec/in_place_collect/index.html
 /// [`SourceIter`]: crate::iter::SourceIter
@@ -88,29 +79,25 @@ unsafe impl<I: TrustedLen + ?Sized> TrustedLen for &mut I {}
 #[doc(hidden)]
 #[rustc_specialization_trait]
 pub unsafe trait InPlaceIterable {
-    /// The product of one-to-many item expansions that happen throughout the iterator pipeline.
-    /// E.g. [[u8; 4]; 4].iter().flatten().flatten() would have a `EXPAND_BY` of 16.
-    /// This is an upper bound, i.e. the transformations will produce at most this many items per
-    /// input. It's meant for layout calculations.
+    /// 整個迭代器管道中發生的一對多項目擴展的乘積。
+    /// 例如 [[u8; 4]; 4].iter().flatten().flatten() 的 `EXPAND_BY` 為 16。
+    /// 這是上界，即轉換每個輸入最多產出這麼多項目。它用於佈局計算。
     const EXPAND_BY: Option<NonZero<usize>>;
-    /// The product of many-to-one item reductions that happen throughout the iterator pipeline.
-    /// E.g. [u8].iter().array_chunks::<4>().array_chunks::<4>() would have a `MERGE_BY` of 16.
-    /// This is a lower bound, i.e. the transformations will consume at least this many items per
-    /// output.
+    /// 整個迭代器管道中發生的多對一項目縮減的乘積。
+    /// 例如 [u8].iter().array_chunks::<4>().array_chunks::<4>() 的 `MERGE_BY` 為 16。
+    /// 這是下界，即轉換每個輸出至少消耗這麼多項目。
     const MERGE_BY: Option<NonZero<usize>>;
 }
 
-/// A type that upholds all invariants of [`Step`].
+/// 維護 [`Step`] 所有不變量的型別。
 ///
-/// The invariants of [`Step::steps_between()`] are a superset of the invariants
-/// of [`TrustedLen`]. As such, [`TrustedLen`] is implemented for all range
-/// types with the same generic type argument.
+/// [`Step::steps_between()`] 的不變量是 [`TrustedLen`] 不變量的超集。
+/// 因此，具有相同泛型型別參數的所有範圍型別都實作了 [`TrustedLen`]。
 ///
 /// # Safety
 ///
-/// The implementation of [`Step`] for the given type must guarantee all
-/// invariants of all methods are upheld. See the [`Step`] trait's documentation
-/// for details. Consumers are free to rely on the invariants in unsafe code.
+/// 給定型別的 [`Step`] 實作必須保證所有方法的所有不變量都被維護。
+/// 詳情請參閱 [`Step`] 特徵的文件。消費者可以在不安全程式碼中自由依賴這些不變量。
 #[unstable(feature = "trusted_step", issue = "85731")]
 #[rustc_specialization_trait]
 pub unsafe trait TrustedStep: Step + Copy {}

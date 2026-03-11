@@ -2,12 +2,12 @@ use crate::iter::{FusedIterator, TrustedLen};
 use crate::num::NonZero;
 use crate::ops::Try;
 
-/// An iterator that links two iterators together, in a chain.
+/// 一個將兩個迭代器串接在一起的迭代器。
 ///
-/// This `struct` is created by [`chain`] or [`Iterator::chain`]. See their
-/// documentation for more.
+/// 此 `struct` 由 [`chain`][chain] 或 [`Iterator::chain`][Iterator::chain] 建立。
+/// 詳情請參閱其文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::iter::Chain;
@@ -38,11 +38,11 @@ impl<A, B> Chain<A, B> {
     }
 }
 
-/// Converts the arguments to iterators and links them together, in a chain.
+/// 將參數轉換為迭代器並將它們串接在一起。
 ///
-/// See the documentation of [`Iterator::chain`] for more.
+/// 詳情請參閱 [`Iterator::chain`][Iterator::chain] 的文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::iter::chain;
@@ -306,7 +306,7 @@ where
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<A: Default, B: Default> Default for Chain<A, B> {
-    /// Creates a `Chain` from the default values for `A` and `B`.
+    /// 從 `A` 和 `B` 的預設值建立一個 `Chain`。
     ///
     /// ```
     /// # use core::iter::Chain;

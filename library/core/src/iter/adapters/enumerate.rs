@@ -4,10 +4,10 @@ use crate::iter::{FusedIterator, InPlaceIterable, TrustedFused, TrustedLen};
 use crate::num::NonZero;
 use crate::ops::Try;
 
-/// An iterator that yields the current count and the element during iteration.
+/// 一個在迭代期間產生當前計數與元素的迭代器。
 ///
-/// This `struct` is created by the [`enumerate`] method on [`Iterator`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`Iterator`][Iterator] 上的 [`enumerate`][Iterator::enumerate]
+/// 方法建立。詳情請參閱其文件。
 ///
 /// [`enumerate`]: Iterator::enumerate
 /// [`Iterator`]: trait.Iterator.html
@@ -24,14 +24,14 @@ impl<I> Enumerate<I> {
         Enumerate { iter, count: 0 }
     }
 
-    /// Retrieve the current position of the iterator.
+    /// 取回迭代器的當前位置。
     ///
-    /// If the iterator has not advanced, the position returned will be 0.
+    /// 若迭代器尚未推進，回傳的位置將為 0。
     ///
-    /// The position may also exceed the bounds of the iterator to allow for calculating
-    /// the displacement of the iterator from following calls to [`Iterator::next`].
+    /// 位置也可能超出迭代器的邊界，以便計算後續呼叫
+    /// [`Iterator::next`][Iterator::next] 時迭代器的位移量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(next_index)]
@@ -65,15 +65,15 @@ where
 {
     type Item = (usize, <I as Iterator>::Item);
 
-    /// # Overflow Behavior
+    /// # 溢位行為
     ///
-    /// The method does no guarding against overflows, so enumerating more than
-    /// `usize::MAX` elements either produces the wrong result or panics. If
-    /// overflow checks are enabled, a panic is guaranteed.
+    /// 此方法不防範溢位，因此列舉超過 `usize::MAX` 個元素
+    /// 要麼產生錯誤的結果，要麼發生 panic。
+    /// 若啟用了溢位檢查，則保證會發生 panic。
     ///
     /// # Panics
     ///
-    /// Might panic if the index of the element overflows a `usize`.
+    /// 若元素的索引溢位 `usize` 可能會發生 panic。
     #[inline]
     #[rustc_inherit_overflow_checks]
     fn next(&mut self) -> Option<(usize, <I as Iterator>::Item)> {
@@ -304,7 +304,7 @@ unsafe impl<I: InPlaceIterable> InPlaceIterable for Enumerate<I> {
 
 #[stable(feature = "default_iters", since = "1.70.0")]
 impl<I: Default> Default for Enumerate<I> {
-    /// Creates an `Enumerate` iterator from the default value of `I`
+    /// 從 `I` 的預設值建立一個 `Enumerate` 迭代器。
     /// ```
     /// # use core::slice;
     /// # use std::iter::Enumerate;

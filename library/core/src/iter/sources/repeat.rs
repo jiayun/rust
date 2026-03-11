@@ -1,30 +1,27 @@
 use crate::iter::{FusedIterator, TrustedLen};
 use crate::num::NonZero;
 
-/// Creates a new iterator that endlessly repeats a single element.
+/// 建立一個無限重複單一元素的新迭代器。
 ///
-/// The `repeat()` function repeats a single value over and over again.
+/// `repeat()` 函式會一遍又一遍地重複單一值。
 ///
-/// Infinite iterators like `repeat()` are often used with adapters like
-/// [`Iterator::take()`], in order to make them finite.
+/// 像 `repeat()` 這樣的無限迭代器通常與 [`Iterator::take()`] 等適配器搭配使用，
+/// 以使其有限。
 ///
-/// If you know the number of repetitions in advance, consider using [`repeat_n()`]
-/// instead, as it is more efficient and conveys the intent more clearly.
+/// 如果您事先知道重複次數，請考慮改用 [`repeat_n()`]，因為它更有效率且意圖更清晰。
 ///
-/// Use [`str::repeat()`] instead of this function if you just want to repeat
-/// a char/string `n` times.
+/// 如果您只是想將字元/字串重複 `n` 次，請改用 [`str::repeat()`]。
 ///
-/// If the element type of the iterator you need does not implement `Clone`,
-/// or if you do not want to keep the repeated element in memory, you can
-/// instead use the [`repeat_with()`] function.
+/// 如果您需要的迭代器的元素型別未實作 `Clone`，或者您不想將重複的元素保存在記憶體中，
+/// 您可以改用 [`repeat_with()`] 函式。
 ///
 /// [`repeat_n()`]: crate::iter::repeat_n
 /// [`repeat_with()`]: crate::iter::repeat_with
 /// [`str::repeat()`]: ../../std/primitive.str.html#method.repeat
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::iter;
@@ -42,7 +39,7 @@ use crate::num::NonZero;
 /// assert_eq!(Some(4), fours.next());
 /// ```
 ///
-/// Going finite with [`Iterator::take()`]:
+/// 使用 [`Iterator::take()`] 使其有限：
 ///
 /// ```
 /// use std::iter;
@@ -65,9 +62,9 @@ pub fn repeat<T: Clone>(elt: T) -> Repeat<T> {
     Repeat { element: elt }
 }
 
-/// An iterator that repeats an element endlessly.
+/// 一個無限重複元素的迭代器。
 ///
-/// This `struct` is created by the [`repeat()`] function. See its documentation for more.
+/// 此 `struct` 由 [`repeat()`] 函式建立。詳情請參閱其文件。
 #[derive(Clone, Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct Repeat<A> {

@@ -5,10 +5,10 @@ use crate::iter::{
 };
 use crate::num::NonZero;
 
-/// An iterator that iterates two other iterators simultaneously.
+/// 一個同時迭代另外兩個迭代器的迭代器。
 ///
-/// This `struct` is created by [`zip`] or [`Iterator::zip`].
-/// See their documentation for more.
+/// 此 `struct` 由 [`zip`] 或 [`Iterator::zip`] 建立。
+/// 詳情請參閱其文件。
 #[derive(Clone)]
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -34,11 +34,11 @@ impl<A: Iterator, B: Iterator> Zip<A, B> {
     }
 }
 
-/// Converts the arguments to iterators and zips them.
+/// 將參數轉換為迭代器並將它們 zip 起來。
 ///
-/// See the documentation of [`Iterator::zip`] for more.
+/// 詳情請參閱 [`Iterator::zip`] 的文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::iter::zip;
@@ -513,56 +513,52 @@ impl<A: Debug + TrustedRandomAccessNoCoerce, B: Debug + TrustedRandomAccessNoCoe
     }
 }
 
-/// An iterator whose items are random-accessible efficiently
+/// 一個能高效隨機存取元素的迭代器
 ///
-/// # Safety
+/// # 安全性
 ///
-/// The iterator's `size_hint` must be exact and cheap to call.
+/// 迭代器的 `size_hint` 必須精確且呼叫代價低廉。
 ///
-/// `TrustedRandomAccessNoCoerce::size` may not be overridden.
+/// `TrustedRandomAccessNoCoerce::size` 不得被覆寫。
 ///
-/// All subtypes and all supertypes of `Self` must also implement `TrustedRandomAccess`.
-/// In particular, this means that types with non-invariant parameters usually can not have
-/// an impl for `TrustedRandomAccess` that depends on any trait bounds on such parameters, except
-/// for bounds that come from the respective struct/enum definition itself, or bounds involving
-/// traits that themselves come with a guarantee similar to this one.
+/// `Self` 的所有子型別和所有超型別也必須實作 `TrustedRandomAccess`。
+/// 特別是，這意味著具有非不變參數的型別通常無法擁有依賴於此類參數上任何特徵約束的
+/// `TrustedRandomAccess` 實作，除非是來自各自 struct/enum 定義本身的約束，或涉及
+/// 本身具有類似保證的特徵的約束。
 ///
-/// If `Self: ExactSizeIterator` then `self.len()` must always produce results consistent
-/// with `self.size()`.
+/// 如果 `Self: ExactSizeIterator`，則 `self.len()` 必須始終產生與 `self.size()` 一致的結果。
 ///
-/// If `Self: Iterator`, then `<Self as Iterator>::__iterator_get_unchecked(&mut self, idx)`
-/// must be safe to call provided the following conditions are met.
+/// 如果 `Self: Iterator`，則在滿足以下條件的情況下，呼叫
+/// `<Self as Iterator>::__iterator_get_unchecked(&mut self, idx)` 必須是安全的。
 ///
-/// 1. `0 <= idx` and `idx < self.size()`.
-/// 2. If `Self: !Clone`, then `self.__iterator_get_unchecked(idx)` is never called with the same
-///    index on `self` more than once.
-/// 3. After `self.__iterator_get_unchecked(idx)` has been called, then `self.next_back()` will
-///    only be called at most `self.size() - idx - 1` times. If `Self: Clone` and `self` is cloned,
-///    then this number is calculated for `self` and its clone individually,
-///    but `self.next_back()` calls that happened before the cloning count for both `self` and the clone.
-/// 4. After `self.__iterator_get_unchecked(idx)` has been called, then only the following methods
-///    will be called on `self` or on any new clones of `self`:
+/// 1. `0 <= idx` 且 `idx < self.size()`。
+/// 2. 如果 `Self: !Clone`，則 `self.__iterator_get_unchecked(idx)` 不得對同一 `self` 以相同
+///    索引呼叫超過一次。
+/// 3. 在 `self.__iterator_get_unchecked(idx)` 被呼叫後，`self.next_back()` 最多只能被呼叫
+///    `self.size() - idx - 1` 次。如果 `Self: Clone` 且 `self` 被複製，
+///    則此數字分別為 `self` 和其複製品計算，
+///    但克隆之前發生的 `self.next_back()` 呼叫對 `self` 和複製品都計算在內。
+/// 4. 在 `self.__iterator_get_unchecked(idx)` 被呼叫後，只有以下方法可以在 `self` 或
+///    任何新的 `self` 複製品上被呼叫：
 ///     * `std::clone::Clone::clone`
 ///     * `std::iter::Iterator::size_hint`
 ///     * `std::iter::DoubleEndedIterator::next_back`
 ///     * `std::iter::ExactSizeIterator::len`
 ///     * `std::iter::Iterator::__iterator_get_unchecked`
 ///     * `std::iter::TrustedRandomAccessNoCoerce::size`
-/// 5. If `Self` is a subtype of `T`, then `self` is allowed to be coerced
-///    to `T`. If `self` is coerced to `T` after `self.__iterator_get_unchecked(idx)` has already
-///    been called, then no methods except for the ones listed under 4. are allowed to be called
-///    on the resulting value of type `T`, either. Multiple such coercion steps are allowed.
-///    Regarding 2. and 3., the number of times `__iterator_get_unchecked(idx)` or `next_back()` is
-///    called on `self` and the resulting value of type `T` (and on further coercion results with
-///    super-supertypes) are added together and their sums must not exceed the specified bounds.
+/// 5. 如果 `Self` 是 `T` 的子型別，則允許將 `self` 強制轉換為 `T`。如果在
+///    `self.__iterator_get_unchecked(idx)` 已被呼叫後將 `self` 強制轉換為 `T`，
+///    則除 4. 中列出的方法外，不允許在型別 `T` 的結果值上呼叫任何方法。允許多個此類強制轉換步驟。
+///    關於 2. 和 3.，在 `self` 和型別 `T` 的結果值（以及具有超超型別的進一步強制轉換結果）上
+///    呼叫 `__iterator_get_unchecked(idx)` 或 `next_back()` 的次數相加，其總和不得超過指定界限。
 ///
-/// Further, given that these conditions are met, it must guarantee that:
+/// 此外，在滿足這些條件的情況下，必須保證：
 ///
-/// * It does not change the value returned from `size_hint`
-/// * It must be safe to call the methods listed above on `self` after calling
-///   `self.__iterator_get_unchecked(idx)`, assuming that the required traits are implemented.
-/// * It must also be safe to drop `self` after calling `self.__iterator_get_unchecked(idx)`.
-/// * If `Self` is a subtype of `T`, then it must be safe to coerce `self` to `T`.
+/// * 不改變 `size_hint` 回傳的值
+/// * 在呼叫 `self.__iterator_get_unchecked(idx)` 後，假設所需特徵已實作，
+///   在 `self` 上呼叫上述方法必須是安全的。
+/// * 在呼叫 `self.__iterator_get_unchecked(idx)` 後，釋放 `self` 必須也是安全的。
+/// * 如果 `Self` 是 `T` 的子型別，則將 `self` 強制轉換為 `T` 必須是安全的。
 //
 // FIXME: Clarify interaction with SourceIter/InPlaceIterable. Calling `SourceIter::as_inner`
 // after `__iterator_get_unchecked` is supposed to be allowed.
@@ -571,14 +567,12 @@ impl<A: Debug + TrustedRandomAccessNoCoerce, B: Debug + TrustedRandomAccessNoCoe
 #[rustc_specialization_trait]
 pub unsafe trait TrustedRandomAccess: TrustedRandomAccessNoCoerce {}
 
-/// Like [`TrustedRandomAccess`] but without any of the requirements / guarantees around
-/// coercions to supertypes after `__iterator_get_unchecked` (they aren’t allowed here!), and
-/// without the requirement that subtypes / supertypes implement `TrustedRandomAccessNoCoerce`.
+/// 類似 [`TrustedRandomAccess`]，但沒有任何關於在 `__iterator_get_unchecked` 後強制轉換為
+/// 超型別的要求／保證（此處不允許！），也沒有要求子型別／超型別實作 `TrustedRandomAccessNoCoerce`。
 ///
-/// This trait was created in PR #85874 to fix soundness issue #85873 without performance regressions.
-/// It is subject to change as we might want to build a more generally useful (for performance
-/// optimizations) and more sophisticated trait or trait hierarchy that replaces or extends
-/// [`TrustedRandomAccess`] and `TrustedRandomAccessNoCoerce`.
+/// 此特徵在 PR #85874 中建立，以修復健全性問題 #85873，且不引起效能回歸。
+/// 它可能會發生變更，因為我們可能希望建立一個更通用（用於效能最佳化）且更複雜的特徵或特徵層次結構，
+/// 以取代或擴展 [`TrustedRandomAccess`] 和 `TrustedRandomAccessNoCoerce`。
 #[doc(hidden)]
 #[unstable(feature = "trusted_random_access", issue = "none")]
 #[rustc_specialization_trait]
@@ -590,17 +584,16 @@ pub unsafe trait TrustedRandomAccessNoCoerce: Sized {
     {
         self.size_hint().0
     }
-    /// `true` if getting an iterator element may have side effects.
-    /// Remember to take inner iterators into account.
+    /// 如果取得迭代器元素可能有副作用則為 `true`。
+    /// 請記得將內部迭代器也納入考量。
     const MAY_HAVE_SIDE_EFFECT: bool;
 }
 
-/// Like `Iterator::__iterator_get_unchecked`, but doesn't require the compiler to
-/// know that `U: TrustedRandomAccess`.
+/// 類似 `Iterator::__iterator_get_unchecked`，但不要求編譯器知道 `U: TrustedRandomAccess`。
 ///
-/// ## Safety
+/// ## 安全性
 ///
-/// Same requirements calling `get_unchecked` directly.
+/// 與直接呼叫 `get_unchecked` 的要求相同。
 #[doc(hidden)]
 #[inline]
 pub(in crate::iter::adapters) unsafe fn try_get_unchecked<I>(it: &mut I, idx: usize) -> I::Item
@@ -613,8 +606,8 @@ where
 }
 
 unsafe trait SpecTrustedRandomAccess: Iterator {
-    /// If `Self: TrustedRandomAccess`, it must be safe to call
-    /// `Iterator::__iterator_get_unchecked(self, index)`.
+    /// 如果 `Self: TrustedRandomAccess`，則呼叫
+    /// `Iterator::__iterator_get_unchecked(self, index)` 必須是安全的。
     unsafe fn try_get_unchecked(&mut self, index: usize) -> Self::Item;
 }
 

@@ -1,22 +1,20 @@
 use crate::fmt;
 use crate::iter::{FusedIterator, TrustedLen};
 
-/// Creates an iterator that lazily generates a value exactly once by invoking
-/// the provided closure.
+/// 建立一個透過呼叫所提供閉包來惰性地恰好產生一次值的迭代器。
 ///
-/// This is commonly used to adapt a single value coroutine into a [`chain()`] of
-/// other kinds of iteration. Maybe you have an iterator that covers almost
-/// everything, but you need an extra special case. Maybe you have a function
-/// which works on iterators, but you only need to process one value.
+/// 這通常用於將單一值的協程適配到其他類型迭代的 [`chain()`] 中。
+/// 也許您有一個幾乎涵蓋所有情況的迭代器，但需要一個額外的特殊情況。
+/// 也許您有一個在迭代器上工作的函式，但只需要處理一個值。
 ///
-/// Unlike [`once()`], this function will lazily generate the value on request.
+/// 與 [`once()`] 不同，此函式會在需要時惰性地產生值。
 ///
 /// [`chain()`]: Iterator::chain
 /// [`once()`]: crate::iter::once
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::iter;
@@ -30,9 +28,8 @@ use crate::iter::{FusedIterator, TrustedLen};
 /// assert_eq!(None, one.next());
 /// ```
 ///
-/// Chaining together with another iterator. Let's say that we want to iterate
-/// over each file of the `.foo` directory, but also a configuration file,
-/// `.foorc`:
+/// 與另一個迭代器串接。假設我們想要迭代 `.foo` 目錄中的每個檔案，
+/// 以及一個設定檔 `.foorc`：
 ///
 /// ```no_run
 /// use std::iter;
@@ -62,11 +59,10 @@ pub fn once_with<A, F: FnOnce() -> A>(make: F) -> OnceWith<F> {
     OnceWith { make: Some(make) }
 }
 
-/// An iterator that yields a single element of type `A` by
-/// applying the provided closure `F: FnOnce() -> A`.
+/// 一個透過套用所提供閉包 `F: FnOnce() -> A` 來產生單一型別 `A` 元素的迭代器。
 ///
-/// This `struct` is created by the [`once_with()`] function.
-/// See its documentation for more.
+/// 此 `struct` 由 [`once_with()`] 函式建立。
+/// 詳情請參閱其文件。
 #[derive(Clone)]
 #[stable(feature = "iter_once_with", since = "1.43.0")]
 pub struct OnceWith<F> {

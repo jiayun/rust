@@ -2,27 +2,25 @@ use crate::fmt;
 use crate::iter::{FusedIterator, TrustedLen};
 use crate::ops::Try;
 
-/// Creates a new iterator that repeats elements of type `A` endlessly by
-/// applying the provided closure, the repeater, `F: FnMut() -> A`.
+/// 建立一個透過套用所提供閉包（重複器）`F: FnMut() -> A` 來無限重複型別 `A` 元素的新迭代器。
 ///
-/// The `repeat_with()` function calls the repeater over and over again.
+/// `repeat_with()` 函式會一遍又一遍地呼叫重複器。
 ///
-/// Infinite iterators like `repeat_with()` are often used with adapters like
-/// [`Iterator::take()`], in order to make them finite.
+/// 像 `repeat_with()` 這樣的無限迭代器通常與 [`Iterator::take()`] 等適配器搭配使用，
+/// 以使其有限。
 ///
-/// If the element type of the iterator you need implements [`Clone`], and
-/// it is OK to keep the source element in memory, you should instead use
-/// the [`repeat()`] function.
+/// 如果您需要的迭代器的元素型別實作了 [`Clone`]，且可以將來源元素保留在記憶體中，
+/// 則應改用 [`repeat()`] 函式。
 ///
-/// An iterator produced by `repeat_with()` is not a [`DoubleEndedIterator`].
-/// If you need `repeat_with()` to return a [`DoubleEndedIterator`],
-/// please open a GitHub issue explaining your use case.
+/// 由 `repeat_with()` 產生的迭代器不是 [`DoubleEndedIterator`]。
+/// 如果您需要 `repeat_with()` 回傳 [`DoubleEndedIterator`]，
+/// 請開一個 GitHub issue 說明您的使用案例。
 ///
 /// [`repeat()`]: crate::iter::repeat
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::iter;
@@ -42,7 +40,7 @@ use crate::ops::Try;
 /// assert_eq!(Some(Expensive), things.next());
 /// ```
 ///
-/// Using mutation and going finite:
+/// 使用可變性並使其有限：
 ///
 /// ```rust
 /// use std::iter;
@@ -66,11 +64,10 @@ pub fn repeat_with<A, F: FnMut() -> A>(repeater: F) -> RepeatWith<F> {
     RepeatWith { repeater }
 }
 
-/// An iterator that repeats elements of type `A` endlessly by
-/// applying the provided closure `F: FnMut() -> A`.
+/// 一個透過套用所提供閉包 `F: FnMut() -> A` 來無限重複型別 `A` 元素的迭代器。
 ///
-/// This `struct` is created by the [`repeat_with()`] function.
-/// See its documentation for more.
+/// 此 `struct` 由 [`repeat_with()`] 函式建立。
+/// 詳情請參閱其文件。
 #[derive(Copy, Clone)]
 #[stable(feature = "iterator_repeat_with", since = "1.28.0")]
 pub struct RepeatWith<F> {

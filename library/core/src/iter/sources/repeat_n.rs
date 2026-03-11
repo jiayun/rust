@@ -3,18 +3,18 @@ use crate::iter::{FusedIterator, TrustedLen, UncheckedIterator};
 use crate::num::NonZero;
 use crate::ops::Try;
 
-/// Creates a new iterator that repeats a single element a given number of times.
+/// 建立一個將單一元素重複指定次數的新迭代器。
 ///
-/// The `repeat_n()` function repeats a single value exactly `n` times.
+/// `repeat_n()` 函式將單一值精確地重複 `n` 次。
 ///
-/// This is very similar to using [`repeat()`] with [`Iterator::take()`],
-/// but `repeat_n()` can return the original value, rather than always cloning.
+/// 這與使用 [`repeat()`] 搭配 [`Iterator::take()`] 非常相似，
+/// 但 `repeat_n()` 可以回傳原始值，而不是總是進行複製。
 ///
 /// [`repeat()`]: crate::iter::repeat
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::iter;
@@ -31,7 +31,7 @@ use crate::ops::Try;
 /// assert_eq!(None, four_fours.next());
 /// ```
 ///
-/// For non-`Copy` types,
+/// 對於非 `Copy` 型別，
 ///
 /// ```
 /// use std::iter;
@@ -73,10 +73,10 @@ impl<T> RepeatNInner<T> {
     }
 }
 
-/// An iterator that repeats an element an exact number of times.
+/// 一個將元素精確重複指定次數的迭代器。
 ///
-/// This `struct` is created by the [`repeat_n()`] function.
-/// See its documentation for more.
+/// 此 `struct` 由 [`repeat_n()`] 函式建立。
+/// 詳情請參閱其文件。
 #[stable(feature = "iter_repeat_n", since = "1.82.0")]
 #[derive(Clone)]
 pub struct RepeatN<A> {
@@ -84,7 +84,7 @@ pub struct RepeatN<A> {
 }
 
 impl<A> RepeatN<A> {
-    /// If we haven't already dropped the element, return it in an option.
+    /// 如果尚未釋放元素，則以 Option 的形式回傳它。
     #[inline]
     fn take_element(&mut self) -> Option<A> {
         self.inner.take().map(|inner| inner.element)

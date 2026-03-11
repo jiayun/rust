@@ -12,11 +12,10 @@ use crate::ops::{ChangeOutputType, ControlFlow, FromResidual, Residual, Try};
 
 fn _assert_is_dyn_compatible(_: &dyn Iterator<Item = ()>) {}
 
-/// A trait for dealing with iterators.
+/// 用於處理迭代器的特徵。
 ///
-/// This is the main iterator trait. For more about the concept of iterators
-/// generally, please see the [module-level documentation]. In particular, you
-/// may want to know how to [implement `Iterator`][impl].
+/// 這是主要的迭代器特徵。關於迭代器概念的更多資訊，請參閱[模組層級文件][module-level documentation]。
+/// 特別是，您可能想了解如何[實作 `Iterator`][impl]。
 ///
 /// [module-level documentation]: crate::iter
 /// [impl]: crate::iter#implementing-iterator
@@ -38,21 +37,19 @@ fn _assert_is_dyn_compatible(_: &dyn Iterator<Item = ()>) {}
 #[rustc_diagnostic_item = "Iterator"]
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 pub trait Iterator {
-    /// The type of the elements being iterated over.
+    /// 被迭代的元素型別。
     #[rustc_diagnostic_item = "IteratorItem"]
     #[stable(feature = "rust1", since = "1.0.0")]
     type Item;
 
-    /// Advances the iterator and returns the next value.
+    /// 推進迭代器並回傳下一個值。
     ///
-    /// Returns [`None`] when iteration is finished. Individual iterator
-    /// implementations may choose to resume iteration, and so calling `next()`
-    /// again may or may not eventually start returning [`Some(Item)`] again at some
-    /// point.
+    /// 當迭代完成時回傳 [`None`]。個別迭代器實作可以選擇恢復迭代，
+    /// 因此再次呼叫 `next()` 在某些時候可能會也可能不會再次開始回傳 [`Some(Item)`]。
     ///
     /// [`Some(Item)`]: Some
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -75,14 +72,13 @@ pub trait Iterator {
     #[stable(feature = "rust1", since = "1.0.0")]
     fn next(&mut self) -> Option<Self::Item>;
 
-    /// Advances the iterator and returns an array containing the next `N` values.
+    /// 推進迭代器並回傳包含下一個 `N` 個值的陣列。
     ///
-    /// If there are not enough elements to fill the array then `Err` is returned
-    /// containing an iterator over the remaining elements.
+    /// 如果沒有足夠的元素來填充陣列，則回傳 `Err`，其中包含剩餘元素的迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(iter_next_chunk)]
@@ -94,7 +90,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next_chunk::<4>().unwrap_err().as_slice(), &[]); // N is explicitly 4
     /// ```
     ///
-    /// Split a string and get the first three items.
+    /// 分割字串並取得前三個項目。
     ///
     /// ```
     /// #![feature(iter_next_chunk)]
@@ -116,36 +112,27 @@ pub trait Iterator {
         array::iter_next_chunk(self)
     }
 
-    /// Returns the bounds on the remaining length of the iterator.
+    /// 回傳迭代器剩餘長度的邊界。
     ///
-    /// Specifically, `size_hint()` returns a tuple where the first element
-    /// is the lower bound, and the second element is the upper bound.
+    /// 具體來說，`size_hint()` 回傳一個元組，其中第一個元素是下界，第二個元素是上界。
     ///
-    /// The second half of the tuple that is returned is an <code>[Option]<[usize]></code>.
-    /// A [`None`] here means that either there is no known upper bound, or the
-    /// upper bound is larger than [`usize`].
+    /// 回傳元組的第二個部分是 <code>[Option]<[usize]></code>。
+    /// 這裡的 [`None`] 表示要麼沒有已知的上界，要麼上界大於 [`usize`]。
     ///
-    /// # Implementation notes
+    /// # 實作說明
     ///
-    /// It is not enforced that an iterator implementation yields the declared
-    /// number of elements. A buggy iterator may yield less than the lower bound
-    /// or more than the upper bound of elements.
+    /// 不強制要求迭代器實作產生所宣告數量的元素。有缺陷的迭代器可能產生少於下界或多於上界的元素。
     ///
-    /// `size_hint()` is primarily intended to be used for optimizations such as
-    /// reserving space for the elements of the iterator, but must not be
-    /// trusted to e.g., omit bounds checks in unsafe code. An incorrect
-    /// implementation of `size_hint()` should not lead to memory safety
-    /// violations.
+    /// `size_hint()` 主要用於最佳化，例如為迭代器的元素預留空間，但不得依賴它來省略 unsafe 程式碼中的邊界檢查。
+    /// `size_hint()` 的不正確實作不應導致記憶體安全違規。
     ///
-    /// That said, the implementation should provide a correct estimation,
-    /// because otherwise it would be a violation of the trait's protocol.
+    /// 話雖如此，實作應該提供正確的估計，否則就違反了特徵的協議。
     ///
-    /// The default implementation returns <code>(0, [None])</code> which is correct for any
-    /// iterator.
+    /// 預設實作回傳 <code>(0, [None])</code>，這對任何迭代器都是正確的。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -156,7 +143,7 @@ pub trait Iterator {
     /// assert_eq!((2, Some(2)), iter.size_hint());
     /// ```
     ///
-    /// A more complex example:
+    /// 更複雜的範例：
     ///
     /// ```
     /// // The even numbers in the range of zero to nine.
@@ -173,7 +160,7 @@ pub trait Iterator {
     /// assert_eq!((5, Some(15)), iter.size_hint());
     /// ```
     ///
-    /// Returning `None` for an upper bound:
+    /// 為上界回傳 `None`：
     ///
     /// ```
     /// // an infinite iterator has no upper bound
@@ -188,27 +175,23 @@ pub trait Iterator {
         (0, None)
     }
 
-    /// Consumes the iterator, counting the number of iterations and returning it.
+    /// 消費迭代器，計算迭代次數並回傳。
     ///
-    /// This method will call [`next`] repeatedly until [`None`] is encountered,
-    /// returning the number of times it saw [`Some`]. Note that [`next`] has to be
-    /// called at least once even if the iterator does not have any elements.
+    /// 此方法將重複呼叫 [`next`]，直到遇到 [`None`]，回傳看到 [`Some`] 的次數。
+    /// 注意，即使迭代器沒有任何元素，[`next`] 也必須至少被呼叫一次。
     ///
     /// [`next`]: Iterator::next
     ///
-    /// # Overflow Behavior
+    /// # 溢位行為
     ///
-    /// The method does no guarding against overflows, so counting elements of
-    /// an iterator with more than [`usize::MAX`] elements either produces the
-    /// wrong result or panics. If overflow checks are enabled, a panic is
-    /// guaranteed.
+    /// 此方法不防止溢位，因此計算包含超過 [`usize::MAX`] 個元素的迭代器的元素
+    /// 要麼產生錯誤的結果，要麼發生 panic。如果啟用了溢位檢查，保證會 panic。
     ///
     /// # Panics
     ///
-    /// This function might panic if the iterator has more than [`usize::MAX`]
-    /// elements.
+    /// 如果迭代器有超過 [`usize::MAX`] 個元素，此函式可能會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -230,17 +213,16 @@ pub trait Iterator {
         )
     }
 
-    /// Consumes the iterator, returning the last element.
+    /// 消費迭代器，回傳最後一個元素。
     ///
-    /// This method will evaluate the iterator until it returns [`None`]. While
-    /// doing so, it keeps track of the current element. After [`None`] is
-    /// returned, `last()` will then return the last element it saw.
+    /// 此方法將對迭代器求值直到其回傳 [`None`]。在此過程中，它會持續追蹤當前元素。
+    /// 在回傳 [`None`] 之後，`last()` 將回傳它看到的最後一個元素。
     ///
     /// # Panics
     ///
-    /// This function might panic if the iterator is infinite.
+    /// 如果迭代器是無限的，此函式可能會 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -263,25 +245,21 @@ pub trait Iterator {
         self.fold(None, some)
     }
 
-    /// Advances the iterator by `n` elements.
+    /// 將迭代器前進 `n` 個元素。
     ///
-    /// This method will eagerly skip `n` elements by calling [`next`] up to `n`
-    /// times until [`None`] is encountered.
+    /// 此方法將透過最多呼叫 [`next`] `n` 次來急切地跳過 `n` 個元素，直到遇到 [`None`]。
     ///
-    /// `advance_by(n)` will return `Ok(())` if the iterator successfully advances by
-    /// `n` elements, or a `Err(NonZero<usize>)` with value `k` if [`None`] is encountered,
-    /// where `k` is remaining number of steps that could not be advanced because the iterator ran out.
-    /// If `self` is empty and `n` is non-zero, then this returns `Err(n)`.
-    /// Otherwise, `k` is always less than `n`.
+    /// 如果迭代器成功前進了 `n` 個元素，`advance_by(n)` 將回傳 `Ok(())`；
+    /// 如果遇到 [`None`]，則回傳 `Err(NonZero<usize>)`，值為 `k`，其中 `k` 是由於迭代器耗盡而無法前進的剩餘步數。
+    /// 如果 `self` 為空且 `n` 非零，則回傳 `Err(n)`。否則，`k` 始終小於 `n`。
     ///
-    /// Calling `advance_by(0)` can do meaningful work, for example [`Flatten`]
-    /// can advance its outer iterator until it finds an inner iterator that is not empty, which
-    /// then often allows it to return a more accurate `size_hint()` than in its initial state.
+    /// 呼叫 `advance_by(0)` 可以執行有意義的工作，例如 [`Flatten`][Flatten]
+    /// 可以推進其外部迭代器直到找到一個非空的內部迭代器，這通常可以讓它回傳比初始狀態更精確的 `size_hint()`。
     ///
     /// [`Flatten`]: crate::iter::Flatten
     /// [`next`]: Iterator::next
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(iter_advance_by)]
@@ -299,7 +277,7 @@ pub trait Iterator {
     #[inline]
     #[unstable(feature = "iter_advance_by", issue = "77404")]
     fn advance_by(&mut self, n: usize) -> Result<(), NonZero<usize>> {
-        /// Helper trait to specialize `advance_by` via `try_fold` for `Sized` iterators.
+        /// 透過 `try_fold` 為 `Sized` 迭代器特化 `advance_by` 的輔助特徵。
         trait SpecAdvanceBy {
             fn spec_advance_by(&mut self, n: usize) -> Result<(), NonZero<usize>>;
         }
@@ -334,29 +312,25 @@ pub trait Iterator {
         self.spec_advance_by(n)
     }
 
-    /// Returns the `n`th element of the iterator.
+    /// 回傳迭代器的第 `n` 個元素。
     ///
-    /// Like most indexing operations, the count starts from zero, so `nth(0)`
-    /// returns the first value, `nth(1)` the second, and so on.
+    /// 與大多數索引操作一樣，計數從零開始，因此 `nth(0)` 回傳第一個值，`nth(1)` 回傳第二個，依此類推。
     ///
-    /// Note that all preceding elements, as well as the returned element, will be
-    /// consumed from the iterator. That means that the preceding elements will be
-    /// discarded, and also that calling `nth(0)` multiple times on the same iterator
-    /// will return different elements.
+    /// 注意，所有前面的元素以及回傳的元素都會從迭代器中被消費。這意味著前面的元素將被丟棄，
+    /// 並且在同一個迭代器上多次呼叫 `nth(0)` 將回傳不同的元素。
     ///
-    /// `nth()` will return [`None`] if `n` is greater than or equal to the length of the
-    /// iterator.
+    /// 如果 `n` 大於或等於迭代器的長度，`nth()` 將回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
     /// assert_eq!(a.into_iter().nth(1), Some(2));
     /// ```
     ///
-    /// Calling `nth()` multiple times doesn't rewind the iterator:
+    /// 多次呼叫 `nth()` 不會重置迭代器：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -367,7 +341,7 @@ pub trait Iterator {
     /// assert_eq!(iter.nth(1), None);
     /// ```
     ///
-    /// Returning `None` if there are less than `n + 1` elements:
+    /// 若少於 `n + 1` 個元素則回傳 `None`：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -380,21 +354,18 @@ pub trait Iterator {
         self.next()
     }
 
-    /// Creates an iterator starting at the same point, but stepping by
-    /// the given amount at each iteration.
+    /// 建立一個從相同位置開始，但每次迭代以給定步長前進的迭代器。
     ///
-    /// Note 1: The first element of the iterator will always be returned,
-    /// regardless of the step given.
+    /// 注意 1：無論給定的步長如何，迭代器的第一個元素始終會被回傳。
     ///
-    /// Note 2: The time at which ignored elements are pulled is not fixed.
-    /// `StepBy` behaves like the sequence `self.next()`, `self.nth(step-1)`,
-    /// `self.nth(step-1)`, …, but is also free to behave like the sequence
-    /// `advance_n_and_return_first(&mut self, step)`,
-    /// `advance_n_and_return_first(&mut self, step)`, …
-    /// Which way is used may change for some iterators for performance reasons.
-    /// The second way will advance the iterator earlier and may consume more items.
+    /// 注意 2：被忽略的元素被拉取的時機並不固定。`StepBy` 行為類似序列
+    /// `self.next()`、`self.nth(step-1)`、`self.nth(step-1)`、…，
+    /// 但也可以自由地行為像序列 `advance_n_and_return_first(&mut self, step)`、
+    /// `advance_n_and_return_first(&mut self, step)`、…
+    /// 出於效能原因，某些迭代器使用哪種方式可能會改變。
+    /// 第二種方式將更早地推進迭代器，並可能消費更多項目。
     ///
-    /// `advance_n_and_return_first` is the equivalent of:
+    /// `advance_n_and_return_first` 等價於：
     /// ```
     /// fn advance_n_and_return_first<I>(iter: &mut I, n: usize) -> Option<I::Item>
     /// where
@@ -410,9 +381,9 @@ pub trait Iterator {
     ///
     /// # Panics
     ///
-    /// The method will panic if the given step is `0`.
+    /// 如果給定的步長為 `0`，此方法將 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [0, 1, 2, 3, 4, 5];
@@ -432,20 +403,17 @@ pub trait Iterator {
         StepBy::new(self, step)
     }
 
-    /// Takes two iterators and creates a new iterator over both in sequence.
+    /// 接受兩個迭代器並依序在兩者上建立一個新的迭代器。
     ///
-    /// `chain()` will return a new iterator which will first iterate over
-    /// values from the first iterator and then over values from the second
-    /// iterator.
+    /// `chain()` 將回傳一個新的迭代器，它首先迭代第一個迭代器的值，然後迭代第二個迭代器的值。
     ///
-    /// In other words, it links two iterators together, in a chain. 🔗
+    /// 換句話說，它將兩個迭代器連結在一起，形成一條鏈。🔗
     ///
-    /// [`once`] is commonly used to adapt a single value into a chain of
-    /// other kinds of iteration.
+    /// [`once`] 通常用於將單一值適配為其他類型迭代的鏈。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s1 = "abc".chars();
@@ -462,10 +430,9 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Since the argument to `chain()` uses [`IntoIterator`], we can pass
-    /// anything that can be converted into an [`Iterator`], not just an
-    /// [`Iterator`] itself. For example, arrays (`[T]`) implement
-    /// [`IntoIterator`], and so can be passed to `chain()` directly:
+    /// 由於 `chain()` 的引數使用 [`IntoIterator`]，我們可以傳入任何可以轉換為 [`Iterator`] 的東西，
+    /// 而不僅僅是 [`Iterator`] 本身。例如，陣列（`[T]`）實作了 [`IntoIterator`]，
+    /// 因此可以直接傳給 `chain()`：
     ///
     /// ```
     /// let a1 = [1, 2, 3];
@@ -482,7 +449,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// If you work with Windows API, you may wish to convert [`OsStr`] to `Vec<u16>`:
+    /// 如果您使用 Windows API，可能想將 [`OsStr`] 轉換為 `Vec<u16>`：
     ///
     /// ```
     /// #[cfg(windows)]
@@ -504,27 +471,24 @@ pub trait Iterator {
         Chain::new(self, other.into_iter())
     }
 
-    /// 'Zips up' two iterators into a single iterator of pairs.
+    /// 將兩個迭代器「壓縮」成一個包含配對的單一迭代器。
     ///
-    /// `zip()` returns a new iterator that will iterate over two other
-    /// iterators, returning a tuple where the first element comes from the
-    /// first iterator, and the second element comes from the second iterator.
+    /// `zip()` 回傳一個新的迭代器，它將在兩個其他迭代器上迭代，回傳一個元組，
+    /// 其中第一個元素來自第一個迭代器，第二個元素來自第二個迭代器。
     ///
-    /// In other words, it zips two iterators together, into a single one.
+    /// 換句話說，它將兩個迭代器壓縮成一個。
     ///
-    /// If either iterator returns [`None`], [`next`] from the zipped iterator
-    /// will return [`None`].
-    /// If the zipped iterator has no more elements to return then each further attempt to advance
-    /// it will first try to advance the first iterator at most one time and if it still yielded an item
-    /// try to advance the second iterator at most one time.
+    /// 如果任一迭代器回傳 [`None`]，壓縮後的迭代器的 [`next`] 將回傳 [`None`]。
+    /// 如果壓縮後的迭代器沒有更多元素可回傳，則後續每次推進嘗試都會首先嘗試推進第一個迭代器最多一次，
+    /// 如果它仍然產生一個項目，再嘗試推進第二個迭代器最多一次。
     ///
-    /// To 'undo' the result of zipping up two iterators, see [`unzip`].
+    /// 要「還原」壓縮兩個迭代器的結果，請參閱 [`unzip`][unzip]。
     ///
     /// [`unzip`]: Iterator::unzip
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s1 = "abc".chars();
@@ -538,10 +502,9 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Since the argument to `zip()` uses [`IntoIterator`], we can pass
-    /// anything that can be converted into an [`Iterator`], not just an
-    /// [`Iterator`] itself. For example, arrays (`[T]`) implement
-    /// [`IntoIterator`], and so can be passed to `zip()` directly:
+    /// 由於 `zip()` 的引數使用 [`IntoIterator`]，我們可以傳入任何可以轉換為 [`Iterator`] 的東西，
+    /// 而不僅僅是 [`Iterator`] 本身。例如，陣列（`[T]`）實作了 [`IntoIterator`]，
+    /// 因此可以直接傳給 `zip()`：
     ///
     /// ```
     /// let a1 = [1, 2, 3];
@@ -555,9 +518,8 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// `zip()` is often used to zip an infinite iterator to a finite one.
-    /// This works because the finite iterator will eventually return [`None`],
-    /// ending the zipper. Zipping with `(0..)` can look a lot like [`enumerate`]:
+    /// `zip()` 通常用於將無限迭代器與有限迭代器壓縮。這是因為有限迭代器最終會回傳 [`None`]，
+    /// 從而結束壓縮。與 `(0..)` 壓縮看起來非常像 [`enumerate`][enumerate]：
     ///
     /// ```
     /// let enumerate: Vec<_> = "foo".chars().enumerate().collect();
@@ -574,7 +536,7 @@ pub trait Iterator {
     /// assert_eq!((2, 'o'), zipper[2]);
     /// ```
     ///
-    /// If both iterators have roughly equivalent syntax, it may be more readable to use [`zip`]:
+    /// 如果兩個迭代器的語法大致相當，使用 [`zip`][zip] 可能更易讀：
     ///
     /// ```
     /// use std::iter::zip;
@@ -592,7 +554,7 @@ pub trait Iterator {
     /// assert_eq!(zipped.next(), None);
     /// ```
     ///
-    /// compared to:
+    /// 相比於：
     ///
     /// ```
     /// # let a = [1, 2, 3];
@@ -622,15 +584,14 @@ pub trait Iterator {
         Zip::new(self, other.into_iter())
     }
 
-    /// Creates a new iterator which places a copy of `separator` between adjacent
-    /// items of the original iterator.
+    /// 建立一個新的迭代器，在原始迭代器的相鄰項目之間放置 `separator` 的副本。
     ///
-    /// In case `separator` does not implement [`Clone`] or needs to be
-    /// computed every time, use [`intersperse_with`].
+    /// 如果 `separator` 未實作 [`Clone`] 或每次需要重新計算，請使用
+    /// [`intersperse_with`][intersperse_with]。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(iter_intersperse)]
@@ -644,7 +605,7 @@ pub trait Iterator {
     /// assert_eq!(a.next(), None);       // The iterator is finished.
     /// ```
     ///
-    /// `intersperse` can be very useful to join an iterator's items using a common element:
+    /// `intersperse` 對於使用共同元素連接迭代器項目非常有用：
     /// ```
     /// #![feature(iter_intersperse)]
     ///
@@ -665,20 +626,16 @@ pub trait Iterator {
         Intersperse::new(self, separator)
     }
 
-    /// Creates a new iterator which places an item generated by `separator`
-    /// between adjacent items of the original iterator.
+    /// 建立一個新的迭代器，在原始迭代器的相鄰項目之間放置由 `separator` 產生的項目。
     ///
-    /// The closure will be called exactly once each time an item is placed
-    /// between two adjacent items from the underlying iterator; specifically,
-    /// the closure is not called if the underlying iterator yields less than
-    /// two items and after the last item is yielded.
+    /// 每次在底層迭代器的兩個相鄰項目之間放置項目時，閉包將被精確呼叫一次；
+    /// 具體而言，如果底層迭代器產生少於兩個項目，或在最後一個項目產生後，閉包不會被呼叫。
     ///
-    /// If the iterator's item implements [`Clone`], it may be easier to use
-    /// [`intersperse`].
+    /// 如果迭代器的項目實作了 [`Clone`]，使用 [`intersperse`][intersperse] 可能更方便。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(iter_intersperse)]
@@ -697,8 +654,7 @@ pub trait Iterator {
     /// assert_eq!(it.next(), None);               // The iterator is finished.
     /// ```
     ///
-    /// `intersperse_with` can be used in situations where the separator needs
-    /// to be computed:
+    /// `intersperse_with` 可用於需要計算分隔符號的情況：
     /// ```
     /// #![feature(iter_intersperse)]
     ///
@@ -723,28 +679,24 @@ pub trait Iterator {
         IntersperseWith::new(self, separator)
     }
 
-    /// Takes a closure and creates an iterator which calls that closure on each
-    /// element.
+    /// 接受一個閉包並建立一個迭代器，該迭代器在每個元素上呼叫該閉包。
     ///
-    /// `map()` transforms one iterator into another, by means of its argument:
-    /// something that implements [`FnMut`]. It produces a new iterator which
-    /// calls this closure on each element of the original iterator.
+    /// `map()` 透過其引數（實作了 [`FnMut`] 的東西）將一個迭代器轉換為另一個迭代器。
+    /// 它產生一個新的迭代器，在原始迭代器的每個元素上呼叫此閉包。
     ///
-    /// If you are good at thinking in types, you can think of `map()` like this:
-    /// If you have an iterator that gives you elements of some type `A`, and
-    /// you want an iterator of some other type `B`, you can use `map()`,
-    /// passing a closure that takes an `A` and returns a `B`.
+    /// 如果您擅長類型思維，可以這樣理解 `map()`：
+    /// 如果您有一個給您某型別 `A` 元素的迭代器，而您想要某個其他型別 `B` 的迭代器，
+    /// 可以使用 `map()`，傳入一個接受 `A` 並回傳 `B` 的閉包。
     ///
-    /// `map()` is conceptually similar to a [`for`] loop. However, as `map()` is
-    /// lazy, it is best used when you're already working with other iterators.
-    /// If you're doing some sort of looping for a side effect, it's considered
-    /// more idiomatic to use [`for`] than `map()`.
+    /// `map()` 在概念上類似於 [`for`] 迴圈。然而，由於 `map()` 是惰性的，
+    /// 它最適合在您已經使用其他迭代器時使用。如果您只是為了副作用而做某種迴圈，
+    /// 使用 [`for`] 而不是 `map()` 被認為更符合慣用風格。
     ///
     /// [`for`]: ../../book/ch03-05-control-flow.html#looping-through-a-collection-with-for
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -757,7 +709,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// If you're doing some sort of side effect, prefer [`for`] to `map()`:
+    /// 如果您在執行某種副作用，請優先使用 [`for`] 而非 `map()`：
     ///
     /// ```
     /// # #![allow(unused_must_use)]
@@ -782,20 +734,17 @@ pub trait Iterator {
         Map::new(self, f)
     }
 
-    /// Calls a closure on each element of an iterator.
+    /// 對迭代器的每個元素呼叫一個閉包。
     ///
-    /// This is equivalent to using a [`for`] loop on the iterator, although
-    /// `break` and `continue` are not possible from a closure. It's generally
-    /// more idiomatic to use a `for` loop, but `for_each` may be more legible
-    /// when processing items at the end of longer iterator chains. In some
-    /// cases `for_each` may also be faster than a loop, because it will use
-    /// internal iteration on adapters like `Chain`.
+    /// 這等價於在迭代器上使用 [`for`] 迴圈，但閉包中無法使用 `break` 和 `continue`。
+    /// 通常使用 `for` 迴圈更符合慣用風格，但在較長的迭代器鏈末尾處理項目時，`for_each` 可能更易讀。
+    /// 在某些情況下，`for_each` 也可能比迴圈更快，因為它會在像 `Chain` 這樣的適配器上使用內部迭代。
     ///
     /// [`for`]: ../../book/ch03-05-control-flow.html#looping-through-a-collection-with-for
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::sync::mpsc::channel;
@@ -808,8 +757,7 @@ pub trait Iterator {
     /// assert_eq!(v, vec![1, 3, 5, 7, 9]);
     /// ```
     ///
-    /// For such a small example, a `for` loop may be cleaner, but `for_each`
-    /// might be preferable to keep a functional style with longer iterators:
+    /// 對於這樣的小範例，`for` 迴圈可能更清晰，但在較長的迭代器中保持函數式風格時，`for_each` 可能更可取：
     ///
     /// ```
     /// (0..5).flat_map(|x| (x * 100)..(x * 110))
@@ -832,16 +780,13 @@ pub trait Iterator {
         self.fold((), call(f));
     }
 
-    /// Creates an iterator which uses a closure to determine if an element
-    /// should be yielded.
+    /// 建立一個使用閉包來決定是否應該產生某個元素的迭代器。
     ///
-    /// Given an element the closure must return `true` or `false`. The returned
-    /// iterator will yield only the elements for which the closure returns
-    /// `true`.
+    /// 對於給定的元素，閉包必須回傳 `true` 或 `false`。回傳的迭代器只會產生閉包回傳 `true` 的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [0i32, 1, 2];
@@ -853,9 +798,8 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Because the closure passed to `filter()` takes a reference, and many
-    /// iterators iterate over references, this leads to a possibly confusing
-    /// situation, where the type of the closure is a double reference:
+    /// 由於傳給 `filter()` 的閉包接受引用，而許多迭代器在引用上迭代，這會導致一個可能令人困惑的情況，
+    /// 其中閉包的型別是雙重引用：
     ///
     /// ```
     /// let s = &[0, 1, 2];
@@ -866,7 +810,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// It's common to instead use destructuring on the argument to strip away one:
+    /// 通常可以改為在引數上使用解構來去掉其中一層：
     ///
     /// ```
     /// let s = &[0, 1, 2];
@@ -877,7 +821,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// or both:
+    /// 或兩層都去掉：
     ///
     /// ```
     /// let s = &[0, 1, 2];
@@ -888,9 +832,9 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// of these layers.
+    /// 這些層。
     ///
-    /// Note that `iter.filter(f).next()` is equivalent to `iter.find(f)`.
+    /// 注意，`iter.filter(f).next()` 等價於 `iter.find(f)`。
     #[inline]
     #[stable(feature = "rust1", since = "1.0.0")]
     #[rustc_diagnostic_item = "iter_filter"]
@@ -902,21 +846,19 @@ pub trait Iterator {
         Filter::new(self, predicate)
     }
 
-    /// Creates an iterator that both filters and maps.
+    /// 建立一個同時進行過濾和映射的迭代器。
     ///
-    /// The returned iterator yields only the `value`s for which the supplied
-    /// closure returns `Some(value)`.
+    /// 回傳的迭代器只產生提供的閉包回傳 `Some(value)` 的 `value`。
     ///
-    /// `filter_map` can be used to make chains of [`filter`] and [`map`] more
-    /// concise. The example below shows how a `map().filter().map()` can be
-    /// shortened to a single call to `filter_map`.
+    /// `filter_map` 可用於使 [`filter`][filter] 和 [`map`][map] 的鏈更簡潔。
+    /// 下面的範例展示了 `map().filter().map()` 如何縮短為對 `filter_map` 的單次呼叫。
     ///
     /// [`filter`]: Iterator::filter
     /// [`map`]: Iterator::map
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = ["1", "two", "NaN", "four", "5"];
@@ -928,7 +870,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Here's the same example, but with [`filter`] and [`map`]:
+    /// 這是相同的範例，但使用 [`filter`][filter] 和 [`map`][map]：
     ///
     /// ```
     /// let a = ["1", "two", "NaN", "four", "5"];
@@ -947,31 +889,25 @@ pub trait Iterator {
         FilterMap::new(self, f)
     }
 
-    /// Creates an iterator which gives the current iteration count as well as
-    /// the next value.
+    /// 建立一個提供當前迭代計數以及下一個值的迭代器。
     ///
-    /// The iterator returned yields pairs `(i, val)`, where `i` is the
-    /// current index of iteration and `val` is the value returned by the
-    /// iterator.
+    /// 回傳的迭代器產生配對 `(i, val)`，其中 `i` 是當前迭代的索引，`val` 是迭代器回傳的值。
     ///
-    /// `enumerate()` keeps its count as a [`usize`]. If you want to count by a
-    /// different sized integer, the [`zip`] function provides similar
-    /// functionality.
+    /// `enumerate()` 將其計數保持為 [`usize`]。如果您想按不同大小的整數計數，
+    /// [`zip`][zip] 函式提供類似的功能。
     ///
-    /// # Overflow Behavior
+    /// # 溢位行為
     ///
-    /// The method does no guarding against overflows, so enumerating more than
-    /// [`usize::MAX`] elements either produces the wrong result or panics. If
-    /// overflow checks are enabled, a panic is guaranteed.
+    /// 此方法不防止溢位，因此枚舉超過 [`usize::MAX`] 個元素要麼產生錯誤的結果，要麼 panic。
+    /// 如果啟用了溢位檢查，保證會 panic。
     ///
     /// # Panics
     ///
-    /// The returned iterator might panic if the to-be-returned index would
-    /// overflow a [`usize`].
+    /// 如果要回傳的索引會溢位 [`usize`]，回傳的迭代器可能會 panic。
     ///
     /// [`zip`]: Iterator::zip
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = ['a', 'b', 'c'];
@@ -993,20 +929,17 @@ pub trait Iterator {
         Enumerate::new(self)
     }
 
-    /// Creates an iterator which can use the [`peek`] and [`peek_mut`] methods
-    /// to look at the next element of the iterator without consuming it. See
-    /// their documentation for more information.
+    /// 建立一個可以使用 [`peek`][peek] 和 [`peek_mut`][peek_mut] 方法來查看迭代器的下一個元素而不消費它的迭代器。
+    /// 有關更多資訊，請參閱它們的文件。
     ///
-    /// Note that the underlying iterator is still advanced when [`peek`] or
-    /// [`peek_mut`] are called for the first time: In order to retrieve the
-    /// next element, [`next`] is called on the underlying iterator, hence any
-    /// side effects (i.e. anything other than fetching the next value) of
-    /// the [`next`] method will occur.
+    /// 注意，當第一次呼叫 [`peek`][peek] 或 [`peek_mut`][peek_mut] 時，底層迭代器仍然會被推進：
+    /// 為了取得下一個元素，會在底層迭代器上呼叫 [`next`][next]，因此 [`next`][next] 方法的任何副作用
+    /// （即除了取得下一個值以外的任何事情）都將發生。
     ///
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let xs = [1, 2, 3];
@@ -1030,8 +963,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Using [`peek_mut`] to mutate the next item without advancing the
-    /// iterator:
+    /// 使用 [`peek_mut`][peek_mut] 在不推進迭代器的情況下修改下一個項目：
     ///
     /// ```
     /// let xs = [1, 2, 3];
@@ -1064,20 +996,18 @@ pub trait Iterator {
         Peekable::new(self)
     }
 
-    /// Creates an iterator that [`skip`]s elements based on a predicate.
+    /// 建立一個基於謂詞來 [`skip`][skip] 元素的迭代器。
     ///
     /// [`skip`]: Iterator::skip
     ///
-    /// `skip_while()` takes a closure as an argument. It will call this
-    /// closure on each element of the iterator, and ignore elements
-    /// until it returns `false`.
+    /// `skip_while()` 接受一個閉包作為引數。它將在迭代器的每個元素上呼叫此閉包，
+    /// 並忽略元素直到它回傳 `false`。
     ///
-    /// After `false` is returned, `skip_while()`'s job is over, and the
-    /// rest of the elements are yielded.
+    /// 在回傳 `false` 之後，`skip_while()` 的工作就完成了，其餘的元素都會被產生。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [-1i32, 0, 1];
@@ -1089,9 +1019,8 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Because the closure passed to `skip_while()` takes a reference, and many
-    /// iterators iterate over references, this leads to a possibly confusing
-    /// situation, where the type of the closure argument is a double reference:
+    /// 由於傳給 `skip_while()` 的閉包接受引用，而許多迭代器在引用上迭代，這會導致一個可能令人困惑的情況，
+    /// 其中閉包引數的型別是雙重引用：
     ///
     /// ```
     /// let s = &[-1, 0, 1];
@@ -1103,7 +1032,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Stopping after an initial `false`:
+    /// 在最初的 `false` 後停止：
     ///
     /// ```
     /// let a = [-1, 0, 1, -2];
@@ -1130,18 +1059,16 @@ pub trait Iterator {
         SkipWhile::new(self, predicate)
     }
 
-    /// Creates an iterator that yields elements based on a predicate.
+    /// 建立一個基於謂詞來產生元素的迭代器。
     ///
-    /// `take_while()` takes a closure as an argument. It will call this
-    /// closure on each element of the iterator, and yield elements
-    /// while it returns `true`.
+    /// `take_while()` 接受一個閉包作為引數。它將在迭代器的每個元素上呼叫此閉包，
+    /// 並在它回傳 `true` 時產生元素。
     ///
-    /// After `false` is returned, `take_while()`'s job is over, and the
-    /// rest of the elements are ignored.
+    /// 在回傳 `false` 之後，`take_while()` 的工作就完成了，其餘的元素都會被忽略。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [-1i32, 0, 1];
@@ -1152,9 +1079,8 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Because the closure passed to `take_while()` takes a reference, and many
-    /// iterators iterate over references, this leads to a possibly confusing
-    /// situation, where the type of the closure is a double reference:
+    /// 由於傳給 `take_while()` 的閉包接受引用，而許多迭代器在引用上迭代，這會導致一個可能令人困惑的情況，
+    /// 其中閉包的型別是雙重引用：
     ///
     /// ```
     /// let s = &[-1, 0, 1];
@@ -1165,7 +1091,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Stopping after an initial `false`:
+    /// 在最初的 `false` 後停止：
     ///
     /// ```
     /// let a = [-1, 0, 1, -2];
@@ -1179,9 +1105,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Because `take_while()` needs to look at the value in order to see if it
-    /// should be included or not, consuming iterators will see that it is
-    /// removed:
+    /// 因為 `take_while()` 需要查看值以確定是否應包含它，消費性迭代器會看到它被移除：
     ///
     /// ```
     /// let a = [1, 2, 3, 4];
@@ -1196,8 +1120,7 @@ pub trait Iterator {
     /// assert_eq!(result, [4]);
     /// ```
     ///
-    /// The `3` is no longer there, because it was consumed in order to see if
-    /// the iteration should stop, but wasn't placed back into the iterator.
+    /// `3` 不再存在，因為它被消費以查看是否應該停止迭代，但沒有被放回迭代器中。
     #[inline]
     #[stable(feature = "rust1", since = "1.0.0")]
     fn take_while<P>(self, predicate: P) -> TakeWhile<Self, P>
@@ -1208,15 +1131,14 @@ pub trait Iterator {
         TakeWhile::new(self, predicate)
     }
 
-    /// Creates an iterator that both yields elements based on a predicate and maps.
+    /// 建立一個同時基於謂詞產生元素並進行映射的迭代器。
     ///
-    /// `map_while()` takes a closure as an argument. It will call this
-    /// closure on each element of the iterator, and yield elements
-    /// while it returns [`Some(_)`][`Some`].
+    /// `map_while()` 接受一個閉包作為引數。它將在迭代器的每個元素上呼叫此閉包，
+    /// 並在它回傳 [`Some(_)`][`Some`] 時產生元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [-1i32, 4, 0, 1];
@@ -1228,7 +1150,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Here's the same example, but with [`take_while`] and [`map`]:
+    /// 這是相同的範例，但使用 [`take_while`][take_while] 和 [`map`][map]：
     ///
     /// [`take_while`]: Iterator::take_while
     /// [`map`]: Iterator::map
@@ -1246,7 +1168,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Stopping after an initial [`None`]:
+    /// 在最初的 [`None`] 後停止：
     ///
     /// ```
     /// let a = [0, 1, 2, -3, 4, 5, -6];
@@ -1259,9 +1181,7 @@ pub trait Iterator {
     /// assert_eq!(vec, [0, 1, 2]);
     /// ```
     ///
-    /// Because `map_while()` needs to look at the value in order to see if it
-    /// should be included or not, consuming iterators will see that it is
-    /// removed:
+    /// 因為 `map_while()` 需要查看值以確定是否應包含它，消費性迭代器會看到它被移除：
     ///
     /// ```
     /// let a = [1, 2, -3, 4];
@@ -1278,12 +1198,11 @@ pub trait Iterator {
     /// assert_eq!(result, [4]);
     /// ```
     ///
-    /// The `-3` is no longer there, because it was consumed in order to see if
-    /// the iteration should stop, but wasn't placed back into the iterator.
+    /// `-3` 不再存在，因為它被消費以查看是否應該停止迭代，但沒有被放回迭代器中。
     ///
-    /// Note that unlike [`take_while`] this iterator is **not** fused.
-    /// It is also not specified what this iterator returns after the first [`None`] is returned.
-    /// If you need a fused iterator, use [`fuse`].
+    /// 注意，與 [`take_while`][take_while] 不同，此迭代器**不**是融合的。
+    /// 在第一個 [`None`] 被回傳後，此迭代器回傳什麼也沒有指定。
+    /// 如果您需要融合的迭代器，請使用 [`fuse`][fuse]。
     ///
     /// [`fuse`]: Iterator::fuse
     #[inline]
@@ -1296,16 +1215,14 @@ pub trait Iterator {
         MapWhile::new(self, predicate)
     }
 
-    /// Creates an iterator that skips the first `n` elements.
+    /// 建立一個跳過前 `n` 個元素的迭代器。
     ///
-    /// `skip(n)` skips elements until `n` elements are skipped or the end of the
-    /// iterator is reached (whichever happens first). After that, all the remaining
-    /// elements are yielded. In particular, if the original iterator is too short,
-    /// then the returned iterator is empty.
+    /// `skip(n)` 跳過元素直到跳過了 `n` 個元素或到達迭代器末尾（以先發生者為準）。
+    /// 之後，所有剩餘的元素都會被產生。特別是，如果原始迭代器太短，則回傳的迭代器為空。
     ///
-    /// Rather than overriding this method directly, instead override the `nth` method.
+    /// 與其直接覆寫此方法，不如覆寫 `nth` 方法。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -1324,18 +1241,15 @@ pub trait Iterator {
         Skip::new(self, n)
     }
 
-    /// Creates an iterator that yields the first `n` elements, or fewer
-    /// if the underlying iterator ends sooner.
+    /// 建立一個產生前 `n` 個元素的迭代器，如果底層迭代器更早結束則產生較少的元素。
     ///
-    /// `take(n)` yields elements until `n` elements are yielded or the end of
-    /// the iterator is reached (whichever happens first).
-    /// The returned iterator is a prefix of length `n` if the original iterator
-    /// contains at least `n` elements, otherwise it contains all of the
-    /// (fewer than `n`) elements of the original iterator.
+    /// `take(n)` 產生元素直到產生了 `n` 個元素或到達迭代器末尾（以先發生者為準）。
+    /// 如果原始迭代器包含至少 `n` 個元素，則回傳的迭代器是長度為 `n` 的前綴，
+    /// 否則它包含原始迭代器的所有（少於 `n` 個）元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -1347,7 +1261,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// `take()` is often used with an infinite iterator, to make it finite:
+    /// `take()` 通常與無限迭代器一起使用，使其有限：
     ///
     /// ```
     /// let mut iter = (0..).take(3);
@@ -1358,8 +1272,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// If less than `n` elements are available,
-    /// `take` will limit itself to the size of the underlying iterator:
+    /// 如果可用的元素少於 `n` 個，`take` 將把自己限制在底層迭代器的大小：
     ///
     /// ```
     /// let v = [1, 2];
@@ -1369,8 +1282,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), None);
     /// ```
     ///
-    /// Use [`by_ref`] to take from the iterator without consuming it, and then
-    /// continue using the original iterator:
+    /// 使用 [`by_ref`][by_ref] 從迭代器中取出而不消費它，然後繼續使用原始迭代器：
     ///
     /// ```
     /// let mut words = ["hello", "world", "of", "Rust"].into_iter();
@@ -1396,23 +1308,17 @@ pub trait Iterator {
         Take::new(self, n)
     }
 
-    /// An iterator adapter which, like [`fold`], holds internal state, but
-    /// unlike [`fold`], produces a new iterator.
+    /// 一個迭代器適配器，類似於 [`fold`][fold]，持有內部狀態，但與 [`fold`][fold] 不同，它產生一個新的迭代器。
     ///
     /// [`fold`]: Iterator::fold
     ///
-    /// `scan()` takes two arguments: an initial value which seeds the internal
-    /// state, and a closure with two arguments, the first being a mutable
-    /// reference to the internal state and the second an iterator element.
-    /// The closure can assign to the internal state to share state between
-    /// iterations.
+    /// `scan()` 接受兩個引數：一個用於初始化內部狀態的初始值，以及一個帶有兩個引數的閉包，
+    /// 第一個是對內部狀態的可變引用，第二個是迭代器元素。閉包可以賦值給內部狀態以在迭代之間共享狀態。
     ///
-    /// On iteration, the closure will be applied to each element of the
-    /// iterator and the return value from the closure, an [`Option`], is
-    /// returned by the `next` method. Thus the closure can return
-    /// `Some(value)` to yield `value`, or `None` to end the iteration.
+    /// 在迭代時，閉包將應用於迭代器的每個元素，閉包的回傳值（一個 [`Option`]）由 `next` 方法回傳。
+    /// 因此，閉包可以回傳 `Some(value)` 來產生 `value`，或回傳 `None` 來結束迭代。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3, 4];
@@ -1444,24 +1350,21 @@ pub trait Iterator {
         Scan::new(self, initial_state, f)
     }
 
-    /// Creates an iterator that works like map, but flattens nested structure.
+    /// 建立一個像 map 一樣工作但展平巢狀結構的迭代器。
     ///
-    /// The [`map`] adapter is very useful, but only when the closure
-    /// argument produces values. If it produces an iterator instead, there's
-    /// an extra layer of indirection. `flat_map()` will remove this extra layer
-    /// on its own.
+    /// [`map`][map] 適配器非常有用，但僅在閉包引數產生值時有用。
+    /// 如果它產生的是迭代器，則有一個額外的間接層。`flat_map()` 會自動移除這個額外的層。
     ///
-    /// You can think of `flat_map(f)` as the semantic equivalent
-    /// of [`map`]ping, and then [`flatten`]ing as in `map(f).flatten()`.
+    /// 您可以將 `flat_map(f)` 視為語義上等同於先 [`map`][map] 再 [`flatten`][flatten]，
+    /// 即 `map(f).flatten()`。
     ///
-    /// Another way of thinking about `flat_map()`: [`map`]'s closure returns
-    /// one item for each element, and `flat_map()`'s closure returns an
-    /// iterator for each element.
+    /// 另一種理解 `flat_map()` 的方式：[`map`][map] 的閉包為每個元素回傳一個項目，
+    /// 而 `flat_map()` 的閉包為每個元素回傳一個迭代器。
     ///
     /// [`map`]: Iterator::map
     /// [`flatten`]: Iterator::flatten
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let words = ["alpha", "beta", "gamma"];
@@ -1483,15 +1386,14 @@ pub trait Iterator {
         FlatMap::new(self, f)
     }
 
-    /// Creates an iterator that flattens nested structure.
+    /// 建立一個展平巢狀結構的迭代器。
     ///
-    /// This is useful when you have an iterator of iterators or an iterator of
-    /// things that can be turned into iterators and you want to remove one
-    /// level of indirection.
+    /// 這在您有一個迭代器的迭代器，或一個可以轉換為迭代器的東西的迭代器，
+    /// 並且您想移除一層間接時很有用。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let data = vec![vec![1, 2, 3, 4], vec![5, 6]];
@@ -1499,7 +1401,7 @@ pub trait Iterator {
     /// assert_eq!(flattened, [1, 2, 3, 4, 5, 6]);
     /// ```
     ///
-    /// Mapping and then flattening:
+    /// 映射然後展平：
     ///
     /// ```
     /// let words = ["alpha", "beta", "gamma"];
@@ -1512,8 +1414,7 @@ pub trait Iterator {
     /// assert_eq!(merged, "alphabetagamma");
     /// ```
     ///
-    /// You can also rewrite this in terms of [`flat_map()`], which is preferable
-    /// in this case since it conveys intent more clearly:
+    /// 您也可以用 [`flat_map()`][flat_map] 來重寫這個，在這種情況下更可取，因為它更清楚地表達了意圖：
     ///
     /// ```
     /// let words = ["alpha", "beta", "gamma"];
@@ -1525,7 +1426,7 @@ pub trait Iterator {
     /// assert_eq!(merged, "alphabetagamma");
     /// ```
     ///
-    /// Flattening works on any `IntoIterator` type, including `Option` and `Result`:
+    /// 展平適用於任何 `IntoIterator` 型別，包括 `Option` 和 `Result`：
     ///
     /// ```
     /// let options = vec![Some(123), Some(321), None, Some(231)];
@@ -1537,7 +1438,7 @@ pub trait Iterator {
     /// assert_eq!(flattened_results, [123, 321, 231]);
     /// ```
     ///
-    /// Flattening only removes one level of nesting at a time:
+    /// 展平每次只移除一層巢狀結構：
     ///
     /// ```
     /// let d3 = [[[1, 2], [3, 4]], [[5, 6], [7, 8]]];
@@ -1549,11 +1450,9 @@ pub trait Iterator {
     /// assert_eq!(d1, [1, 2, 3, 4, 5, 6, 7, 8]);
     /// ```
     ///
-    /// Here we see that `flatten()` does not perform a "deep" flatten.
-    /// Instead, only one level of nesting is removed. That is, if you
-    /// `flatten()` a three-dimensional array, the result will be
-    /// two-dimensional and not one-dimensional. To get a one-dimensional
-    /// structure, you have to `flatten()` again.
+    /// 這裡我們可以看到 `flatten()` 不執行「深度」展平。相反，只移除一層巢狀結構。
+    /// 也就是說，如果您對三維陣列執行 `flatten()`，結果將是二維而不是一維的。
+    /// 要獲得一維結構，您必須再次執行 `flatten()`。
     ///
     /// [`flat_map()`]: Iterator::flat_map
     #[inline]
@@ -1566,12 +1465,10 @@ pub trait Iterator {
         Flatten::new(self)
     }
 
-    /// Calls the given function `f` for each contiguous window of size `N` over
-    /// `self` and returns an iterator over the outputs of `f`. Like [`slice::windows()`],
-    /// the windows during mapping overlap as well.
+    /// 對 `self` 上大小為 `N` 的每個連續視窗呼叫給定函式 `f`，並回傳 `f` 輸出的迭代器。
+    /// 類似於 [`slice::windows()`][slice::windows]，映射期間的視窗也會重疊。
     ///
-    /// In the following example, the closure is called three times with the
-    /// arguments `&['a', 'b']`, `&['b', 'c']` and `&['c', 'd']` respectively.
+    /// 在以下範例中，閉包分別以引數 `&['a', 'b']`、`&['b', 'c']` 和 `&['c', 'd']` 被呼叫三次。
     ///
     /// ```
     /// #![feature(iter_map_windows)]
@@ -1583,25 +1480,21 @@ pub trait Iterator {
     /// assert_eq!(strings, vec!["a+b", "b+c", "c+d"]);
     /// ```
     ///
-    /// Note that the const parameter `N` is usually inferred by the
-    /// destructured argument in the closure.
+    /// 注意，常數參數 `N` 通常由閉包中的解構引數推斷。
     ///
-    /// The returned iterator yields 𝑘 − `N` + 1 items (where 𝑘 is the number of
-    /// items yielded by `self`). If 𝑘 is less than `N`, this method yields an
-    /// empty iterator.
+    /// 回傳的迭代器產生 𝑘 − `N` + 1 個項目（其中 𝑘 是 `self` 產生的項目數）。
+    /// 如果 𝑘 小於 `N`，此方法產生空迭代器。
     ///
-    /// The returned iterator implements [`FusedIterator`], because once `self`
-    /// returns `None`, even if it returns a `Some(T)` again in the next iterations,
-    /// we cannot put it into a contiguous array buffer, and thus the returned iterator
-    /// should be fused.
+    /// 回傳的迭代器實作了 [`FusedIterator`][FusedIterator]，因為一旦 `self` 回傳 `None`，
+    /// 即使它在後續迭代中再次回傳 `Some(T)`，我們也無法將其放入連續的陣列緩衝區，
+    /// 因此回傳的迭代器應該被融合。
     ///
     /// [`slice::windows()`]: slice::windows
     /// [`FusedIterator`]: crate::iter::FusedIterator
     ///
     /// # Panics
     ///
-    /// Panics if `N` is zero. This check will most probably get changed to a
-    /// compile time error before this method gets stabilized.
+    /// 如果 `N` 為零則 panic。在此方法穩定之前，此檢查很可能會被更改為編譯時錯誤。
     ///
     /// ```should_panic
     /// #![feature(iter_map_windows)]
@@ -1609,9 +1502,9 @@ pub trait Iterator {
     /// let iter = std::iter::repeat(0).map_windows(|&[]| ());
     /// ```
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Building the sums of neighboring numbers.
+    /// 建立相鄰數字的和。
     ///
     /// ```
     /// #![feature(iter_map_windows)]
@@ -1623,8 +1516,7 @@ pub trait Iterator {
     /// assert_eq!(it.next(), None);
     /// ```
     ///
-    /// Since the elements in the following example implement `Copy`, we can
-    /// just copy the array and get an iterator over the windows.
+    /// 由於以下範例中的元素實作了 `Copy`，我們可以直接複製陣列並獲得視窗上的迭代器。
     ///
     /// ```
     /// #![feature(iter_map_windows)]
@@ -1637,8 +1529,7 @@ pub trait Iterator {
     /// assert_eq!(it.next(), None);
     /// ```
     ///
-    /// You can also use this function to check the sortedness of an iterator.
-    /// For the simple case, rather use [`Iterator::is_sorted`].
+    /// 您也可以使用此函式來檢查迭代器的排序性。對於簡單情況，請改用 [`Iterator::is_sorted`]。
     ///
     /// ```
     /// #![feature(iter_map_windows)]
@@ -1655,7 +1546,7 @@ pub trait Iterator {
     /// assert_eq!(it.next(), None);
     /// ```
     ///
-    /// For non-fused iterators, they are fused after `map_windows`.
+    /// 對於非融合迭代器，它們在 `map_windows` 之後會被融合。
     ///
     /// ```
     /// #![feature(iter_map_windows)]
@@ -1722,20 +1613,18 @@ pub trait Iterator {
         MapWindows::new(self, f)
     }
 
-    /// Creates an iterator which ends after the first [`None`].
+    /// 建立一個在第一個 [`None`] 之後結束的迭代器。
     ///
-    /// After an iterator returns [`None`], future calls may or may not yield
-    /// [`Some(T)`] again. `fuse()` adapts an iterator, ensuring that after a
-    /// [`None`] is given, it will always return [`None`] forever.
+    /// 在迭代器回傳 [`None`] 之後，未來的呼叫可能會也可能不會再次產生 [`Some(T)`]。
+    /// `fuse()` 適配一個迭代器，確保在給出 [`None`] 之後，它將永遠始終回傳 [`None`]。
     ///
-    /// Note that the [`Fuse`] wrapper is a no-op on iterators that implement
-    /// the [`FusedIterator`] trait. `fuse()` may therefore behave incorrectly
-    /// if the [`FusedIterator`] trait is improperly implemented.
+    /// 注意，[`Fuse`][Fuse] 包裝器對於實作了 [`FusedIterator`][FusedIterator] 特徵的迭代器是無操作的。
+    /// 因此，如果 [`FusedIterator`][FusedIterator] 特徵被不當實作，`fuse()` 可能會行為不正確。
     ///
     /// [`Some(T)`]: Some
     /// [`FusedIterator`]: crate::iter::FusedIterator
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // an iterator which alternates between Some and None
@@ -1783,20 +1672,17 @@ pub trait Iterator {
         Fuse::new(self)
     }
 
-    /// Does something with each element of an iterator, passing the value on.
+    /// 對迭代器的每個元素做一些事情，並傳遞該值。
     ///
-    /// When using iterators, you'll often chain several of them together.
-    /// While working on such code, you might want to check out what's
-    /// happening at various parts in the pipeline. To do that, insert
-    /// a call to `inspect()`.
+    /// 使用迭代器時，您通常會將多個迭代器連結在一起。在處理此類程式碼時，
+    /// 您可能想查看管線各個部分的情況。為此，插入一個對 `inspect()` 的呼叫。
     ///
-    /// It's more common for `inspect()` to be used as a debugging tool than to
-    /// exist in your final code, but applications may find it useful in certain
-    /// situations when errors need to be logged before being discarded.
+    /// `inspect()` 更常被用作除錯工具而不是存在於最終程式碼中，
+    /// 但在某些需要在丟棄錯誤之前記錄它們的情況下，應用程式可能會發現它很有用。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 4, 2, 3];
@@ -1820,7 +1706,7 @@ pub trait Iterator {
     /// println!("{sum}");
     /// ```
     ///
-    /// This will print:
+    /// 這將輸出：
     ///
     /// ```text
     /// 6
@@ -1833,7 +1719,7 @@ pub trait Iterator {
     /// 6
     /// ```
     ///
-    /// Logging errors before discarding them:
+    /// 在丟棄錯誤之前記錄它們：
     ///
     /// ```
     /// let lines = ["1", "2", "a"];
@@ -1852,7 +1738,7 @@ pub trait Iterator {
     /// println!("Sum: {sum}");
     /// ```
     ///
-    /// This will print:
+    /// 這將輸出：
     ///
     /// ```text
     /// Parsing error: invalid digit found in string
@@ -1868,21 +1754,17 @@ pub trait Iterator {
         Inspect::new(self, f)
     }
 
-    /// Creates a "by reference" adapter for this instance of `Iterator`.
+    /// 為此 `Iterator` 實例建立一個「按引用」適配器。
     ///
-    /// Consuming method calls (direct or indirect calls to `next`)
-    /// on the "by reference" adapter will consume the original iterator,
-    /// but ownership-taking methods (those with a `self` parameter)
-    /// only take ownership of the "by reference" iterator.
+    /// 在「按引用」適配器上的消費性方法呼叫（直接或間接呼叫 `next`）將消費原始迭代器，
+    /// 但獲取擁有權的方法（那些帶有 `self` 參數的方法）只獲取「按引用」迭代器的擁有權。
     ///
-    /// This is useful for applying ownership-taking methods
-    /// (such as `take` in the example below)
-    /// without giving up ownership of the original iterator,
-    /// so you can use the original iterator afterwards.
+    /// 這對於應用獲取擁有權的方法（如下面範例中的 `take`）而不放棄原始迭代器的擁有權很有用，
+    /// 因此您之後可以使用原始迭代器。
     ///
-    /// Uses [`impl<I: Iterator + ?Sized> Iterator for &mut I { type Item = I::Item; ...}`](https://doc.rust-lang.org/nightly/std/iter/trait.Iterator.html#impl-Iterator-for-%26mut+I).
+    /// 使用 [`impl<I: Iterator + ?Sized> Iterator for &mut I { type Item = I::Item; ...}`](https://doc.rust-lang.org/nightly/std/iter/trait.Iterator.html#impl-Iterator-for-%26mut+I)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut words = ["hello", "world", "of", "Rust"].into_iter();
@@ -1904,33 +1786,25 @@ pub trait Iterator {
         self
     }
 
-    /// Transforms an iterator into a collection.
+    /// 將迭代器轉換為集合。
     ///
-    /// `collect()` takes ownership of an iterator and produces whichever
-    /// collection type you request. The iterator itself carries no knowledge of
-    /// the eventual container; the target collection is chosen entirely by the
-    /// type you ask `collect()` to return. This makes `collect()` one of the
-    /// more powerful methods in the standard library, and it shows up in a wide
-    /// variety of contexts.
+    /// `collect()` 取得迭代器的擁有權並產生您請求的任何集合型別。迭代器本身不攜帶關於最終容器的知識；
+    /// 目標集合完全由您要求 `collect()` 回傳的型別決定。這使得 `collect()` 成為標準函式庫中最強大的方法之一，
+    /// 並且出現在各種廣泛的情境中。
     ///
-    /// The most basic pattern in which `collect()` is used is to turn one
-    /// collection into another. You take a collection, call [`iter`] on it,
-    /// do a bunch of transformations, and then `collect()` at the end.
+    /// `collect()` 最基本的使用模式是將一個集合轉換為另一個。您取得一個集合，對其呼叫 [`iter`][iter]，
+    /// 進行一系列轉換，然後在最後呼叫 `collect()`。
     ///
-    /// `collect()` can also create instances of types that are not typical
-    /// collections. For example, a [`String`] can be built from [`char`]s,
-    /// and an iterator of [`Result<T, E>`][`Result`] items can be collected
-    /// into `Result<Collection<T>, E>`. See the examples below for more.
+    /// `collect()` 也可以建立非典型集合型別的實例。例如，可以從 [`char`][char] 建立 [`String`][String]，
+    /// 而 [`Result<T, E>`][`Result`] 項目的迭代器可以收集到 `Result<Collection<T>, E>`。
+    /// 有關更多資訊，請參閱下面的範例。
     ///
-    /// Because `collect()` is so general, it can cause problems with type
-    /// inference. As such, `collect()` is one of the few times you'll see
-    /// the syntax affectionately known as the 'turbofish': `::<>`. This
-    /// helps the inference algorithm understand specifically which collection
-    /// you're trying to collect into.
+    /// 由於 `collect()` 非常通用，它可能會導致型別推斷問題。因此，`collect()` 是少數幾個您會看到
+    /// 親切地稱為「turbofish」的語法 `::<>` 的地方。這幫助推斷演算法確切地理解您想要收集到哪個集合。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -1942,8 +1816,7 @@ pub trait Iterator {
     /// assert_eq!(vec![2, 4, 6], doubled);
     /// ```
     ///
-    /// Note that we needed the `: Vec<i32>` on the left-hand side. This is because
-    /// we could collect into, for example, a [`VecDeque<T>`] instead:
+    /// 注意，我們在左側需要 `: Vec<i32>`。這是因為我們也可以收集到例如 [`VecDeque<T>`] 中：
     ///
     /// [`VecDeque<T>`]: ../../std/collections/struct.VecDeque.html
     ///
@@ -1959,7 +1832,7 @@ pub trait Iterator {
     /// assert_eq!(6, doubled[2]);
     /// ```
     ///
-    /// Using the 'turbofish' instead of annotating `doubled`:
+    /// 使用「turbofish」而不是標注 `doubled`：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -1969,8 +1842,7 @@ pub trait Iterator {
     /// assert_eq!(vec![2, 4, 6], doubled);
     /// ```
     ///
-    /// Because `collect()` only cares about what you're collecting into, you can
-    /// still use a partial type hint, `_`, with the turbofish:
+    /// 因為 `collect()` 只關心您收集到什麼，您仍然可以使用 turbofish 與部分型別提示 `_`：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -1980,7 +1852,7 @@ pub trait Iterator {
     /// assert_eq!(vec![2, 4, 6], doubled);
     /// ```
     ///
-    /// Using `collect()` to make a [`String`]:
+    /// 使用 `collect()` 來建立 [`String`][String]：
     ///
     /// ```
     /// let chars = ['g', 'd', 'k', 'k', 'n'];
@@ -1993,8 +1865,7 @@ pub trait Iterator {
     /// assert_eq!("hello", hello);
     /// ```
     ///
-    /// If you have a list of [`Result<T, E>`][`Result`]s, you can use `collect()` to
-    /// see if any of them failed:
+    /// 如果您有一個 [`Result<T, E>`][`Result`] 的列表，您可以使用 `collect()` 來查看是否有任何失敗：
     ///
     /// ```
     /// let results = [Ok(1), Err("nope"), Ok(3), Err("bad")];
@@ -2035,25 +1906,22 @@ pub trait Iterator {
         FromIterator::from_iter(self)
     }
 
-    /// Fallibly transforms an iterator into a collection, short circuiting if
-    /// a failure is encountered.
+    /// 將迭代器轉換為集合，如果遇到失敗則短路。
     ///
-    /// `try_collect()` is a variation of [`collect()`][`collect`] that allows fallible
-    /// conversions during collection. Its main use case is simplifying conversions from
-    /// iterators yielding [`Option<T>`][`Option`] into `Option<Collection<T>>`, or similarly for other [`Try`]
-    /// types (e.g. [`Result`]).
+    /// `try_collect()` 是 [`collect()`][`collect`] 的一個變體，允許在收集過程中進行可能失敗的轉換。
+    /// 其主要用例是簡化從產生 [`Option<T>`][`Option`] 的迭代器到 `Option<Collection<T>>` 的轉換，
+    /// 或類似地用於其他 [`Try`] 型別（例如 [`Result`]）。
     ///
-    /// Importantly, `try_collect()` doesn't require that the outer [`Try`] type also implements [`FromIterator`];
-    /// only the inner type produced on `Try::Output` must implement it. Concretely,
-    /// this means that collecting into `ControlFlow<_, Vec<i32>>` is valid because `Vec<i32>` implements
-    /// [`FromIterator`], even though [`ControlFlow`] doesn't.
+    /// 重要的是，`try_collect()` 不要求外部 [`Try`] 型別也實作 [`FromIterator`]；
+    /// 只有 `Try::Output` 上產生的內部型別必須實作它。具體來說，這意味著收集到
+    /// `ControlFlow<_, Vec<i32>>` 是有效的，因為 `Vec<i32>` 實作了 [`FromIterator`]，
+    /// 即使 [`ControlFlow`] 沒有。
     ///
-    /// Also, if a failure is encountered during `try_collect()`, the iterator is still valid and
-    /// may continue to be used, in which case it will continue iterating starting after the element that
-    /// triggered the failure. See the last example below for an example of how this works.
+    /// 此外，如果在 `try_collect()` 期間遇到失敗，迭代器仍然有效並且可以繼續使用，
+    /// 在這種情況下，它將從觸發失敗的元素之後繼續迭代。有關其工作原理的範例，請參閱下面的最後一個範例。
     ///
-    /// # Examples
-    /// Successfully collecting an iterator of `Option<i32>` into `Option<Vec<i32>>`:
+    /// # 範例
+    /// 成功地將 `Option<i32>` 的迭代器收集到 `Option<Vec<i32>>`：
     /// ```
     /// #![feature(iterator_try_collect)]
     ///
@@ -2062,7 +1930,7 @@ pub trait Iterator {
     /// assert_eq!(v, Some(vec![1, 2, 3]));
     /// ```
     ///
-    /// Failing to collect in the same way:
+    /// 以相同方式收集失敗：
     /// ```
     /// #![feature(iterator_try_collect)]
     ///
@@ -2071,7 +1939,7 @@ pub trait Iterator {
     /// assert_eq!(v, None);
     /// ```
     ///
-    /// A similar example, but with `Result`:
+    /// 類似的範例，但使用 `Result`：
     /// ```
     /// #![feature(iterator_try_collect)]
     ///
@@ -2084,9 +1952,8 @@ pub trait Iterator {
     /// assert_eq!(v, Err(()));
     /// ```
     ///
-    /// Finally, even [`ControlFlow`] works, despite the fact that it
-    /// doesn't implement [`FromIterator`]. Note also that the iterator can
-    /// continue to be used, even if a failure is encountered:
+    /// 最後，即使 [`ControlFlow`] 不實作 [`FromIterator`]，它也可以使用。
+    /// 也請注意，即使遇到失敗，迭代器也可以繼續使用：
     ///
     /// ```
     /// #![feature(iterator_try_collect)]
@@ -2115,21 +1982,18 @@ pub trait Iterator {
         try_process(ByRefSized(self), |i| i.collect())
     }
 
-    /// Collects all the items from an iterator into a collection.
+    /// 將迭代器的所有項目收集到集合中。
     ///
-    /// This method consumes the iterator and adds all its items to the
-    /// passed collection. The collection is then returned, so the call chain
-    /// can be continued.
+    /// 此方法消費迭代器並將其所有項目加入到傳入的集合中。然後回傳集合，因此可以繼續呼叫鏈。
     ///
-    /// This is useful when you already have a collection and want to add
-    /// the iterator items to it.
+    /// 這在您已有集合並想要將迭代器項目加入其中時很有用。
     ///
-    /// This method is a convenience method to call [Extend::extend](trait.Extend.html),
-    /// but instead of being called on a collection, it's called on an iterator.
+    /// 此方法是呼叫 [Extend::extend](trait.Extend.html) 的便捷方法，
+    /// 但它不是在集合上呼叫，而是在迭代器上呼叫。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(iter_collect_into)]
@@ -2143,7 +2007,7 @@ pub trait Iterator {
     /// assert_eq!(vec, vec![0, 1, 2, 4, 6, 10, 20, 30]);
     /// ```
     ///
-    /// `Vec` can have a manual set capacity to avoid reallocating it:
+    /// `Vec` 可以手動設定容量以避免重新分配：
     ///
     /// ```
     /// #![feature(iter_collect_into)]
@@ -2158,7 +2022,7 @@ pub trait Iterator {
     /// assert_eq!(vec, vec![2, 4, 6, 10, 20, 30]);
     /// ```
     ///
-    /// The returned mutable reference can be used to continue the call chain:
+    /// 回傳的可變引用可用於繼續呼叫鏈：
     ///
     /// ```
     /// #![feature(iter_collect_into)]
@@ -2186,18 +2050,17 @@ pub trait Iterator {
         collection
     }
 
-    /// Consumes an iterator, creating two collections from it.
+    /// 消費迭代器，從中建立兩個集合。
     ///
-    /// The predicate passed to `partition()` can return `true`, or `false`.
-    /// `partition()` returns a pair, all of the elements for which it returned
-    /// `true`, and all of the elements for which it returned `false`.
+    /// 傳遞給 `partition()` 的謂詞可以回傳 `true` 或 `false`。
+    /// `partition()` 回傳一個配對，所有謂詞回傳 `true` 的元素，以及所有謂詞回傳 `false` 的元素。
     ///
-    /// See also [`is_partitioned()`] and [`partition_in_place()`].
+    /// 另請參閱 [`is_partitioned()`][is_partitioned] 和 [`partition_in_place()`][partition_in_place]。
     ///
     /// [`is_partitioned()`]: Iterator::is_partitioned
     /// [`partition_in_place()`]: Iterator::partition_in_place
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2239,25 +2102,23 @@ pub trait Iterator {
         (left, right)
     }
 
-    /// Reorders the elements of this iterator *in-place* according to the given predicate,
-    /// such that all those that return `true` precede all those that return `false`.
-    /// Returns the number of `true` elements found.
+    /// 根據給定謂詞*原地*重新排序此迭代器的元素，使得所有回傳 `true` 的元素先於所有回傳 `false` 的元素。
+    /// 回傳找到的 `true` 元素數量。
     ///
-    /// The relative order of partitioned items is not maintained.
+    /// 分區後項目的相對順序不保留。
     ///
-    /// # Current implementation
+    /// # 目前的實作
     ///
-    /// The current algorithm tries to find the first element for which the predicate evaluates
-    /// to false and the last element for which it evaluates to true, and repeatedly swaps them.
+    /// 目前的演算法嘗試找到謂詞求值為 false 的第一個元素和求值為 true 的最後一個元素，並反覆交換它們。
     ///
-    /// Time complexity: *O*(*n*)
+    /// 時間複雜度：*O*(*n*)
     ///
-    /// See also [`is_partitioned()`] and [`partition()`].
+    /// 另請參閱 [`is_partitioned()`][is_partitioned] 和 [`partition()`][partition]。
     ///
     /// [`is_partitioned()`]: Iterator::is_partitioned
     /// [`partition()`]: Iterator::partition
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(iter_partition_in_place)]
@@ -2312,15 +2173,14 @@ pub trait Iterator {
         true_count
     }
 
-    /// Checks if the elements of this iterator are partitioned according to the given predicate,
-    /// such that all those that return `true` precede all those that return `false`.
+    /// 檢查此迭代器的元素是否根據給定謂詞進行了分區，使得所有回傳 `true` 的元素先於所有回傳 `false` 的元素。
     ///
-    /// See also [`partition()`] and [`partition_in_place()`].
+    /// 另請參閱 [`partition()`][partition] 和 [`partition_in_place()`][partition_in_place]。
     ///
     /// [`partition()`]: Iterator::partition
     /// [`partition_in_place()`]: Iterator::partition_in_place
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(iter_is_partitioned)]
@@ -2339,38 +2199,29 @@ pub trait Iterator {
         self.all(&mut predicate) || !self.any(predicate)
     }
 
-    /// An iterator method that applies a function as long as it returns
-    /// successfully, producing a single, final value.
+    /// 一個迭代器方法，只要函式成功回傳就應用該函式，產生單一的最終值。
     ///
-    /// `try_fold()` takes two arguments: an initial value, and a closure with
-    /// two arguments: an 'accumulator', and an element. The closure either
-    /// returns successfully, with the value that the accumulator should have
-    /// for the next iteration, or it returns failure, with an error value that
-    /// is propagated back to the caller immediately (short-circuiting).
+    /// `try_fold()` 接受兩個引數：一個初始值，以及一個帶有兩個引數的閉包：一個「累加器」和一個元素。
+    /// 閉包要麼成功回傳（帶有累加器在下一次迭代應具有的值），要麼失敗回傳（帶有立即傳播回呼叫者的錯誤值，即短路）。
     ///
-    /// The initial value is the value the accumulator will have on the first
-    /// call. If applying the closure succeeded against every element of the
-    /// iterator, `try_fold()` returns the final accumulator as success.
+    /// 初始值是累加器在第一次呼叫時將具有的值。如果對迭代器的每個元素應用閉包都成功，
+    /// `try_fold()` 將最終累加器作為成功回傳。
     ///
-    /// Folding is useful whenever you have a collection of something, and want
-    /// to produce a single value from it.
+    /// 折疊在您有某些東西的集合並想從中產生單一值時很有用。
     ///
-    /// # Note to Implementors
+    /// # 給實作者的注意事項
     ///
-    /// Several of the other (forward) methods have default implementations in
-    /// terms of this one, so try to implement this explicitly if it can
-    /// do something better than the default `for` loop implementation.
+    /// 其他幾個（前向）方法在此方法基礎上有預設實作，所以如果它能比預設的 `for` 迴圈實作做得更好，
+    /// 請嘗試明確實作這個方法。
     ///
-    /// In particular, try to have this call `try_fold()` on the internal parts
-    /// from which this iterator is composed. If multiple calls are needed,
-    /// the `?` operator may be convenient for chaining the accumulator value
-    /// along, but beware any invariants that need to be upheld before those
-    /// early returns. This is a `&mut self` method, so iteration needs to be
-    /// resumable after hitting an error here.
+    /// 特別是，嘗試讓此方法在組成此迭代器的內部部分上呼叫 `try_fold()`。
+    /// 如果需要多次呼叫，`?` 運算符可以方便地串接累加器值，
+    /// 但要注意在這些早期回傳之前需要維護的任何不變量。這是一個 `&mut self` 方法，
+    /// 所以在這裡遇到錯誤後迭代需要能夠恢復。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2381,7 +2232,7 @@ pub trait Iterator {
     /// assert_eq!(sum, Some(6));
     /// ```
     ///
-    /// Short-circuiting:
+    /// 短路：
     ///
     /// ```
     /// let a = [10, 20, 30, 100, 40, 50];
@@ -2397,8 +2248,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), Some(40));
     /// ```
     ///
-    /// While you cannot `break` from a closure, the [`ControlFlow`] type allows
-    /// a similar idea:
+    /// 雖然您不能從閉包中 `break`，但 [`ControlFlow`] 型別允許類似的概念：
     ///
     /// ```
     /// use std::ops::ControlFlow;
@@ -2436,16 +2286,14 @@ pub trait Iterator {
         try { accum }
     }
 
-    /// An iterator method that applies a fallible function to each item in the
-    /// iterator, stopping at the first error and returning that error.
+    /// 一個迭代器方法，對迭代器中的每個項目應用一個可能失敗的函式，在第一個錯誤時停止並回傳該錯誤。
     ///
-    /// This can also be thought of as the fallible form of [`for_each()`]
-    /// or as the stateless version of [`try_fold()`].
+    /// 這也可以被視為 [`for_each()`][for_each] 的可失敗形式，或 [`try_fold()`][try_fold] 的無狀態版本。
     ///
     /// [`for_each()`]: Iterator::for_each
     /// [`try_fold()`]: Iterator::try_fold
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::fs::rename;
@@ -2464,8 +2312,7 @@ pub trait Iterator {
     /// assert_eq!(it.next(), Some("stale_bread.json"));
     /// ```
     ///
-    /// The [`ControlFlow`] type can be used with this method for the situations
-    /// in which you'd use `break` and `continue` in a normal loop:
+    /// [`ControlFlow`] 型別可以與此方法一起使用，適用於您在普通迴圈中使用 `break` 和 `continue` 的情況：
     ///
     /// ```
     /// use std::ops::ControlFlow;
@@ -2495,48 +2342,38 @@ pub trait Iterator {
         self.try_fold((), call(f))
     }
 
-    /// Folds every element into an accumulator by applying an operation,
-    /// returning the final result.
+    /// 通過應用一個操作將每個元素折疊到一個累加器中，回傳最終結果。
     ///
-    /// `fold()` takes two arguments: an initial value, and a closure with two
-    /// arguments: an 'accumulator', and an element. The closure returns the value that
-    /// the accumulator should have for the next iteration.
+    /// `fold()` 接受兩個引數：一個初始值，以及一個帶有兩個引數的閉包：一個「累加器」和一個元素。
+    /// 閉包回傳累加器在下一次迭代應具有的值。
     ///
-    /// The initial value is the value the accumulator will have on the first
-    /// call.
+    /// 初始值是累加器在第一次呼叫時將具有的值。
     ///
-    /// After applying this closure to every element of the iterator, `fold()`
-    /// returns the accumulator.
+    /// 在將此閉包應用於迭代器的每個元素後，`fold()` 回傳累加器。
     ///
-    /// This operation is sometimes called 'reduce' or 'inject'.
+    /// 此操作有時稱為「reduce」或「inject」。
     ///
-    /// Folding is useful whenever you have a collection of something, and want
-    /// to produce a single value from it.
+    /// 折疊在您有某些東西的集合並想從中產生單一值時很有用。
     ///
-    /// Note: `fold()`, and similar methods that traverse the entire iterator,
-    /// might not terminate for infinite iterators, even on traits for which a
-    /// result is determinable in finite time.
+    /// 注意：`fold()` 以及遍歷整個迭代器的類似方法，對於無限迭代器可能不會終止，
+    /// 即使對於結果可在有限時間內確定的特徵也是如此。
     ///
-    /// Note: [`reduce()`] can be used to use the first element as the initial
-    /// value, if the accumulator type and item type is the same.
+    /// 注意：如果累加器型別和項目型別相同，可以使用 [`reduce()`][reduce] 將第一個元素用作初始值。
     ///
-    /// Note: `fold()` combines elements in a *left-associative* fashion. For associative
-    /// operators like `+`, the order the elements are combined in is not important, but for non-associative
-    /// operators like `-` the order will affect the final result.
-    /// For a *right-associative* version of `fold()`, see [`DoubleEndedIterator::rfold()`].
+    /// 注意：`fold()` 以*左結合*方式組合元素。對於像 `+` 這樣的結合運算子，
+    /// 元素組合的順序不重要，但對於像 `-` 這樣的非結合運算子，順序將影響最終結果。
+    /// 有關 `fold()` 的*右結合*版本，請參閱 [`DoubleEndedIterator::rfold()`]。
     ///
-    /// # Note to Implementors
+    /// # 給實作者的注意事項
     ///
-    /// Several of the other (forward) methods have default implementations in
-    /// terms of this one, so try to implement this explicitly if it can
-    /// do something better than the default `for` loop implementation.
+    /// 其他幾個（前向）方法在此方法基礎上有預設實作，所以如果它能比預設的 `for` 迴圈實作做得更好，
+    /// 請嘗試明確實作這個方法。
     ///
-    /// In particular, try to have this call `fold()` on the internal parts
-    /// from which this iterator is composed.
+    /// 特別是，嘗試讓此方法在組成此迭代器的內部部分上呼叫 `fold()`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2547,7 +2384,7 @@ pub trait Iterator {
     /// assert_eq!(sum, 6);
     /// ```
     ///
-    /// Let's walk through each step of the iteration here:
+    /// 讓我們逐步了解這裡的每一步迭代：
     ///
     /// | element | acc | x | result |
     /// |---------|-----|---|--------|
@@ -2556,11 +2393,9 @@ pub trait Iterator {
     /// | 2       | 1   | 2 | 3      |
     /// | 3       | 3   | 3 | 6      |
     ///
-    /// And so, our final result, `6`.
+    /// 因此，我們的最終結果是 `6`。
     ///
-    /// This example demonstrates the left-associative nature of `fold()`:
-    /// it builds a string, starting with an initial value
-    /// and continuing with each element from the front until the back:
+    /// 此範例展示了 `fold()` 的左結合特性：它從初始值開始，從前到後繼續每個元素來建立字串：
     ///
     /// ```
     /// let numbers = [1, 2, 3, 4, 5];
@@ -2573,9 +2408,8 @@ pub trait Iterator {
     ///
     /// assert_eq!(result, "(((((0 + 1) + 2) + 3) + 4) + 5)");
     /// ```
-    /// It's common for people who haven't used iterators a lot to
-    /// use a `for` loop with a list of things to build up a result. Those
-    /// can be turned into `fold()`s:
+    /// 對於那些沒有大量使用迭代器的人來說，通常會使用 `for` 迴圈和一個列表來建立結果。
+    /// 這些可以轉換為 `fold()`：
     ///
     /// [`for`]: ../../book/ch03-05-control-flow.html#looping-through-a-collection-with-for
     ///
@@ -2612,20 +2446,17 @@ pub trait Iterator {
         accum
     }
 
-    /// Reduces the elements to a single one, by repeatedly applying a reducing
-    /// operation.
+    /// 通過反覆應用歸約操作將元素歸約為單一元素。
     ///
-    /// If the iterator is empty, returns [`None`]; otherwise, returns the
-    /// result of the reduction.
+    /// 如果迭代器為空，回傳 [`None`]；否則，回傳歸約的結果。
     ///
-    /// The reducing function is a closure with two arguments: an 'accumulator', and an element.
-    /// For iterators with at least one element, this is the same as [`fold()`]
-    /// with the first element of the iterator as the initial accumulator value, folding
-    /// every subsequent element into it.
+    /// 歸約函式是一個帶有兩個引數的閉包：一個「累加器」和一個元素。
+    /// 對於至少有一個元素的迭代器，這與以迭代器的第一個元素作為初始累加器值的 [`fold()`][fold] 相同，
+    /// 將每個後續元素折疊進去。
     ///
     /// [`fold()`]: Iterator::fold
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// let reduced: i32 = (1..10).reduce(|acc, e| acc + e).unwrap_or(0);
@@ -2646,25 +2477,21 @@ pub trait Iterator {
         Some(self.fold(first, f))
     }
 
-    /// Reduces the elements to a single one by repeatedly applying a reducing operation. If the
-    /// closure returns a failure, the failure is propagated back to the caller immediately.
+    /// 通過反覆應用歸約操作將元素歸約為單一元素。如果閉包回傳失敗，失敗立即傳播回呼叫者。
     ///
-    /// The return type of this method depends on the return type of the closure. If the closure
-    /// returns `Result<Self::Item, E>`, then this function will return `Result<Option<Self::Item>,
-    /// E>`. If the closure returns `Option<Self::Item>`, then this function will return
-    /// `Option<Option<Self::Item>>`.
+    /// 此方法的回傳型別取決於閉包的回傳型別。如果閉包回傳 `Result<Self::Item, E>`，
+    /// 則此函式將回傳 `Result<Option<Self::Item>, E>`。
+    /// 如果閉包回傳 `Option<Self::Item>`，則此函式將回傳 `Option<Option<Self::Item>>`。
     ///
-    /// When called on an empty iterator, this function will return either `Some(None)` or
-    /// `Ok(None)` depending on the type of the provided closure.
+    /// 在空迭代器上呼叫時，此函式將根據提供的閉包型別回傳 `Some(None)` 或 `Ok(None)`。
     ///
-    /// For iterators with at least one element, this is essentially the same as calling
-    /// [`try_fold()`] with the first element of the iterator as the initial accumulator value.
+    /// 對於至少有一個元素的迭代器，這本質上與以迭代器的第一個元素作為初始累加器值呼叫 [`try_fold()`][try_fold] 相同。
     ///
     /// [`try_fold()`]: Iterator::try_fold
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Safely calculate the sum of a series of numbers:
+    /// 安全地計算一系列數字的和：
     ///
     /// ```
     /// #![feature(iterator_try_reduce)]
@@ -2674,7 +2501,7 @@ pub trait Iterator {
     /// assert_eq!(sum, Some(Some(58)));
     /// ```
     ///
-    /// Determine when a reduction short circuited:
+    /// 確定歸約何時短路：
     ///
     /// ```
     /// #![feature(iterator_try_reduce)]
@@ -2684,7 +2511,7 @@ pub trait Iterator {
     /// assert_eq!(sum, None);
     /// ```
     ///
-    /// Determine when a reduction was not performed because there are no elements:
+    /// 確定因為沒有元素而未執行歸約：
     ///
     /// ```
     /// #![feature(iterator_try_reduce)]
@@ -2694,7 +2521,7 @@ pub trait Iterator {
     /// assert_eq!(sum, Some(None));
     /// ```
     ///
-    /// Use a [`Result`] instead of an [`Option`]:
+    /// 使用 [`Result`] 而非 [`Option`]：
     ///
     /// ```
     /// #![feature(iterator_try_reduce)]
@@ -2727,22 +2554,18 @@ pub trait Iterator {
         }
     }
 
-    /// Tests if every element of the iterator matches a predicate.
+    /// 測試迭代器的每個元素是否匹配一個謂詞。
     ///
-    /// `all()` takes a closure that returns `true` or `false`. It applies
-    /// this closure to each element of the iterator, and if they all return
-    /// `true`, then so does `all()`. If any of them return `false`, it
-    /// returns `false`.
+    /// `all()` 接受一個回傳 `true` 或 `false` 的閉包。它將此閉包應用於迭代器的每個元素，
+    /// 如果它們都回傳 `true`，那麼 `all()` 也回傳 `true`。如果任何一個回傳 `false`，它回傳 `false`。
     ///
-    /// `all()` is short-circuiting; in other words, it will stop processing
-    /// as soon as it finds a `false`, given that no matter what else happens,
-    /// the result will also be `false`.
+    /// `all()` 是短路的；換句話說，一旦找到 `false`，它就會停止處理，因為無論如何結果也將是 `false`。
     ///
-    /// An empty iterator returns `true`.
+    /// 空迭代器回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2752,7 +2575,7 @@ pub trait Iterator {
     /// assert!(!a.into_iter().all(|x| x > 2));
     /// ```
     ///
-    /// Stopping at the first `false`:
+    /// 在第一個 `false` 時停止：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2780,22 +2603,18 @@ pub trait Iterator {
         self.try_fold((), check(f)) == ControlFlow::Continue(())
     }
 
-    /// Tests if any element of the iterator matches a predicate.
+    /// 測試迭代器是否有任何元素匹配一個謂詞。
     ///
-    /// `any()` takes a closure that returns `true` or `false`. It applies
-    /// this closure to each element of the iterator, and if any of them return
-    /// `true`, then so does `any()`. If they all return `false`, it
-    /// returns `false`.
+    /// `any()` 接受一個回傳 `true` 或 `false` 的閉包。它將此閉包應用於迭代器的每個元素，
+    /// 如果任何一個回傳 `true`，那麼 `any()` 也回傳 `true`。如果它們都回傳 `false`，它回傳 `false`。
     ///
-    /// `any()` is short-circuiting; in other words, it will stop processing
-    /// as soon as it finds a `true`, given that no matter what else happens,
-    /// the result will also be `true`.
+    /// `any()` 是短路的；換句話說，一旦找到 `true`，它就會停止處理，因為無論如何結果也將是 `true`。
     ///
-    /// An empty iterator returns `false`.
+    /// 空迭代器回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2805,7 +2624,7 @@ pub trait Iterator {
     /// assert!(!a.into_iter().any(|x| x > 5));
     /// ```
     ///
-    /// Stopping at the first `true`:
+    /// 在第一個 `true` 時停止：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2834,29 +2653,25 @@ pub trait Iterator {
         self.try_fold((), check(f)) == ControlFlow::Break(())
     }
 
-    /// Searches for an element of an iterator that satisfies a predicate.
+    /// 搜尋迭代器中滿足謂詞的元素。
     ///
-    /// `find()` takes a closure that returns `true` or `false`. It applies
-    /// this closure to each element of the iterator, and if any of them return
-    /// `true`, then `find()` returns [`Some(element)`]. If they all return
-    /// `false`, it returns [`None`].
+    /// `find()` 接受一個回傳 `true` 或 `false` 的閉包。它將此閉包應用於迭代器的每個元素，
+    /// 如果任何一個回傳 `true`，則 `find()` 回傳 [`Some(element)`]。如果它們都回傳 `false`，
+    /// 它回傳 [`None`]。
     ///
-    /// `find()` is short-circuiting; in other words, it will stop processing
-    /// as soon as the closure returns `true`.
+    /// `find()` 是短路的；換句話說，一旦閉包回傳 `true`，它就會停止處理。
     ///
-    /// Because `find()` takes a reference, and many iterators iterate over
-    /// references, this leads to a possibly confusing situation where the
-    /// argument is a double reference. You can see this effect in the
-    /// examples below, with `&&x`.
+    /// 由於 `find()` 接受引用，而許多迭代器在引用上迭代，這會導致一個可能令人困惑的情況，
+    /// 其中引數是雙重引用。您可以在下面的範例中看到這個效果，帶有 `&&x`。
     ///
-    /// If you need the index of the element, see [`position()`].
+    /// 如果您需要元素的索引，請參閱 [`position()`][position]。
     ///
     /// [`Some(element)`]: Some
     /// [`position()`]: Iterator::position
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2865,7 +2680,7 @@ pub trait Iterator {
     /// assert_eq!(a.into_iter().find(|&x| x == 5), None);
     /// ```
     ///
-    /// Iterating over references:
+    /// 在引用上迭代：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2876,7 +2691,7 @@ pub trait Iterator {
     /// assert_eq!(a.iter().find(|&&x| x == 5), None);
     /// ```
     ///
-    /// Stopping at the first `true`:
+    /// 在第一個 `true` 時停止：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -2889,7 +2704,7 @@ pub trait Iterator {
     /// assert_eq!(iter.next(), Some(3));
     /// ```
     ///
-    /// Note that `iter.find(f)` is equivalent to `iter.filter(f).next()`.
+    /// 注意，`iter.find(f)` 等價於 `iter.filter(f).next()`。
     #[inline]
     #[stable(feature = "rust1", since = "1.0.0")]
     fn find<P>(&mut self, predicate: P) -> Option<Self::Item>
@@ -2907,12 +2722,11 @@ pub trait Iterator {
         self.try_fold((), check(predicate)).break_value()
     }
 
-    /// Applies function to the elements of iterator and returns
-    /// the first non-none result.
+    /// 對迭代器的元素應用函式並回傳第一個非 none 的結果。
     ///
-    /// `iter.find_map(f)` is equivalent to `iter.filter_map(f).next()`.
+    /// `iter.find_map(f)` 等價於 `iter.filter_map(f).next()`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = ["lol", "NaN", "2", "5"];
@@ -2939,14 +2753,13 @@ pub trait Iterator {
         self.try_fold((), check(f)).break_value()
     }
 
-    /// Applies function to the elements of iterator and returns
-    /// the first true result or the first error.
+    /// 對迭代器的元素應用函式並回傳第一個 true 結果或第一個錯誤。
     ///
-    /// The return type of this method depends on the return type of the closure.
-    /// If you return `Result<bool, E>` from the closure, you'll get a `Result<Option<Self::Item>, E>`.
-    /// If you return `Option<bool>` from the closure, you'll get an `Option<Option<Self::Item>>`.
+    /// 此方法的回傳型別取決於閉包的回傳型別。如果您從閉包回傳 `Result<bool, E>`，
+    /// 您將獲得 `Result<Option<Self::Item>, E>`。
+    /// 如果您從閉包回傳 `Option<bool>`，您將獲得 `Option<Option<Self::Item>>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(try_find)]
@@ -2964,7 +2777,7 @@ pub trait Iterator {
     /// assert!(result.is_err());
     /// ```
     ///
-    /// This also supports other types which implement [`Try`], not just [`Result`].
+    /// 這也支持其他實作了 [`Try`] 的型別，不僅僅是 [`Result`]。
     ///
     /// ```
     /// #![feature(try_find)]
@@ -3010,33 +2823,28 @@ pub trait Iterator {
         }
     }
 
-    /// Searches for an element in an iterator, returning its index.
+    /// 在迭代器中搜尋元素，回傳其索引。
     ///
-    /// `position()` takes a closure that returns `true` or `false`. It applies
-    /// this closure to each element of the iterator, and if one of them
-    /// returns `true`, then `position()` returns [`Some(index)`]. If all of
-    /// them return `false`, it returns [`None`].
+    /// `position()` 接受一個回傳 `true` 或 `false` 的閉包。它將此閉包應用於迭代器的每個元素，
+    /// 如果其中一個回傳 `true`，則 `position()` 回傳 [`Some(index)`]。如果所有都回傳 `false`，
+    /// 它回傳 [`None`]。
     ///
-    /// `position()` is short-circuiting; in other words, it will stop
-    /// processing as soon as it finds a `true`.
+    /// `position()` 是短路的；換句話說，一旦找到 `true`，它就會停止處理。
     ///
-    /// # Overflow Behavior
+    /// # 溢位行為
     ///
-    /// The method does no guarding against overflows, so if there are more
-    /// than [`usize::MAX`] non-matching elements, it either produces the wrong
-    /// result or panics. If overflow checks are enabled, a panic is
-    /// guaranteed.
+    /// 此方法不防止溢位，因此如果有超過 [`usize::MAX`] 個不匹配的元素，
+    /// 它要麼產生錯誤的結果，要麼 panic。如果啟用了溢位檢查，保證會 panic。
     ///
     /// # Panics
     ///
-    /// This function might panic if the iterator has more than `usize::MAX`
-    /// non-matching elements.
+    /// 如果迭代器有超過 `usize::MAX` 個不匹配的元素，此函式可能會 panic。
     ///
     /// [`Some(index)`]: Some
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3046,7 +2854,7 @@ pub trait Iterator {
     /// assert_eq!(a.into_iter().position(|x| x == 5), None);
     /// ```
     ///
-    /// Stopping at the first `true`:
+    /// 在第一個 `true` 時停止：
     ///
     /// ```
     /// let a = [1, 2, 3, 4];
@@ -3089,22 +2897,19 @@ pub trait Iterator {
         self.try_fold((), check(predicate, &mut acc)).break_value()
     }
 
-    /// Searches for an element in an iterator from the right, returning its
-    /// index.
+    /// 從右側搜尋迭代器中的元素，回傳其索引。
     ///
-    /// `rposition()` takes a closure that returns `true` or `false`. It applies
-    /// this closure to each element of the iterator, starting from the end,
-    /// and if one of them returns `true`, then `rposition()` returns
-    /// [`Some(index)`]. If all of them return `false`, it returns [`None`].
+    /// `rposition()` 接受一個回傳 `true` 或 `false` 的閉包。它將此閉包應用於迭代器的每個元素，
+    /// 從末尾開始，如果其中一個回傳 `true`，則 `rposition()` 回傳 [`Some(index)`]。
+    /// 如果所有都回傳 `false`，它回傳 [`None`]。
     ///
-    /// `rposition()` is short-circuiting; in other words, it will stop
-    /// processing as soon as it finds a `true`.
+    /// `rposition()` 是短路的；換句話說，一旦找到 `true`，它就會停止處理。
     ///
     /// [`Some(index)`]: Some
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3114,7 +2919,7 @@ pub trait Iterator {
     /// assert_eq!(a.into_iter().rposition(|x| x == 5), None);
     /// ```
     ///
-    /// Stopping at the first `true`:
+    /// 在第一個 `true` 時停止：
     ///
     /// ```
     /// let a = [-1, 2, 3, 4];
@@ -3150,13 +2955,12 @@ pub trait Iterator {
         self.try_rfold(n, check(predicate)).break_value()
     }
 
-    /// Returns the maximum element of an iterator.
+    /// 回傳迭代器的最大元素。
     ///
-    /// If several elements are equally maximum, the last element is
-    /// returned. If the iterator is empty, [`None`] is returned.
+    /// 如果幾個元素同等最大，則回傳最後一個元素。如果迭代器為空，則回傳 [`None`]。
     ///
-    /// Note that [`f32`]/[`f64`] doesn't implement [`Ord`] due to NaN being
-    /// incomparable. You can work around this by using [`Iterator::reduce`]:
+    /// 注意，[`f32`]/[`f64`] 由於 NaN 不可比較而未實作 [`Ord`]。
+    /// 您可以使用 [`Iterator::reduce`] 來解決這個問題：
     /// ```
     /// assert_eq!(
     ///     [2.4, f32::NAN, 1.3]
@@ -3167,7 +2971,7 @@ pub trait Iterator {
     /// );
     /// ```
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3186,13 +2990,12 @@ pub trait Iterator {
         self.max_by(Ord::cmp)
     }
 
-    /// Returns the minimum element of an iterator.
+    /// 回傳迭代器的最小元素。
     ///
-    /// If several elements are equally minimum, the first element is returned.
-    /// If the iterator is empty, [`None`] is returned.
+    /// 如果幾個元素同等最小，則回傳第一個元素。如果迭代器為空，則回傳 [`None`]。
     ///
-    /// Note that [`f32`]/[`f64`] doesn't implement [`Ord`] due to NaN being
-    /// incomparable. You can work around this by using [`Iterator::reduce`]:
+    /// 注意，[`f32`]/[`f64`] 由於 NaN 不可比較而未實作 [`Ord`]。
+    /// 您可以使用 [`Iterator::reduce`] 來解決這個問題：
     /// ```
     /// assert_eq!(
     ///     [2.4, f32::NAN, 1.3]
@@ -3203,7 +3006,7 @@ pub trait Iterator {
     /// );
     /// ```
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3222,13 +3025,11 @@ pub trait Iterator {
         self.min_by(Ord::cmp)
     }
 
-    /// Returns the element that gives the maximum value from the
-    /// specified function.
+    /// 回傳從指定函式得到最大值的元素。
     ///
-    /// If several elements are equally maximum, the last element is
-    /// returned. If the iterator is empty, [`None`] is returned.
+    /// 如果幾個元素同等最大，則回傳最後一個元素。如果迭代器為空，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [-3_i32, 0, 1, 5, -10];
@@ -3255,13 +3056,11 @@ pub trait Iterator {
         Some(x)
     }
 
-    /// Returns the element that gives the maximum value with respect to the
-    /// specified comparison function.
+    /// 回傳關於指定比較函式具有最大值的元素。
     ///
-    /// If several elements are equally maximum, the last element is
-    /// returned. If the iterator is empty, [`None`] is returned.
+    /// 如果幾個元素同等最大，則回傳最後一個元素。如果迭代器為空，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [-3_i32, 0, 1, 5, -10];
@@ -3282,13 +3081,11 @@ pub trait Iterator {
         self.reduce(fold(compare))
     }
 
-    /// Returns the element that gives the minimum value from the
-    /// specified function.
+    /// 回傳從指定函式得到最小值的元素。
     ///
-    /// If several elements are equally minimum, the first element is
-    /// returned. If the iterator is empty, [`None`] is returned.
+    /// 如果幾個元素同等最小，則回傳第一個元素。如果迭代器為空，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [-3_i32, 0, 1, 5, -10];
@@ -3315,13 +3112,11 @@ pub trait Iterator {
         Some(x)
     }
 
-    /// Returns the element that gives the minimum value with respect to the
-    /// specified comparison function.
+    /// 回傳關於指定比較函式具有最小值的元素。
     ///
-    /// If several elements are equally minimum, the first element is
-    /// returned. If the iterator is empty, [`None`] is returned.
+    /// 如果幾個元素同等最小，則回傳第一個元素。如果迭代器為空，則回傳 [`None`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [-3_i32, 0, 1, 5, -10];
@@ -3342,15 +3137,13 @@ pub trait Iterator {
         self.reduce(fold(compare))
     }
 
-    /// Reverses an iterator's direction.
+    /// 反轉迭代器的方向。
     ///
-    /// Usually, iterators iterate from left to right. After using `rev()`,
-    /// an iterator will instead iterate from right to left.
+    /// 通常，迭代器從左到右迭代。使用 `rev()` 之後，迭代器將改為從右到左迭代。
     ///
-    /// This is only possible if the iterator has an end, so `rev()` only
-    /// works on [`DoubleEndedIterator`]s.
+    /// 只有在迭代器有末尾的情況下才能這樣做，所以 `rev()` 只適用於 [`DoubleEndedIterator`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3373,17 +3166,15 @@ pub trait Iterator {
         Rev::new(self)
     }
 
-    /// Converts an iterator of pairs into a pair of containers.
+    /// 將配對的迭代器轉換為一對容器。
     ///
-    /// `unzip()` consumes an entire iterator of pairs, producing two
-    /// collections: one from the left elements of the pairs, and one
-    /// from the right elements.
+    /// `unzip()` 消費整個配對的迭代器，產生兩個集合：一個來自配對的左側元素，一個來自右側元素。
     ///
-    /// This function is, in some sense, the opposite of [`zip`].
+    /// 在某種意義上，此函式是 [`zip`][zip] 的反面。
     ///
     /// [`zip`]: Iterator::zip
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [(1, 2), (3, 4), (5, 6)];
@@ -3413,12 +3204,11 @@ pub trait Iterator {
         unzipped
     }
 
-    /// Creates an iterator which copies all of its elements.
+    /// 建立一個複製其所有元素的迭代器。
     ///
-    /// This is useful when you have an iterator over `&T`, but you need an
-    /// iterator over `T`.
+    /// 當您有一個 `&T` 的迭代器但需要 `T` 的迭代器時，這很有用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3441,20 +3231,17 @@ pub trait Iterator {
         Copied::new(self)
     }
 
-    /// Creates an iterator which [`clone`]s all of its elements.
+    /// 建立一個 [`clone`][clone] 其所有元素的迭代器。
     ///
-    /// This is useful when you have an iterator over `&T`, but you need an
-    /// iterator over `T`.
+    /// 當您有一個 `&T` 的迭代器但需要 `T` 的迭代器時，這很有用。
     ///
-    /// There is no guarantee whatsoever about the `clone` method actually
-    /// being called *or* optimized away. So code should not depend on
-    /// either.
+    /// 對於 `clone` 方法實際上是否被呼叫*或*被最佳化掉，沒有任何保證。因此程式碼不應依賴其中任何一個。
     ///
     /// [`clone`]: Clone::clone
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3468,7 +3255,7 @@ pub trait Iterator {
     /// assert_eq!(v_map, [1, 2, 3]);
     /// ```
     ///
-    /// To get the best performance, try to clone late:
+    /// 為了獲得最佳效能，請嘗試晚些時候克隆：
     ///
     /// ```
     /// let a = [vec![0_u8, 1, 2], vec![3, 4], vec![23]];
@@ -3489,14 +3276,12 @@ pub trait Iterator {
         Cloned::new(self)
     }
 
-    /// Repeats an iterator endlessly.
+    /// 無限重複迭代器。
     ///
-    /// Instead of stopping at [`None`], the iterator will instead start again,
-    /// from the beginning. After iterating again, it will start at the
-    /// beginning again. And again. And again. Forever. Note that in case the
-    /// original iterator is empty, the resulting iterator will also be empty.
+    /// 不是在 [`None`] 時停止，迭代器將改為從頭再次開始。再次迭代後，它將再次從頭開始。
+    /// 又再次。又再次。永遠。注意，如果原始迭代器為空，則結果迭代器也將為空。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3519,20 +3304,18 @@ pub trait Iterator {
         Cycle::new(self)
     }
 
-    /// Returns an iterator over `N` elements of the iterator at a time.
+    /// 回傳一次迭代 `N` 個元素的迭代器。
     ///
-    /// The chunks do not overlap. If `N` does not divide the length of the
-    /// iterator, then the last up to `N-1` elements will be omitted and can be
-    /// retrieved from the [`.into_remainder()`][ArrayChunks::into_remainder]
-    /// function of the iterator.
+    /// 區塊不重疊。如果 `N` 不整除迭代器的長度，則最後最多 `N-1` 個元素將被省略，
+    /// 可以從迭代器的 [`.into_remainder()`][ArrayChunks::into_remainder] 函式取得。
     ///
     /// # Panics
     ///
-    /// Panics if `N` is zero.
+    /// 如果 `N` 為零則 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// #![feature(iter_array_chunks)]
@@ -3562,23 +3345,20 @@ pub trait Iterator {
         ArrayChunks::new(self)
     }
 
-    /// Sums the elements of an iterator.
+    /// 對迭代器的元素求和。
     ///
-    /// Takes each element, adds them together, and returns the result.
+    /// 取每個元素，將它們相加，並回傳結果。
     ///
-    /// An empty iterator returns the *additive identity* ("zero") of the type,
-    /// which is `0` for integers and `-0.0` for floats.
+    /// 空迭代器回傳型別的*加法單位元*（「零」），對整數是 `0`，對浮點數是 `-0.0`。
     ///
-    /// `sum()` can be used to sum any type implementing [`Sum`][`core::iter::Sum`],
-    /// including [`Option`][`Option::sum`] and [`Result`][`Result::sum`].
+    /// `sum()` 可用於對任何實作了 [`Sum`][`core::iter::Sum`] 的型別求和，
+    /// 包括 [`Option`][`Option::sum`] 和 [`Result`][`Result::sum`]。
     ///
     /// # Panics
     ///
-    /// When calling `sum()` and a primitive integer type is being returned, this
-    /// method will panic if the computation overflows and overflow checks are
-    /// enabled.
+    /// 當呼叫 `sum()` 且回傳原始整數型別時，如果計算溢位且啟用了溢位檢查，此方法將 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a = [1, 2, 3];
@@ -3599,20 +3379,18 @@ pub trait Iterator {
         Sum::sum(self)
     }
 
-    /// Iterates over the entire iterator, multiplying all the elements
+    /// 迭代整個迭代器，將所有元素相乘。
     ///
-    /// An empty iterator returns the one value of the type.
+    /// 空迭代器回傳該型別的乘法單位元（一）。
     ///
-    /// `product()` can be used to multiply any type implementing [`Product`][`core::iter::Product`],
-    /// including [`Option`][`Option::product`] and [`Result`][`Result::product`].
+    /// `product()` 可用於對任何實作了 [`Product`][`core::iter::Product`] 的型別求積，
+    /// 包括 [`Option`][`Option::product`] 和 [`Result`][`Result::product`]。
     ///
     /// # Panics
     ///
-    /// When calling `product()` and a primitive integer type is being returned,
-    /// method will panic if the computation overflows and overflow checks are
-    /// enabled.
+    /// 當呼叫 `product()` 且回傳原始整數型別時，如果計算溢位且啟用了溢位檢查，此方法將 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// fn factorial(n: u32) -> u32 {
@@ -3631,10 +3409,9 @@ pub trait Iterator {
         Product::product(self)
     }
 
-    /// [Lexicographically](Ord#lexicographical-comparison) compares the elements of this [`Iterator`] with those
-    /// of another.
+    /// [按字典序](Ord#lexicographical-comparison)比較此 [`Iterator`] 的元素與另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cmp::Ordering;
@@ -3653,10 +3430,9 @@ pub trait Iterator {
         self.cmp_by(other, |x, y| x.cmp(&y))
     }
 
-    /// [Lexicographically](Ord#lexicographical-comparison) compares the elements of this [`Iterator`] with those
-    /// of another with respect to the specified comparison function.
+    /// [按字典序](Ord#lexicographical-comparison)根據指定的比較函式比較此 [`Iterator`] 的元素與另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(iter_order_by)]
@@ -3694,12 +3470,11 @@ pub trait Iterator {
         }
     }
 
-    /// [Lexicographically](Ord#lexicographical-comparison) compares the [`PartialOrd`] elements of
-    /// this [`Iterator`] with those of another. The comparison works like short-circuit
-    /// evaluation, returning a result without comparing the remaining elements.
-    /// As soon as an order can be determined, the evaluation stops and a result is returned.
+    /// [按字典序](Ord#lexicographical-comparison)比較此 [`Iterator`] 的 [`PartialOrd`] 元素與另一個的元素。
+    /// 比較工作類似於短路求值，在不比較剩餘元素的情況下回傳結果。
+    /// 一旦可以確定順序，求值就會停止並回傳結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::cmp::Ordering;
@@ -3709,14 +3484,13 @@ pub trait Iterator {
     /// assert_eq!([1., 2.].iter().partial_cmp([1.].iter()), Some(Ordering::Greater));
     /// ```
     ///
-    /// For floating-point numbers, NaN does not have a total order and will result
-    /// in `None` when compared:
+    /// 對於浮點數，NaN 沒有全序，比較時將得到 `None`：
     ///
     /// ```
     /// assert_eq!([f64::NAN].iter().partial_cmp([1.].iter()), None);
     /// ```
     ///
-    /// The results are determined by the order of evaluation.
+    /// 結果由求值順序決定。
     ///
     /// ```
     /// use std::cmp::Ordering;
@@ -3736,10 +3510,9 @@ pub trait Iterator {
         self.partial_cmp_by(other, |x, y| x.partial_cmp(&y))
     }
 
-    /// [Lexicographically](Ord#lexicographical-comparison) compares the elements of this [`Iterator`] with those
-    /// of another with respect to the specified comparison function.
+    /// [按字典序](Ord#lexicographical-comparison)根據指定的比較函式比較此 [`Iterator`] 的元素與另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(iter_order_by)]
@@ -3786,10 +3559,9 @@ pub trait Iterator {
         }
     }
 
-    /// Determines if the elements of this [`Iterator`] are equal to those of
-    /// another.
+    /// 確定此 [`Iterator`] 的元素是否等於另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([1].iter().eq([1].iter()), true);
@@ -3805,10 +3577,9 @@ pub trait Iterator {
         self.eq_by(other, |x, y| x == y)
     }
 
-    /// Determines if the elements of this [`Iterator`] are equal to those of
-    /// another with respect to the specified equality function.
+    /// 根據指定的相等函式確定此 [`Iterator`] 的元素是否等於另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(iter_order_by)]
@@ -3838,10 +3609,9 @@ pub trait Iterator {
         SpecIterEq::spec_iter_eq(self, other.into_iter(), compare(eq))
     }
 
-    /// Determines if the elements of this [`Iterator`] are not equal to those of
-    /// another.
+    /// 確定此 [`Iterator`] 的元素是否不等於另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([1].iter().ne([1].iter()), false);
@@ -3857,10 +3627,9 @@ pub trait Iterator {
         !self.eq(other)
     }
 
-    /// Determines if the elements of this [`Iterator`] are [lexicographically](Ord#lexicographical-comparison)
-    /// less than those of another.
+    /// 確定此 [`Iterator`] 的元素是否[按字典序](Ord#lexicographical-comparison)小於另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([1].iter().lt([1].iter()), false);
@@ -3878,10 +3647,9 @@ pub trait Iterator {
         self.partial_cmp(other) == Some(Ordering::Less)
     }
 
-    /// Determines if the elements of this [`Iterator`] are [lexicographically](Ord#lexicographical-comparison)
-    /// less or equal to those of another.
+    /// 確定此 [`Iterator`] 的元素是否[按字典序](Ord#lexicographical-comparison)小於或等於另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([1].iter().le([1].iter()), true);
@@ -3899,10 +3667,9 @@ pub trait Iterator {
         matches!(self.partial_cmp(other), Some(Ordering::Less | Ordering::Equal))
     }
 
-    /// Determines if the elements of this [`Iterator`] are [lexicographically](Ord#lexicographical-comparison)
-    /// greater than those of another.
+    /// 確定此 [`Iterator`] 的元素是否[按字典序](Ord#lexicographical-comparison)大於另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([1].iter().gt([1].iter()), false);
@@ -3920,10 +3687,9 @@ pub trait Iterator {
         self.partial_cmp(other) == Some(Ordering::Greater)
     }
 
-    /// Determines if the elements of this [`Iterator`] are [lexicographically](Ord#lexicographical-comparison)
-    /// greater than or equal to those of another.
+    /// 確定此 [`Iterator`] 的元素是否[按字典序](Ord#lexicographical-comparison)大於或等於另一個的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([1].iter().ge([1].iter()), true);
@@ -3941,16 +3707,15 @@ pub trait Iterator {
         matches!(self.partial_cmp(other), Some(Ordering::Greater | Ordering::Equal))
     }
 
-    /// Checks if the elements of this iterator are sorted.
+    /// 檢查此迭代器的元素是否已排序。
     ///
-    /// That is, for each element `a` and its following element `b`, `a <= b` must hold. If the
-    /// iterator yields exactly zero or one element, `true` is returned.
+    /// 也就是說，對於每個元素 `a` 及其後續元素 `b`，必須滿足 `a <= b`。如果
+    /// 迭代器恰好產生零個或一個元素，則回傳 `true`。
     ///
-    /// Note that if `Self::Item` is only `PartialOrd`, but not `Ord`, the above definition
-    /// implies that this function returns `false` if any two consecutive items are not
-    /// comparable.
+    /// 注意，如果 `Self::Item` 只實作了 `PartialOrd` 而非 `Ord`，上述定義
+    /// 意味著如果任意兩個連續元素無法比較，此函式將回傳 `false`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!([1, 2, 2, 9].iter().is_sorted());
@@ -3969,12 +3734,12 @@ pub trait Iterator {
         self.is_sorted_by(|a, b| a <= b)
     }
 
-    /// Checks if the elements of this iterator are sorted using the given comparator function.
+    /// 使用給定的比較函式檢查此迭代器的元素是否已排序。
     ///
-    /// Instead of using `PartialOrd::partial_cmp`, this function uses the given `compare`
-    /// function to determine whether two elements are to be considered in sorted order.
+    /// 此函式不使用 `PartialOrd::partial_cmp`，而是使用給定的 `compare`
+    /// 函式來判斷兩個元素是否應視為已排序。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!([1, 2, 2, 9].iter().is_sorted_by(|a, b| a <= b));
@@ -4014,16 +3779,12 @@ pub trait Iterator {
         self.all(check(&mut last, compare))
     }
 
-    /// Checks if the elements of this iterator are sorted using the given key extraction
-    /// function.
+    /// 使用給定的鍵提取函式檢查此迭代器的元素是否已排序。
     ///
-    /// Instead of comparing the iterator's elements directly, this function compares the keys of
-    /// the elements, as determined by `f`. Apart from that, it's equivalent to [`is_sorted`]; see
-    /// its documentation for more information.
+    /// 此函式不直接比較迭代器的元素，而是比較由 `f` 確定的元素鍵。
+    /// 除此之外，它等同於 [`is_sorted`][Iterator::is_sorted]；詳見其文件說明。
     ///
-    /// [`is_sorted`]: Iterator::is_sorted
-    ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert!(["c", "bb", "aaa"].iter().is_sorted_by_key(|s| s.len()));
@@ -4040,7 +3801,7 @@ pub trait Iterator {
         self.map(f).is_sorted()
     }
 
-    /// See [TrustedRandomAccess][super::super::TrustedRandomAccess]
+    /// 參見 [TrustedRandomAccess][super::super::TrustedRandomAccess]
     // The unusual name is to avoid name collisions in method resolution
     // see #76479.
     #[inline]
@@ -4090,16 +3851,15 @@ impl<A: Iterator + TrustedLen, B: Iterator + TrustedLen> SpecIterEq<B> for A {
     }
 }
 
-/// Compares two iterators element-wise using the given function.
+/// 使用給定函式逐元素比較兩個迭代器。
 ///
-/// If `ControlFlow::Continue(())` is returned from the function, the comparison moves on to the next
-/// elements of both iterators. Returning `ControlFlow::Break(x)` short-circuits the iteration and
-/// returns `ControlFlow::Break(x)`. If one of the iterators runs out of elements,
-/// `ControlFlow::Continue(ord)` is returned where `ord` is the result of comparing the lengths of
-/// the iterators.
+/// 如果函式回傳 `ControlFlow::Continue(())`，比較會繼續兩個迭代器的下一個
+/// 元素。回傳 `ControlFlow::Break(x)` 會短路迭代並回傳 `ControlFlow::Break(x)`。
+/// 如果其中一個迭代器的元素耗盡，則回傳 `ControlFlow::Continue(ord)`，
+/// 其中 `ord` 是比較兩個迭代器長度的結果。
 ///
-/// Isolates the logic shared by ['cmp_by'](Iterator::cmp_by),
-/// ['partial_cmp_by'](Iterator::partial_cmp_by), and ['eq_by'](Iterator::eq_by).
+/// 隔離 ['cmp_by'](Iterator::cmp_by)、
+/// ['partial_cmp_by'](Iterator::partial_cmp_by) 和 ['eq_by'](Iterator::eq_by) 共享的邏輯。
 #[inline]
 fn iter_compare<A, B, F, T>(mut a: A, mut b: B, f: F) -> ControlFlow<T, Ordering>
 where
@@ -4140,9 +3900,9 @@ where
     iter_compare(a, b, f).continue_value().is_some_and(|ord| ord == Ordering::Equal)
 }
 
-/// Implements `Iterator` for mutable references to iterators, such as those produced by [`Iterator::by_ref`].
+/// 為迭代器的可變參考實作 `Iterator`，例如由 [`Iterator::by_ref`] 產生的那些。
 ///
-/// This implementation passes all method calls on to the original iterator.
+/// 此實作將所有方法呼叫傳遞給原始迭代器。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<I: Iterator + ?Sized> Iterator for &mut I {
     type Item = I::Item;
@@ -4174,7 +3934,7 @@ impl<I: Iterator + ?Sized> Iterator for &mut I {
     }
 }
 
-/// Helper trait to specialize `fold` and `try_fold` for `&mut I where I: Sized`
+/// 用於特化 `&mut I where I: Sized` 的 `fold` 和 `try_fold` 的輔助特徵
 trait IteratorRefSpec: Iterator {
     fn spec_fold<B, F>(self, init: B, f: F) -> B
     where
