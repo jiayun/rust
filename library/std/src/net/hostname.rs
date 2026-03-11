@@ -1,19 +1,18 @@
 use crate::ffi::OsString;
 
-/// Returns the system hostname.
+/// 回傳系統主機名稱。
 ///
-/// This can error out in platform-specific error cases;
-/// for example, uefi and wasm, where hostnames aren't
-/// supported.
+/// 在平台特定的錯誤情況下，此函式可能會回傳錯誤；
+/// 例如，在不支援主機名稱的 uefi 和 wasm 上。
 ///
-/// # Underlying system calls
+/// # 底層系統呼叫
 ///
-/// | Platform | System call                                                                                             |
+/// | 平台     | 系統呼叫                                                                                                |
 /// |----------|---------------------------------------------------------------------------------------------------------|
 /// | UNIX     | [`gethostname`](https://www.man7.org/linux/man-pages/man2/gethostname.2.html)                           |
 /// | Windows  | [`GetHostNameW`](https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-gethostnamew) |
 ///
-/// Note that platform-specific behavior [may change in the future][changes].
+/// 請注意，平台特定行為[未來可能會改變][changes]。
 ///
 /// [changes]: crate::io#platform-specific-behavior
 #[unstable(feature = "gethostname", issue = "135142")]

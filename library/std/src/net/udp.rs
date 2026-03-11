@@ -16,19 +16,16 @@ use crate::net::{Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs};
 use crate::sys::{AsInner, FromInner, IntoInner, net as net_imp};
 use crate::time::Duration;
 
-/// A UDP socket.
+/// UDP socket。
 ///
-/// After creating a `UdpSocket` by [`bind`]ing it to a socket address, data can be
-/// [sent to] and [received from] any other socket address.
+/// 透過將 `UdpSocket` [`bind`] 到 socket 位址來建立後，
+/// 資料可以[傳送到][sent to]和[從][received from]任何其他 socket 位址接收。
 ///
-/// Although UDP is a connectionless protocol, this implementation provides an interface
-/// to set an address where data should be sent and received from. After setting a remote
-/// address with [`connect`], data can be sent to and received from that address with
-/// [`send`] and [`recv`].
+/// 雖然 UDP 是無連線協議，但此實作提供了一個介面來設定應傳送和接收資料的位址。
+/// 使用 [`connect`] 設定遠端位址後，可以使用 [`send`] 和 [`recv`] 向該位址傳送和接收資料。
 ///
-/// As stated in the User Datagram Protocol's specification in [IETF RFC 768], UDP is
-/// an unordered, unreliable protocol; refer to [`TcpListener`] and [`TcpStream`] for TCP
-/// primitives.
+/// 如 [IETF RFC 768] 中的使用者資料報協議規範所述，UDP 是無序、不可靠的協議；
+/// TCP 原語請參考 [`TcpListener`] 和 [`TcpStream`]。
 ///
 /// [`bind`]: UdpSocket::bind
 /// [`connect`]: UdpSocket::connect
@@ -40,7 +37,7 @@ use crate::time::Duration;
 /// [`TcpListener`]: crate::net::TcpListener
 /// [`TcpStream`]: crate::net::TcpStream
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::net::UdpSocket;
@@ -66,19 +63,16 @@ use crate::time::Duration;
 pub struct UdpSocket(net_imp::UdpSocket);
 
 impl UdpSocket {
-    /// Creates a UDP socket from the given address.
+    /// 從給定位址建立 UDP socket。
     ///
-    /// The address type can be any implementor of [`ToSocketAddrs`] trait. See
-    /// its documentation for concrete examples.
+    /// 位址型別可以是 [`ToSocketAddrs`] trait 的任何實作者。詳見其文件的具體範例。
     ///
-    /// If `addr` yields multiple addresses, `bind` will be attempted with
-    /// each of the addresses until one succeeds and returns the socket. If none
-    /// of the addresses succeed in creating a socket, the error returned from
-    /// the last attempt (the last address) is returned.
+    /// 如果 `addr` 產生多個位址，`bind` 將依次嘗試每個位址，直到一個成功並回傳 socket。
+    /// 如果所有位址都無法成功建立 socket，則回傳最後一次嘗試（最後一個位址）的錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creates a UDP socket bound to `127.0.0.1:3400`:
+    /// 建立綁定到 `127.0.0.1:3400` 的 UDP socket：
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -86,8 +80,8 @@ impl UdpSocket {
     /// let socket = UdpSocket::bind("127.0.0.1:3400").expect("couldn't bind to address");
     /// ```
     ///
-    /// Creates a UDP socket bound to `127.0.0.1:3400`. If the socket cannot be
-    /// bound to that address, create a UDP socket bound to `127.0.0.1:3401`:
+    /// 建立綁定到 `127.0.0.1:3400` 的 UDP socket。如果 socket 無法綁定到該位址，
+    /// 建立綁定到 `127.0.0.1:3401` 的 UDP socket：
     ///
     /// ```no_run
     /// use std::net::{SocketAddr, UdpSocket};
@@ -99,8 +93,7 @@ impl UdpSocket {
     /// let socket = UdpSocket::bind(&addrs[..]).expect("couldn't bind to address");
     /// ```
     ///
-    /// Creates a UDP socket bound to a port assigned by the operating system
-    /// at `127.0.0.1`.
+    /// 建立在 `127.0.0.1` 上綁定到由作業系統分配的埠的 UDP socket。
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -108,28 +101,23 @@ impl UdpSocket {
     /// let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
     /// ```
     ///
-    /// Note that `bind` declares the scope of your network connection.
-    /// You can only receive datagrams from and send datagrams to
-    /// participants in that view of the network.
-    /// For instance, binding to a loopback address as in the example
-    /// above will prevent you from sending datagrams to another device
-    /// in your local network.
+    /// 請注意，`bind` 宣告了您的網路連線範圍。
+    /// 您只能從該網路視圖中的參與者接收和傳送資料報。
+    /// 例如，如上例中綁定到迴路位址將阻止您向本地網路中的另一個裝置傳送資料報。
     ///
-    /// In order to limit your view of the network the least, `bind` to
-    /// [`Ipv4Addr::UNSPECIFIED`] or [`Ipv6Addr::UNSPECIFIED`].
+    /// 為了盡量減少對網路的視圖限制，請綁定到
+    /// [`Ipv4Addr::UNSPECIFIED`] 或 [`Ipv6Addr::UNSPECIFIED`]。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn bind<A: ToSocketAddrs>(addr: A) -> io::Result<UdpSocket> {
         net_imp::UdpSocket::bind(addr).map(UdpSocket)
     }
 
-    /// Receives a single datagram message on the socket. On success, returns the number
-    /// of bytes read and the origin.
+    /// 在 socket 上接收單個資料報訊息。成功時，回傳讀取的位元組數和來源位址。
     ///
-    /// The function must be called with valid byte array `buf` of sufficient size to
-    /// hold the message bytes. If a message is too long to fit in the supplied buffer,
-    /// excess bytes may be discarded.
+    /// 必須使用足夠大小的有效位元組陣列 `buf` 呼叫此函式，以容納訊息位元組。
+    /// 如果訊息太長無法放入提供的緩衝區，多餘的位元組可能會被捨棄。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -145,20 +133,18 @@ impl UdpSocket {
         self.0.recv_from(buf)
     }
 
-    /// Receives a single datagram message on the socket, without removing it from the
-    /// queue. On success, returns the number of bytes read and the origin.
+    /// 在 socket 上接收單個資料報訊息，但不從佇列中移除它。
+    /// 成功時，回傳讀取的位元組數和來源位址。
     ///
-    /// The function must be called with valid byte array `buf` of sufficient size to
-    /// hold the message bytes. If a message is too long to fit in the supplied buffer,
-    /// excess bytes may be discarded.
+    /// 必須使用足夠大小的有效位元組陣列 `buf` 呼叫此函式，以容納訊息位元組。
+    /// 如果訊息太長無法放入提供的緩衝區，多餘的位元組可能會被捨棄。
     ///
-    /// Successive calls return the same data. This is accomplished by passing
-    /// `MSG_PEEK` as a flag to the underlying `recvfrom` system call.
+    /// 連續呼叫回傳相同的資料。這是透過將 `MSG_PEEK` 作為旗標傳遞給底層 `recvfrom`
+    /// 系統呼叫來實現的。
     ///
-    /// Do not use this function to implement busy waiting, instead use `libc::poll` to
-    /// synchronize IO events on one or more sockets.
+    /// 不要使用此函式來實作忙等待，而應使用 `libc::poll` 來同步一或多個 socket 上的 IO 事件。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -174,23 +160,19 @@ impl UdpSocket {
         self.0.peek_from(buf)
     }
 
-    /// Sends data on the socket to the given address. On success, returns the
-    /// number of bytes written. Note that the operating system may refuse
-    /// buffers larger than 65507. However, partial writes are not possible
-    /// until buffer sizes above `i32::MAX`.
+    /// 在 socket 上傳送資料到指定位址。成功時，回傳寫入的位元組數。
+    /// 請注意，作業系統可能會拒絕大於 65507 的緩衝區。
+    /// 然而，在緩衝區大小超過 `i32::MAX` 之前，無法進行部分寫入。
     ///
-    /// Address type can be any implementor of [`ToSocketAddrs`] trait. See its
-    /// documentation for concrete examples.
+    /// 位址型別可以是 [`ToSocketAddrs`] trait 的任何實作者。詳見其文件的具體範例。
     ///
-    /// It is possible for `addr` to yield multiple addresses, but `send_to`
-    /// will only send data to the first address yielded by `addr`.
+    /// `addr` 可能產生多個位址，但 `send_to` 只會向 `addr` 產生的第一個位址傳送資料。
     ///
-    /// This will return an error when the IP version of the local socket
-    /// does not match that returned from [`ToSocketAddrs`].
+    /// 當本地 socket 的 IP 版本與 [`ToSocketAddrs`] 回傳的不符時，將回傳錯誤。
     ///
-    /// See [Issue #34202] for more details.
+    /// 詳見 [Issue #34202]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -208,9 +190,9 @@ impl UdpSocket {
         }
     }
 
-    /// Returns the socket address of the remote peer this socket was connected to.
+    /// 回傳此 socket 所連線的遠端對等方的 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
@@ -221,7 +203,7 @@ impl UdpSocket {
     ///            SocketAddr::V4(SocketAddrV4::new(Ipv4Addr::new(192, 168, 0, 1), 41203)));
     /// ```
     ///
-    /// If the socket isn't connected, it will return a [`NotConnected`] error.
+    /// 如果 socket 未連線，將回傳 [`NotConnected`] 錯誤。
     ///
     /// [`NotConnected`]: io::ErrorKind::NotConnected
     ///
@@ -237,9 +219,9 @@ impl UdpSocket {
         self.0.peer_addr()
     }
 
-    /// Returns the socket address that this socket was created from.
+    /// 回傳此 socket 建立時的 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
@@ -253,13 +235,12 @@ impl UdpSocket {
         self.0.socket_addr()
     }
 
-    /// Creates a new independently owned handle to the underlying socket.
+    /// 建立底層 socket 的新的獨立擁有的句柄。
     ///
-    /// The returned `UdpSocket` is a reference to the same socket that this
-    /// object references. Both handles will read and write the same port, and
-    /// options set on one socket will be propagated to the other.
+    /// 回傳的 `UdpSocket` 是此物件所參照的同一 socket 的參照。
+    /// 兩個句柄都會讀取和寫入相同的埠，在一個 socket 上設定的選項將傳播到另一個。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -272,23 +253,21 @@ impl UdpSocket {
         self.0.duplicate().map(UdpSocket)
     }
 
-    /// Sets the read timeout to the timeout specified.
+    /// 將讀取超時設定為指定的超時值。
     ///
-    /// If the value specified is [`None`], then [`read`] calls will block
-    /// indefinitely. An [`Err`] is returned if the zero [`Duration`] is
-    /// passed to this method.
+    /// 如果指定的值為 [`None`]，則 [`read`] 呼叫將無限期地阻塞。
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Platforms may return a different error code whenever a read times out as
-    /// a result of setting this option. For example Unix typically returns an
-    /// error of the kind [`WouldBlock`], but Windows may return [`TimedOut`].
+    /// 由於設定此選項，當讀取超時時，平台可能會回傳不同的錯誤代碼。
+    /// 例如，Unix 通常回傳 [`WouldBlock`] 類型的錯誤，但 Windows 可能回傳 [`TimedOut`]。
     ///
     /// [`read`]: io::Read::read
     /// [`WouldBlock`]: io::ErrorKind::WouldBlock
     /// [`TimedOut`]: io::ErrorKind::TimedOut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -297,8 +276,7 @@ impl UdpSocket {
     /// socket.set_read_timeout(None).expect("set_read_timeout call failed");
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -315,23 +293,21 @@ impl UdpSocket {
         self.0.set_read_timeout(dur)
     }
 
-    /// Sets the write timeout to the timeout specified.
+    /// 將寫入超時設定為指定的超時值。
     ///
-    /// If the value specified is [`None`], then [`write`] calls will block
-    /// indefinitely. An [`Err`] is returned if the zero [`Duration`] is
-    /// passed to this method.
+    /// 如果指定的值為 [`None`]，則 [`write`] 呼叫將無限期地阻塞。
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Platforms may return a different error code whenever a write times out
-    /// as a result of setting this option. For example Unix typically returns
-    /// an error of the kind [`WouldBlock`], but Windows may return [`TimedOut`].
+    /// 由於設定此選項，當寫入超時時，平台可能會回傳不同的錯誤代碼。
+    /// 例如，Unix 通常回傳 [`WouldBlock`] 類型的錯誤，但 Windows 可能回傳 [`TimedOut`]。
     ///
     /// [`write`]: io::Write::write
     /// [`WouldBlock`]: io::ErrorKind::WouldBlock
     /// [`TimedOut`]: io::ErrorKind::TimedOut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -340,8 +316,7 @@ impl UdpSocket {
     /// socket.set_write_timeout(None).expect("set_write_timeout call failed");
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -358,13 +333,13 @@ impl UdpSocket {
         self.0.set_write_timeout(dur)
     }
 
-    /// Returns the read timeout of this socket.
+    /// 回傳此 socket 的讀取超時。
     ///
-    /// If the timeout is [`None`], then [`read`] calls will block indefinitely.
+    /// 如果超時為 [`None`]，則 [`read`] 呼叫將無限期地阻塞。
     ///
     /// [`read`]: io::Read::read
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -378,13 +353,13 @@ impl UdpSocket {
         self.0.read_timeout()
     }
 
-    /// Returns the write timeout of this socket.
+    /// 回傳此 socket 的寫入超時。
     ///
-    /// If the timeout is [`None`], then [`write`] calls will block indefinitely.
+    /// 如果超時為 [`None`]，則 [`write`] 呼叫將無限期地阻塞。
     ///
     /// [`write`]: io::Write::write
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -398,12 +373,11 @@ impl UdpSocket {
         self.0.write_timeout()
     }
 
-    /// Sets the value of the `SO_BROADCAST` option for this socket.
+    /// 設定此 socket 的 `SO_BROADCAST` 選項的值。
     ///
-    /// When enabled, this socket is allowed to send packets to a broadcast
-    /// address.
+    /// 啟用時，此 socket 可以向廣播位址傳送封包。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -416,11 +390,11 @@ impl UdpSocket {
         self.0.set_broadcast(broadcast)
     }
 
-    /// Gets the value of the `SO_BROADCAST` option for this socket.
+    /// 取得此 socket 的 `SO_BROADCAST` 選項的值。
     ///
-    /// For more information about this option, see [`UdpSocket::set_broadcast`].
+    /// 有關此選項的更多資訊，詳見 [`UdpSocket::set_broadcast`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -434,12 +408,12 @@ impl UdpSocket {
         self.0.broadcast()
     }
 
-    /// Sets the value of the `IP_MULTICAST_LOOP` option for this socket.
+    /// 設定此 socket 的 `IP_MULTICAST_LOOP` 選項的值。
     ///
-    /// If enabled, multicast packets will be looped back to the local socket.
-    /// Note that this might not have any effect on IPv6 sockets.
+    /// 如果啟用，多播封包將被迴路回本地 socket。
+    /// 請注意，這對 IPv6 socket 可能沒有任何效果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -452,11 +426,11 @@ impl UdpSocket {
         self.0.set_multicast_loop_v4(multicast_loop_v4)
     }
 
-    /// Gets the value of the `IP_MULTICAST_LOOP` option for this socket.
+    /// 取得此 socket 的 `IP_MULTICAST_LOOP` 選項的值。
     ///
-    /// For more information about this option, see [`UdpSocket::set_multicast_loop_v4`].
+    /// 有關此選項的更多資訊，詳見 [`UdpSocket::set_multicast_loop_v4`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -470,15 +444,14 @@ impl UdpSocket {
         self.0.multicast_loop_v4()
     }
 
-    /// Sets the value of the `IP_MULTICAST_TTL` option for this socket.
+    /// 設定此 socket 的 `IP_MULTICAST_TTL` 選項的值。
     ///
-    /// Indicates the time-to-live value of outgoing multicast packets for
-    /// this socket. The default value is 1 which means that multicast packets
-    /// don't leave the local network unless explicitly requested.
+    /// 表示此 socket 傳出多播封包的存活時間值。預設值為 1，
+    /// 這意味著多播封包不會離開本地網路，除非明確請求。
     ///
-    /// Note that this might not have any effect on IPv6 sockets.
+    /// 請注意，這對 IPv6 socket 可能沒有任何效果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -491,11 +464,11 @@ impl UdpSocket {
         self.0.set_multicast_ttl_v4(multicast_ttl_v4)
     }
 
-    /// Gets the value of the `IP_MULTICAST_TTL` option for this socket.
+    /// 取得此 socket 的 `IP_MULTICAST_TTL` 選項的值。
     ///
-    /// For more information about this option, see [`UdpSocket::set_multicast_ttl_v4`].
+    /// 有關此選項的更多資訊，詳見 [`UdpSocket::set_multicast_ttl_v4`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -509,12 +482,12 @@ impl UdpSocket {
         self.0.multicast_ttl_v4()
     }
 
-    /// Sets the value of the `IPV6_MULTICAST_LOOP` option for this socket.
+    /// 設定此 socket 的 `IPV6_MULTICAST_LOOP` 選項的值。
     ///
-    /// Controls whether this socket sees the multicast packets it sends itself.
-    /// Note that this might not have any affect on IPv4 sockets.
+    /// 控制此 socket 是否能看到自己傳送的多播封包。
+    /// 請注意，這對 IPv4 socket 可能沒有任何影響。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -527,11 +500,11 @@ impl UdpSocket {
         self.0.set_multicast_loop_v6(multicast_loop_v6)
     }
 
-    /// Gets the value of the `IPV6_MULTICAST_LOOP` option for this socket.
+    /// 取得此 socket 的 `IPV6_MULTICAST_LOOP` 選項的值。
     ///
-    /// For more information about this option, see [`UdpSocket::set_multicast_loop_v6`].
+    /// 有關此選項的更多資訊，詳見 [`UdpSocket::set_multicast_loop_v6`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -545,12 +518,11 @@ impl UdpSocket {
         self.0.multicast_loop_v6()
     }
 
-    /// Sets the value for the `IP_TTL` option on this socket.
+    /// 設定此 socket 上 `IP_TTL` 選項的值。
     ///
-    /// This value sets the time-to-live field that is used in every packet sent
-    /// from this socket.
+    /// 此值設定從此 socket 傳送的每個封包中使用的存活時間欄位。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -563,11 +535,11 @@ impl UdpSocket {
         self.0.set_ttl(ttl)
     }
 
-    /// Gets the value of the `IP_TTL` option for this socket.
+    /// 取得此 socket 的 `IP_TTL` 選項的值。
     ///
-    /// For more information about this option, see [`UdpSocket::set_ttl`].
+    /// 有關此選項的更多資訊，詳見 [`UdpSocket::set_ttl`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -581,51 +553,47 @@ impl UdpSocket {
         self.0.ttl()
     }
 
-    /// Executes an operation of the `IP_ADD_MEMBERSHIP` type.
+    /// 執行 `IP_ADD_MEMBERSHIP` 型別的操作。
     ///
-    /// This function specifies a new multicast group for this socket to join.
-    /// The address must be a valid multicast address, and `interface` is the
-    /// address of the local interface with which the system should join the
-    /// multicast group. If it's equal to [`UNSPECIFIED`](Ipv4Addr::UNSPECIFIED)
-    /// then an appropriate interface is chosen by the system.
+    /// 此函式指定此 socket 要加入的新多播群組。
+    /// 位址必須是有效的多播位址，`interface` 是系統應該用來加入多播群組的本地介面的位址。
+    /// 如果它等於 [`UNSPECIFIED`](Ipv4Addr::UNSPECIFIED)，則由系統選擇適當的介面。
     #[stable(feature = "net2_mutators", since = "1.9.0")]
     pub fn join_multicast_v4(&self, multiaddr: &Ipv4Addr, interface: &Ipv4Addr) -> io::Result<()> {
         self.0.join_multicast_v4(multiaddr, interface)
     }
 
-    /// Executes an operation of the `IPV6_ADD_MEMBERSHIP` type.
+    /// 執行 `IPV6_ADD_MEMBERSHIP` 型別的操作。
     ///
-    /// This function specifies a new multicast group for this socket to join.
-    /// The address must be a valid multicast address, and `interface` is the
-    /// index of the interface to join/leave (or 0 to indicate any interface).
+    /// 此函式指定此 socket 要加入的新多播群組。
+    /// 位址必須是有效的多播位址，`interface` 是要加入/離開的介面索引（或 0 表示任何介面）。
     #[stable(feature = "net2_mutators", since = "1.9.0")]
     pub fn join_multicast_v6(&self, multiaddr: &Ipv6Addr, interface: u32) -> io::Result<()> {
         self.0.join_multicast_v6(multiaddr, interface)
     }
 
-    /// Executes an operation of the `IP_DROP_MEMBERSHIP` type.
+    /// 執行 `IP_DROP_MEMBERSHIP` 型別的操作。
     ///
-    /// For more information about this option, see [`UdpSocket::join_multicast_v4`].
+    /// 有關此選項的更多資訊，詳見 [`UdpSocket::join_multicast_v4`]。
     #[stable(feature = "net2_mutators", since = "1.9.0")]
     pub fn leave_multicast_v4(&self, multiaddr: &Ipv4Addr, interface: &Ipv4Addr) -> io::Result<()> {
         self.0.leave_multicast_v4(multiaddr, interface)
     }
 
-    /// Executes an operation of the `IPV6_DROP_MEMBERSHIP` type.
+    /// 執行 `IPV6_DROP_MEMBERSHIP` 型別的操作。
     ///
-    /// For more information about this option, see [`UdpSocket::join_multicast_v6`].
+    /// 有關此選項的更多資訊，詳見 [`UdpSocket::join_multicast_v6`]。
     #[stable(feature = "net2_mutators", since = "1.9.0")]
     pub fn leave_multicast_v6(&self, multiaddr: &Ipv6Addr, interface: u32) -> io::Result<()> {
         self.0.leave_multicast_v6(multiaddr, interface)
     }
 
-    /// Gets the value of the `SO_ERROR` option on this socket.
+    /// 取得此 socket 上 `SO_ERROR` 選項的值。
     ///
-    /// This will retrieve the stored error in the underlying socket, clearing
-    /// the field in the process. This can be useful for checking errors between
-    /// calls.
+    /// 這將取得底層 socket 中儲存的錯誤，同時在過程中清除該欄位。
+    /// 這對於在呼叫之間檢查錯誤很有用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -642,22 +610,17 @@ impl UdpSocket {
         self.0.take_error()
     }
 
-    /// Connects this UDP socket to a remote address, allowing the `send` and
-    /// `recv` syscalls to be used to send data and also applies filters to only
-    /// receive data from the specified address.
+    /// 將此 UDP socket 連線到遠端位址，允許使用 `send` 和 `recv` 系統呼叫來傳送資料，
+    /// 並套用過濾器以僅接收來自指定位址的資料。
     ///
-    /// If `addr` yields multiple addresses, `connect` will be attempted with
-    /// each of the addresses until the underlying OS function returns no
-    /// error. Note that usually, a successful `connect` call does not specify
-    /// that there is a remote server listening on the port, rather, such an
-    /// error would only be detected after the first send. If the OS returns an
-    /// error for each of the specified addresses, the error returned from the
-    /// last connection attempt (the last address) is returned.
+    /// 如果 `addr` 產生多個位址，`connect` 將依次嘗試每個位址，
+    /// 直到底層作業系統函式不回傳錯誤。請注意，通常成功的 `connect` 呼叫並不表示
+    /// 遠端伺服器正在監聽該埠，這樣的錯誤只會在第一次傳送後才被檢測到。
+    /// 如果作業系統對每個指定位址都回傳錯誤，則回傳最後一次連線嘗試（最後一個位址）的錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creates a UDP socket bound to `127.0.0.1:3400` and connect the socket to
-    /// `127.0.0.1:8080`:
+    /// 建立綁定到 `127.0.0.1:3400` 的 UDP socket 並將 socket 連線到 `127.0.0.1:8080`：
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -666,28 +629,23 @@ impl UdpSocket {
     /// socket.connect("127.0.0.1:8080").expect("connect function failed");
     /// ```
     ///
-    /// Unlike in the TCP case, passing an array of addresses to the `connect`
-    /// function of a UDP socket is not a useful thing to do: The OS will be
-    /// unable to determine whether something is listening on the remote
-    /// address without the application sending data.
+    /// 與 TCP 情況不同，將位址陣列傳遞給 UDP socket 的 `connect` 函式並沒有實際意義：
+    /// 作業系統無法在應用程式傳送資料之前確定遠端位址是否有東西在監聽。
     ///
-    /// If your first `connect` is to a loopback address, subsequent
-    /// `connect`s to non-loopback addresses might fail, depending
-    /// on the platform.
+    /// 如果您的第一個 `connect` 是連到迴路位址，後續連線到非迴路位址可能會失敗，
+    /// 這取決於平台。
     #[stable(feature = "net2_mutators", since = "1.9.0")]
     pub fn connect<A: ToSocketAddrs>(&self, addr: A) -> io::Result<()> {
         self.0.connect(addr)
     }
 
-    /// Sends data on the socket to the remote address to which it is connected.
-    /// On success, returns the number of bytes written. Note that the operating
-    /// system may refuse buffers larger than 65507. However, partial writes are
-    /// not possible until buffer sizes above `i32::MAX`.
+    /// 在 socket 上傳送資料到已連線的遠端位址。成功時，回傳寫入的位元組數。
+    /// 請注意，作業系統可能會拒絕大於 65507 的緩衝區。
+    /// 然而，在緩衝區大小超過 `i32::MAX` 之前，無法進行部分寫入。
     ///
-    /// [`UdpSocket::connect`] will connect this socket to a remote address. This
-    /// method will fail if the socket is not connected.
+    /// [`UdpSocket::connect`] 將此 socket 連線到遠端位址。如果 socket 未連線，此方法將失敗。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -701,17 +659,14 @@ impl UdpSocket {
         self.0.send(buf)
     }
 
-    /// Receives a single datagram message on the socket from the remote address to
-    /// which it is connected. On success, returns the number of bytes read.
+    /// 在 socket 上從已連線的遠端位址接收單個資料報訊息。成功時，回傳讀取的位元組數。
     ///
-    /// The function must be called with valid byte array `buf` of sufficient size to
-    /// hold the message bytes. If a message is too long to fit in the supplied buffer,
-    /// excess bytes may be discarded.
+    /// 必須使用足夠大小的有效位元組陣列 `buf` 呼叫此函式，以容納訊息位元組。
+    /// 如果訊息太長無法放入提供的緩衝區，多餘的位元組可能會被捨棄。
     ///
-    /// [`UdpSocket::connect`] will connect this socket to a remote address. This
-    /// method will fail if the socket is not connected.
+    /// [`UdpSocket::connect`] 將此 socket 連線到遠端位址。如果 socket 未連線，此方法將失敗。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -729,29 +684,24 @@ impl UdpSocket {
         self.0.recv(buf)
     }
 
-    /// Receives single datagram on the socket from the remote address to which it is
-    /// connected, without removing the message from input queue. On success, returns
-    /// the number of bytes peeked.
+    /// 在 socket 上從已連線的遠端位址接收單個資料報，但不從輸入佇列移除訊息。
+    /// 成功時，回傳窺視的位元組數。
     ///
-    /// The function must be called with valid byte array `buf` of sufficient size to
-    /// hold the message bytes. If a message is too long to fit in the supplied buffer,
-    /// excess bytes may be discarded.
+    /// 必須使用足夠大小的有效位元組陣列 `buf` 呼叫此函式，以容納訊息位元組。
+    /// 如果訊息太長無法放入提供的緩衝區，多餘的位元組可能會被捨棄。
     ///
-    /// Successive calls return the same data. This is accomplished by passing
-    /// `MSG_PEEK` as a flag to the underlying `recv` system call.
+    /// 連續呼叫回傳相同的資料。這是透過將 `MSG_PEEK` 作為旗標傳遞給底層 `recv`
+    /// 系統呼叫來實現的。
     ///
-    /// Do not use this function to implement busy waiting, instead use `libc::poll` to
-    /// synchronize IO events on one or more sockets.
+    /// 不要使用此函式來實作忙等待，而應使用 `libc::poll` 來同步一或多個 socket 上的 IO 事件。
     ///
-    /// [`UdpSocket::connect`] will connect this socket to a remote address. This
-    /// method will fail if the socket is not connected.
+    /// [`UdpSocket::connect`] 將此 socket 連線到遠端位址。如果 socket 未連線，此方法將失敗。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This method will fail if the socket is not connected. The `connect` method
-    /// will connect this socket to a remote address.
+    /// 如果 socket 未連線，此方法將失敗。`connect` 方法將此 socket 連線到遠端位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::UdpSocket;
@@ -769,23 +719,19 @@ impl UdpSocket {
         self.0.peek(buf)
     }
 
-    /// Moves this UDP socket into or out of nonblocking mode.
+    /// 將此 UDP socket 切換進入或退出非阻塞模式。
     ///
-    /// This will result in `recv`, `recv_from`, `send`, and `send_to` system
-    /// operations becoming nonblocking, i.e., immediately returning from their
-    /// calls. If the IO operation is successful, `Ok` is returned and no
-    /// further action is required. If the IO operation could not be completed
-    /// and needs to be retried, an error with kind
-    /// [`io::ErrorKind::WouldBlock`] is returned.
+    /// 這將使 `recv`、`recv_from`、`send` 和 `send_to` 系統操作變為非阻塞，
+    /// 即從呼叫中立即回傳。如果 IO 操作成功，則回傳 `Ok`，無需進一步操作。
+    /// 如果 IO 操作無法完成且需要重試，則回傳類型為
+    /// [`io::ErrorKind::WouldBlock`] 的錯誤。
     ///
-    /// On Unix platforms, calling this method corresponds to calling `fcntl`
-    /// `FIONBIO`. On Windows calling this method corresponds to calling
-    /// `ioctlsocket` `FIONBIO`.
+    /// 在 Unix 平台上，呼叫此方法對應於呼叫 `fcntl` `FIONBIO`。
+    /// 在 Windows 上，呼叫此方法對應於呼叫 `ioctlsocket` `FIONBIO`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creates a UDP socket bound to `127.0.0.1:7878` and read bytes in
-    /// nonblocking mode:
+    /// 建立綁定到 `127.0.0.1:7878` 的 UDP socket 並以非阻塞模式讀取位元組：
     ///
     /// ```no_run
     /// use std::io;

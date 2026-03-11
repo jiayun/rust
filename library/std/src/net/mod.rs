@@ -1,24 +1,22 @@
-//! Networking primitives for TCP/UDP communication.
+//! TCP/UDP 通訊的網路原語。
 //!
-//! This module provides networking functionality for the Transmission Control and User
-//! Datagram Protocols, as well as types for IP and socket addresses and functions related
-//! to network properties.
+//! 此模組提供傳輸控制協議（TCP）和使用者資料報協議（UDP）的網路功能，
+//! 以及 IP 位址和 socket 位址的型別，以及與網路屬性相關的函式。
 //!
-//! # Organization
+//! # 組織
 //!
-//! * [`TcpListener`] and [`TcpStream`] provide functionality for communication over TCP
-//! * [`UdpSocket`] provides functionality for communication over UDP
-//! * [`IpAddr`] represents IP addresses of either IPv4 or IPv6; [`Ipv4Addr`] and
-//!   [`Ipv6Addr`] are respectively IPv4 and IPv6 addresses
-//! * [`SocketAddr`] represents socket addresses of either IPv4 or IPv6; [`SocketAddrV4`]
-//!   and [`SocketAddrV6`] are respectively IPv4 and IPv6 socket addresses
-//! * [`ToSocketAddrs`] is a trait that is used for generic address resolution when interacting
-//!   with networking objects like [`TcpListener`], [`TcpStream`] or [`UdpSocket`]
-//! * Other types are return or parameter types for various methods in this module
+//! * [`TcpListener`] 和 [`TcpStream`] 提供透過 TCP 進行通訊的功能
+//! * [`UdpSocket`] 提供透過 UDP 進行通訊的功能
+//! * [`IpAddr`] 表示 IPv4 或 IPv6 的 IP 位址；[`Ipv4Addr`] 和
+//!   [`Ipv6Addr`] 分別是 IPv4 和 IPv6 位址
+//! * [`SocketAddr`] 表示 IPv4 或 IPv6 的 socket 位址；[`SocketAddrV4`]
+//!   和 [`SocketAddrV6`] 分別是 IPv4 和 IPv6 的 socket 位址
+//! * [`ToSocketAddrs`] 是一個 trait，用於在與 [`TcpListener`]、[`TcpStream`] 或 [`UdpSocket`]
+//!   等網路物件互動時進行通用位址解析
+//! * 其他型別是此模組中各種方法的回傳或參數型別
 //!
-//! Rust disables inheritance of socket objects to child processes by default when possible.  For
-//! example, through the use of the `CLOEXEC` flag in UNIX systems or the `HANDLE_FLAG_INHERIT`
-//! flag on Windows.
+//! Rust 在可能的情況下，預設會停用 socket 物件繼承至子行程。例如，
+//! 在 UNIX 系統上使用 `CLOEXEC` 旗標，或在 Windows 上使用 `HANDLE_FLAG_INHERIT` 旗標。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -46,27 +44,27 @@ mod tcp;
 pub(crate) mod test;
 mod udp;
 
-/// Possible values which can be passed to the [`TcpStream::shutdown`] method.
+/// 可傳遞給 [`TcpStream::shutdown`] 方法的可能值。
 #[derive(Copy, Clone, PartialEq, Eq, Debug)]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub enum Shutdown {
-    /// The reading portion of the [`TcpStream`] should be shut down.
+    /// [`TcpStream`] 的讀取部分應被關閉。
     ///
-    /// All currently blocked and future [reads] will return <code>[Ok]\(0)</code>.
+    /// 所有目前被阻塞的和未來的[讀取][reads]將回傳 <code>[Ok]\(0)</code>。
     ///
     /// [reads]: crate::io::Read "io::Read"
     #[stable(feature = "rust1", since = "1.0.0")]
     Read,
-    /// The writing portion of the [`TcpStream`] should be shut down.
+    /// [`TcpStream`] 的寫入部分應被關閉。
     ///
-    /// All currently blocked and future [writes] will return an error.
+    /// 所有目前被阻塞的和未來的[寫入][writes]將回傳錯誤。
     ///
     /// [writes]: crate::io::Write "io::Write"
     #[stable(feature = "rust1", since = "1.0.0")]
     Write,
-    /// Both the reading and the writing portions of the [`TcpStream`] should be shut down.
+    /// [`TcpStream`] 的讀取和寫入部分都應被關閉。
     ///
-    /// See [`Shutdown::Read`] and [`Shutdown::Write`] for more information.
+    /// 詳見 [`Shutdown::Read`] 和 [`Shutdown::Write`]。
     #[stable(feature = "rust1", since = "1.0.0")]
     Both,
 }

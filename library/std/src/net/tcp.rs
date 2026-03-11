@@ -19,17 +19,15 @@ use crate::net::{Shutdown, SocketAddr, ToSocketAddrs};
 use crate::sys::{AsInner, FromInner, IntoInner, net as net_imp};
 use crate::time::Duration;
 
-/// A TCP stream between a local and a remote socket.
+/// 本地與遠端 socket 之間的 TCP 串流。
 ///
-/// After creating a `TcpStream` by either [`connect`]ing to a remote host or
-/// [`accept`]ing a connection on a [`TcpListener`], data can be transmitted
-/// by [reading] and [writing] to it.
+/// 透過 [`connect`] 連線到遠端主機或在 [`TcpListener`] 上 [`accept`] 連線來建立
+/// `TcpStream` 後，可以透過[讀取][reading]和[寫入][writing]來傳輸資料。
 ///
-/// The connection will be closed when the value is dropped. The reading and writing
-/// portions of the connection can also be shut down individually with the [`shutdown`]
-/// method.
+/// 當值被丟棄時，連線將被關閉。連線的讀取和寫入部分也可以透過
+/// [`shutdown`] 方法分別關閉。
 ///
-/// The Transmission Control Protocol is specified in [IETF RFC 793].
+/// 傳輸控制協議規範於 [IETF RFC 793]。
 ///
 /// [`accept`]: TcpListener::accept
 /// [`connect`]: TcpStream::connect
@@ -38,7 +36,7 @@ use crate::time::Duration;
 /// [`shutdown`]: TcpStream::shutdown
 /// [writing]: Write
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::io::prelude::*;
@@ -53,29 +51,29 @@ use crate::time::Duration;
 /// } // the stream is closed here
 /// ```
 ///
-/// # Platform-specific Behavior
+/// # 平台特定行為
 ///
-/// On Unix, writes to the underlying socket in `SOCK_STREAM` mode are made with
-/// `MSG_NOSIGNAL` flag. This suppresses the emission of the  `SIGPIPE` signal when writing
-/// to disconnected socket. In some cases, getting a `SIGPIPE` would trigger process termination.
+/// 在 Unix 上，以 `SOCK_STREAM` 模式對底層 socket 進行寫入時，會使用 `MSG_NOSIGNAL` 旗標。
+/// 這會抑制在寫入已斷開連線的 socket 時發送 `SIGPIPE` 訊號。
+/// 在某些情況下，收到 `SIGPIPE` 可能會觸發行程終止。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct TcpStream(net_imp::TcpStream);
 
-/// A TCP socket server, listening for connections.
+/// 監聽連線的 TCP socket 伺服器。
 ///
-/// After creating a `TcpListener` by [`bind`]ing it to a socket address, it listens
-/// for incoming TCP connections. These can be accepted by calling [`accept`] or by
-/// iterating over the [`Incoming`] iterator returned by [`incoming`][`TcpListener::incoming`].
+/// 透過將 `TcpListener` [`bind`] 到 socket 位址來建立後，它會監聽傳入的 TCP 連線。
+/// 這些連線可以透過呼叫 [`accept`] 或透過疊代 [`incoming`][`TcpListener::incoming`]
+/// 回傳的 [`Incoming`] 疊代器來接受。
 ///
-/// The socket will be closed when the value is dropped.
+/// 當值被丟棄時，socket 將被關閉。
 ///
-/// The Transmission Control Protocol is specified in [IETF RFC 793].
+/// 傳輸控制協議規範於 [IETF RFC 793]。
 ///
 /// [`accept`]: TcpListener::accept
 /// [`bind`]: TcpListener::bind
 /// [IETF RFC 793]: https://tools.ietf.org/html/rfc793
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```no_run
 /// use std::net::{TcpListener, TcpStream};
@@ -97,10 +95,10 @@ pub struct TcpStream(net_imp::TcpStream);
 #[stable(feature = "rust1", since = "1.0.0")]
 pub struct TcpListener(net_imp::TcpListener);
 
-/// An iterator that infinitely [`accept`]s connections on a [`TcpListener`].
+/// 在 [`TcpListener`] 上無限地 [`accept`] 連線的疊代器。
 ///
-/// This `struct` is created by the [`TcpListener::incoming`] method.
-/// See its documentation for more.
+/// 此 `struct` 由 [`TcpListener::incoming`] 方法建立。
+/// 詳見其文件。
 ///
 /// [`accept`]: TcpListener::accept
 #[must_use = "iterators are lazy and do nothing unless consumed"]
@@ -110,10 +108,10 @@ pub struct Incoming<'a> {
     listener: &'a TcpListener,
 }
 
-/// An iterator that infinitely [`accept`]s connections on a [`TcpListener`].
+/// 在 [`TcpListener`] 上無限地 [`accept`] 連線的疊代器。
 ///
-/// This `struct` is created by the [`TcpListener::into_incoming`] method.
-/// See its documentation for more.
+/// 此 `struct` 由 [`TcpListener::into_incoming`] 方法建立。
+/// 詳見其文件。
 ///
 /// [`accept`]: TcpListener::accept
 #[derive(Debug)]
@@ -123,20 +121,17 @@ pub struct IntoIncoming {
 }
 
 impl TcpStream {
-    /// Opens a TCP connection to a remote host.
+    /// 開啟到遠端主機的 TCP 連線。
     ///
-    /// `addr` is an address of the remote host. Anything which implements
-    /// [`ToSocketAddrs`] trait can be supplied for the address; see this trait
-    /// documentation for concrete examples.
+    /// `addr` 是遠端主機的位址。任何實作了 [`ToSocketAddrs`] trait 的型別都可以作為位址；
+    /// 詳見此 trait 文件的具體範例。
     ///
-    /// If `addr` yields multiple addresses, `connect` will be attempted with
-    /// each of the addresses until a connection is successful. If none of
-    /// the addresses result in a successful connection, the error returned from
-    /// the last connection attempt (the last address) is returned.
+    /// 如果 `addr` 產生多個位址，`connect` 將依次嘗試每個位址，直到連線成功。
+    /// 如果所有位址都無法成功建立連線，則回傳最後一次連線嘗試（最後一個位址）的錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Open a TCP connection to `127.0.0.1:8080`:
+    /// 開啟到 `127.0.0.1:8080` 的 TCP 連線：
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -148,8 +143,7 @@ impl TcpStream {
     /// }
     /// ```
     ///
-    /// Open a TCP connection to `127.0.0.1:8080`. If the connection fails, open
-    /// a TCP connection to `127.0.0.1:8081`:
+    /// 開啟到 `127.0.0.1:8080` 的 TCP 連線。如果連線失敗，開啟到 `127.0.0.1:8081` 的 TCP 連線：
     ///
     /// ```no_run
     /// use std::net::{SocketAddr, TcpStream};
@@ -169,25 +163,23 @@ impl TcpStream {
         net_imp::TcpStream::connect(addr).map(TcpStream)
     }
 
-    /// Opens a TCP connection to a remote host with a timeout.
+    /// 開啟到遠端主機的帶有超時的 TCP 連線。
     ///
-    /// Unlike `connect`, `connect_timeout` takes a single [`SocketAddr`] since
-    /// timeout must be applied to individual addresses.
+    /// 與 `connect` 不同，`connect_timeout` 接受單個 [`SocketAddr`]，
+    /// 因為超時必須應用於單個位址。
     ///
-    /// It is an error to pass a zero `Duration` to this function.
+    /// 將零 `Duration` 傳遞給此函式是錯誤的。
     ///
-    /// Unlike other methods on `TcpStream`, this does not correspond to a
-    /// single system call. It instead calls `connect` in nonblocking mode and
-    /// then uses an OS-specific mechanism to await the completion of the
-    /// connection request.
+    /// 與 `TcpStream` 上的其他方法不同，這不對應於單個系統呼叫。
+    /// 它會以非阻塞模式呼叫 `connect`，然後使用作業系統特定的機制等待連線請求完成。
     #[stable(feature = "tcpstream_connect_timeout", since = "1.21.0")]
     pub fn connect_timeout(addr: &SocketAddr, timeout: Duration) -> io::Result<TcpStream> {
         net_imp::TcpStream::connect_timeout(addr, timeout).map(TcpStream)
     }
 
-    /// Returns the socket address of the remote peer of this TCP connection.
+    /// 回傳此 TCP 連線的遠端對等方的 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
@@ -202,9 +194,9 @@ impl TcpStream {
         self.0.peer_addr()
     }
 
-    /// Returns the socket address of the local half of this TCP connection.
+    /// 回傳此 TCP 連線的本地端的 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::{IpAddr, Ipv4Addr, TcpStream};
@@ -219,20 +211,18 @@ impl TcpStream {
         self.0.socket_addr()
     }
 
-    /// Shuts down the read, write, or both halves of this connection.
+    /// 關閉此連線的讀取、寫入或兩者。
     ///
-    /// This function will cause all pending and future I/O on the specified
-    /// portions to return immediately with an appropriate value (see the
-    /// documentation of [`Shutdown`]).
+    /// 此函式將使指定部分上所有待處理的和未來的 I/O 立即回傳適當的值
+    /// （詳見 [`Shutdown`] 的文件）。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Calling this function multiple times may result in different behavior,
-    /// depending on the operating system. On Linux, the second call will
-    /// return `Ok(())`, but on macOS, it will return `ErrorKind::NotConnected`.
-    /// This may change in the future.
+    /// 多次呼叫此函式可能會導致不同的行為，具體取決於作業系統。
+    /// 在 Linux 上，第二次呼叫將回傳 `Ok(())`，但在 macOS 上，將回傳 `ErrorKind::NotConnected`。
+    /// 這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::{Shutdown, TcpStream};
@@ -246,14 +236,12 @@ impl TcpStream {
         self.0.shutdown(how)
     }
 
-    /// Creates a new independently owned handle to the underlying socket.
+    /// 建立底層 socket 的新的獨立擁有的句柄。
     ///
-    /// The returned `TcpStream` is a reference to the same stream that this
-    /// object references. Both handles will read and write the same stream of
-    /// data, and options set on one stream will be propagated to the other
-    /// stream.
+    /// 回傳的 `TcpStream` 是此物件所參照的同一串流的參照。
+    /// 兩個句柄都會讀取和寫入相同的資料串流，在一個串流上設定的選項將傳播到另一個串流。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -267,23 +255,21 @@ impl TcpStream {
         self.0.duplicate().map(TcpStream)
     }
 
-    /// Sets the read timeout to the timeout specified.
+    /// 將讀取超時設定為指定的超時值。
     ///
-    /// If the value specified is [`None`], then [`read`] calls will block
-    /// indefinitely. An [`Err`] is returned if the zero [`Duration`] is
-    /// passed to this method.
+    /// 如果指定的值為 [`None`]，則 [`read`] 呼叫將無限期地阻塞。
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Platforms may return a different error code whenever a read times out as
-    /// a result of setting this option. For example Unix typically returns an
-    /// error of the kind [`WouldBlock`], but Windows may return [`TimedOut`].
+    /// 由於設定此選項，當讀取超時時，平台可能會回傳不同的錯誤代碼。
+    /// 例如，Unix 通常回傳 [`WouldBlock`] 類型的錯誤，但 Windows 可能回傳 [`TimedOut`]。
     ///
     /// [`read`]: Read::read
     /// [`WouldBlock`]: io::ErrorKind::WouldBlock
     /// [`TimedOut`]: io::ErrorKind::TimedOut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -293,8 +279,7 @@ impl TcpStream {
     /// stream.set_read_timeout(None).expect("set_read_timeout call failed");
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -311,23 +296,21 @@ impl TcpStream {
         self.0.set_read_timeout(dur)
     }
 
-    /// Sets the write timeout to the timeout specified.
+    /// 將寫入超時設定為指定的超時值。
     ///
-    /// If the value specified is [`None`], then [`write`] calls will block
-    /// indefinitely. An [`Err`] is returned if the zero [`Duration`] is
-    /// passed to this method.
+    /// 如果指定的值為 [`None`]，則 [`write`] 呼叫將無限期地阻塞。
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Platforms may return a different error code whenever a write times out
-    /// as a result of setting this option. For example Unix typically returns
-    /// an error of the kind [`WouldBlock`], but Windows may return [`TimedOut`].
+    /// 由於設定此選項，當寫入超時時，平台可能會回傳不同的錯誤代碼。
+    /// 例如，Unix 通常回傳 [`WouldBlock`] 類型的錯誤，但 Windows 可能回傳 [`TimedOut`]。
     ///
     /// [`write`]: Write::write
     /// [`WouldBlock`]: io::ErrorKind::WouldBlock
     /// [`TimedOut`]: io::ErrorKind::TimedOut
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -337,8 +320,7 @@ impl TcpStream {
     /// stream.set_write_timeout(None).expect("set_write_timeout call failed");
     /// ```
     ///
-    /// An [`Err`] is returned if the zero [`Duration`] is passed to this
-    /// method:
+    /// 如果將零 [`Duration`] 傳遞給此方法，則回傳 [`Err`]：
     ///
     /// ```no_run
     /// use std::io;
@@ -355,17 +337,17 @@ impl TcpStream {
         self.0.set_write_timeout(dur)
     }
 
-    /// Returns the read timeout of this socket.
+    /// 回傳此 socket 的讀取超時。
     ///
-    /// If the timeout is [`None`], then [`read`] calls will block indefinitely.
+    /// 如果超時為 [`None`]，則 [`read`] 呼叫將無限期地阻塞。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Some platforms do not provide access to the current timeout.
+    /// 某些平台不提供對當前超時的存取。
     ///
     /// [`read`]: Read::read
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -380,17 +362,17 @@ impl TcpStream {
         self.0.read_timeout()
     }
 
-    /// Returns the write timeout of this socket.
+    /// 回傳此 socket 的寫入超時。
     ///
-    /// If the timeout is [`None`], then [`write`] calls will block indefinitely.
+    /// 如果超時為 [`None`]，則 [`write`] 呼叫將無限期地阻塞。
     ///
-    /// # Platform-specific behavior
+    /// # 平台特定行為
     ///
-    /// Some platforms do not provide access to the current timeout.
+    /// 某些平台不提供對當前超時的存取。
     ///
     /// [`write`]: Write::write
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -405,14 +387,12 @@ impl TcpStream {
         self.0.write_timeout()
     }
 
-    /// Receives data on the socket from the remote address to which it is
-    /// connected, without removing that data from the queue. On success,
-    /// returns the number of bytes peeked.
+    /// 從 socket 上已連線的遠端位址接收資料，但不從佇列中移除該資料。
+    /// 成功時，回傳窺視的位元組數。
     ///
-    /// Successive calls return the same data. This is accomplished by passing
-    /// `MSG_PEEK` as a flag to the underlying `recv` system call.
+    /// 連續呼叫回傳相同的資料。這是透過將 `MSG_PEEK` 作為旗標傳遞給底層 `recv` 系統呼叫來實現的。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -427,15 +407,13 @@ impl TcpStream {
         self.0.peek(buf)
     }
 
-    /// Sets the value of the `SO_LINGER` option on this socket.
+    /// 設定此 socket 上 `SO_LINGER` 選項的值。
     ///
-    /// This value controls how the socket is closed when data remains
-    /// to be sent. If `SO_LINGER` is set, the socket will remain open
-    /// for the specified duration as the system attempts to send pending data.
-    /// Otherwise, the system may close the socket immediately, or wait for a
-    /// default timeout.
+    /// 此值控制當還有資料待傳送時如何關閉 socket。如果設定了 `SO_LINGER`，
+    /// 在系統嘗試傳送待處理資料時，socket 將保持開啟指定的時間。
+    /// 否則，系統可能會立即關閉 socket，或等待預設超時。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(tcp_linger)]
@@ -452,11 +430,11 @@ impl TcpStream {
         self.0.set_linger(linger)
     }
 
-    /// Gets the value of the `SO_LINGER` option on this socket.
+    /// 取得此 socket 上 `SO_LINGER` 選項的值。
     ///
-    /// For more information about this option, see [`TcpStream::set_linger`].
+    /// 有關此選項的更多資訊，詳見 [`TcpStream::set_linger`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(tcp_linger)]
@@ -474,15 +452,13 @@ impl TcpStream {
         self.0.linger()
     }
 
-    /// Sets the value of the `TCP_NODELAY` option on this socket.
+    /// 設定此 socket 上 `TCP_NODELAY` 選項的值。
     ///
-    /// If set, this option disables the Nagle algorithm. This means that
-    /// segments are always sent as soon as possible, even if there is only a
-    /// small amount of data. When not set, data is buffered until there is a
-    /// sufficient amount to send out, thereby avoiding the frequent sending of
-    /// small packets.
+    /// 如果設定，此選項會停用 Nagle 演算法。這意味著資料段總是盡快傳送，
+    /// 即使只有少量資料。如果未設定，資料會被緩衝直到有足夠的量可以傳送，
+    /// 從而避免頻繁傳送小封包。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -496,11 +472,11 @@ impl TcpStream {
         self.0.set_nodelay(nodelay)
     }
 
-    /// Gets the value of the `TCP_NODELAY` option on this socket.
+    /// 取得此 socket 上 `TCP_NODELAY` 選項的值。
     ///
-    /// For more information about this option, see [`TcpStream::set_nodelay`].
+    /// 有關此選項的更多資訊，詳見 [`TcpStream::set_nodelay`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -515,12 +491,11 @@ impl TcpStream {
         self.0.nodelay()
     }
 
-    /// Sets the value for the `IP_TTL` option on this socket.
+    /// 設定此 socket 上 `IP_TTL` 選項的值。
     ///
-    /// This value sets the time-to-live field that is used in every packet sent
-    /// from this socket.
+    /// 此值設定從此 socket 傳送的每個封包中使用的存活時間欄位。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -534,11 +509,11 @@ impl TcpStream {
         self.0.set_ttl(ttl)
     }
 
-    /// Gets the value of the `IP_TTL` option for this socket.
+    /// 取得此 socket 的 `IP_TTL` 選項的值。
     ///
-    /// For more information about this option, see [`TcpStream::set_ttl`].
+    /// 有關此選項的更多資訊，詳見 [`TcpStream::set_ttl`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -553,13 +528,12 @@ impl TcpStream {
         self.0.ttl()
     }
 
-    /// Gets the value of the `SO_ERROR` option on this socket.
+    /// 取得此 socket 上 `SO_ERROR` 選項的值。
     ///
-    /// This will retrieve the stored error in the underlying socket, clearing
-    /// the field in the process. This can be useful for checking errors between
-    /// calls.
+    /// 這將取得底層 socket 中儲存的錯誤，同時在過程中清除該欄位。
+    /// 這對於在呼叫之間檢查錯誤很有用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -573,22 +547,18 @@ impl TcpStream {
         self.0.take_error()
     }
 
-    /// Moves this TCP stream into or out of nonblocking mode.
+    /// 將此 TCP 串流切換進入或退出非阻塞模式。
     ///
-    /// This will result in `read`, `write`, `recv` and `send` system operations
-    /// becoming nonblocking, i.e., immediately returning from their calls.
-    /// If the IO operation is successful, `Ok` is returned and no further
-    /// action is required. If the IO operation could not be completed and needs
-    /// to be retried, an error with kind [`io::ErrorKind::WouldBlock`] is
-    /// returned.
+    /// 這將使 `read`、`write`、`recv` 和 `send` 系統操作變為非阻塞，即從呼叫中立即回傳。
+    /// 如果 IO 操作成功，則回傳 `Ok`，無需進一步操作。
+    /// 如果 IO 操作無法完成且需要重試，則回傳類型為 [`io::ErrorKind::WouldBlock`] 的錯誤。
     ///
-    /// On Unix platforms, calling this method corresponds to calling `fcntl`
-    /// `FIONBIO`. On Windows calling this method corresponds to calling
-    /// `ioctlsocket` `FIONBIO`.
+    /// 在 Unix 平台上，呼叫此方法對應於呼叫 `fcntl` `FIONBIO`。
+    /// 在 Windows 上，呼叫此方法對應於呼叫 `ioctlsocket` `FIONBIO`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Reading bytes from a TCP stream in non-blocking mode:
+    /// 以非阻塞模式從 TCP 串流讀取位元組：
     ///
     /// ```no_run
     /// use std::io::{self, Read};
@@ -731,26 +701,21 @@ impl fmt::Debug for TcpStream {
 }
 
 impl TcpListener {
-    /// Creates a new `TcpListener` which will be bound to the specified
-    /// address.
+    /// 建立一個將綁定到指定位址的新 `TcpListener`。
     ///
-    /// The returned listener is ready for accepting connections.
+    /// 回傳的監聽器已準備好接受連線。
     ///
-    /// Binding with a port number of 0 will request that the OS assigns a port
-    /// to this listener. The port allocated can be queried via the
-    /// [`TcpListener::local_addr`] method.
+    /// 使用埠號 0 進行綁定將請求作業系統為此監聽器分配一個埠。
+    /// 分配的埠可以透過 [`TcpListener::local_addr`] 方法查詢。
     ///
-    /// The address type can be any implementor of [`ToSocketAddrs`] trait. See
-    /// its documentation for concrete examples.
+    /// 位址型別可以是 [`ToSocketAddrs`] trait 的任何實作者。詳見其文件的具體範例。
     ///
-    /// If `addr` yields multiple addresses, `bind` will be attempted with
-    /// each of the addresses until one succeeds and returns the listener. If
-    /// none of the addresses succeed in creating a listener, the error returned
-    /// from the last attempt (the last address) is returned.
+    /// 如果 `addr` 產生多個位址，`bind` 將依次嘗試每個位址，直到一個成功並回傳監聽器。
+    /// 如果所有位址都無法成功建立監聽器，則回傳最後一次嘗試（最後一個位址）的錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creates a TCP listener bound to `127.0.0.1:80`:
+    /// 建立綁定到 `127.0.0.1:80` 的 TCP 監聽器：
     ///
     /// ```no_run
     /// use std::net::TcpListener;
@@ -758,8 +723,7 @@ impl TcpListener {
     /// let listener = TcpListener::bind("127.0.0.1:80").unwrap();
     /// ```
     ///
-    /// Creates a TCP listener bound to `127.0.0.1:80`. If that fails, create a
-    /// TCP listener bound to `127.0.0.1:443`:
+    /// 建立綁定到 `127.0.0.1:80` 的 TCP 監聽器。如果失敗，建立綁定到 `127.0.0.1:443` 的 TCP 監聽器：
     ///
     /// ```no_run
     /// use std::net::{SocketAddr, TcpListener};
@@ -771,8 +735,7 @@ impl TcpListener {
     /// let listener = TcpListener::bind(&addrs[..]).unwrap();
     /// ```
     ///
-    /// Creates a TCP listener bound to a port assigned by the operating system
-    /// at `127.0.0.1`.
+    /// 建立在 `127.0.0.1` 上綁定到由作業系統分配的埠的 TCP 監聽器。
     ///
     /// ```no_run
     /// use std::net::TcpListener;
@@ -784,9 +747,9 @@ impl TcpListener {
         net_imp::TcpListener::bind(addr).map(TcpListener)
     }
 
-    /// Returns the local socket address of this listener.
+    /// 回傳此監聽器的本地 socket 位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpListener};
@@ -800,13 +763,12 @@ impl TcpListener {
         self.0.socket_addr()
     }
 
-    /// Creates a new independently owned handle to the underlying socket.
+    /// 建立底層 socket 的新的獨立擁有的句柄。
     ///
-    /// The returned [`TcpListener`] is a reference to the same socket that this
-    /// object references. Both handles can be used to accept incoming
-    /// connections and options set on one listener will affect the other.
+    /// 回傳的 [`TcpListener`] 是此物件所參照的同一 socket 的參照。
+    /// 兩個句柄都可以用於接受傳入連線，在一個監聽器上設定的選項將影響另一個。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpListener;
@@ -819,13 +781,12 @@ impl TcpListener {
         self.0.duplicate().map(TcpListener)
     }
 
-    /// Accept a new incoming connection from this listener.
+    /// 從此監聽器接受新的傳入連線。
     ///
-    /// This function will block the calling thread until a new TCP connection
-    /// is established. When established, the corresponding [`TcpStream`] and the
-    /// remote peer's address will be returned.
+    /// 此函式將阻塞呼叫執行緒，直到建立新的 TCP 連線。
+    /// 建立後，將回傳對應的 [`TcpStream`] 和遠端對等方的位址。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpListener;
@@ -844,14 +805,12 @@ impl TcpListener {
         self.0.accept().map(|(a, b)| (TcpStream(a), b))
     }
 
-    /// Returns an iterator over the connections being received on this
-    /// listener.
+    /// 回傳此監聽器上正在接收的連線的疊代器。
     ///
-    /// The returned iterator will never return [`None`] and will also not yield
-    /// the peer's [`SocketAddr`] structure. Iterating over it is equivalent to
-    /// calling [`TcpListener::accept`] in a loop.
+    /// 回傳的疊代器永遠不會回傳 [`None`]，也不會產生對等方的 [`SocketAddr`] 結構。
+    /// 疊代它等同於在迴圈中呼叫 [`TcpListener::accept`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::{TcpListener, TcpStream};
@@ -879,14 +838,12 @@ impl TcpListener {
         Incoming { listener: self }
     }
 
-    /// Turn this into an iterator over the connections being received on this
-    /// listener.
+    /// 將此監聽器轉換為此監聽器上正在接收的連線的疊代器。
     ///
-    /// The returned iterator will never return [`None`] and will also not yield
-    /// the peer's [`SocketAddr`] structure. Iterating over it is equivalent to
-    /// calling [`TcpListener::accept`] in a loop.
+    /// 回傳的疊代器永遠不會回傳 [`None`]，也不會產生對等方的 [`SocketAddr`] 結構。
+    /// 疊代它等同於在迴圈中呼叫 [`TcpListener::accept`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(tcplistener_into_incoming)]
@@ -911,12 +868,11 @@ impl TcpListener {
         IntoIncoming { listener: self }
     }
 
-    /// Sets the value for the `IP_TTL` option on this socket.
+    /// 設定此 socket 上 `IP_TTL` 選項的值。
     ///
-    /// This value sets the time-to-live field that is used in every packet sent
-    /// from this socket.
+    /// 此值設定從此 socket 傳送的每個封包中使用的存活時間欄位。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpListener;
@@ -929,11 +885,11 @@ impl TcpListener {
         self.0.set_ttl(ttl)
     }
 
-    /// Gets the value of the `IP_TTL` option for this socket.
+    /// 取得此 socket 的 `IP_TTL` 選項的值。
     ///
-    /// For more information about this option, see [`TcpListener::set_ttl`].
+    /// 有關此選項的更多資訊，詳見 [`TcpListener::set_ttl`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpListener;
@@ -961,13 +917,12 @@ impl TcpListener {
         self.0.only_v6()
     }
 
-    /// Gets the value of the `SO_ERROR` option on this socket.
+    /// 取得此 socket 上 `SO_ERROR` 選項的值。
     ///
-    /// This will retrieve the stored error in the underlying socket, clearing
-    /// the field in the process. This can be useful for checking errors between
-    /// calls.
+    /// 這將取得底層 socket 中儲存的錯誤，同時在過程中清除該欄位。
+    /// 這對於在呼叫之間檢查錯誤很有用。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpListener;
@@ -980,22 +935,18 @@ impl TcpListener {
         self.0.take_error()
     }
 
-    /// Moves this TCP stream into or out of nonblocking mode.
+    /// 將此 TCP 串流切換進入或退出非阻塞模式。
     ///
-    /// This will result in the `accept` operation becoming nonblocking,
-    /// i.e., immediately returning from their calls. If the IO operation is
-    /// successful, `Ok` is returned and no further action is required. If the
-    /// IO operation could not be completed and needs to be retried, an error
-    /// with kind [`io::ErrorKind::WouldBlock`] is returned.
+    /// 這將使 `accept` 操作變為非阻塞，即從呼叫中立即回傳。
+    /// 如果 IO 操作成功，則回傳 `Ok`，無需進一步操作。
+    /// 如果 IO 操作無法完成且需要重試，則回傳類型為 [`io::ErrorKind::WouldBlock`] 的錯誤。
     ///
-    /// On Unix platforms, calling this method corresponds to calling `fcntl`
-    /// `FIONBIO`. On Windows calling this method corresponds to calling
-    /// `ioctlsocket` `FIONBIO`.
+    /// 在 Unix 平台上，呼叫此方法對應於呼叫 `fcntl` `FIONBIO`。
+    /// 在 Windows 上，呼叫此方法對應於呼叫 `ioctlsocket` `FIONBIO`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Bind a TCP listener to an address, listen for connections, and read
-    /// bytes in nonblocking mode:
+    /// 將 TCP 監聽器綁定到位址，監聽連線，並以非阻塞模式讀取位元組：
     ///
     /// ```no_run
     /// use std::io;

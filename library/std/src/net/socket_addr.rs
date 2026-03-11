@@ -8,48 +8,40 @@ pub use core::net::{SocketAddr, SocketAddrV4, SocketAddrV6};
 use crate::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use crate::{io, iter, option, slice, vec};
 
-/// A trait for objects which can be converted or resolved to one or more
-/// [`SocketAddr`] values.
+/// 一個用於可轉換或解析為一或多個 [`SocketAddr`] 值的物件的 trait。
 ///
-/// This trait is used for generic address resolution when constructing network
-/// objects. By default it is implemented for the following types:
+/// 此 trait 在建構網路物件時用於通用位址解析。預設情況下，它為以下型別實作：
 ///
-///  * [`SocketAddr`]: [`to_socket_addrs`] is the identity function.
+///  * [`SocketAddr`]：[`to_socket_addrs`] 是恆等函式。
 ///
-///  * [`SocketAddrV4`], [`SocketAddrV6`], <code>([IpAddr], [u16])</code>,
-///    <code>([Ipv4Addr], [u16])</code>, <code>([Ipv6Addr], [u16])</code>:
-///    [`to_socket_addrs`] constructs a [`SocketAddr`] trivially.
+///  * [`SocketAddrV4`]、[`SocketAddrV6`]、<code>([IpAddr], [u16])</code>、
+///    <code>([Ipv4Addr], [u16])</code>、<code>([Ipv6Addr], [u16])</code>：
+///    [`to_socket_addrs`] 直接建構一個 [`SocketAddr`]。
 ///
-///  * <code>(&[str], [u16])</code>: <code>&[str]</code> should be either a string representation
-///    of an [`IpAddr`] address as expected by [`FromStr`] implementation or a host
-///    name. [`u16`] is the port number.
+///  * <code>(&[str], [u16])</code>：<code>&[str]</code> 應為 [`FromStr`] 實作所預期的
+///    [`IpAddr`] 位址的字串表示形式，或是主機名稱。[`u16`] 是埠號。
 ///
-///  * <code>&[str]</code>: the string should be either a string representation of a
-///    [`SocketAddr`] as expected by its [`FromStr`] implementation or a string like
-///    `<host_name>:<port>` pair where `<port>` is a [`u16`] value.
+///  * <code>&[str]</code>：字串應為其 [`FromStr`] 實作所預期的 [`SocketAddr`] 的字串表示形式，
+///    或是 `<host_name>:<port>` 格式的字串，其中 `<port>` 是 [`u16`] 值。
 ///
-///  * <code>&[[SocketAddr]]</code>: all [`SocketAddr`] values in the slice will be used.
+///  * <code>&[[SocketAddr]]</code>：切片中所有 [`SocketAddr`] 值都會被使用。
 ///
-/// This trait allows constructing network objects like [`TcpStream`] or
-/// [`UdpSocket`] easily with values of various types for the bind/connection
-/// address. It is needed because sometimes one type is more appropriate than
-/// the other: for simple uses a string like `"localhost:12345"` is much nicer
-/// than manual construction of the corresponding [`SocketAddr`], but sometimes
-/// [`SocketAddr`] value is *the* main source of the address, and converting it to
-/// some other type (e.g., a string) just for it to be converted back to
-/// [`SocketAddr`] in constructor methods is pointless.
+/// 此 trait 允許使用各種型別的值，輕鬆為綁定/連線位址建構 [`TcpStream`] 或
+/// [`UdpSocket`] 等網路物件。這是必要的，因為有時某個型別比其他型別更合適：
+/// 對於簡單使用，`"localhost:12345"` 這樣的字串遠比手動建構對應的 [`SocketAddr`] 要好，
+/// 但有時 [`SocketAddr`] 值是位址的*主要*來源，將其轉換為其他型別（例如字串）
+/// 只為了在建構方法中再轉回 [`SocketAddr`] 是多此一舉的。
 ///
-/// Addresses returned by the operating system that are not IP addresses are
-/// silently ignored.
+/// 作業系統回傳的非 IP 位址將被靜默忽略。
 ///
 /// [`FromStr`]: crate::str::FromStr "std::str::FromStr"
 /// [`TcpStream`]: crate::net::TcpStream "net::TcpStream"
 /// [`to_socket_addrs`]: ToSocketAddrs::to_socket_addrs
 /// [`UdpSocket`]: crate::net::UdpSocket "net::UdpSocket"
 ///
-/// # Examples
+/// # 範例
 ///
-/// Creating a [`SocketAddr`] iterator that yields one item:
+/// 建立一個產生單一項目的 [`SocketAddr`] 疊代器：
 ///
 /// ```
 /// use std::net::{ToSocketAddrs, SocketAddr};
@@ -61,7 +53,7 @@ use crate::{io, iter, option, slice, vec};
 /// assert!(addrs_iter.next().is_none());
 /// ```
 ///
-/// Creating a [`SocketAddr`] iterator from a hostname:
+/// 從主機名稱建立一個 [`SocketAddr`] 疊代器：
 ///
 /// ```no_run
 /// use std::net::{SocketAddr, ToSocketAddrs};
@@ -75,7 +67,7 @@ use crate::{io, iter, option, slice, vec};
 /// assert!("foo:443".to_socket_addrs().is_err());
 /// ```
 ///
-/// Creating a [`SocketAddr`] iterator that yields multiple items:
+/// 建立一個產生多個項目的 [`SocketAddr`] 疊代器：
 ///
 /// ```
 /// use std::net::{SocketAddr, ToSocketAddrs};
@@ -91,8 +83,7 @@ use crate::{io, iter, option, slice, vec};
 /// assert!(addrs_iter.next().is_none());
 /// ```
 ///
-/// Attempting to create a [`SocketAddr`] iterator from an improperly formatted
-/// socket address `&str` (missing the port):
+/// 嘗試從格式不正確的 socket 位址 `&str`（缺少埠號）建立 [`SocketAddr`] 疊代器：
 ///
 /// ```
 /// use std::io;
@@ -102,9 +93,8 @@ use crate::{io, iter, option, slice, vec};
 /// assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
 /// ```
 ///
-/// [`TcpStream::connect`] is an example of a function that utilizes
-/// `ToSocketAddrs` as a trait bound on its parameter in order to accept
-/// different types:
+/// [`TcpStream::connect`] 是一個使用 `ToSocketAddrs` 作為其參數 trait 約束，
+/// 以接受不同型別的函式範例：
 ///
 /// ```no_run
 /// use std::net::{TcpStream, Ipv4Addr};
@@ -119,18 +109,15 @@ use crate::{io, iter, option, slice, vec};
 /// [`TcpStream::connect`]: crate::net::TcpStream::connect
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait ToSocketAddrs {
-    /// Returned iterator over socket addresses which this type may correspond
-    /// to.
+    /// 回傳此型別可能對應的 socket 位址的疊代器。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Iter: Iterator<Item = SocketAddr>;
 
-    /// Converts this object to an iterator of resolved [`SocketAddr`]s.
+    /// 將此物件轉換為已解析的 [`SocketAddr`] 的疊代器。
     ///
-    /// The returned iterator might not actually yield any values depending on the
-    /// outcome of any resolution performed.
+    /// 回傳的疊代器實際上可能不會產生任何值，這取決於所執行的任何解析的結果。
     ///
-    /// Note that this function may block the current thread while resolution is
-    /// performed.
+    /// 請注意，此函式在執行解析時可能會阻塞當前執行緒。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn to_socket_addrs(&self) -> io::Result<Self::Iter>;
 }
