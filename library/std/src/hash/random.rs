@@ -1,9 +1,8 @@
-//! This module exists to isolate [`RandomState`] and [`DefaultHasher`] outside of the
-//! [`collections`] module without actually publicly exporting them, so that parts of that
-//! implementation can more easily be moved to the [`alloc`] crate.
+//! 此模組的存在是為了將 [`RandomState`] 和 [`DefaultHasher`] 隔離在
+//! [`collections`] 模組之外，而不實際公開匯出它們，以便該實作的部分
+//! 能更容易地移至 [`alloc`] crate。
 //!
-//! Although its items are public and contain stability attributes, they can't actually be accessed
-//! outside this crate.
+//! 雖然其項目是公開的且包含穩定性屬性，但在此 crate 之外無法實際存取它們。
 //!
 //! [`collections`]: crate::collections
 
@@ -13,15 +12,15 @@ use crate::cell::Cell;
 use crate::fmt;
 use crate::sys::random::hashmap_random_keys;
 
-/// `RandomState` is the default state for [`HashMap`] types.
+/// `RandomState` 是 [`HashMap`] 型別的預設狀態。
 ///
-/// A particular instance `RandomState` will create the same instances of
-/// [`Hasher`], but the hashers created by two different `RandomState`
-/// instances are unlikely to produce the same result for the same values.
+/// 特定的 `RandomState` 實例會建立相同的 [`Hasher`] 實例，
+/// 但由兩個不同 `RandomState` 實例建立的雜湊器，
+/// 對相同值產生相同結果的可能性很低。
 ///
 /// [`HashMap`]: crate::collections::HashMap
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::collections::HashMap;
@@ -39,9 +38,9 @@ pub struct RandomState {
 }
 
 impl RandomState {
-    /// Constructs a new `RandomState` that is initialized with random keys.
+    /// 建構一個以隨機金鑰初始化的新 `RandomState`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::hash::RandomState;
@@ -87,21 +86,19 @@ impl BuildHasher for RandomState {
     }
 }
 
-/// The default [`Hasher`] used by [`RandomState`].
+/// [`RandomState`] 使用的預設 [`Hasher`]。
 ///
-/// The internal algorithm is not specified, and so it and its hashes should
-/// not be relied upon over releases.
+/// 內部演算法未指定，因此不應在不同版本之間依賴其演算法或其雜湊值。
 #[allow(deprecated)]
 #[derive(Clone, Debug)]
 #[stable(feature = "hashmap_build_hasher", since = "1.7.0")]
 pub struct DefaultHasher(SipHasher13);
 
 impl DefaultHasher {
-    /// Creates a new `DefaultHasher`.
+    /// 建立一個新的 `DefaultHasher`。
     ///
-    /// This hasher is not guaranteed to be the same as all other
-    /// `DefaultHasher` instances, but is the same as all other `DefaultHasher`
-    /// instances created through `new` or `default`.
+    /// 此雜湊器不保證與所有其他 `DefaultHasher` 實例相同，
+    /// 但與所有透過 `new` 或 `default` 建立的其他 `DefaultHasher` 實例相同。
     #[stable(feature = "hashmap_default_hasher", since = "1.13.0")]
     #[inline]
     #[allow(deprecated)]
@@ -115,8 +112,8 @@ impl DefaultHasher {
 #[stable(feature = "hashmap_default_hasher", since = "1.13.0")]
 #[rustc_const_unstable(feature = "const_default", issue = "143894")]
 impl const Default for DefaultHasher {
-    /// Creates a new `DefaultHasher` using [`new`].
-    /// See its documentation for more.
+    /// 使用 [`new`] 建立一個新的 `DefaultHasher`。
+    /// 詳情請參閱其說明文件。
     ///
     /// [`new`]: DefaultHasher::new
     #[inline]
@@ -148,7 +145,7 @@ impl Hasher for DefaultHasher {
 
 #[stable(feature = "hashmap_build_hasher", since = "1.7.0")]
 impl Default for RandomState {
-    /// Constructs a new `RandomState`.
+    /// 建構一個新的 `RandomState`。
     #[inline]
     fn default() -> RandomState {
         RandomState::new()

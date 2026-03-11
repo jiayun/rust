@@ -1,26 +1,25 @@
-//! Random value generation.
+//! 隨機值生成。
 
 #[unstable(feature = "random", issue = "130703")]
 pub use core::random::*;
 
 use crate::sys::random as sys;
 
-/// The default random source.
+/// 預設的隨機來源。
 ///
-/// This asks the system for random data suitable for cryptographic purposes
-/// such as key generation. If security is a concern, consult the platform
-/// documentation below for the specific guarantees your target provides.
+/// 此來源向系統請求適合用於密碼學目的（如金鑰生成）的隨機資料。
+/// 若安全性是考量因素，請查閱下方的平台說明文件，
+/// 以了解您的目標平台所提供的具體保證。
 ///
-/// The high quality of randomness provided by this source means it can be quite
-/// slow on some targets. If you need a large quantity of random numbers and
-/// security is not a concern,  consider using an alternative random number
-/// generator (potentially seeded from this one).
+/// 此來源提供的高品質隨機性意味著在某些目標平台上可能相當緩慢。
+/// 若需要大量隨機數字且安全性不是考量因素，
+/// 請考慮使用替代的隨機數字生成器（可能以此來源作為種子）。
 ///
-/// # Underlying sources
+/// # 底層來源
 ///
-/// Platform               | Source
+/// 平台                    | 來源
 /// -----------------------|---------------------------------------------------------------
-/// Linux                  | [`getrandom`] or [`/dev/urandom`] after polling `/dev/random`
+/// Linux                  | [`getrandom`] 或在輪詢 `/dev/random` 後使用 [`/dev/urandom`]
 /// Windows                | [`ProcessPrng`](https://learn.microsoft.com/en-us/windows/win32/seccng/processprng)
 /// Apple                  | `CCRandomGenerateBytes`
 /// DragonFly              | [`arc4random_buf`](https://man.dragonflybsd.org/?command=arc4random)
@@ -42,15 +41,15 @@ use crate::sys::random as sys;
 /// SOLID                  | `SOLID_RNG_SampleRandomBytes`
 /// TEEOS                  | `TEE_GenerateRandom`
 /// UEFI                   | [`EFI_RNG_PROTOCOL`](https://uefi.org/specs/UEFI/2.10/37_Secure_Technologies.html#random-number-generator-protocol)
-/// VxWorks                | `randABytes` after waiting for `randSecure` to become ready
+/// VxWorks                | 等待 `randSecure` 就緒後使用 `randABytes`
 /// WASI                   | [`random_get`](https://github.com/WebAssembly/WASI/blob/main/legacy/preview1/docs.md#-random_getbuf-pointeru8-buf_len-size---result-errno)
 /// ZKVM                   | `sys_rand`
 ///
-/// Note that the sources used might change over time.
+/// 請注意，使用的來源可能會隨時間改變。
 ///
-/// Consult the documentation for the underlying operations on your supported
-/// targets to determine whether they provide any particular desired properties,
-/// such as support for reseeding on VM fork operations.
+/// 請查閱您所支援目標平台的底層操作說明文件，
+/// 以確定它們是否提供任何特定的所需屬性，
+/// 例如支援在虛擬機器 fork 操作時重新設定種子。
 ///
 /// [`getrandom`]: https://www.man7.org/linux/man-pages/man2/getrandom.2.html
 /// [`/dev/urandom`]: https://www.man7.org/linux/man-pages/man4/random.4.html
@@ -65,15 +64,15 @@ impl RandomSource for DefaultRandomSource {
     }
 }
 
-/// Generates a random value from a distribution, using the default random source.
+/// 使用預設隨機來源從分布中生成隨機值。
 ///
-/// This is a convenience function for `dist.sample(&mut DefaultRandomSource)` and will sample
-/// according to the same distribution as the underlying [`Distribution`] trait implementation. See
-/// [`DefaultRandomSource`] for more information about how randomness is sourced.
+/// 此函式是 `dist.sample(&mut DefaultRandomSource)` 的便利函式，
+/// 將依照底層 [`Distribution`] trait 實作的相同分布進行取樣。
+/// 關於隨機性來源的更多資訊，請參閱 [`DefaultRandomSource`]。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Generating a [version 4/variant 1 UUID] represented as text:
+/// 生成以文字表示的 [第 4 版/變體 1 UUID][version 4/variant 1 UUID]：
 /// ```
 /// #![feature(random)]
 ///

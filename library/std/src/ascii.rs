@@ -1,15 +1,13 @@
-//! Operations on ASCII strings and characters.
+//! 對 ASCII 字串和字元的操作。
 //!
-//! Most string operations in Rust act on UTF-8 strings. However, at times it
-//! makes more sense to only consider the ASCII character set for a specific
-//! operation.
+//! Rust 中大多數字串操作作用於 UTF-8 字串。然而，有時針對特定操作
+//! 只考慮 ASCII 字元集更為合理。
 //!
-//! The [`AsciiExt`] trait provides methods that allow for character
-//! operations that only act on the ASCII subset and leave non-ASCII characters
-//! alone.
+//! [`AsciiExt`] trait 提供了僅作用於 ASCII 子集的字元操作方法，
+//! 對非 ASCII 字元保持不變。
 //!
-//! The [`escape_default`] function provides an iterator over the bytes of an
-//! escaped version of the character given.
+//! [`escape_default`] 函式提供一個迭代器，用於遍歷給定字元的
+//! 跳脫版本的位元組。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -18,125 +16,124 @@ pub use core::ascii::Char;
 #[stable(feature = "rust1", since = "1.0.0")]
 pub use core::ascii::{EscapeDefault, escape_default};
 
-/// Extension methods for ASCII-subset only operations.
+/// 僅限 ASCII 子集操作的擴充方法。
 ///
-/// Be aware that operations on seemingly non-ASCII characters can sometimes
-/// have unexpected results. Consider this example:
+/// 請注意，對看似非 ASCII 字元的操作有時可能會產生意外結果。
+/// 請考慮以下範例：
 ///
 /// ```
 /// use std::ascii::AsciiExt;
 ///
-/// assert_eq!(AsciiExt::to_ascii_uppercase("café"), "CAFÉ");
+/// assert_eq!(AsciiExt::to_ascii_uppercase("café"), "CAFÉ");
 /// assert_eq!(AsciiExt::to_ascii_uppercase("café"), "CAFé");
 /// ```
 ///
-/// In the first example, the lowercased string is represented `"cafe\u{301}"`
-/// (the last character is an acute accent [combining character]). Unlike the
-/// other characters in the string, the combining character will not get mapped
-/// to an uppercase variant, resulting in `"CAFE\u{301}"`. In the second
-/// example, the lowercased string is represented `"caf\u{e9}"` (the last
-/// character is a single Unicode character representing an 'e' with an acute
-/// accent). Since the last character is defined outside the scope of ASCII,
-/// it will not get mapped to an uppercase variant, resulting in `"CAF\u{e9}"`.
+/// 在第一個範例中，小寫字串以 `"cafe\u{301}"` 表示
+/// （最後一個字元是急音符號[組合字元][combining character]）。與字串中的其他字元不同，
+/// 此組合字元不會被映射到大寫變體，結果為 `"CAFE\u{301}"`。
+/// 在第二個範例中，小寫字串以 `"caf\u{e9}"` 表示
+/// （最後一個字元是代表帶急音符號 'e' 的單一 Unicode 字元）。
+/// 由於最後一個字元定義在 ASCII 範圍之外，它不會被映射到大寫變體，
+/// 結果為 `"CAF\u{e9}"`。
 ///
 /// [combining character]: https://en.wikipedia.org/wiki/Combining_character
 #[stable(feature = "rust1", since = "1.0.0")]
 #[deprecated(since = "1.26.0", note = "use inherent methods instead")]
 pub trait AsciiExt {
-    /// Container type for copied ASCII characters.
+    /// 用於複製的 ASCII 字元的容器型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Owned;
 
-    /// Checks if the value is within the ASCII range.
+    /// 檢查值是否在 ASCII 範圍內。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This method is deprecated in favor of the identically-named
-    /// inherent methods on `u8`, `char`, `[u8]` and `str`.
+    /// 此方法已棄用，請改用 `u8`、`char`、`[u8]` 和 `str` 上
+    /// 同名的固有方法。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn is_ascii(&self) -> bool;
 
-    /// Makes a copy of the value in its ASCII upper case equivalent.
+    /// 製作值的 ASCII 大寫等效副本。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To uppercase the value in-place, use [`make_ascii_uppercase`].
+    /// 若要原地轉換為大寫，請使用 [`make_ascii_uppercase`]。
     ///
-    /// To uppercase ASCII characters in addition to non-ASCII characters, use
-    /// [`str::to_uppercase`].
+    /// 若要同時將 ASCII 和非 ASCII 字元轉換為大寫，
+    /// 請使用 [`str::to_uppercase`]。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This method is deprecated in favor of the identically-named
-    /// inherent methods on `u8`, `char`, `[u8]` and `str`.
+    /// 此方法已棄用，請改用 `u8`、`char`、`[u8]` 和 `str` 上
+    /// 同名的固有方法。
     ///
     /// [`make_ascii_uppercase`]: AsciiExt::make_ascii_uppercase
     #[stable(feature = "rust1", since = "1.0.0")]
     #[allow(deprecated)]
     fn to_ascii_uppercase(&self) -> Self::Owned;
 
-    /// Makes a copy of the value in its ASCII lower case equivalent.
+    /// 製作值的 ASCII 小寫等效副本。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To lowercase the value in-place, use [`make_ascii_lowercase`].
+    /// 若要原地轉換為小寫，請使用 [`make_ascii_lowercase`]。
     ///
-    /// To lowercase ASCII characters in addition to non-ASCII characters, use
-    /// [`str::to_lowercase`].
+    /// 若要同時將 ASCII 和非 ASCII 字元轉換為小寫，
+    /// 請使用 [`str::to_lowercase`]。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This method is deprecated in favor of the identically-named
-    /// inherent methods on `u8`, `char`, `[u8]` and `str`.
+    /// 此方法已棄用，請改用 `u8`、`char`、`[u8]` 和 `str` 上
+    /// 同名的固有方法。
     ///
     /// [`make_ascii_lowercase`]: AsciiExt::make_ascii_lowercase
     #[stable(feature = "rust1", since = "1.0.0")]
     #[allow(deprecated)]
     fn to_ascii_lowercase(&self) -> Self::Owned;
 
-    /// Checks that two values are an ASCII case-insensitive match.
+    /// 檢查兩個值是否為 ASCII 大小寫不敏感的匹配。
     ///
-    /// Same as `to_ascii_lowercase(a) == to_ascii_lowercase(b)`,
-    /// but without allocating and copying temporaries.
+    /// 等同於 `to_ascii_lowercase(a) == to_ascii_lowercase(b)`，
+    /// 但無需分配和複製臨時值。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This method is deprecated in favor of the identically-named
-    /// inherent methods on `u8`, `char`, `[u8]` and `str`.
+    /// 此方法已棄用，請改用 `u8`、`char`、`[u8]` 和 `str` 上
+    /// 同名的固有方法。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn eq_ignore_ascii_case(&self, other: &Self) -> bool;
 
-    /// Converts this type to its ASCII upper case equivalent in-place.
+    /// 原地將此型別轉換為其 ASCII 大寫等效形式。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new uppercased value without modifying the existing one, use
-    /// [`to_ascii_uppercase`].
+    /// 若要回傳新的大寫值而不修改既有值，
+    /// 請使用 [`to_ascii_uppercase`]。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This method is deprecated in favor of the identically-named
-    /// inherent methods on `u8`, `char`, `[u8]` and `str`.
+    /// 此方法已棄用，請改用 `u8`、`char`、`[u8]` 和 `str` 上
+    /// 同名的固有方法。
     ///
     /// [`to_ascii_uppercase`]: AsciiExt::to_ascii_uppercase
     #[stable(feature = "ascii", since = "1.9.0")]
     fn make_ascii_uppercase(&mut self);
 
-    /// Converts this type to its ASCII lower case equivalent in-place.
+    /// 原地將此型別轉換為其 ASCII 小寫等效形式。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To return a new lowercased value without modifying the existing one, use
-    /// [`to_ascii_lowercase`].
+    /// 若要回傳新的小寫值而不修改既有值，
+    /// 請使用 [`to_ascii_lowercase`]。
     ///
-    /// # Note
+    /// # 注意
     ///
-    /// This method is deprecated in favor of the identically-named
-    /// inherent methods on `u8`, `char`, `[u8]` and `str`.
+    /// 此方法已棄用，請改用 `u8`、`char`、`[u8]` 和 `str` 上
+    /// 同名的固有方法。
     ///
     /// [`to_ascii_lowercase`]: AsciiExt::to_ascii_lowercase
     #[stable(feature = "ascii", since = "1.9.0")]

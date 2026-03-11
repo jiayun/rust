@@ -1,15 +1,15 @@
-//! Generic hashing support.
+//! 通用雜湊支援。
 //!
-//! This module provides a generic way to compute the [hash] of a value.
-//! Hashes are most commonly used with [`HashMap`] and [`HashSet`].
+//! 此模組提供計算值的[雜湊][hash]的通用方式。
+//! 雜湊最常與 [`HashMap`] 和 [`HashSet`] 搭配使用。
 //!
 //! [hash]: https://en.wikipedia.org/wiki/Hash_function
 //! [`HashMap`]: ../../std/collections/struct.HashMap.html
 //! [`HashSet`]: ../../std/collections/struct.HashSet.html
 //!
-//! The simplest way to make a type hashable is to use `#[derive(Hash)]`:
+//! 讓型別可雜湊的最簡單方式是使用 `#[derive(Hash)]`：
 //!
-//! # Examples
+//! # 範例
 //!
 //! ```rust
 //! use std::hash::{DefaultHasher, Hash, Hasher};
@@ -41,8 +41,7 @@
 //! }
 //! ```
 //!
-//! If you need more control over how a value is hashed, you need to implement
-//! the [`Hash`] trait:
+//! 若需要對值的雜湊方式有更多控制，你需要實作 [`Hash`] trait：
 //!
 //! ```rust
 //! use std::hash::{DefaultHasher, Hash, Hasher};

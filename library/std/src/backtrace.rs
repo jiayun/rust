@@ -1,62 +1,51 @@
-//! Support for capturing a stack backtrace of an OS thread
+//! 支援捕捉作業系統執行緒的堆疊回溯
 //!
-//! This module contains the support necessary to capture a stack backtrace of a
-//! running OS thread from the OS thread itself. The `Backtrace` type supports
-//! capturing a stack trace via the `Backtrace::capture` and
-//! `Backtrace::force_capture` functions.
+//! 此模組提供從作業系統執行緒本身捕捉其堆疊回溯所需的支援。
+//! `Backtrace` 型別支援透過 `Backtrace::capture` 和
+//! `Backtrace::force_capture` 函式捕捉堆疊追蹤。
 //!
-//! A backtrace is typically quite handy to attach to errors (e.g. types
-//! implementing `std::error::Error`) to get a causal chain of where an error
-//! was generated.
+//! 回溯通常很適合附加到錯誤上（例如實作 `std::error::Error` 的型別），
+//! 以取得錯誤產生位置的因果鏈。
 //!
-//! ## Accuracy
+//! ## 準確性
 //!
-//! Backtraces are attempted to be as accurate as possible, but no guarantees
-//! are provided about the exact accuracy of a backtrace. Instruction pointers,
-//! symbol names, filenames, line numbers, etc, may all be incorrect when
-//! reported. Accuracy is attempted on a best-effort basis, however, any bug
-//! reports are always welcome to indicate areas of improvement!
+//! 回溯力求盡可能準確，但不對回溯的精確準確性提供任何保證。
+//! 指令指標、符號名稱、檔案名稱、行號等，在回報時可能均不正確。
+//! 準確性基於盡力而為的原則，但歡迎提交任何錯誤報告以指出改進之處！
 //!
-//! For most platforms a backtrace with a filename/line number requires that
-//! programs be compiled with debug information. Without debug information
-//! filenames/line numbers will not be reported.
+//! 在大多數平台上，含有檔案名稱/行號的回溯需要程式在編譯時加入除錯資訊。
+//! 若無除錯資訊，則不會回報檔案名稱/行號。
 //!
-//! ## Platform support
+//! ## 平台支援
 //!
-//! Not all platforms that std compiles for support capturing backtraces. Some
-//! platforms simply do nothing when capturing a backtrace. To check whether the
-//! platform supports capturing backtraces you can consult the `BacktraceStatus`
-//! enum as a result of `Backtrace::status`.
+//! 並非所有 std 能編譯的平台都支援捕捉回溯。某些平台在捕捉回溯時
+//! 什麼都不做。要確認平台是否支援捕捉回溯，可查閱 `Backtrace::status`
+//! 回傳的 `BacktraceStatus` 列舉。
 //!
-//! Like above with accuracy platform support is done on a best effort basis.
-//! Sometimes libraries might not be available at runtime or something may go
-//! wrong which would cause a backtrace to not be captured. Please feel free to
-//! report issues with platforms where a backtrace cannot be captured though!
+//! 與上述準確性相同，平台支援基於盡力而為的原則。
+//! 有時函式庫在執行時期可能無法使用，或可能發生某些錯誤而導致無法捕捉回溯。
+//! 如果某個平台無法捕捉回溯，歡迎隨時回報問題！
 //!
-//! ## Environment Variables
+//! ## 環境變數
 //!
-//! The `Backtrace::capture` function might not actually capture a backtrace by
-//! default. Its behavior is governed by two environment variables:
+//! `Backtrace::capture` 函式預設可能不會實際捕捉回溯。
+//! 其行為由兩個環境變數控制：
 //!
-//! * `RUST_LIB_BACKTRACE` - if this is set to `0` then `Backtrace::capture`
-//!   will never capture a backtrace. Any other value set will enable
-//!   `Backtrace::capture`.
+//! * `RUST_LIB_BACKTRACE` - 若此變數設為 `0`，則 `Backtrace::capture`
+//!   永遠不會捕捉回溯。設為任何其他值則會啟用 `Backtrace::capture`。
 //!
-//! * `RUST_BACKTRACE` - if `RUST_LIB_BACKTRACE` is not set, then this variable
-//!   is consulted with the same rules of `RUST_LIB_BACKTRACE`.
+//! * `RUST_BACKTRACE` - 若 `RUST_LIB_BACKTRACE` 未設定，則使用此變數，
+//!   規則與 `RUST_LIB_BACKTRACE` 相同。
 //!
-//! * If neither of the above env vars are set, then `Backtrace::capture` will
-//!   be disabled.
+//! * 若上述兩個環境變數均未設定，則 `Backtrace::capture` 將被停用。
 //!
-//! Capturing a backtrace can be a quite expensive runtime operation, so the
-//! environment variables allow either forcibly disabling this runtime
-//! performance hit or allow selectively enabling it in some programs.
+//! 捕捉回溯在執行時期可能是相當昂貴的操作，因此這些環境變數
+//! 可以強制停用此執行時期效能負擔，或在某些程式中選擇性地啟用它。
 //!
-//! Note that the `Backtrace::force_capture` function can be used to ignore
-//! these environment variables. Also note that the state of environment
-//! variables is cached once the first backtrace is created, so altering
-//! `RUST_LIB_BACKTRACE` or `RUST_BACKTRACE` at runtime might not actually change
-//! how backtraces are captured.
+//! 請注意，`Backtrace::force_capture` 函式可用於忽略這些環境變數。
+//! 另請注意，環境變數的狀態在第一次建立回溯時就會被快取，
+//! 因此在執行時期修改 `RUST_LIB_BACKTRACE` 或 `RUST_BACKTRACE`
+//! 可能不會實際改變回溯的捕捉方式。
 
 #![stable(feature = "backtrace", since = "1.65.0")]
 
@@ -97,34 +86,29 @@ use crate::sync::atomic::{Atomic, AtomicU8};
 use crate::sys::backtrace::{lock, output_filename, set_image_base};
 use crate::{env, fmt};
 
-/// A captured OS thread stack backtrace.
+/// 已捕捉的作業系統執行緒堆疊回溯。
 ///
-/// This type represents a stack backtrace for an OS thread captured at a
-/// previous point in time. In some instances the `Backtrace` type may
-/// internally be empty due to configuration. For more information see
-/// `Backtrace::capture`.
+/// 此型別代表某個作業系統執行緒在過去某個時間點捕捉的堆疊回溯。
+/// 在某些情況下，`Backtrace` 型別可能因為設定而內部為空。
+/// 更多資訊請參閱 `Backtrace::capture`。
 #[stable(feature = "backtrace", since = "1.65.0")]
 #[must_use]
 pub struct Backtrace {
     inner: Inner,
 }
 
-/// The current status of a backtrace, indicating whether it was captured or
-/// whether it is empty for some other reason.
+/// 回溯的目前狀態，表示是否已捕捉回溯，或因其他原因而為空。
 #[stable(feature = "backtrace", since = "1.65.0")]
 #[non_exhaustive]
 #[derive(Debug, PartialEq, Eq)]
 pub enum BacktraceStatus {
-    /// Capturing a backtrace is not supported, likely because it's not
-    /// implemented for the current platform.
+    /// 不支援捕捉回溯，可能是因為目前平台未實作此功能。
     #[stable(feature = "backtrace", since = "1.65.0")]
     Unsupported,
-    /// Capturing a backtrace has been disabled through either the
-    /// `RUST_LIB_BACKTRACE` or `RUST_BACKTRACE` environment variables.
+    /// 捕捉回溯已透過 `RUST_LIB_BACKTRACE` 或 `RUST_BACKTRACE` 環境變數停用。
     #[stable(feature = "backtrace", since = "1.65.0")]
     Disabled,
-    /// A backtrace has been captured and the `Backtrace` should print
-    /// reasonable information when rendered.
+    /// 已捕捉回溯，且 `Backtrace` 在渲染時應能顯示合理的資訊。
     #[stable(feature = "backtrace", since = "1.65.0")]
     Captured,
 }
@@ -145,7 +129,7 @@ fn _assert_send_sync() {
     _assert::<Backtrace>();
 }
 
-/// A single frame of a backtrace.
+/// 回溯中的單一堆疊框架。
 #[unstable(feature = "backtrace_frames", issue = "79676")]
 pub struct BacktraceFrame {
     frame: RawFrame,
@@ -248,8 +232,7 @@ impl fmt::Debug for BytesOrWide {
 }
 
 impl Backtrace {
-    /// Returns whether backtrace captures are enabled through environment
-    /// variables.
+    /// 回傳是否透過環境變數啟用了回溯捕捉。
     fn enabled() -> bool {
         // Cache the result of reading the environment variables to make
         // backtrace captures speedy, because otherwise reading environment
@@ -271,22 +254,18 @@ impl Backtrace {
         enabled
     }
 
-    /// Captures a stack backtrace of the current thread.
+    /// 捕捉目前執行緒的堆疊回溯。
     ///
-    /// This function will capture a stack backtrace of the current OS thread of
-    /// execution, returning a `Backtrace` type which can be later used to print
-    /// the entire stack trace or render it to a string.
+    /// 此函式會捕捉目前作業系統執行緒的堆疊回溯，
+    /// 回傳一個 `Backtrace` 型別，之後可用於印出完整的堆疊追蹤或將其渲染為字串。
     ///
-    /// This function will be a noop if the `RUST_BACKTRACE` or
-    /// `RUST_LIB_BACKTRACE` backtrace variables are both not set. If either
-    /// environment variable is set and enabled then this function will actually
-    /// capture a backtrace. Capturing a backtrace can be both memory intensive
-    /// and slow, so these environment variables allow liberally using
-    /// `Backtrace::capture` and only incurring a slowdown when the environment
-    /// variables are set.
+    /// 若 `RUST_BACKTRACE` 或 `RUST_LIB_BACKTRACE` 環境變數均未設定，
+    /// 此函式將是個無操作（noop）。若其中一個環境變數已設定並啟用，
+    /// 此函式才會實際捕捉回溯。捕捉回溯可能會佔用大量記憶體且速度緩慢，
+    /// 因此這些環境變數允許自由使用 `Backtrace::capture`，
+    /// 只有在設定環境變數時才會造成效能下降。
     ///
-    /// To forcibly capture a backtrace regardless of environment variables, use
-    /// the `Backtrace::force_capture` function.
+    /// 若要強制捕捉回溯而不考慮環境變數，請使用 `Backtrace::force_capture` 函式。
     #[stable(feature = "backtrace", since = "1.65.0")]
     #[inline(never)] // want to make sure there's a frame here to remove
     pub fn capture() -> Backtrace {
@@ -296,24 +275,21 @@ impl Backtrace {
         Backtrace::create(Backtrace::capture as fn() -> Backtrace as usize)
     }
 
-    /// Forcibly captures a full backtrace, regardless of environment variable
-    /// configuration.
+    /// 強制捕捉完整回溯，無論環境變數設定為何。
     ///
-    /// This function behaves the same as `capture` except that it ignores the
-    /// values of the `RUST_BACKTRACE` and `RUST_LIB_BACKTRACE` environment
-    /// variables, always capturing a backtrace.
+    /// 此函式的行為與 `capture` 相同，但它忽略
+    /// `RUST_BACKTRACE` 和 `RUST_LIB_BACKTRACE` 環境變數的值，
+    /// 一定會捕捉回溯。
     ///
-    /// Note that capturing a backtrace can be an expensive operation on some
-    /// platforms, so this should be used with caution in performance-sensitive
-    /// parts of code.
+    /// 請注意，在某些平台上捕捉回溯可能是昂貴的操作，
+    /// 因此在效能敏感的程式碼中應謹慎使用。
     #[stable(feature = "backtrace", since = "1.65.0")]
     #[inline(never)] // want to make sure there's a frame here to remove
     pub fn force_capture() -> Backtrace {
         Backtrace::create(Backtrace::force_capture as fn() -> Backtrace as usize)
     }
 
-    /// Forcibly captures a disabled backtrace, regardless of environment
-    /// variable configuration.
+    /// 強制捕捉已停用的回溯，無論環境變數設定為何。
     #[stable(feature = "backtrace", since = "1.65.0")]
     #[rustc_const_stable(feature = "backtrace", since = "1.65.0")]
     pub const fn disabled() -> Backtrace {
@@ -355,9 +331,8 @@ impl Backtrace {
         Backtrace { inner }
     }
 
-    /// Returns the status of this backtrace, indicating whether this backtrace
-    /// request was unsupported, disabled, or a stack trace was actually
-    /// captured.
+    /// 回傳此回溯的狀態，表示此回溯請求是不受支援、已停用，
+    /// 還是實際上已捕捉了堆疊追蹤。
     #[stable(feature = "backtrace", since = "1.65.0")]
     #[must_use]
     pub fn status(&self) -> BacktraceStatus {
@@ -370,7 +345,7 @@ impl Backtrace {
 }
 
 impl<'a> Backtrace {
-    /// Returns an iterator over the backtrace frames.
+    /// 回傳一個迭代器以遍歷回溯的各個堆疊框架。
     #[must_use]
     #[unstable(feature = "backtrace_frames", issue = "79676")]
     pub fn frames(&'a self) -> &'a [BacktraceFrame] {
