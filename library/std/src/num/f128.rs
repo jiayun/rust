@@ -1,8 +1,8 @@
-//! Constants for the `f128` quadruple-precision floating point type.
+//! `f128` 四精度浮點型別的常數。
 //!
-//! *[See also the `f128` primitive type](primitive@f128).*
+//! *[另請參閱 `f128` 基本型別](primitive@f128)。*
 //!
-//! Mathematically significant numbers are provided in the `consts` sub-module.
+//! 具有數學意義的數值提供於 `consts` 子模組中。
 
 #![unstable(feature = "f128", issue = "116909")]
 #![doc(test(attr(feature(cfg_target_has_reliable_f16_f128), expect(internal_features))))]
@@ -17,19 +17,18 @@ use crate::sys::cmath;
 
 #[cfg(not(test))]
 impl f128 {
-    /// Raises a number to a floating point power.
+    /// 將數字提升至浮點數次方。
     ///
-    /// Note that this function is special in that it can return non-NaN results for NaN inputs. For
-    /// example, `f128::powf(f128::NAN, 0.0)` returns `1.0`. However, if an input is a *signaling*
-    /// NaN, then the result is non-deterministically either a NaN or the result that the
-    /// corresponding quiet NaN would produce.
+    /// 注意此函式的特殊之處：它可以對 NaN 輸入回傳非 NaN 結果。例如，
+    /// `f128::powf(f128::NAN, 0.0)` 回傳 `1.0`。然而，若輸入是*訊號*
+    /// NaN，則結果不確定地為 NaN 或對應安靜 NaN 所產生的結果。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -53,14 +52,14 @@ impl f128 {
         intrinsics::powf128(self, n)
     }
 
-    /// Returns `e^(self)`, (the exponential function).
+    /// 回傳 `e^(self)`（指數函式）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -85,14 +84,14 @@ impl f128 {
         intrinsics::expf128(self)
     }
 
-    /// Returns `2^(self)`.
+    /// 回傳 `2^(self)`。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -115,16 +114,16 @@ impl f128 {
         intrinsics::exp2f128(self)
     }
 
-    /// Returns the natural logarithm of the number.
+    /// 回傳數字的自然對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -142,7 +141,7 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// Non-positive values:
+    /// 非正值：
     /// ```
     /// #![feature(f128)]
     /// # #[cfg(not(miri))]
@@ -160,20 +159,20 @@ impl f128 {
         intrinsics::logf128(self)
     }
 
-    /// Returns the logarithm of the number with respect to an arbitrary base.
+    /// 回傳以任意底數為基底的數字對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// The result might not be correctly rounded owing to implementation details;
-    /// `self.log2()` can produce more accurate results for base 2, and
-    /// `self.log10()` can produce more accurate results for base 10.
+    /// 由於實作細節，結果可能未正確捨入；
+    /// `self.log2()` 對底數 2 可產生更精確的結果，
+    /// `self.log10()` 對底數 10 可產生更精確的結果。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -189,7 +188,7 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// Non-positive values:
+    /// 非正值：
     /// ```
     /// #![feature(f128)]
     /// # #[cfg(not(miri))]
@@ -207,16 +206,16 @@ impl f128 {
         self.ln() / base.ln()
     }
 
-    /// Returns the base 2 logarithm of the number.
+    /// 回傳數字以 2 為底的對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -232,7 +231,7 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// Non-positive values:
+    /// 非正值：
     /// ```
     /// #![feature(f128)]
     /// # #[cfg(not(miri))]
@@ -250,16 +249,16 @@ impl f128 {
         intrinsics::log2f128(self)
     }
 
-    /// Returns the base 10 logarithm of the number.
+    /// 回傳數字以 10 為底的對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -275,7 +274,7 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// Non-positive values:
+    /// 非正值：
     /// ```
     /// #![feature(f128)]
     /// # #[cfg(not(miri))]
@@ -293,18 +292,18 @@ impl f128 {
         intrinsics::log10f128(self)
     }
 
-    /// Returns the cube root of a number.
+    /// 回傳數字的立方根。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
     ///
-    /// This function currently corresponds to the `cbrtf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `cbrtf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -327,21 +326,20 @@ impl f128 {
         cmath::cbrtf128(self)
     }
 
-    /// Compute the distance between the origin and a point (`x`, `y`) on the
-    /// Euclidean plane. Equivalently, compute the length of the hypotenuse of a
-    /// right-angle triangle with other sides having length `x.abs()` and
-    /// `y.abs()`.
+    /// 計算原點與歐幾里得平面上點 (`x`, `y`) 之間的距離。等價地，計算
+    /// 直角三角形斜邊的長度，其餘兩邊長度分別為 `x.abs()` 和
+    /// `y.abs()`。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
     ///
-    /// This function currently corresponds to the `hypotf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `hypotf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -365,14 +363,14 @@ impl f128 {
         cmath::hypotf128(self, other)
     }
 
-    /// Computes the sine of a number (in radians).
+    /// 計算數字的正弦值（以弧度為單位）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -394,14 +392,14 @@ impl f128 {
         intrinsics::sinf128(self)
     }
 
-    /// Computes the cosine of a number (in radians).
+    /// 計算數字的餘弦值（以弧度為單位）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -423,17 +421,17 @@ impl f128 {
         intrinsics::cosf128(self)
     }
 
-    /// Computes the tangent of a number (in radians).
+    /// 計算數字的正切值（以弧度為單位）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `tanf128` from libc on Unix and
-    /// Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `tanf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -454,19 +452,18 @@ impl f128 {
         cmath::tanf128(self)
     }
 
-    /// Computes the arcsine of a number. Return value is in radians in
-    /// the range [-pi/2, pi/2] or NaN if the number is outside the range
-    /// [-1, 1].
+    /// 計算數字的反正弦值。回傳值以弧度表示，
+    /// 範圍為 [-pi/2, pi/2]；若數字超出範圍 [-1, 1] 則回傳 NaN。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `asinf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `asinf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -490,19 +487,18 @@ impl f128 {
         cmath::asinf128(self)
     }
 
-    /// Computes the arccosine of a number. Return value is in radians in
-    /// the range [0, pi] or NaN if the number is outside the range
-    /// [-1, 1].
+    /// 計算數字的反餘弦值。回傳值以弧度表示，
+    /// 範圍為 [0, pi]；若數字超出範圍 [-1, 1] 則回傳 NaN。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `acosf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `acosf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -526,18 +522,18 @@ impl f128 {
         cmath::acosf128(self)
     }
 
-    /// Computes the arctangent of a number. Return value is in radians in the
-    /// range [-pi/2, pi/2];
+    /// 計算數字的反正切值。回傳值以弧度表示，
+    /// 範圍為 [-pi/2, pi/2]。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `atanf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `atanf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -561,24 +557,24 @@ impl f128 {
         cmath::atanf128(self)
     }
 
-    /// Computes the four quadrant arctangent of `self` (`y`) and `other` (`x`) in radians.
+    /// 以弧度計算 `self`（`y`）和 `other`（`x`）的四象限反正切值。
     ///
-    ///  | `x`     | `y`     | Piecewise Definition | Range         |
+    ///  | `x`     | `y`     | 分段定義             | 範圍          |
     ///  |---------|---------|----------------------|---------------|
     ///  | `>= +0` | `>= +0` | `arctan(y/x)`        | `[+0, +pi/2]` |
     ///  | `>= +0` | `<= -0` | `arctan(y/x)`        | `[-pi/2, -0]` |
     ///  | `<= -0` | `>= +0` | `arctan(y/x) + pi`   | `[+pi/2, +pi]`|
     ///  | `<= -0` | `<= -0` | `arctan(y/x) - pi`   | `[-pi, -pi/2]`|
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `atan2f128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `atan2f128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -610,18 +606,18 @@ impl f128 {
         cmath::atan2f128(self, other)
     }
 
-    /// Simultaneously computes the sine and cosine of the number, `x`. Returns
-    /// `(sin(x), cos(x))`.
+    /// 同時計算數字 `x` 的正弦和餘弦值。回傳
+    /// `(sin(x), cos(x))`。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `(f128::sin(x),
-    /// f128::cos(x))`. Note that this might change in the future.
+    /// 此函式目前對應 `(f128::sin(x),
+    /// f128::cos(x))`。注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -646,18 +642,18 @@ impl f128 {
         (self.sin(), self.cos())
     }
 
-    /// Returns `e^(self) - 1` in a way that is accurate even if the
-    /// number is close to zero.
+    /// 以精確的方式回傳 `e^(self) - 1`，即使數字
+    /// 接近零時也能保持精度。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `expm1f128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `expm1f128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -681,20 +677,19 @@ impl f128 {
         cmath::expm1f128(self)
     }
 
-    /// Returns `ln(1+n)` (natural logarithm) more accurately than if
-    /// the operations were performed separately.
+    /// 比分開計算更精確地回傳 `ln(1+n)`（自然對數）。
     ///
-    /// This returns NaN when `n < -1.0`, and negative infinity when `n == -1.0`.
+    /// 當 `n < -1.0` 時回傳 NaN，當 `n == -1.0` 時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `log1pf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `log1pf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -711,7 +706,7 @@ impl f128 {
     /// # }
     /// ```
     ///
-    /// Out-of-range values:
+    /// 超出範圍的值：
     /// ```
     /// #![feature(f128)]
     /// # #[cfg(not(miri))]
@@ -730,17 +725,17 @@ impl f128 {
         cmath::log1pf128(self)
     }
 
-    /// Hyperbolic sine function.
+    /// 雙曲正弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `sinhf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `sinhf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -766,17 +761,17 @@ impl f128 {
         cmath::sinhf128(self)
     }
 
-    /// Hyperbolic cosine function.
+    /// 雙曲餘弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `coshf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `coshf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -802,17 +797,17 @@ impl f128 {
         cmath::coshf128(self)
     }
 
-    /// Hyperbolic tangent function.
+    /// 雙曲正切函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `tanhf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `tanhf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -838,14 +833,14 @@ impl f128 {
         cmath::tanhf128(self)
     }
 
-    /// Inverse hyperbolic sine function.
+    /// 反雙曲正弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -871,14 +866,14 @@ impl f128 {
         (ax + (ax / (Self::hypot(1.0, ix) + ix))).ln_1p().copysign(self)
     }
 
-    /// Inverse hyperbolic cosine function.
+    /// 反雙曲餘弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -906,14 +901,14 @@ impl f128 {
         }
     }
 
-    /// Inverse hyperbolic tangent function.
+    /// 反雙曲正切函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -937,17 +932,17 @@ impl f128 {
         0.5 * ((2.0 * self) / (1.0 - self)).ln_1p()
     }
 
-    /// Gamma function.
+    /// Gamma 函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `tgammaf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `tgammaf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -971,19 +966,19 @@ impl f128 {
         cmath::tgammaf128(self)
     }
 
-    /// Natural logarithm of the absolute value of the gamma function
+    /// Gamma 函式絕對值的自然對數。
     ///
-    /// The integer part of the tuple indicates the sign of the gamma function.
+    /// 元組的整數部分表示 gamma 函式的符號。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `lgammaf128_r` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `lgammaf128_r`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1009,17 +1004,17 @@ impl f128 {
         (x, signgamp)
     }
 
-    /// Error function.
+    /// 誤差函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `erff128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `erff128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]
@@ -1049,17 +1044,17 @@ impl f128 {
         cmath::erff128(self)
     }
 
-    /// Complementary error function.
+    /// 互補誤差函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這表示它因平台、
+    /// Rust 版本而異，甚至在同一次執行中每次呼叫也可能不同。
     ///
-    /// This function currently corresponds to the `erfcf128` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前在 Unix 和 Windows 上對應 libc 的 `erfcf128`。
+    /// 注意這在未來可能會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(f128)]

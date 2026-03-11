@@ -1,13 +1,13 @@
-//! Constants for the `f32` single-precision floating point type.
+//! `f32` 單精度浮點型別的常數。
 //!
-//! *[See also the `f32` primitive type](primitive@f32).*
+//! *[另見 `f32` 原始型別](primitive@f32)。*
 //!
-//! Mathematically significant numbers are provided in the `consts` sub-module.
+//! 具有數學意義的數值定義在 `consts` 子模組中。
 //!
-//! For the constants defined directly in this module
-//! (as distinct from those defined in the `consts` sub-module),
-//! new code should instead use the associated constants
-//! defined directly on the `f32` type.
+//! 對於直接在此模組中定義的常數
+//! （與在 `consts` 子模組中定義的常數有所區別），
+//! 新程式碼應改用直接定義在 `f32` 型別上的
+//! 關聯常數。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 #![allow(missing_docs)]
@@ -26,11 +26,11 @@ use crate::sys::cmath;
 
 #[cfg(not(test))]
 impl f32 {
-    /// Returns the largest integer less than or equal to `self`.
+    /// 回傳小於或等於 `self` 的最大整數。
     ///
-    /// This function always returns the precise result.
+    /// 此函式永遠回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 3.7_f32;
@@ -50,11 +50,11 @@ impl f32 {
         core::f32::math::floor(self)
     }
 
-    /// Returns the smallest integer greater than or equal to `self`.
+    /// 回傳大於或等於 `self` 的最小整數。
     ///
-    /// This function always returns the precise result.
+    /// 此函式永遠回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 3.01_f32;
@@ -73,12 +73,12 @@ impl f32 {
         core::f32::math::ceil(self)
     }
 
-    /// Returns the nearest integer to `self`. If a value is half-way between two
-    /// integers, round away from `0.0`.
+    /// 回傳最接近 `self` 的整數。若值恰好介於兩個
+    /// 整數之間，則遠離 `0.0` 方向捨入。
     ///
-    /// This function always returns the precise result.
+    /// 此函式永遠回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 3.3_f32;
@@ -102,12 +102,12 @@ impl f32 {
         core::f32::math::round(self)
     }
 
-    /// Returns the nearest integer to a number. Rounds half-way cases to the number
-    /// with an even least significant digit.
+    /// 回傳最接近某數的整數。中間值捨入到最低有效位為
+    /// 偶數的那個整數。
     ///
-    /// This function always returns the precise result.
+    /// 此函式永遠回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 3.3_f32;
@@ -129,12 +129,12 @@ impl f32 {
         core::f32::math::round_ties_even(self)
     }
 
-    /// Returns the integer part of `self`.
-    /// This means that non-integer numbers are always truncated towards zero.
+    /// 回傳 `self` 的整數部分。
+    /// 這意味著非整數的數值永遠朝零方向截斷。
     ///
-    /// This function always returns the precise result.
+    /// 此函式永遠回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 3.7_f32;
@@ -155,11 +155,11 @@ impl f32 {
         core::f32::math::trunc(self)
     }
 
-    /// Returns the fractional part of `self`.
+    /// 回傳 `self` 的小數部分。
     ///
-    /// This function always returns the precise result.
+    /// 此函式永遠回傳精確結果。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 3.6_f32;
@@ -179,21 +179,19 @@ impl f32 {
         core::f32::math::fract(self)
     }
 
-    /// Fused multiply-add. Computes `(self * a) + b` with only one rounding
-    /// error, yielding a more accurate result than an unfused multiply-add.
+    /// 融合乘加（fused multiply-add）。以僅一次捨入誤差計算 `(self * a) + b`，
+    /// 比非融合乘加產生更精確的結果。
     ///
-    /// Using `mul_add` *may* be more performant than an unfused multiply-add if
-    /// the target architecture has a dedicated `fma` CPU instruction. However,
-    /// this is not always true, and will be heavily dependant on designing
-    /// algorithms with specific target hardware in mind.
+    /// 若目標架構具有專用的 `fma` CPU 指令，使用 `mul_add` *可能* 比
+    /// 非融合乘加具有更好的效能。然而，這並不總是如此，且高度依賴於
+    /// 針對特定目標硬體設計演算法。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result. It is specified by IEEE 754 as
-    /// `fusedMultiplyAdd` and guaranteed not to change.
+    /// 此操作的結果保證是對無限精度結果捨入後的值。它由 IEEE 754 規範為
+    /// `fusedMultiplyAdd`，且保證不會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let m = 10.0_f32;
@@ -222,19 +220,18 @@ impl f32 {
         core::f32::math::mul_add(self, a, b)
     }
 
-    /// Calculates Euclidean division, the matching method for `rem_euclid`.
+    /// 計算歐幾里得除法，為 `rem_euclid` 的對應方法。
     ///
-    /// This computes the integer `n` such that
-    /// `self = n * rhs + self.rem_euclid(rhs)`.
-    /// In other words, the result is `self / rhs` rounded to the integer `n`
-    /// such that `self >= n * rhs`.
+    /// 此函式計算整數 `n`，使得
+    /// `self = n * rhs + self.rem_euclid(rhs)`。
+    /// 換句話說，結果是 `self / rhs` 捨入到整數 `n`，
+    /// 使得 `self >= n * rhs`。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result.
+    /// 此操作的結果保證是對無限精度結果捨入後的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a: f32 = 7.0;
@@ -252,24 +249,20 @@ impl f32 {
         core::f32::math::div_euclid(self, rhs)
     }
 
-    /// Calculates the least nonnegative remainder of `self` when divided by
-    /// `rhs`.
+    /// 計算 `self` 除以 `rhs` 時的最小非負餘數。
     ///
-    /// In particular, the return value `r` satisfies `0.0 <= r < rhs.abs()` in
-    /// most cases. However, due to a floating point round-off error it can
-    /// result in `r == rhs.abs()`, violating the mathematical definition, if
-    /// `self` is much smaller than `rhs.abs()` in magnitude and `self < 0.0`.
-    /// This result is not an element of the function's codomain, but it is the
-    /// closest floating point number in the real numbers and thus fulfills the
-    /// property `self == self.div_euclid(rhs) * rhs + self.rem_euclid(rhs)`
-    /// approximately.
+    /// 在大多數情況下，回傳值 `r` 滿足 `0.0 <= r < rhs.abs()`。
+    /// 然而，由於浮點捨入誤差，若 `self` 在量級上遠小於 `rhs.abs()`
+    /// 且 `self < 0.0`，可能產生 `r == rhs.abs()`，違反數學定義。
+    /// 此結果不屬於函式值域，但它是實數中最接近的浮點數，
+    /// 因此近似滿足性質
+    /// `self == self.div_euclid(rhs) * rhs + self.rem_euclid(rhs)`。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result.
+    /// 此操作的結果保證是對無限精度結果捨入後的值。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let a: f32 = 7.0;
@@ -290,23 +283,22 @@ impl f32 {
         core::f32::math::rem_euclid(self, rhs)
     }
 
-    /// Raises a number to an integer power.
+    /// 將數字提升至整數次方。
     ///
-    /// Using this function is generally faster than using `powf`.
-    /// It might have a different sequence of rounding operations than `powf`,
-    /// so the results are not guaranteed to agree.
+    /// 使用此函式通常比使用 `powf` 更快。
+    /// 它可能與 `powf` 有不同的捨入操作序列，
+    /// 因此結果不保證一致。
     ///
-    /// Note that this function is special in that it can return non-NaN results for NaN inputs. For
-    /// example, `f32::powi(f32::NAN, 0)` returns `1.0`. However, if an input is a *signaling*
-    /// NaN, then the result is non-deterministically either a NaN or the result that the
-    /// corresponding quiet NaN would produce.
+    /// 請注意此函式的特殊之處：它可以對 NaN 輸入回傳非 NaN 結果。例如，
+    /// `f32::powi(f32::NAN, 0)` 回傳 `1.0`。然而，若輸入是*訊號* NaN，
+    /// 則結果以不確定的方式為 NaN 或對應靜默 NaN 所產生的結果。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 2.0_f32;
@@ -324,19 +316,18 @@ impl f32 {
         core::f32::math::powi(self, n)
     }
 
-    /// Raises a number to a floating point power.
+    /// 將數字提升至浮點次方。
     ///
-    /// Note that this function is special in that it can return non-NaN results for NaN inputs. For
-    /// example, `f32::powf(f32::NAN, 0.0)` returns `1.0`. However, if an input is a *signaling*
-    /// NaN, then the result is non-deterministically either a NaN or the result that the
-    /// corresponding quiet NaN would produce.
+    /// 請注意此函式的特殊之處：它可以對 NaN 輸入回傳非 NaN 結果。例如，
+    /// `f32::powf(f32::NAN, 0.0)` 回傳 `1.0`。然而，若輸入是*訊號* NaN，
+    /// 則結果以不確定的方式為 NaN 或對應靜默 NaN 所產生的結果。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 2.0_f32;
@@ -355,17 +346,16 @@ impl f32 {
         intrinsics::powf32(self, n)
     }
 
-    /// Returns the square root of a number.
+    /// 回傳數字的平方根。
     ///
-    /// Returns NaN if `self` is a negative number other than `-0.0`.
+    /// 若 `self` 是 `-0.0` 以外的負數，則回傳 NaN。
     ///
-    /// # Precision
+    /// # 精度
     ///
-    /// The result of this operation is guaranteed to be the rounded
-    /// infinite-precision result. It is specified by IEEE 754 as `squareRoot`
-    /// and guaranteed not to change.
+    /// 此操作的結果保證是對無限精度結果捨入後的值。它由 IEEE 754 規範為 `squareRoot`，
+    /// 且保證不會改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let positive = 4.0_f32;
@@ -385,14 +375,14 @@ impl f32 {
         core::f32::math::sqrt(self)
     }
 
-    /// Returns `e^(self)`, (the exponential function).
+    /// 回傳 `e^(self)`（指數函式）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let one = 1.0f32;
@@ -412,14 +402,14 @@ impl f32 {
         intrinsics::expf32(self)
     }
 
-    /// Returns `2^(self)`.
+    /// 回傳 `2^(self)`。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 2.0f32;
@@ -437,16 +427,16 @@ impl f32 {
         intrinsics::exp2f32(self)
     }
 
-    /// Returns the natural logarithm of the number.
+    /// 回傳數字的自然對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let one = 1.0f32;
@@ -472,20 +462,20 @@ impl f32 {
         intrinsics::logf32(self)
     }
 
-    /// Returns the logarithm of the number with respect to an arbitrary base.
+    /// 回傳數字相對於任意底數的對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// The result might not be correctly rounded owing to implementation details;
-    /// `self.log2()` can produce more accurate results for base 2, and
-    /// `self.log10()` can produce more accurate results for base 10.
+    /// 由於實作細節，結果可能未正確捨入；
+    /// `self.log2()` 對以 2 為底能產生更精確的結果，
+    /// `self.log10()` 對以 10 為底能產生更精確的結果。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let five = 5.0f32;
@@ -509,16 +499,16 @@ impl f32 {
         self.ln() / base.ln()
     }
 
-    /// Returns the base 2 logarithm of the number.
+    /// 回傳數字的以 2 為底的對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let two = 2.0f32;
@@ -542,16 +532,16 @@ impl f32 {
         intrinsics::log2f32(self)
     }
 
-    /// Returns the base 10 logarithm of the number.
+    /// 回傳數字的以 10 為底的對數。
     ///
-    /// This returns NaN when the number is negative, and negative infinity when number is zero.
+    /// 當數字為負數時回傳 NaN，當數字為零時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let ten = 10.0f32;
@@ -575,19 +565,19 @@ impl f32 {
         intrinsics::log10f32(self)
     }
 
-    /// The positive difference of two numbers.
+    /// 兩數之正差值。
     ///
-    /// * If `self <= other`: `0.0`
-    /// * Else: `self - other`
+    /// * 若 `self <= other`：`0.0`
+    /// * 否則：`self - other`
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `fdimf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `fdimf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 3.0f32;
@@ -618,16 +608,16 @@ impl f32 {
         core::f32::math::abs_sub(self, other)
     }
 
-    /// Returns the cube root of a number.
+    /// 回傳數字的立方根。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `cbrtf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `cbrtf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 8.0f32;
@@ -645,19 +635,18 @@ impl f32 {
         core::f32::math::cbrt(self)
     }
 
-    /// Compute the distance between the origin and a point (`x`, `y`) on the
-    /// Euclidean plane. Equivalently, compute the length of the hypotenuse of a
-    /// right-angle triangle with other sides having length `x.abs()` and
-    /// `y.abs()`.
+    /// 計算原點與歐幾里得平面上點 (`x`, `y`) 之間的距離。
+    /// 等價於計算另外兩邊長度分別為 `x.abs()` 和 `y.abs()` 的
+    /// 直角三角形斜邊長。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `hypotf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `hypotf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 2.0f32;
@@ -676,14 +665,14 @@ impl f32 {
         cmath::hypotf(self, other)
     }
 
-    /// Computes the sine of a number (in radians).
+    /// 計算數字的正弦值（以弧度為單位）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = std::f32::consts::FRAC_PI_2;
@@ -700,14 +689,14 @@ impl f32 {
         intrinsics::sinf32(self)
     }
 
-    /// Computes the cosine of a number (in radians).
+    /// 計算數字的餘弦值（以弧度為單位）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 2.0 * std::f32::consts::PI;
@@ -724,16 +713,16 @@ impl f32 {
         intrinsics::cosf32(self)
     }
 
-    /// Computes the tangent of a number (in radians).
+    /// 計算數字的正切值（以弧度為單位）。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `tanf` from libc on Unix and
-    /// Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `tanf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = std::f32::consts::FRAC_PI_4;
@@ -749,18 +738,17 @@ impl f32 {
         cmath::tanf(self)
     }
 
-    /// Computes the arcsine of a number. Return value is in radians in
-    /// the range [-pi/2, pi/2] or NaN if the number is outside the range
-    /// [-1, 1].
+    /// 計算數字的反正弦值。回傳值的範圍為弧度
+    /// [-pi/2, pi/2]，若數字超出範圍 [-1, 1] 則回傳 NaN。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `asinf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `asinf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = std::f32::consts::FRAC_PI_4;
@@ -779,18 +767,17 @@ impl f32 {
         cmath::asinf(self)
     }
 
-    /// Computes the arccosine of a number. Return value is in radians in
-    /// the range [0, pi] or NaN if the number is outside the range
-    /// [-1, 1].
+    /// 計算數字的反餘弦值。回傳值的範圍為弧度
+    /// [0, pi]，若數字超出範圍 [-1, 1] 則回傳 NaN。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `acosf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `acosf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = std::f32::consts::FRAC_PI_4;
@@ -809,17 +796,17 @@ impl f32 {
         cmath::acosf(self)
     }
 
-    /// Computes the arctangent of a number. Return value is in radians in the
-    /// range [-pi/2, pi/2];
+    /// 計算數字的反正切值。回傳值為弧度，
+    /// 範圍為 [-pi/2, pi/2]。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `atanf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `atanf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let f = 1.0f32;
@@ -838,7 +825,7 @@ impl f32 {
         cmath::atanf(self)
     }
 
-    /// Computes the four quadrant arctangent of `self` (`y`) and `other` (`x`) in radians.
+    /// 以弧度計算 `self`（`y`）和 `other`（`x`）的四象限反正切值。
     ///
     ///  | `x`     | `y`     | Piecewise Definition | Range         |
     ///  |---------|---------|----------------------|---------------|
@@ -847,14 +834,14 @@ impl f32 {
     ///  | `<= -0` | `>= +0` | `arctan(y/x) + pi`   | `[+pi/2, +pi]`|
     ///  | `<= -0` | `<= -0` | `arctan(y/x) - pi`   | `[-pi, -pi/2]`|
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `atan2f` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `atan2f`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// // Positive angles measured counter-clockwise
@@ -881,17 +868,17 @@ impl f32 {
         cmath::atan2f(self, other)
     }
 
-    /// Simultaneously computes the sine and cosine of the number, `x`. Returns
-    /// `(sin(x), cos(x))`.
+    /// 同時計算數字 `x` 的正弦和餘弦。回傳
+    /// `(sin(x), cos(x))`。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `(f32::sin(x),
-    /// f32::cos(x))`. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 `(f32::sin(x),
+    /// f32::cos(x))`。請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = std::f32::consts::FRAC_PI_4;
@@ -911,17 +898,16 @@ impl f32 {
         (self.sin(), self.cos())
     }
 
-    /// Returns `e^(self) - 1` in a way that is accurate even if the
-    /// number is close to zero.
+    /// 以在數字接近零時仍精確的方式回傳 `e^(self) - 1`。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `expm1f` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `expm1f`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 1e-8_f32;
@@ -940,19 +926,18 @@ impl f32 {
         cmath::expm1f(self)
     }
 
-    /// Returns `ln(1+n)` (natural logarithm) more accurately than if
-    /// the operations were performed separately.
+    /// 比分別執行操作更精確地回傳 `ln(1+n)`（自然對數）。
     ///
-    /// This returns NaN when `n < -1.0`, and negative infinity when `n == -1.0`.
+    /// 當 `n < -1.0` 時回傳 NaN，當 `n == -1.0` 時回傳負無限大。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `log1pf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `log1pf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 1e-8_f32;
@@ -978,16 +963,16 @@ impl f32 {
         cmath::log1pf(self)
     }
 
-    /// Hyperbolic sine function.
+    /// 雙曲正弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `sinhf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `sinhf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let e = std::f32::consts::E;
@@ -1008,16 +993,16 @@ impl f32 {
         cmath::sinhf(self)
     }
 
-    /// Hyperbolic cosine function.
+    /// 雙曲餘弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `coshf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `coshf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let e = std::f32::consts::E;
@@ -1038,16 +1023,16 @@ impl f32 {
         cmath::coshf(self)
     }
 
-    /// Hyperbolic tangent function.
+    /// 雙曲正切函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `tanhf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `tanhf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let e = std::f32::consts::E;
@@ -1068,14 +1053,14 @@ impl f32 {
         cmath::tanhf(self)
     }
 
-    /// Inverse hyperbolic sine function.
+    /// 反雙曲正弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 1.0f32;
@@ -1096,14 +1081,14 @@ impl f32 {
         (ax + (ax / (Self::hypot(1.0, ix) + ix))).ln_1p().copysign(self)
     }
 
-    /// Inverse hyperbolic cosine function.
+    /// 反雙曲餘弦函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = 1.0f32;
@@ -1126,14 +1111,14 @@ impl f32 {
         }
     }
 
-    /// Inverse hyperbolic tangent function.
+    /// 反雙曲正切函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let x = std::f32::consts::FRAC_PI_6;
@@ -1152,16 +1137,16 @@ impl f32 {
         0.5 * ((2.0 * self) / (1.0 - self)).ln_1p()
     }
 
-    /// Gamma function.
+    /// Gamma 函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `tgammaf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `tgammaf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(float_gamma)]
@@ -1179,18 +1164,18 @@ impl f32 {
         cmath::tgammaf(self)
     }
 
-    /// Natural logarithm of the absolute value of the gamma function
+    /// Gamma 函式絕對值的自然對數。
     ///
-    /// The integer part of the tuple indicates the sign of the gamma function.
+    /// 元組的整數部分表示 gamma 函式的正負號。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform, Rust version, and
-    /// can even differ within the same execution from one invocation to the next.
-    /// This function currently corresponds to the `lgamma_r` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式的精度是不確定的。這意味著它因平台、Rust 版本而異，
+    /// 甚至在同一執行中的不同呼叫間也可能不同。
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `lgamma_r`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(float_gamma)]
@@ -1210,17 +1195,17 @@ impl f32 {
         (x, signgamp)
     }
 
-    /// Error function.
+    /// 誤差函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、
+    /// Rust 版本而異，甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// This function currently corresponds to the `erff` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `erff`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(float_erf)]
@@ -1245,17 +1230,17 @@ impl f32 {
         cmath::erff(self)
     }
 
-    /// Complementary error function.
+    /// 互補誤差函式。
     ///
-    /// # Unspecified precision
+    /// # 未指定精度
     ///
-    /// The precision of this function is non-deterministic. This means it varies by platform,
-    /// Rust version, and can even differ within the same execution from one invocation to the next.
+    /// 此函式的精度是不確定的。這意味著它因平台、
+    /// Rust 版本而異，甚至在同一執行中的不同呼叫間也可能不同。
     ///
-    /// This function currently corresponds to the `erfcf` from libc on Unix
-    /// and Windows. Note that this might change in the future.
+    /// 此函式目前對應 Unix 和 Windows 上 libc 的 `erfcf`。
+    /// 請注意這在未來可能改變。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(float_erf)]
