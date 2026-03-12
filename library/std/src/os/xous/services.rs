@@ -84,23 +84,19 @@ mod ns {
     }
 }
 
-/// Attempts to connect to a server by name. If the server does not exist, this will
-/// block until the server is created.
+/// 嘗試透過名稱連線到伺服器。若伺服器不存在，此函式將阻塞直到伺服器被建立。
 ///
-/// Note that this is different from connecting to a server by address. Server
-/// addresses are always 16 bytes long, whereas server names are arbitrary-length
-/// strings up to 64 bytes in length.
+/// 注意：這與透過位址連線到伺服器不同。伺服器位址固定為 16 位元組，
+/// 而伺服器名稱為任意長度的字串，最多 64 位元組。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub fn connect(name: &str) -> Option<Connection> {
     ns::connect_with_name(name)
 }
 
-/// Attempts to connect to a server by name. If the server does not exist, this will
-/// immediately return `None`.
+/// 嘗試透過名稱連線到伺服器。若伺服器不存在，此函式將立即回傳 `None`。
 ///
-/// Note that this is different from connecting to a server by address. Server
-/// addresses are always 16 bytes long, whereas server names are arbitrary-length
-/// strings.
+/// 注意：這與透過位址連線到伺服器不同。伺服器位址固定為 16 位元組，
+/// 而伺服器名稱為任意長度的字串。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub fn try_connect(name: &str) -> Option<Connection> {
     ns::try_connect_with_name(name)
@@ -108,10 +104,9 @@ pub fn try_connect(name: &str) -> Option<Connection> {
 
 static NAME_SERVER_CONNECTION: Atomic<u32> = AtomicU32::new(0);
 
-/// Returns a `Connection` to the name server. If the name server has not been started,
-/// then this call will block until the name server has been started. The `Connection`
-/// will be shared among all connections in a process, so it is safe to call this
-/// multiple times.
+/// 回傳連線到名稱伺服器的 `Connection`。若名稱伺服器尚未啟動，
+/// 此呼叫將阻塞直到名稱伺服器啟動。該 `Connection` 將在行程中的所有連線之間共享，
+/// 因此多次呼叫此函式是安全的。
 pub(crate) fn name_server() -> Connection {
     let cid = NAME_SERVER_CONNECTION.load(Ordering::Relaxed);
     if cid != 0 {

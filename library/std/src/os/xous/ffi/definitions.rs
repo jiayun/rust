@@ -2,7 +2,7 @@ mod memoryflags;
 pub(crate) use memoryflags::*;
 
 #[stable(feature = "rust1", since = "1.0.0")]
-/// Indicates a particular syscall number as used by the Xous kernel.
+/// 表示 Xous 核心使用的特定系統呼叫編號。
 #[derive(Copy, Clone)]
 #[repr(usize)]
 pub enum Syscall {
@@ -25,8 +25,7 @@ pub enum Syscall {
 }
 
 #[stable(feature = "rust1", since = "1.0.0")]
-/// Copies of these invocation types here for when we're running
-/// in environments without libxous.
+/// 這些呼叫型別的副本，用於在沒有 libxous 的環境中執行時使用。
 #[derive(Copy, Clone)]
 #[repr(usize)]
 pub enum SyscallResult {
@@ -44,7 +43,7 @@ pub enum SyscallResult {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Copy, Clone)]
-/// A list of all known errors that may be returned by the Xous kernel.
+/// Xous 核心可能回傳的所有已知錯誤列表。
 #[repr(usize)]
 pub enum Error {
     NoError = 0,
@@ -175,7 +174,7 @@ impl core::fmt::Debug for Error {
 #[stable(feature = "rust1", since = "1.0.0")]
 impl crate::error::Error for Error {}
 
-/// Indicates the type of Message that is sent when making a `SendMessage` syscall.
+/// 表示在進行 `SendMessage` 系統呼叫時傳送的訊息型別。
 #[derive(Copy, Clone)]
 #[repr(usize)]
 pub(crate) enum InvokeType {
@@ -188,7 +187,7 @@ pub(crate) enum InvokeType {
 
 #[stable(feature = "rust1", since = "1.0.0")]
 #[derive(Debug, Copy, Clone)]
-/// A representation of a connection to a Xous service.
+/// 表示連線到 Xous 服務的結構。
 pub struct Connection(u32);
 
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -276,7 +275,7 @@ impl Into<usize> for ThreadId {
 
 #[derive(Copy, Clone)]
 #[repr(usize)]
-/// Limits that can be passed to `AdjustLimit`
+/// 可傳遞給 `AdjustLimit` 的限制。
 pub(crate) enum Limits {
     HeapMaximum = 1,
     HeapSize = 2,

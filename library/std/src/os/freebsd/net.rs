@@ -1,4 +1,4 @@
-//! FreeBSD-specific networking functionality.
+//! FreeBSD 特定的網路功能。
 
 #![unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 
@@ -8,25 +8,18 @@ use crate::os::unix::net;
 use crate::sealed::Sealed;
 use crate::sys::AsInner;
 
-/// FreeBSD-specific functionality for `AF_UNIX` sockets [`UnixDatagram`]
-/// and [`UnixStream`].
-///
-/// [`UnixDatagram`]: net::UnixDatagram
-/// [`UnixStream`]: net::UnixStream
+/// `AF_UNIX` socket [`UnixDatagram`][net::UnixDatagram] 和 [`UnixStream`][net::UnixStream] 的 FreeBSD 特定功能。
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub trait UnixSocketExt: Sealed {
-    /// Query the current setting of socket option `LOCAL_CREDS_PERSISTENT`.
+    /// 查詢 socket 選項 `LOCAL_CREDS_PERSISTENT` 的目前設定。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     fn local_creds_persistent(&self) -> io::Result<bool>;
 
-    /// Enable or disable socket option `LOCAL_CREDS_PERSISTENT`.
+    /// 啟用或停用 socket 選項 `LOCAL_CREDS_PERSISTENT`。
     ///
-    /// This option enables the credentials of the sending process to be
-    /// received as a control message in [`AncillaryData`].
+    /// 此選項允許發送行程的憑證以控制訊息的形式在 [`AncillaryData`][net::AncillaryData] 中接收。
     ///
-    /// [`AncillaryData`]: net::AncillaryData
-    ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_ancillary_data)]
@@ -42,12 +35,12 @@ pub trait UnixSocketExt: Sealed {
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     fn set_local_creds_persistent(&self, local_creds_persistent: bool) -> io::Result<()>;
 
-    /// Gets a filter name if one had been set previously on the socket.
+    /// 取得之前在 socket 上設定的過濾器名稱（若有）。
     #[unstable(feature = "acceptfilter", issue = "121891")]
     fn acceptfilter(&self) -> io::Result<&CStr>;
 
-    /// Set or disable a filter on the socket to filter incoming connections
-    /// to defer it before accept(2)
+    /// 在 socket 上設定或停用過濾器，以過濾傳入的連線，
+    /// 使其在 accept(2) 之前延遲處理
     #[unstable(feature = "acceptfilter", issue = "121891")]
     fn set_acceptfilter(&self, name: &CStr) -> io::Result<()>;
 }

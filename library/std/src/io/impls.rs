@@ -290,10 +290,9 @@ impl<B: BufRead + ?Sized> BufRead for Box<B> {
 // =============================================================================
 // In-memory buffer implementations
 
-/// Read is implemented for `&[u8]` by copying from the slice.
+/// `Read` 為 `&[u8]` 的實作，透過從切片複製資料進行讀取。
 ///
-/// Note that reading updates the slice to point to the yet unread part.
-/// The slice will be empty when EOF is reached.
+/// 注意，讀取操作會更新切片以指向尚未讀取的部分。到達 EOF 時，切片將為空。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl Read for &[u8] {
     #[inline]
@@ -415,15 +414,12 @@ impl BufRead for &[u8] {
     }
 }
 
-/// Write is implemented for `&mut [u8]` by copying into the slice, overwriting
-/// its data.
+/// `Write` 為 `&mut [u8]` 的實作，透過複製到切片中並覆蓋其資料進行寫入。
 ///
-/// Note that writing updates the slice to point to the yet unwritten part.
-/// The slice will be empty when it has been completely overwritten.
+/// 注意，寫入操作會更新切片以指向尚未寫入的部分。完全被覆蓋後，切片將為空。
 ///
-/// If the number of bytes to be written exceeds the size of the slice, write operations will
-/// return short writes: ultimately, `Ok(0)`; in this situation, `write_all` returns an error of
-/// kind `ErrorKind::WriteZero`.
+/// 若要寫入的位元組數超過切片的大小，寫入操作將回傳短寫入：最終回傳 `Ok(0)`；
+/// 在此情況下，`write_all` 回傳類型為 `ErrorKind::WriteZero` 的錯誤。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl Write for &mut [u8] {
     #[inline]
@@ -474,8 +470,7 @@ impl Write for &mut [u8] {
     }
 }
 
-/// Write is implemented for `Vec<u8>` by appending to the vector.
-/// The vector will grow as needed.
+/// `Write` 為 `Vec<u8>` 的實作，透過附加到向量進行寫入。向量將按需增長。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<A: Allocator> Write for Vec<u8, A> {
     #[inline]
@@ -517,12 +512,11 @@ impl<A: Allocator> Write for Vec<u8, A> {
     }
 }
 
-/// Read is implemented for `VecDeque<u8>` by consuming bytes from the front of the `VecDeque`.
+/// `Read` 為 `VecDeque<u8>` 的實作，透過從 `VecDeque` 前端消費位元組進行讀取。
 #[stable(feature = "vecdeque_read_write", since = "1.63.0")]
 impl<A: Allocator> Read for VecDeque<u8, A> {
-    /// Fill `buf` with the contents of the "front" slice as returned by
-    /// [`as_slices`][`VecDeque::as_slices`]. If the contained byte slices of the `VecDeque` are
-    /// discontiguous, multiple calls to `read` will be needed to read the entire content.
+    /// 以 [`as_slices`][`VecDeque::as_slices`] 回傳的「前端」切片內容填充 `buf`。
+    /// 若 `VecDeque` 的位元組切片不連續，需要多次呼叫 `read` 才能讀取全部內容。
     #[inline]
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let (ref mut front, _) = self.as_slices();
@@ -608,12 +602,11 @@ impl<A: Allocator> Read for VecDeque<u8, A> {
     }
 }
 
-/// BufRead is implemented for `VecDeque<u8>` by reading bytes from the front of the `VecDeque`.
+/// `BufRead` 為 `VecDeque<u8>` 的實作，透過從 `VecDeque` 前端讀取位元組進行緩衝讀取。
 #[stable(feature = "vecdeque_buf_read", since = "1.75.0")]
 impl<A: Allocator> BufRead for VecDeque<u8, A> {
-    /// Returns the contents of the "front" slice as returned by
-    /// [`as_slices`][`VecDeque::as_slices`]. If the contained byte slices of the `VecDeque` are
-    /// discontiguous, multiple calls to `fill_buf` will be needed to read the entire content.
+    /// 回傳 [`as_slices`][`VecDeque::as_slices`] 回傳的「前端」切片內容。
+    /// 若 `VecDeque` 的位元組切片不連續，需要多次呼叫 `fill_buf` 才能讀取全部內容。
     #[inline]
     fn fill_buf(&mut self) -> io::Result<&[u8]> {
         let (front, _) = self.as_slices();
@@ -626,7 +619,7 @@ impl<A: Allocator> BufRead for VecDeque<u8, A> {
     }
 }
 
-/// Write is implemented for `VecDeque<u8>` by appending to the `VecDeque`, growing it as needed.
+/// `Write` 為 `VecDeque<u8>` 的實作，透過附加到 `VecDeque` 進行寫入，按需增長。
 #[stable(feature = "vecdeque_read_write", since = "1.63.0")]
 impl<A: Allocator> Write for VecDeque<u8, A> {
     #[inline]

@@ -1,4 +1,4 @@
-//! Windows-specific extensions to general I/O primitives.
+//! 一般 I/O 基本型別的 Windows 特定擴充。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -9,61 +9,53 @@ use crate::os::windows::raw;
 use crate::sys::{AsInner, FromInner, IntoInner};
 use crate::{fs, io, net, ptr, sys};
 
-/// Raw HANDLEs.
+/// 原始 HANDLE。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub type RawHandle = raw::HANDLE;
 
-/// Raw SOCKETs.
+/// 原始 SOCKET。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub type RawSocket = raw::SOCKET;
 
-/// Extracts raw handles.
+/// 提取原始句柄的特徵。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait AsRawHandle {
-    /// Extracts the raw handle.
+    /// 提取原始句柄。
     ///
-    /// This function is typically used to **borrow** an owned handle.
-    /// When used in this way, this method does **not** pass ownership of the
-    /// raw handle to the caller, and the handle is only guaranteed
-    /// to be valid while the original object has not yet been destroyed.
+    /// 此函式通常用於**借用**一個擁有的句柄。
+    /// 以此方式使用時，此方法**不會**將原始句柄的所有權轉移給呼叫者，
+    /// 且句柄僅在原始物件尚未被銷毀時才保證有效。
     ///
-    /// This function may return null, such as when called on [`Stdin`],
-    /// [`Stdout`], or [`Stderr`] when the console is detached.
+    /// 此函式可能回傳 null，例如當主控台已分離時在 [`Stdin`][io::Stdin]、
+    /// [`Stdout`][io::Stdout] 或 [`Stderr`][io::Stderr] 上呼叫時。
     ///
-    /// However, borrowing is not strictly required. See [`AsHandle::as_handle`]
-    /// for an API which strictly borrows a handle.
-    ///
-    /// [`Stdin`]: io::Stdin
-    /// [`Stdout`]: io::Stdout
-    /// [`Stderr`]: io::Stderr
+    /// 不過，借用並非嚴格必要。請參閱 [`AsHandle::as_handle`][AsHandle::as_handle]
+    /// 以了解嚴格借用句柄的 API。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn as_raw_handle(&self) -> RawHandle;
 }
 
-/// Constructs I/O objects from raw handles.
+/// 從原始句柄構造 I/O 物件的特徵。
 #[stable(feature = "from_raw_os", since = "1.1.0")]
 pub trait FromRawHandle {
-    /// Constructs a new I/O object from the specified raw handle.
+    /// 從指定的原始句柄構造新的 I/O 物件。
     ///
-    /// This function is typically used to **consume ownership** of the handle
-    /// given, passing responsibility for closing the handle to the returned
-    /// object. When used in this way, the returned object
-    /// will take responsibility for closing it when the object goes out of
-    /// scope.
+    /// 此函式通常用於**消耗**給定句柄的所有權，
+    /// 將關閉句柄的責任傳遞給回傳的物件。
+    /// 以此方式使用時，回傳的物件將負責在其離開作用域時關閉句柄。
     ///
-    /// However, consuming ownership is not strictly required. Use a
-    /// `From<OwnedHandle>::from` implementation for an API which strictly
-    /// consumes ownership.
+    /// 不過，消耗所有權並非嚴格必要。請使用
+    /// `From<OwnedHandle>::from` 實作以取得嚴格消耗所有權的 API。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The `handle` passed in must:
-    ///   - be an [owned handle][io-safety]; in particular, it must be open.
-    ///   - be a handle for a resource that may be freed via [`CloseHandle`]
-    ///     (as opposed to `RegCloseKey` or other close functions).
+    /// 傳入的 `handle` 必須：
+    ///   - 是[擁有的句柄][io-safety]；特別地，它必須是已開啟的。
+    ///   - 是一個可透過 [`CloseHandle`] 釋放的資源句柄
+    ///     （而非 `RegCloseKey` 或其他關閉函式）。
     ///
-    /// Note that the handle *may* have the value `INVALID_HANDLE_VALUE` (-1),
-    /// which is sometimes a valid handle value. See [here] for the full story.
+    /// 注意句柄*可能*具有值 `INVALID_HANDLE_VALUE` (-1)，
+    /// 這在某些情況下是有效的句柄值。完整說明請參閱[這裡][here]。
     ///
     /// [`CloseHandle`]: https://docs.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-closehandle
     /// [here]: https://devblogs.microsoft.com/oldnewthing/20040302-00/?p=40443
@@ -72,19 +64,17 @@ pub trait FromRawHandle {
     unsafe fn from_raw_handle(handle: RawHandle) -> Self;
 }
 
-/// A trait to express the ability to consume an object and acquire ownership of
-/// its raw `HANDLE`.
+/// 表達消耗物件並取得其原始 `HANDLE` 所有權能力的特徵。
 #[stable(feature = "into_raw_os", since = "1.4.0")]
 pub trait IntoRawHandle {
-    /// Consumes this object, returning the raw underlying handle.
+    /// 消耗此物件，回傳底層的原始句柄。
     ///
-    /// This function is typically used to **transfer ownership** of the underlying
-    /// handle to the caller. When used in this way, callers are then the unique
-    /// owners of the handle and must close it once it's no longer needed.
+    /// 此函式通常用於將底層句柄的**所有權轉移**給呼叫者。
+    /// 以此方式使用時，呼叫者將成為該句柄的唯一擁有者，
+    /// 並必須在不再需要時將其關閉。
     ///
-    /// However, transferring ownership is not strictly required. Use a
-    /// `Into<OwnedHandle>::into` implementation for an API which strictly
-    /// transfers ownership.
+    /// 不過，轉移所有權並非嚴格必要。請使用
+    /// `Into<OwnedHandle>::into` 實作以取得嚴格轉移所有權的 API。
     #[must_use = "losing the raw handle may leak resources"]
     #[stable(feature = "into_raw_os", since = "1.4.0")]
     fn into_raw_handle(self) -> RawHandle;
@@ -173,42 +163,38 @@ impl IntoRawHandle for fs::File {
     }
 }
 
-/// Extracts raw sockets.
+/// 提取原始 socket 的特徵。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait AsRawSocket {
-    /// Extracts the raw socket.
+    /// 提取原始 socket。
     ///
-    /// This function is typically used to **borrow** an owned socket.
-    /// When used in this way, this method does **not** pass ownership of the
-    /// raw socket to the caller, and the socket is only guaranteed
-    /// to be valid while the original object has not yet been destroyed.
+    /// 此函式通常用於**借用**一個擁有的 socket。
+    /// 以此方式使用時，此方法**不會**將原始 socket 的所有權轉移給呼叫者，
+    /// 且 socket 僅在原始物件尚未被銷毀時才保證有效。
     ///
-    /// However, borrowing is not strictly required. See [`AsSocket::as_socket`]
-    /// for an API which strictly borrows a socket.
+    /// 不過，借用並非嚴格必要。請參閱 [`AsSocket::as_socket`][AsSocket::as_socket]
+    /// 以了解嚴格借用 socket 的 API。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn as_raw_socket(&self) -> RawSocket;
 }
 
-/// Creates I/O objects from raw sockets.
+/// 從原始 socket 建立 I/O 物件的特徵。
 #[stable(feature = "from_raw_os", since = "1.1.0")]
 pub trait FromRawSocket {
-    /// Constructs a new I/O object from the specified raw socket.
+    /// 從指定的原始 socket 構造新的 I/O 物件。
     ///
-    /// This function is typically used to **consume ownership** of the socket
-    /// given, passing responsibility for closing the socket to the returned
-    /// object. When used in this way, the returned object
-    /// will take responsibility for closing it when the object goes out of
-    /// scope.
+    /// 此函式通常用於**消耗**給定 socket 的所有權，
+    /// 將關閉 socket 的責任傳遞給回傳的物件。
+    /// 以此方式使用時，回傳的物件將負責在其離開作用域時關閉 socket。
     ///
-    /// However, consuming ownership is not strictly required. Use a
-    /// `From<OwnedSocket>::from` implementation for an API which strictly
-    /// consumes ownership.
+    /// 不過，消耗所有權並非嚴格必要。請使用
+    /// `From<OwnedSocket>::from` 實作以取得嚴格消耗所有權的 API。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The `socket` passed in must:
-    ///   - be an [owned socket][io-safety]; in particular, it must be open.
-    ///   - be a socket that may be freed via [`closesocket`].
+    /// 傳入的 `socket` 必須：
+    ///   - 是[擁有的 socket][io-safety]；特別地，它必須是已開啟的。
+    ///   - 是一個可透過 [`closesocket`] 釋放的 socket。
     ///
     /// [`closesocket`]: https://docs.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-closesocket
     /// [io-safety]: io#io-safety
@@ -216,19 +202,17 @@ pub trait FromRawSocket {
     unsafe fn from_raw_socket(sock: RawSocket) -> Self;
 }
 
-/// A trait to express the ability to consume an object and acquire ownership of
-/// its raw `SOCKET`.
+/// 表達消耗物件並取得其原始 `SOCKET` 所有權能力的特徵。
 #[stable(feature = "into_raw_os", since = "1.4.0")]
 pub trait IntoRawSocket {
-    /// Consumes this object, returning the raw underlying socket.
+    /// 消耗此物件，回傳底層的原始 socket。
     ///
-    /// This function is typically used to **transfer ownership** of the underlying
-    /// socket to the caller. When used in this way, callers are then the unique
-    /// owners of the socket and must close it once it's no longer needed.
+    /// 此函式通常用於將底層 socket 的**所有權轉移**給呼叫者。
+    /// 以此方式使用時，呼叫者將成為該 socket 的唯一擁有者，
+    /// 並必須在不再需要時將其關閉。
     ///
-    /// However, transferring ownership is not strictly required. Use a
-    /// `Into<OwnedSocket>::into` implementation for an API which strictly
-    /// transfers ownership.
+    /// 不過，轉移所有權並非嚴格必要。請使用
+    /// `Into<OwnedSocket>::into` 實作以取得嚴格轉移所有權的 API。
     #[must_use = "losing the raw socket may leak resources"]
     #[stable(feature = "into_raw_os", since = "1.4.0")]
     fn into_raw_socket(self) -> RawSocket;

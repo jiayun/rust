@@ -1,25 +1,24 @@
-//! Linux and Android-specific extensions to socket addresses.
+//! socket 位址的 Linux 和 Android 特定擴充。
 
 use crate::os::unix::net::SocketAddr;
 use crate::sealed::Sealed;
 
-/// Platform-specific extensions to [`SocketAddr`].
+/// [`SocketAddr`] 的平台特定擴充。
 #[stable(feature = "unix_socket_abstract", since = "1.70.0")]
 pub trait SocketAddrExt: Sealed {
-    /// Creates a Unix socket address in the abstract namespace.
+    /// 在抽象命名空間中建立 Unix socket 位址。
     ///
-    /// The abstract namespace is a Linux-specific extension that allows Unix
-    /// sockets to be bound without creating an entry in the filesystem.
-    /// Abstract sockets are unaffected by filesystem layout or permissions,
-    /// and no cleanup is necessary when the socket is closed.
+    /// 抽象命名空間是 Linux 特有的擴充，允許 Unix socket 在不於檔案系統中建立項目的情況下進行綁定。
+    /// 抽象 socket 不受檔案系統佈局或權限的影響，
+    /// 且 socket 關閉時無需任何清理工作。
     ///
-    /// An abstract socket address name may contain any bytes, including zero.
+    /// 抽象 socket 位址名稱可包含任何位元組，包括零位元組。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns an error if the name is longer than `SUN_LEN - 1`.
+    /// 若名稱長度超過 `SUN_LEN - 1`，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::{UnixListener, SocketAddr};
@@ -45,9 +44,9 @@ pub trait SocketAddrExt: Sealed {
     where
         N: AsRef<[u8]>;
 
-    /// Returns the contents of this address if it is in the abstract namespace.
+    /// 若此位址位於抽象命名空間，則回傳其內容。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::os::unix::net::{UnixListener, SocketAddr};

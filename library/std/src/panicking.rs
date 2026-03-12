@@ -1,11 +1,10 @@
-//! Implementation of various bits and pieces of the `panic!` macro and
-//! associated runtime pieces.
+//! `panic!` 巨集及相關執行期組件的各種實作。
 //!
-//! Specifically, this module contains the implementation of:
+//! 具體來說，本模組包含以下的實作：
 //!
-//! * Panic hooks
-//! * Executing a panic up to doing the actual implementation
-//! * Shims around "try"
+//! * Panic 鉤子（hooks）
+//! * 執行 panic 直到實際實作為止
+//! * 圍繞 "try" 的包裝層
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
@@ -60,23 +59,20 @@ unsafe extern "C" {
 }
 
 unsafe extern "Rust" {
-    /// `PanicPayload` lazily performs allocation only when needed (this avoids
-    /// allocations when using the "abort" panic runtime).
+    /// `PanicPayload` 僅在需要時才惰性地執行記憶體分配（這避免了在使用 "abort" panic 執行期時的記憶體分配）。
     #[rustc_std_internal_symbol]
     fn __rust_start_panic(payload: &mut dyn PanicPayload) -> u32;
 }
 
-/// This function is called by the panic runtime if FFI code catches a Rust
-/// panic but doesn't rethrow it. We don't support this case since it messes
-/// with our panic count.
+/// 當 FFI 程式碼捕獲 Rust panic 但不重新拋出時，此函式會被 panic 執行期呼叫。
+/// 我們不支援此情況，因為它會干擾我們的 panic 計數。
 #[cfg(not(test))]
 #[rustc_std_internal_symbol]
 extern "C" fn __rust_drop_panic() -> ! {
     rtabort!("Rust panics must be rethrown");
 }
 
-/// This function is called by the panic runtime if it catches an exception
-/// object which does not correspond to a Rust panic.
+/// 當 panic 執行期捕獲到不對應於 Rust panic 的例外物件時，此函式會被呼叫。
 #[cfg(not(test))]
 #[rustc_std_internal_symbol]
 extern "C" fn __rust_foreign_exception() -> ! {
@@ -102,32 +98,29 @@ impl Hook {
 
 static HOOK: RwLock<Hook> = RwLock::new(Hook::Default);
 
-/// Registers a custom panic hook, replacing the previously registered hook.
+/// 註冊自訂 panic 鉤子，取代先前已註冊的鉤子。
 ///
-/// The panic hook is invoked when a thread panics, but before the panic runtime
-/// is invoked. As such, the hook will run with both the aborting and unwinding
-/// runtimes.
+/// panic 鉤子在執行緒 panic 時被呼叫，但在 panic 執行期被呼叫之前。
+/// 因此，鉤子將在中止（abort）和展開（unwind）兩種執行期下運行。
 ///
-/// The default hook, which is registered at startup, prints a message to standard error and
-/// generates a backtrace if requested. This behavior can be customized using the `set_hook` function.
-/// The current hook can be retrieved while reinstating the default hook with the [`take_hook`]
-/// function.
+/// 預設鉤子在啟動時被註冊，會向標準錯誤輸出訊息，並在需要時產生回溯。
+/// 可以使用 `set_hook` 函式自訂此行為。
+/// 可以使用 [`take_hook`][take_hook] 函式在恢復預設鉤子的同時取得當前鉤子。
 ///
 /// [`take_hook`]: ./fn.take_hook.html
 ///
-/// The hook is provided with a `PanicHookInfo` struct which contains information
-/// about the origin of the panic, including the payload passed to `panic!` and
-/// the source code location from which the panic originated.
+/// 鉤子接收一個 `PanicHookInfo` 結構，其中包含 panic 來源的資訊，
+/// 包括傳遞給 `panic!` 的負載以及 panic 發生的原始碼位置。
 ///
-/// The panic hook is a global resource.
+/// panic 鉤子是全域資源。
 ///
 /// # Panics
 ///
-/// Panics if called from a panicking thread.
+/// 從 panicking 執行緒呼叫時會 panic。
 ///
 /// # Examples
 ///
-/// The following will print "Custom panic hook":
+/// 以下程式碼將列印 "Custom panic hook"：
 ///
 /// ```should_panic
 /// use std::panic;
@@ -149,22 +142,21 @@ pub fn set_hook(hook: Box<dyn Fn(&PanicHookInfo<'_>) + 'static + Sync + Send>) {
     drop(HOOK.replace(Hook::Custom(hook)));
 }
 
-/// Unregisters the current panic hook and returns it, registering the default hook
-/// in its place.
+/// 取消註冊當前的 panic 鉤子並回傳它，同時在其位置重新註冊預設鉤子。
 ///
-/// *See also the function [`set_hook`].*
+/// *另請參閱函式 [`set_hook`][set_hook]。*
 ///
 /// [`set_hook`]: ./fn.set_hook.html
 ///
-/// If the default hook is registered it will be returned, but remain registered.
+/// 若已註冊預設鉤子，它將被回傳，但仍保持已註冊狀態。
 ///
 /// # Panics
 ///
-/// Panics if called from a panicking thread.
+/// 從 panicking 執行緒呼叫時會 panic。
 ///
 /// # Examples
 ///
-/// The following will print "Normal panic":
+/// 以下程式碼將列印 "Normal panic"：
 ///
 /// ```should_panic
 /// use std::panic;
@@ -187,19 +179,19 @@ pub fn take_hook() -> Box<dyn Fn(&PanicHookInfo<'_>) + 'static + Sync + Send> {
     HOOK.replace(Hook::Default).into_box()
 }
 
-/// Atomic combination of [`take_hook`] and [`set_hook`]. Use this to replace the panic handler with
-/// a new panic handler that does something and then executes the old handler.
+/// [`take_hook`][take_hook] 和 [`set_hook`][set_hook] 的原子組合。使用此函式可以用一個新的
+/// panic 處理器取代舊的，新處理器執行某些操作後再執行舊的處理器。
 ///
 /// [`take_hook`]: ./fn.take_hook.html
 /// [`set_hook`]: ./fn.set_hook.html
 ///
 /// # Panics
 ///
-/// Panics if called from a panicking thread.
+/// 從 panicking 執行緒呼叫時會 panic。
 ///
 /// # Examples
 ///
-/// The following will print the custom message, and then the normal output of panic.
+/// 以下程式碼將先列印自訂訊息，然後再列印 panic 的正常輸出。
 ///
 /// ```should_panic
 /// #![feature(panic_update_hook)]
@@ -325,7 +317,7 @@ fn default_hook(info: &PanicHookInfo<'_>) {
 #[cfg(panic = "immediate-abort")]
 #[unstable(feature = "update_panic_count", issue = "none")]
 pub mod panic_count {
-    /// A reason for forcing an immediate abort on panic.
+    /// 強制在 panic 時立即中止的原因。
     #[derive(Debug)]
     pub enum MustAbort {
         AlwaysAbort,
@@ -370,7 +362,7 @@ pub mod panic_count {
 
     const ALWAYS_ABORT_FLAG: usize = 1 << (usize::BITS - 1);
 
-    /// A reason for forcing an immediate abort on panic.
+    /// 強制在 panic 時立即中止的原因。
     #[derive(Debug)]
     pub enum MustAbort {
         AlwaysAbort,
@@ -489,13 +481,13 @@ pub mod panic_count {
 #[cfg(test)]
 pub use realstd::rt::panic_count;
 
-/// Invoke a closure, capturing the cause of an unwinding panic if one occurs.
+/// 呼叫閉包，若發生展開 panic 則捕獲其原因。
 #[cfg(panic = "immediate-abort")]
 pub unsafe fn catch_unwind<R, F: FnOnce() -> R>(f: F) -> Result<R, Box<dyn Any + Send>> {
     Ok(f())
 }
 
-/// Invoke a closure, capturing the cause of an unwinding panic if one occurs.
+/// 呼叫閉包，若發生展開 panic 則捕獲其原因。
 #[cfg(not(panic = "immediate-abort"))]
 pub unsafe fn catch_unwind<R, F: FnOnce() -> R>(f: F) -> Result<R, Box<dyn Any + Send>> {
     union Data<F, R> {
@@ -610,13 +602,13 @@ pub unsafe fn catch_unwind<R, F: FnOnce() -> R>(f: F) -> Result<R, Box<dyn Any +
     }
 }
 
-/// Determines whether the current thread is unwinding because of panic.
+/// 判斷當前執行緒是否正因 panic 而展開。
 #[inline]
 pub fn panicking() -> bool {
     !panic_count::count_is_zero()
 }
 
-/// Entry point of panics from the core crate (`panic_impl` lang item).
+/// core crate 的 panic 進入點（`panic_impl` 語言項目）。
 #[cfg(not(any(test, doctest)))]
 #[panic_handler]
 pub fn panic_handler(info: &core::panic::PanicInfo<'_>) -> ! {
@@ -705,9 +697,8 @@ pub fn panic_handler(info: &core::panic::PanicInfo<'_>) -> ! {
     })
 }
 
-/// This is the entry point of panicking for the non-format-string variants of
-/// panic!() and assert!(). In particular, this is the only entry point that supports
-/// arbitrary payloads, not just format strings.
+/// 這是 panic!() 和 assert!() 的非格式字串變體的 panic 進入點。
+/// 特別是，這是唯一支援任意負載（不僅限於格式字串）的進入點。
 #[unstable(feature = "libstd_sys_internals", reason = "used by the panic! macro", issue = "none")]
 #[cfg_attr(not(any(test, doctest)), lang = "begin_panic")]
 // lang item for CTFE panic support
@@ -778,11 +769,10 @@ fn payload_as_str(payload: &dyn Any) -> &str {
     }
 }
 
-/// Central point for dispatching panics.
+/// 分派 panic 的中央點。
 ///
-/// Executes the primary logic for a panic, including checking for recursive
-/// panics, panic hooks, and finally dispatching to the panic runtime to either
-/// abort or unwind.
+/// 執行 panic 的主要邏輯，包括檢查遞迴 panic、panic 鉤子，
+/// 最終分派給 panic 執行期以中止或展開。
 #[optimize(size)]
 fn panic_with_hook(
     payload: &mut dyn PanicPayload,
@@ -850,8 +840,8 @@ fn panic_with_hook(
     rust_panic(payload)
 }
 
-/// This is the entry point for `resume_unwind`.
-/// It just forwards the payload to the panic runtime.
+/// 這是 `resume_unwind` 的進入點。
+/// 它僅將負載轉發給 panic 執行期。
 #[cfg_attr(panic = "immediate-abort", inline)]
 pub fn resume_unwind(payload: Box<dyn Any + Send>) -> ! {
     panic_count::increase(false);
@@ -877,8 +867,8 @@ pub fn resume_unwind(payload: Box<dyn Any + Send>) -> ! {
     rust_panic(&mut RewrapBox(payload))
 }
 
-/// A function with a fixed suffix (through `rustc_std_internal_symbol`)
-/// on which to slap yer breakpoints.
+/// 一個具有固定後綴（透過 `rustc_std_internal_symbol`）的函式，
+/// 可在其上設置斷點。
 #[inline(never)]
 #[cfg_attr(not(test), rustc_std_internal_symbol)]
 #[cfg(not(panic = "immediate-abort"))]

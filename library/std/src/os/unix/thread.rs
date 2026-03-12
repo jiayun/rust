@@ -1,4 +1,4 @@
-//! Unix-specific extensions to primitives in the [`std::thread`] module.
+//! [`std::thread`] 模組中基本型別的 Unix 特定擴充。
 //!
 //! [`std::thread`]: crate::thread
 
@@ -13,18 +13,18 @@ use crate::thread::JoinHandle;
 #[allow(deprecated)]
 pub type RawPthread = pthread_t;
 
-/// Unix-specific extensions to [`JoinHandle`].
+/// [`JoinHandle`] 的 Unix 特定擴充。
 #[stable(feature = "thread_extensions", since = "1.9.0")]
 pub trait JoinHandleExt {
-    /// Extracts the raw pthread_t without taking ownership
+    /// 提取原始 pthread_t，不取得所有權
     #[stable(feature = "thread_extensions", since = "1.9.0")]
     fn as_pthread_t(&self) -> RawPthread;
 
-    /// Consumes the thread, returning the raw pthread_t
+    /// 消耗此執行緒，回傳原始 pthread_t
     ///
-    /// This function **transfers ownership** of the underlying pthread_t to
-    /// the caller. Callers are then the unique owners of the pthread_t and
-    /// must either detach or join the pthread_t once it's no longer needed.
+    /// 此函式將底層 pthread_t 的**所有權轉移**給呼叫者。
+    /// 呼叫者將成為 pthread_t 的唯一擁有者，
+    /// 並必須在不再需要時 detach 或 join 該 pthread_t。
     #[stable(feature = "thread_extensions", since = "1.9.0")]
     fn into_pthread_t(self) -> RawPthread;
 }

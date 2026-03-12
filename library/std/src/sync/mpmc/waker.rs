@@ -1,4 +1,4 @@
-//! Waking mechanism for threads blocked on channel operations.
+//! 用於喚醒在通道操作上被阻塞的執行緒的機制。
 
 use super::context::Context;
 use super::select::{Operation, Selected};
@@ -6,50 +6,49 @@ use crate::ptr;
 use crate::sync::Mutex;
 use crate::sync::atomic::{Atomic, AtomicBool, Ordering};
 
-/// Represents a thread blocked on a specific channel operation.
+/// 代表在特定通道操作上被阻塞的執行緒。
 pub(crate) struct Entry {
-    /// The operation.
+    /// 操作。
     pub(crate) oper: Operation,
 
-    /// Optional packet.
+    /// 可選的封包。
     pub(crate) packet: *mut (),
 
-    /// Context associated with the thread owning this operation.
+    /// 與擁有此操作的執行緒關聯的上下文。
     pub(crate) cx: Context,
 }
 
-/// A queue of threads blocked on channel operations.
+/// 在通道操作上被阻塞的執行緒佇列。
 ///
-/// This data structure is used by threads to register blocking operations and get woken up once
-/// an operation becomes ready.
+/// 此資料結構供執行緒用於登記阻塞操作，並在操作就緒時被喚醒。
 pub(crate) struct Waker {
-    /// A list of select operations.
+    /// select 操作的列表。
     selectors: Vec<Entry>,
 
-    /// A list of operations waiting to be ready.
+    /// 等待就緒的操作列表。
     observers: Vec<Entry>,
 }
 
 impl Waker {
-    /// Creates a new `Waker`.
+    /// 建立一個新的 `Waker`。
     #[inline]
     pub(crate) fn new() -> Self {
         Waker { selectors: Vec::new(), observers: Vec::new() }
     }
 
-    /// Registers a select operation.
+    /// 登記一個 select 操作。
     #[inline]
     pub(crate) fn register(&mut self, oper: Operation, cx: &Context) {
         self.register_with_packet(oper, ptr::null_mut(), cx);
     }
 
-    /// Registers a select operation and a packet.
+    /// 登記一個 select 操作及封包。
     #[inline]
     pub(crate) fn register_with_packet(&mut self, oper: Operation, packet: *mut (), cx: &Context) {
         self.selectors.push(Entry { oper, packet, cx: cx.clone() });
     }
 
-    /// Unregisters a select operation.
+    /// 取消登記一個 select 操作。
     #[inline]
     pub(crate) fn unregister(&mut self, oper: Operation) -> Option<Entry> {
         if let Some((i, _)) =
@@ -62,7 +61,7 @@ impl Waker {
         }
     }
 
-    /// Attempts to find another thread's entry, select the operation, and wake it up.
+    /// 嘗試找到另一個執行緒的條目，選擇其操作，並喚醒它。
     #[inline]
     pub(crate) fn try_select(&mut self) -> Option<Entry> {
         if self.selectors.is_empty() {
@@ -93,7 +92,7 @@ impl Waker {
         }
     }
 
-    /// Notifies all operations waiting to be ready.
+    /// 通知所有等待就緒的操作。
     #[inline]
     pub(crate) fn notify(&mut self) {
         for entry in self.observers.drain(..) {
@@ -103,7 +102,7 @@ impl Waker {
         }
     }
 
-    /// Notifies all registered operations that the channel is disconnected.
+    /// 通知所有已登記的操作，告知通道已斷開連線。
     #[inline]
     pub(crate) fn disconnect(&mut self) {
         for entry in self.selectors.iter() {
@@ -129,25 +128,25 @@ impl Drop for Waker {
     }
 }
 
-/// A waker that can be shared among threads without locking.
+/// 可在執行緒間共享而無需鎖定的喚醒器。
 ///
-/// This is a simple wrapper around `Waker` that internally uses a mutex for synchronization.
+/// 這是對 `Waker` 的簡單包裝，內部使用互斥鎖進行同步。
 pub(crate) struct SyncWaker {
-    /// The inner `Waker`.
+    /// 內部的 `Waker`。
     inner: Mutex<Waker>,
 
-    /// `true` if the waker is empty.
+    /// 若喚醒器為空，則為 `true`。
     is_empty: Atomic<bool>,
 }
 
 impl SyncWaker {
-    /// Creates a new `SyncWaker`.
+    /// 建立一個新的 `SyncWaker`。
     #[inline]
     pub(crate) fn new() -> Self {
         SyncWaker { inner: Mutex::new(Waker::new()), is_empty: AtomicBool::new(true) }
     }
 
-    /// Registers the current thread with an operation.
+    /// 將當前執行緒與一個操作登記。
     #[inline]
     pub(crate) fn register(&self, oper: Operation, cx: &Context) {
         let mut inner = self.inner.lock().unwrap();
@@ -156,7 +155,7 @@ impl SyncWaker {
             .store(inner.selectors.is_empty() && inner.observers.is_empty(), Ordering::SeqCst);
     }
 
-    /// Unregisters an operation previously registered by the current thread.
+    /// 取消登記當前執行緒先前登記的操作。
     #[inline]
     pub(crate) fn unregister(&self, oper: Operation) -> Option<Entry> {
         let mut inner = self.inner.lock().unwrap();
@@ -166,7 +165,7 @@ impl SyncWaker {
         entry
     }
 
-    /// Attempts to find one thread (not the current one), select its operation, and wake it up.
+    /// 嘗試找到一個執行緒（非當前執行緒），選擇其操作並喚醒它。
     #[inline]
     pub(crate) fn notify(&self) {
         if !self.is_empty.load(Ordering::SeqCst) {
@@ -182,7 +181,7 @@ impl SyncWaker {
         }
     }
 
-    /// Notifies all threads that the channel is disconnected.
+    /// 通知所有執行緒通道已斷開連線。
     #[inline]
     pub(crate) fn disconnect(&self) {
         let mut inner = self.inner.lock().unwrap();
@@ -199,7 +198,7 @@ impl Drop for SyncWaker {
     }
 }
 
-/// Returns a unique id for the current thread.
+/// 回傳當前執行緒的唯一 ID。
 #[inline]
 pub fn current_thread_id() -> usize {
     // `u8` is not drop so this variable will be available during thread destruction,

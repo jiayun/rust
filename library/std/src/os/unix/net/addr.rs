@@ -65,9 +65,9 @@ enum AddressKind<'a> {
     Abstract(&'a ByteStr),
 }
 
-/// An address associated with a Unix socket.
+/// 與 Unix socket 關聯的位址。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::os::unix::net::UnixListener;
@@ -129,14 +129,13 @@ impl SocketAddr {
         Ok(SocketAddr { addr, len })
     }
 
-    /// Constructs a `SockAddr` with the family `AF_UNIX` and the provided path.
+    /// 以 `AF_UNIX` 族系和提供的路徑構造 `SockAddr`。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns an error if the path is longer than `SUN_LEN` or if it contains
-    /// NULL bytes.
+    /// 若路徑長度超過 `SUN_LEN` 或包含 NULL 位元組，則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::os::unix::net::SocketAddr;
@@ -149,7 +148,7 @@ impl SocketAddr {
     /// # }
     /// ```
     ///
-    /// Creating a `SocketAddr` with a NULL byte results in an error.
+    /// 以含有 NULL 位元組的路徑建立 `SocketAddr` 會產生錯誤。
     ///
     /// ```
     /// use std::os::unix::net::SocketAddr;
@@ -164,11 +163,11 @@ impl SocketAddr {
         sockaddr_un(path.as_ref()).map(|(addr, len)| SocketAddr { addr, len })
     }
 
-    /// Returns `true` if the address is unnamed.
+    /// 若位址為未命名位址，則回傳 `true`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// A named address:
+    /// 命名位址：
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -181,7 +180,7 @@ impl SocketAddr {
     /// }
     /// ```
     ///
-    /// An unnamed address:
+    /// 未命名位址：
     ///
     /// ```
     /// use std::os::unix::net::UnixDatagram;
@@ -199,11 +198,11 @@ impl SocketAddr {
         matches!(self.address(), AddressKind::Unnamed)
     }
 
-    /// Returns the contents of this address if it is a `pathname` address.
+    /// 若此位址為 `pathname` 位址，則回傳其內容。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// With a pathname:
+    /// 含有路徑名稱的情況：
     ///
     /// ```no_run
     /// use std::os::unix::net::UnixListener;
@@ -217,7 +216,7 @@ impl SocketAddr {
     /// }
     /// ```
     ///
-    /// Without a pathname:
+    /// 不含路徑名稱的情況：
     ///
     /// ```
     /// use std::os::unix::net::UnixDatagram;

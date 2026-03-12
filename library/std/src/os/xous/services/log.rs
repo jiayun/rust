@@ -2,10 +2,10 @@ use core::sync::atomic::{Atomic, AtomicU32, Ordering};
 
 use crate::os::xous::ffi::Connection;
 
-/// Group a `usize` worth of bytes into a `usize` and return it, beginning from
-/// `offset` * sizeof(usize) bytes from the start. For example,
-/// `group_or_null([1,2,3,4,5,6,7,8], 1)` on a 32-bit system will return a
-/// `usize` with 5678 packed into it.
+/// 將一個 `usize` 大小的位元組組合成一個 `usize` 並回傳，從起始位置的
+/// `offset` * sizeof(usize) 個位元組開始。例如，
+/// 在 32 位元系統上呼叫 `group_or_null([1,2,3,4,5,6,7,8], 1)` 將回傳
+/// 一個包含 5678 的 `usize`。
 fn group_or_null(data: &[u8], offset: usize) -> usize {
     let start = offset * size_of::<usize>();
     let mut out_array = [0u8; size_of::<usize>()];
@@ -18,10 +18,10 @@ fn group_or_null(data: &[u8], offset: usize) -> usize {
 }
 
 pub(crate) enum LogScalar<'a> {
-    /// A panic occurred, and a panic log is forthcoming
+    /// 發生了 panic，即將記錄 panic 日誌
     BeginPanic,
 
-    /// Some number of bytes will be appended to the log message
+    /// 一定數量的位元組將被附加到日誌訊息中
     AppendPanicMessage(&'a [u8]),
 }
 
@@ -57,12 +57,10 @@ impl Into<usize> for LogLend {
     }
 }
 
-/// Returns a `Connection` to the log server, which is used for printing messages to
-/// the console and reporting panics.
+/// 回傳連線到日誌伺服器的 `Connection`，用於向控制台列印訊息和回報 panic。
 ///
-/// If the log server has not yet started, this will block until the server is
-/// running. It is safe to call this multiple times, because the address is
-/// shared among all threads in a process.
+/// 若日誌伺服器尚未啟動，此函式將阻塞直到伺服器運行。多次呼叫此函式是安全的，
+/// 因為位址在行程中的所有執行緒之間共享。
 pub(crate) fn log_server() -> Connection {
     static LOG_SERVER_CONNECTION: Atomic<u32> = AtomicU32::new(0);
 

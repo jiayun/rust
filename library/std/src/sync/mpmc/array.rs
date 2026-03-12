@@ -1,10 +1,10 @@
-//! Bounded channel based on a preallocated array.
+//! 基於預先分配陣列的有界通道。
 //!
-//! This flavor has a fixed, positive capacity.
+//! 此種類型具有固定的正容量。
 //!
-//! The implementation is based on Dmitry Vyukov's bounded MPMC queue.
+//! 實作基於 Dmitry Vyukov 的有界 MPMC 佇列。
 //!
-//! Source:
+//! 來源：
 //!   - <http://www.1024cores.net/home/lock-free-algorithms/queues/bounded-mpmc-queue>
 //!   - <https://docs.google.com/document/d/1yIAYmbvL3JxOKOjuCyon7JhW4cSv1wy5hC0ApeGMV9s/pub>
 
@@ -19,23 +19,22 @@ use crate::ptr;
 use crate::sync::atomic::{self, Atomic, AtomicUsize, Ordering};
 use crate::time::Instant;
 
-/// A slot in a channel.
+/// 通道中的一個插槽。
 struct Slot<T> {
-    /// The current stamp.
+    /// 當前的戳記（stamp）。
     stamp: Atomic<usize>,
 
-    /// The message in this slot. Either read out in `read` or dropped through
-    /// `discard_all_messages`.
+    /// 此插槽中的訊息。可在 `read` 中讀出，或透過 `discard_all_messages` 丟棄。
     msg: UnsafeCell<MaybeUninit<T>>,
 }
 
-/// The token type for the array flavor.
+/// 陣列種類的 token 型別。
 #[derive(Debug)]
 pub(crate) struct ArrayToken {
-    /// Slot to read from or write to.
+    /// 用於讀取或寫入的插槽。
     slot: *const u8,
 
-    /// Stamp to store into the slot after reading or writing.
+    /// 讀取或寫入後儲存到插槽的戳記。
     stamp: usize,
 }
 
@@ -46,47 +45,45 @@ impl Default for ArrayToken {
     }
 }
 
-/// Bounded channel based on a preallocated array.
+/// 基於預先分配陣列的有界通道。
 pub(crate) struct Channel<T> {
-    /// The head of the channel.
+    /// 通道的頭部。
     ///
-    /// This value is a "stamp" consisting of an index into the buffer, a mark bit, and a lap, but
-    /// packed into a single `usize`. The lower bits represent the index, while the upper bits
-    /// represent the lap. The mark bit in the head is always zero.
+    /// 此值是一個「戳記」，由緩衝區中的索引、標記位元和圈數組成，
+    /// 封裝為單個 `usize`。低位元表示索引，高位元表示圈數。頭部的標記位元始終為零。
     ///
-    /// Messages are popped from the head of the channel.
+    /// 訊息從通道頭部彈出。
     head: CachePadded<Atomic<usize>>,
 
-    /// The tail of the channel.
+    /// 通道的尾部。
     ///
-    /// This value is a "stamp" consisting of an index into the buffer, a mark bit, and a lap, but
-    /// packed into a single `usize`. The lower bits represent the index, while the upper bits
-    /// represent the lap. The mark bit indicates that the channel is disconnected.
+    /// 此值是一個「戳記」，由緩衝區中的索引、標記位元和圈數組成，
+    /// 封裝為單個 `usize`。低位元表示索引，高位元表示圈數。標記位元表示通道已斷開連線。
     ///
-    /// Messages are pushed into the tail of the channel.
+    /// 訊息被推入通道尾部。
     tail: CachePadded<Atomic<usize>>,
 
-    /// The buffer holding slots.
+    /// 保存插槽的緩衝區。
     buffer: Box<[Slot<T>]>,
 
-    /// The channel capacity.
+    /// 通道容量。
     cap: usize,
 
-    /// A stamp with the value of `{ lap: 1, mark: 0, index: 0 }`.
+    /// 值為 `{ lap: 1, mark: 0, index: 0 }` 的戳記。
     one_lap: usize,
 
-    /// If this bit is set in the tail, that means the channel is disconnected.
+    /// 若此位元在尾部中被設定，表示通道已斷開連線。
     mark_bit: usize,
 
-    /// Senders waiting while the channel is full.
+    /// 在通道已滿時等待的傳送者。
     senders: SyncWaker,
 
-    /// Receivers waiting while the channel is empty and not disconnected.
+    /// 在通道為空且未斷開連線時等待的接收者。
     receivers: SyncWaker,
 }
 
 impl<T> Channel<T> {
-    /// Creates a bounded channel of capacity `cap`.
+    /// 建立容量為 `cap` 的有界通道。
     pub(crate) fn with_capacity(cap: usize) -> Self {
         assert!(cap > 0, "capacity must be positive");
 
@@ -120,7 +117,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Attempts to reserve a slot for sending a message.
+    /// 嘗試為傳送訊息預留一個插槽。
     fn start_send(&self, token: &mut Token) -> bool {
         let backoff = Backoff::new();
         let mut tail = self.tail.load(Ordering::Relaxed);
@@ -192,7 +189,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Writes a message into the channel.
+    /// 將訊息寫入通道。
     pub(crate) unsafe fn write(&self, token: &mut Token, msg: T) -> Result<(), T> {
         // If there is no slot, the channel is disconnected.
         if token.array.slot.is_null() {
@@ -211,7 +208,7 @@ impl<T> Channel<T> {
         Ok(())
     }
 
-    /// Attempts to reserve a slot for receiving a message.
+    /// 嘗試為接收訊息預留一個插槽。
     fn start_recv(&self, token: &mut Token) -> bool {
         let backoff = Backoff::new();
         let mut head = self.head.load(Ordering::Relaxed);
@@ -284,7 +281,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Reads a message from the channel.
+    /// 從通道讀取訊息。
     pub(crate) unsafe fn read(&self, token: &mut Token) -> Result<T, ()> {
         if token.array.slot.is_null() {
             // The channel is disconnected.
@@ -305,7 +302,7 @@ impl<T> Channel<T> {
         Ok(msg)
     }
 
-    /// Attempts to send a message into the channel.
+    /// 嘗試向通道傳送訊息。
     pub(crate) fn try_send(&self, msg: T) -> Result<(), TrySendError<T>> {
         let token = &mut Token::default();
         if self.start_send(token) {
@@ -315,7 +312,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Sends a message into the channel.
+    /// 向通道傳送訊息。
     pub(crate) fn send(
         &self,
         msg: T,
@@ -360,7 +357,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Attempts to receive a message without blocking.
+    /// 嘗試在不阻塞的情況下接收訊息。
     pub(crate) fn try_recv(&self) -> Result<T, TryRecvError> {
         let token = &mut Token::default();
 
@@ -371,7 +368,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Receives a message from the channel.
+    /// 從通道接收訊息。
     pub(crate) fn recv(&self, deadline: Option<Instant>) -> Result<T, RecvTimeoutError> {
         let token = &mut Token::default();
         loop {
@@ -414,7 +411,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Returns the current number of messages inside the channel.
+    /// 回傳通道中當前的訊息數量。
     pub(crate) fn len(&self) -> usize {
         loop {
             // Load the tail, then load the head.
@@ -439,15 +436,15 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Returns the capacity of the channel.
+    /// 回傳通道的容量。
     #[allow(clippy::unnecessary_wraps)] // This is intentional.
     pub(crate) fn capacity(&self) -> Option<usize> {
         Some(self.cap)
     }
 
-    /// Disconnects senders and wakes up all blocked receivers.
+    /// 斷開傳送者的連線並喚醒所有被阻塞的接收者。
     ///
-    /// Returns `true` if this call disconnected the channel.
+    /// 若此次呼叫斷開了通道連線，則回傳 `true`。
     pub(crate) fn disconnect_senders(&self) -> bool {
         let tail = self.tail.fetch_or(self.mark_bit, Ordering::SeqCst);
 
@@ -459,14 +456,13 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Disconnects receivers and wakes up all blocked senders.
+    /// 斷開接收者的連線並喚醒所有被阻塞的傳送者。
     ///
-    /// Returns `true` if this call disconnected the channel.
+    /// 若此次呼叫斷開了通道連線，則回傳 `true`。
     ///
-    /// # Safety
-    /// May only be called once upon dropping the last receiver. The
-    /// destruction of all other receivers must have been observed with acquire
-    /// ordering or stronger.
+    /// # 安全性
+    /// 只能在丟棄最後一個接收者時呼叫一次。所有其他接收者的銷毀必須已以 acquire
+    /// 排序或更強的順序被觀察到。
     pub(crate) unsafe fn disconnect_receivers(&self) -> bool {
         let tail = self.tail.fetch_or(self.mark_bit, Ordering::SeqCst);
         let disconnected = if tail & self.mark_bit == 0 {
@@ -480,18 +476,16 @@ impl<T> Channel<T> {
         disconnected
     }
 
-    /// Discards all messages.
+    /// 丟棄所有訊息。
     ///
-    /// `tail` should be the current (and therefore last) value of `tail`.
+    /// `tail` 應為 `tail` 的當前（即最後）值。
     ///
     /// # Panicking
-    /// If a destructor panics, the remaining messages are leaked, matching the
-    /// behavior of the unbounded channel.
+    /// 若解構子 panic，剩餘訊息將洩漏，與無界通道的行為一致。
     ///
-    /// # Safety
-    /// This method must only be called when dropping the last receiver. The
-    /// destruction of all other receivers must have been observed with acquire
-    /// ordering or stronger.
+    /// # 安全性
+    /// 此方法只能在丟棄最後一個接收者時呼叫。所有其他接收者的銷毀必須已以 acquire
+    /// 排序或更強的順序被觀察到。
     unsafe fn discard_all_messages(&self, tail: usize) {
         debug_assert!(self.is_disconnected());
 
@@ -538,12 +532,12 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Returns `true` if the channel is disconnected.
+    /// 若通道已斷開連線，則回傳 `true`。
     pub(crate) fn is_disconnected(&self) -> bool {
         self.tail.load(Ordering::SeqCst) & self.mark_bit != 0
     }
 
-    /// Returns `true` if the channel is empty.
+    /// 若通道為空，則回傳 `true`。
     pub(crate) fn is_empty(&self) -> bool {
         let head = self.head.load(Ordering::SeqCst);
         let tail = self.tail.load(Ordering::SeqCst);
@@ -555,7 +549,7 @@ impl<T> Channel<T> {
         (tail & !self.mark_bit) == head
     }
 
-    /// Returns `true` if the channel is full.
+    /// 若通道已滿，則回傳 `true`。
     pub(crate) fn is_full(&self) -> bool {
         let tail = self.tail.load(Ordering::SeqCst);
         let head = self.head.load(Ordering::SeqCst);

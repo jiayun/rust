@@ -5,18 +5,15 @@ use crate::panic::Location;
 use crate::path::{Path, PathBuf};
 use crate::{env, fs, thread};
 
-/// Test-only replacement for `rand::thread_rng()`, which is unusable for
-/// us, as we want to allow running stdlib tests on tier-3 targets which may
-/// not have `getrandom` support.
+/// 僅用於測試的 `rand::thread_rng()` 替代品，因為我們需要允許在可能沒有 `getrandom`
+/// 支援的 tier-3 目標上執行標準函式庫測試，所以無法使用原本的版本。
 ///
-/// Does a bit of a song and dance to ensure that the seed is different on
-/// each call (as some tests sadly rely on this), but doesn't try that hard.
+/// 做了一些處理以確保每次呼叫時種子都不同（因為有些測試遺憾地依賴這一點），
+/// 但不會太過費力。
 ///
-/// This is duplicated in the `core`, `alloc` test suites (as well as
-/// `std`'s integration tests), but figuring out a mechanism to share these
-/// seems far more painful than copy-pasting a 7 line function a couple
-/// times, given that even under a perma-unstable feature, I don't think we
-/// want to expose types from `rand` from `std`.
+/// 此函式在 `core`、`alloc` 測試套件（以及 `std` 的整合測試）中有重複，
+/// 但要找出共享機制似乎比複製貼上這個 7 行函式幾次更麻煩，
+/// 即使在永久不穩定功能下，我也不認為我們想從 `std` 暴露 `rand` 的型別。
 #[track_caller]
 pub(crate) fn test_rng() -> rand_xorshift::XorShiftRng {
     let mut hasher = RandomState::new().build_hasher();

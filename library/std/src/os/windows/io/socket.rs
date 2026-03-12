@@ -1,4 +1,4 @@
-//! Owned and borrowed OS sockets.
+//! 擁有的與借用的作業系統 socket。
 
 #![stable(feature = "io_safety", since = "1.63.0")]
 
@@ -12,19 +12,16 @@ use crate::{fmt, io, sys};
 // The max here is -2, in two's complement. -1 is `INVALID_SOCKET`.
 type ValidRawSocket = core::num::niche_types::NotAllOnes<RawSocket>;
 
-/// A borrowed socket.
+/// 借用的 socket。
 ///
-/// This has a lifetime parameter to tie it to the lifetime of something that
-/// owns the socket.
+/// 此型別具有生命週期參數，用於將其與擁有該 socket 的某物之生命週期綁定。
 ///
-/// This uses `repr(transparent)` and has the representation of a host socket,
-/// so it can be used in FFI in places where a socket is passed as an argument,
-/// it is not captured or consumed, and it never has the value
-/// `INVALID_SOCKET`.
+/// 此型別使用 `repr(transparent)` 並具有主機 socket 的表示形式，
+/// 因此可在 FFI 中作為參數傳遞的地方使用，它不會被捕獲或消耗，
+/// 且其值永遠不為 `INVALID_SOCKET`。
 ///
-/// This type's `.to_owned()` implementation returns another `BorrowedSocket`
-/// rather than an `OwnedSocket`. It just makes a trivial copy of the raw
-/// socket, which is then borrowed under the same lifetime.
+/// 此型別的 `.to_owned()` 實作回傳另一個 `BorrowedSocket` 而非 `OwnedSocket`。
+/// 它只是對原始 socket 進行簡單複製，然後在相同生命週期下借用。
 #[derive(Copy, Clone)]
 #[repr(transparent)]
 #[rustc_nonnull_optimization_guaranteed]
@@ -34,14 +31,13 @@ pub struct BorrowedSocket<'socket> {
     _phantom: PhantomData<&'socket OwnedSocket>,
 }
 
-/// An owned socket.
+/// 擁有的 socket。
 ///
-/// This closes the socket on drop.
+/// 此型別在 drop 時關閉 socket。
 ///
-/// This uses `repr(transparent)` and has the representation of a host socket,
-/// so it can be used in FFI in places where a socket is passed as a consumed
-/// argument or returned as an owned value, and it never has the value
-/// `INVALID_SOCKET`.
+/// 此型別使用 `repr(transparent)` 並具有主機 socket 的表示形式，
+/// 因此可在 FFI 中作為被消耗的參數傳遞或作為擁有值回傳的地方使用，
+/// 且其值永遠不為 `INVALID_SOCKET`。
 #[repr(transparent)]
 #[rustc_nonnull_optimization_guaranteed]
 #[stable(feature = "io_safety", since = "1.63.0")]
@@ -50,13 +46,12 @@ pub struct OwnedSocket {
 }
 
 impl BorrowedSocket<'_> {
-    /// Returns a `BorrowedSocket` holding the given raw socket.
+    /// 回傳持有給定原始 socket 的 `BorrowedSocket`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The resource pointed to by `socket` must remain open for the duration of
-    /// the returned `BorrowedSocket`, and it must not have the value
-    /// `INVALID_SOCKET`.
+    /// `socket` 所指向的資源必須在回傳的 `BorrowedSocket` 的整個生命週期內保持開啟，
+    /// 且其值不得為 `INVALID_SOCKET`。
     #[inline]
     #[track_caller]
     #[rustc_const_stable(feature = "io_safety", since = "1.63.0")]
@@ -67,8 +62,7 @@ impl BorrowedSocket<'_> {
 }
 
 impl OwnedSocket {
-    /// Creates a new `OwnedSocket` instance that shares the same underlying
-    /// object as the existing `OwnedSocket` instance.
+    /// 建立一個新的 `OwnedSocket` 實例，與現有的 `OwnedSocket` 實例共享相同的底層物件。
     #[stable(feature = "io_safety", since = "1.63.0")]
     pub fn try_clone(&self) -> io::Result<Self> {
         self.as_socket().try_clone_to_owned()
@@ -95,8 +89,7 @@ impl OwnedSocket {
 }
 
 impl BorrowedSocket<'_> {
-    /// Creates a new `OwnedSocket` instance that shares the same underlying
-    /// object as the existing `BorrowedSocket` instance.
+    /// 建立一個新的 `OwnedSocket` 實例，與現有的 `BorrowedSocket` 實例共享相同的底層物件。
     #[stable(feature = "io_safety", since = "1.63.0")]
     pub fn try_clone_to_owned(&self) -> io::Result<OwnedSocket> {
         let mut info = unsafe { mem::zeroed::<sys::c::WSAPROTOCOL_INFOW>() };
@@ -214,10 +207,10 @@ impl fmt::Debug for OwnedSocket {
     }
 }
 
-/// A trait to borrow the socket from an underlying object.
+/// 從底層物件借用 socket 的特徵。
 #[stable(feature = "io_safety", since = "1.63.0")]
 pub trait AsSocket {
-    /// Borrows the socket.
+    /// 借用 socket。
     #[stable(feature = "io_safety", since = "1.63.0")]
     fn as_socket(&self) -> BorrowedSocket<'_>;
 }
@@ -239,7 +232,7 @@ impl<T: AsSocket> AsSocket for &mut T {
 }
 
 #[stable(feature = "as_windows_ptrs", since = "1.71.0")]
-/// This impl allows implementing traits that require `AsSocket` on Arc.
+/// 此實作允許在 Arc 上實作需要 `AsSocket` 的特徵。
 /// ```
 /// # #[cfg(windows)] mod group_cfg {
 /// # use std::os::windows::io::AsSocket;
@@ -311,7 +304,7 @@ impl AsSocket for crate::net::TcpStream {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::net::TcpStream> for OwnedSocket {
-    /// Takes ownership of a [`TcpStream`](crate::net::TcpStream)'s socket.
+    /// 取得 [`TcpStream`](crate::net::TcpStream) socket 的所有權。
     #[inline]
     fn from(tcp_stream: crate::net::TcpStream) -> OwnedSocket {
         unsafe { OwnedSocket::from_raw_socket(tcp_stream.into_raw_socket()) }
@@ -336,7 +329,7 @@ impl AsSocket for crate::net::TcpListener {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::net::TcpListener> for OwnedSocket {
-    /// Takes ownership of a [`TcpListener`](crate::net::TcpListener)'s socket.
+    /// 取得 [`TcpListener`](crate::net::TcpListener) socket 的所有權。
     #[inline]
     fn from(tcp_listener: crate::net::TcpListener) -> OwnedSocket {
         unsafe { OwnedSocket::from_raw_socket(tcp_listener.into_raw_socket()) }
@@ -361,7 +354,7 @@ impl AsSocket for crate::net::UdpSocket {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl From<crate::net::UdpSocket> for OwnedSocket {
-    /// Takes ownership of a [`UdpSocket`](crate::net::UdpSocket)'s underlying socket.
+    /// 取得 [`UdpSocket`](crate::net::UdpSocket) 底層 socket 的所有權。
     #[inline]
     fn from(udp_socket: crate::net::UdpSocket) -> OwnedSocket {
         unsafe { OwnedSocket::from_raw_socket(udp_socket.into_raw_socket()) }

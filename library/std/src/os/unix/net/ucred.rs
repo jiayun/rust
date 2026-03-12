@@ -6,20 +6,17 @@
 
 use libc::{gid_t, pid_t, uid_t};
 
-/// Credentials for a UNIX process for credentials passing.
+/// 用於憑證傳遞的 UNIX 行程憑證。
 #[unstable(feature = "peer_credentials_unix_socket", issue = "42839")]
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct UCred {
-    /// The UID part of the peer credential. This is the effective UID of the process at the domain
-    /// socket's endpoint.
+    /// 對端憑證的 UID 部分。這是 domain socket 端點處行程的有效 UID。
     pub uid: uid_t,
-    /// The GID part of the peer credential. This is the effective GID of the process at the domain
-    /// socket's endpoint.
+    /// 對端憑證的 GID 部分。這是 domain socket 端點處行程的有效 GID。
     pub gid: gid_t,
-    /// The PID part of the peer credential. This field is optional because the PID part of the
-    /// peer credentials is not supported on every platform. On platforms where the mechanism to
-    /// discover the PID exists, this field will be populated to the PID of the process at the
-    /// domain socket's endpoint. Otherwise, it will be set to None.
+    /// 對端憑證的 PID 部分。此欄位為選填，因為並非所有平台都支援對端憑證的 PID 部分。
+    /// 在存在探索 PID 機制的平台上，此欄位將填入 domain socket 端點處行程的 PID。
+    /// 否則，它將設定為 None。
     pub pid: Option<pid_t>,
 }
 

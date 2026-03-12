@@ -4,11 +4,11 @@ use crate::iter;
 use crate::sync::Arc;
 
 crate::thread_local! {
-    /// A thread local linked list of spawn hooks.
+    /// 生成鉤子的執行緒本地鏈結串列。
     ///
-    /// It is a linked list of Arcs, such that it can very cheaply be inherited by spawned threads.
+    /// 這是一個由 Arc 組成的鏈結串列，因此可以非常低廉地被生成的執行緒繼承。
     ///
-    /// (That technically makes it a set of linked lists with shared tails, so a linked tree.)
+    /// （技術上來說，這使其成為具有共享尾部的鏈結串列集合，即鏈結樹。）
     static SPAWN_HOOKS: Cell<SpawnHooks> = const { Cell::new(SpawnHooks { first: None }) };
 }
 
@@ -33,20 +33,18 @@ struct SpawnHook {
     next: Option<Arc<SpawnHook>>,
 }
 
-/// Registers a function to run for every newly thread spawned.
+/// 為每個新生成的執行緒註冊一個要執行的函式。
 ///
-/// The hook is executed in the parent thread, and returns a function
-/// that will be executed in the new thread.
+/// 鉤子在父執行緒中執行，並回傳一個將在新執行緒中執行的函式。
 ///
-/// The hook is called with the `Thread` handle for the new thread.
+/// 鉤子以新執行緒的 `Thread` 句柄作為參數呼叫。
 ///
-/// The hook will only be added for the current thread and is inherited by the threads it spawns.
-/// In other words, adding a hook has no effect on already running threads (other than the current
-/// thread) and the threads they might spawn in the future.
+/// 鉤子僅為當前執行緒新增，並由其生成的執行緒繼承。換句話說，新增鉤子對已在執行的執行緒
+/// （除當前執行緒外）及其未來可能生成的執行緒沒有影響。
 ///
-/// Hooks can only be added, not removed.
+/// 鉤子只能新增，不能移除。
 ///
-/// The hooks will run in reverse order, starting with the most recently added.
+/// 鉤子將以相反順序執行，從最近新增的鉤子開始。
 ///
 /// # Usage
 ///
@@ -63,7 +61,7 @@ struct SpawnHook {
 ///
 /// # Example
 ///
-/// A spawn hook can be used to "inherit" a thread local from the parent thread:
+/// 生成鉤子可用於從父執行緒「繼承」執行緒本地變數：
 ///
 /// ```
 /// #![feature(thread_spawn_hook)]
@@ -105,11 +103,11 @@ where
     });
 }
 
-/// Runs all the spawn hooks.
+/// 執行所有生成鉤子。
 ///
-/// Called on the parent thread.
+/// 在父執行緒上呼叫。
 ///
-/// Returns the functions to be called on the newly spawned thread.
+/// 回傳要在新生成執行緒上呼叫的函式。
 pub(super) fn run_spawn_hooks(thread: &Thread) -> ChildSpawnHooks {
     // Get a snapshot of the spawn hooks.
     // (Increments the refcount to the first node.)
@@ -132,10 +130,10 @@ pub(super) fn run_spawn_hooks(thread: &Thread) -> ChildSpawnHooks {
     }
 }
 
-/// The results of running the spawn hooks.
+/// 執行生成鉤子的結果。
 ///
-/// This struct is sent to the new thread.
-/// It contains the inherited hooks and the closures to be run.
+/// 此結構被傳送到新執行緒。
+/// 它包含繼承的鉤子和待執行的閉包。
 #[derive(Default)]
 pub(super) struct ChildSpawnHooks {
     hooks: SpawnHooks,

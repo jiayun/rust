@@ -1,24 +1,23 @@
-//! SGX-specific access to architectural features.
+//! SGX 特定的架構功能存取。
 //!
-//! The functionality in this module is further documented in the Intel
-//! Software Developer's Manual, Volume 3, Chapter 40.
+//! 本模組中的功能在 Intel 軟體開發者手冊第 3 卷第 40 章中有進一步說明。
 #![unstable(feature = "sgx_platform", issue = "56975")]
 
 use core::arch::asm;
 
 use crate::mem::MaybeUninit;
 
-/// Wrapper struct to force 16-byte alignment.
+/// 強制 16 位元組對齊的包裝結構。
 #[repr(align(16))]
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct Align16<T>(pub T);
 
-/// Wrapper struct to force 128-byte alignment.
+/// 強制 128 位元組對齊的包裝結構。
 #[repr(align(128))]
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct Align128<T>(pub T);
 
-/// Wrapper struct to force 512-byte alignment.
+/// 強制 512 位元組對齊的包裝結構。
 #[repr(align(512))]
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct Align512<T>(pub T);
@@ -26,7 +25,7 @@ pub struct Align512<T>(pub T);
 const ENCLU_EREPORT: u32 = 0;
 const ENCLU_EGETKEY: u32 = 1;
 
-/// Call the `EGETKEY` instruction to obtain a 128-bit secret key.
+/// 呼叫 `EGETKEY` 指令以取得 128 位元秘密金鑰。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn egetkey(request: &Align512<[u8; 512]>) -> Result<Align16<[u8; 16]>, u32> {
     unsafe {
@@ -51,11 +50,9 @@ pub fn egetkey(request: &Align512<[u8; 512]>) -> Result<Align16<[u8; 16]>, u32> 
     }
 }
 
-/// Call the `EREPORT` instruction.
+/// 呼叫 `EREPORT` 指令。
 ///
-/// This creates a cryptographic report describing the contents of the current
-/// enclave. The report may be verified by the enclave described in
-/// `targetinfo`.
+/// 此指令建立一個描述當前飛地內容的加密報告。該報告可由 `targetinfo` 所描述的飛地進行驗證。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub fn ereport(
     targetinfo: &Align512<[u8; 512]>,

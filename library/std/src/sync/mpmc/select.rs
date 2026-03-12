@@ -1,7 +1,6 @@
-/// Temporary data that gets initialized during a blocking operation, and is consumed by
-/// `read` or `write`.
+/// 在阻塞操作期間初始化，並由 `read` 或 `write` 消耗的臨時資料。
 ///
-/// Each field contains data associated with a specific channel flavor.
+/// 每個欄位包含與特定通道種類相關聯的資料。
 #[derive(Debug, Default)]
 pub struct Token {
     pub(crate) array: super::array::ArrayToken,
@@ -10,16 +9,15 @@ pub struct Token {
     pub(crate) zero: super::zero::ZeroToken,
 }
 
-/// Identifier associated with an operation by a specific thread on a specific channel.
+/// 特定執行緒在特定通道上的操作所關聯的識別符。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Operation(usize);
 
 impl Operation {
-    /// Creates an operation identifier from a mutable reference.
+    /// 從可變參考建立操作識別符。
     ///
-    /// This function essentially just turns the address of the reference into a number. The
-    /// reference should point to a variable that is specific to the thread and the operation,
-    /// and is alive for the entire duration of a blocking operation.
+    /// 此函式基本上只是將參考的位址轉換為數字。
+    /// 此參考應指向特定於執行緒和操作的變數，並在整個阻塞操作期間保持存活。
     #[inline]
     pub fn hook<T>(r: &mut T) -> Operation {
         let val = r as *mut T as usize;
@@ -30,19 +28,19 @@ impl Operation {
     }
 }
 
-/// Current state of a blocking operation.
+/// 阻塞操作的當前狀態。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Selected {
-    /// Still waiting for an operation.
+    /// 仍在等待操作。
     Waiting,
 
-    /// The attempt to block the current thread has been aborted.
+    /// 嘗試阻塞當前執行緒已被中止。
     Aborted,
 
-    /// An operation became ready because a channel is disconnected.
+    /// 因通道已斷開連線，操作變為就緒。
     Disconnected,
 
-    /// An operation became ready because a message can be sent or received.
+    /// 因可以傳送或接收訊息，操作變為就緒。
     Operation(Operation),
 }
 

@@ -2,16 +2,13 @@ use core::slice::memchr;
 
 use crate::io::{self, BufWriter, IoSlice, Write};
 
-/// Private helper struct for implementing the line-buffered writing logic.
+/// 實作行緩衝寫入邏輯的私有輔助結構。
 ///
-/// This shim temporarily wraps a BufWriter, and uses its internals to
-/// implement a line-buffered writer (specifically by using the internal
-/// methods like write_to_buf and flush_buf). In this way, a more
-/// efficient abstraction can be created than one that only had access to
-/// `write` and `flush`, without needlessly duplicating a lot of the
-/// implementation details of BufWriter. This also allows existing
-/// `BufWriters` to be temporarily given line-buffering logic; this is what
-/// enables Stdout to be alternately in line-buffered or block-buffered mode.
+/// 此包裝層臨時包裝一個 BufWriter，並使用其內部機制來實作行緩衝寫入器
+/// （具體是透過使用內部方法如 write_to_buf 和 flush_buf）。這樣可以建立比僅能存取
+/// `write` 和 `flush` 更有效率的抽象，而不需要重複大量 BufWriter 的實作細節。
+/// 這也允許現有的 `BufWriters` 臨時獲得行緩衝邏輯；這使得 Stdout 可以在行緩衝和
+/// 區塊緩衝模式之間切換。
 #[derive(Debug)]
 pub struct LineWriterShim<'a, W: ?Sized + Write> {
     buffer: &'a mut BufWriter<W>,
@@ -22,27 +19,24 @@ impl<'a, W: ?Sized + Write> LineWriterShim<'a, W> {
         Self { buffer }
     }
 
-    /// Gets a reference to the inner writer (that is, the writer
-    /// wrapped by the BufWriter).
+    /// 取得內部寫入器（即 BufWriter 所包裝的寫入器）的參考。
     fn inner(&self) -> &W {
         self.buffer.get_ref()
     }
 
-    /// Gets a mutable reference to the inner writer (that is, the writer
-    /// wrapped by the BufWriter). Be careful with this writer, as writes to
-    /// it will bypass the buffer.
+    /// 取得內部寫入器（即 BufWriter 所包裝的寫入器）的可變參考。
+    /// 使用此寫入器時請小心，因為對它的寫入將繞過緩衝區。
     fn inner_mut(&mut self) -> &mut W {
         self.buffer.get_mut()
     }
 
-    /// Gets the content currently buffered in self.buffer
+    /// 取得目前在 self.buffer 中緩衝的內容
     fn buffered(&self) -> &[u8] {
         self.buffer.buffer()
     }
 
-    /// Flushes the buffer iff the last byte is a newline (indicating that an
-    /// earlier write only succeeded partially, and we want to retry flushing
-    /// the buffered line before continuing with a subsequent write).
+    /// 若最後一個位元組是換行符，則刷新緩衝區（表示較早的寫入僅部分成功，
+    /// 我們希望在繼續後續寫入之前重試刷新已緩衝的行）。
     fn flush_if_completed_line(&mut self) -> io::Result<()> {
         match self.buffered().last().copied() {
             Some(b'\n') => self.buffer.flush_buf(),
@@ -52,20 +46,16 @@ impl<'a, W: ?Sized + Write> LineWriterShim<'a, W> {
 }
 
 impl<'a, W: ?Sized + Write> Write for LineWriterShim<'a, W> {
-    /// Writes some data into this BufWriter with line buffering.
+    /// 以行緩衝方式將一些資料寫入此 BufWriter。
     ///
-    /// This means that, if any newlines are present in the data, the data up to
-    /// the last newline is sent directly to the underlying writer, and data
-    /// after it is buffered. Returns the number of bytes written.
+    /// 這意味著，若資料中存在換行符，則最後一個換行符之前的資料將直接傳送給底層寫入器，
+    /// 之後的資料則被緩衝。回傳已寫入的位元組數。
     ///
-    /// This function operates on a "best effort basis"; in keeping with the
-    /// convention of `Write::write`, it makes at most one attempt to write
-    /// new data to the underlying writer. If that write only reports a partial
-    /// success, the remaining data will be buffered.
+    /// 此函式以「盡力而為」的方式運作；按照 `Write::write` 的慣例，
+    /// 它最多嘗試一次向底層寫入器寫入新資料。若該寫入只回報部分成功，剩餘資料將被緩衝。
     ///
-    /// Because this function attempts to send completed lines to the underlying
-    /// writer, it will also flush the existing buffer if it ends with a
-    /// newline, even if the incoming data does not contain any newlines.
+    /// 由於此函式嘗試將完整的行傳送給底層寫入器，若現有緩衝區以換行符結尾，
+    /// 即使傳入資料不含任何換行符，也會刷新現有緩衝區。
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         let newline_idx = match memchr::memrchr(b'\n', buf) {
             // If there are no new newlines (that is, if this write is less than
@@ -146,35 +136,24 @@ impl<'a, W: ?Sized + Write> Write for LineWriterShim<'a, W> {
         self.buffer.flush()
     }
 
-    /// Writes some vectored data into this BufWriter with line buffering.
+    /// 以行緩衝方式將一些向量化資料寫入此 BufWriter。
     ///
-    /// This means that, if any newlines are present in the data, the data up to
-    /// and including the buffer containing the last newline is sent directly to
-    /// the inner writer, and the data after it is buffered. Returns the number
-    /// of bytes written.
+    /// 這意味著，若資料中存在換行符，則包含最後一個換行符的緩衝區（含）之前的所有資料
+    /// 將直接傳送給內部寫入器，之後的資料則被緩衝。回傳已寫入的位元組數。
     ///
-    /// This function operates on a "best effort basis"; in keeping with the
-    /// convention of `Write::write`, it makes at most one attempt to write
-    /// new data to the underlying writer.
+    /// 此函式以「盡力而為」的方式運作；按照 `Write::write` 的慣例，
+    /// 它最多嘗試一次向底層寫入器寫入新資料。
     ///
-    /// Because this function attempts to send completed lines to the underlying
-    /// writer, it will also flush the existing buffer if it contains any
-    /// newlines.
+    /// 由於此函式嘗試將完整的行傳送給底層寫入器，若現有緩衝區包含任何換行符，也會刷新它。
     ///
-    /// Because sorting through an array of `IoSlice` can be a bit convoluted,
-    /// This method differs from write in the following ways:
+    /// 由於遍歷 `IoSlice` 陣列可能有些複雜，此方法與 write 的差異如下：
     ///
-    /// - It attempts to write the full content of all the buffers up to and
-    ///   including the one containing the last newline. This means that it
-    ///   may attempt to write a partial line, that buffer has data past the
-    ///   newline.
-    /// - If the write only reports partial success, it does not attempt to
-    ///   find the precise location of the written bytes and buffer the rest.
+    /// - 它嘗試寫入所有緩衝區的完整內容，直到並包括含有最後一個換行符的那個。
+    ///   這意味著它可能嘗試寫入部分行，即該緩衝區在換行符之後還有資料。
+    /// - 若寫入只回報部分成功，它不會嘗試找出已寫入位元組的精確位置並緩衝剩餘部分。
     ///
-    /// If the underlying vector doesn't support vectored writing, we instead
-    /// simply write the first non-empty buffer with `write`. This way, we
-    /// get the benefits of more granular partial-line handling without losing
-    /// anything in efficiency
+    /// 若底層向量不支援向量化寫入，我們則直接用 `write` 寫入第一個非空緩衝區。
+    /// 這樣我們可以獲得更精細的部分行處理優勢，而不失效率。
     fn write_vectored(&mut self, bufs: &[IoSlice<'_>]) -> io::Result<usize> {
         // If there's no specialized behavior for write_vectored, just use
         // write. This has the benefit of more granular partial-line handling.
@@ -256,15 +235,13 @@ impl<'a, W: ?Sized + Write> Write for LineWriterShim<'a, W> {
         self.inner().is_write_vectored()
     }
 
-    /// Writes some data into this BufWriter with line buffering.
+    /// 以行緩衝方式將一些資料寫入此 BufWriter。
     ///
-    /// This means that, if any newlines are present in the data, the data up to
-    /// the last newline is sent directly to the underlying writer, and data
-    /// after it is buffered.
+    /// 這意味著，若資料中存在換行符，則最後一個換行符之前的資料將直接傳送給底層寫入器，
+    /// 之後的資料則被緩衝。
     ///
-    /// Because this function attempts to send completed lines to the underlying
-    /// writer, it will also flush the existing buffer if it contains any
-    /// newlines, even if the incoming data does not contain any newlines.
+    /// 由於此函式嘗試將完整的行傳送給底層寫入器，若現有緩衝區包含任何換行符，
+    /// 即使傳入資料不含任何換行符，也會刷新現有緩衝區。
     fn write_all(&mut self, buf: &[u8]) -> io::Result<()> {
         match memchr::memrchr(b'\n', buf) {
             // If there are no new newlines (that is, if this write is less than

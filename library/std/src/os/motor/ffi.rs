@@ -1,18 +1,18 @@
-//! Motor OS-specific extensions to primitives in the [`std::ffi`] module.
+//! [`std::ffi`] 模組中基本功能的 Motor OS 特定擴充功能。
 #![unstable(feature = "motor_ext", issue = "147456")]
 
 use crate::ffi::{OsStr, OsString};
 use crate::sealed::Sealed;
 use crate::sys::{AsInner, IntoInner};
 
-/// Motor OS–specific extensions to [`OsString`].
+/// [`OsString`][OsString] 的 Motor OS 特定擴充功能。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此特徵是密封的：不能在標準函式庫外部實作。
+/// 這是為了確保未來新增的方法不會造成破壞性變更。
 pub trait OsStringExt: Sealed {
-    /// Yields the underlying UTF-8 string of this [`OsString`].
+    /// 產生此 [`OsString`][OsString] 的底層 UTF-8 字串。
     ///
-    /// OS strings on Motor OS are guaranteed to be UTF-8, so are just strings.
+    /// Motor OS 上的 OS 字串保證是 UTF-8，因此就是一般的字串。
     fn into_string(self) -> String;
 }
 
@@ -23,14 +23,14 @@ impl OsStringExt for OsString {
     }
 }
 
-/// Motor OS–specific extensions to [`OsString`].
+/// [`OsString`][OsString] 的 Motor OS 特定擴充功能。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此特徵是密封的：不能在標準函式庫外部實作。
+/// 這是為了確保未來新增的方法不會造成破壞性變更。
 pub trait OsStrExt: Sealed {
-    /// Gets the underlying UTF-8 string view of the [`OsStr`] slice.
+    /// 取得 [`OsStr`][OsStr] 切片的底層 UTF-8 字串檢視。
     ///
-    /// OS strings on Motor OS are guaranteed to be UTF-8, so are just strings.
+    /// Motor OS 上的 OS 字串保證是 UTF-8，因此就是一般的字串。
     fn as_str(&self) -> &str;
 }
 

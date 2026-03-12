@@ -1,29 +1,22 @@
-//! Linux and Android-specific socket functionality.
+//! Linux 和 Android 特定的 socket 功能。
 
 use crate::io;
 use crate::os::unix::net;
 use crate::sealed::Sealed;
 use crate::sys::AsInner;
 
-/// Linux-specific functionality for `AF_UNIX` sockets [`UnixDatagram`]
-/// and [`UnixStream`].
-///
-/// [`UnixDatagram`]: net::UnixDatagram
-/// [`UnixStream`]: net::UnixStream
+/// `AF_UNIX` socket [`UnixDatagram`][net::UnixDatagram] 和 [`UnixStream`][net::UnixStream] 的 Linux 特定功能。
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub trait UnixSocketExt: Sealed {
-    /// Query the current setting of socket option `SO_PASSCRED`.
+    /// 查詢 socket 選項 `SO_PASSCRED` 的目前設定。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     fn passcred(&self) -> io::Result<bool>;
 
-    /// Enable or disable socket option `SO_PASSCRED`.
+    /// 啟用或停用 socket 選項 `SO_PASSCRED`。
     ///
-    /// This option enables the credentials of the sending process to be
-    /// received as a control message in [`AncillaryData`].
+    /// 此選項允許發送行程的憑證以控制訊息的形式在 [`AncillaryData`][net::AncillaryData] 中接收。
     ///
-    /// [`AncillaryData`]: net::AncillaryData
-    ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_ancillary_data)]

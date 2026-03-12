@@ -1,15 +1,12 @@
 use crate::num::NonZero;
 use crate::sync::atomic::{Atomic, Ordering};
 
-/// A unique identifier for a running thread.
+/// 執行中執行緒的唯一識別碼。
 ///
-/// A `ThreadId` is an opaque object that uniquely identifies each thread
-/// created during the lifetime of a process. `ThreadId`s are guaranteed not to
-/// be reused, even when a thread terminates. `ThreadId`s are under the control
-/// of Rust's standard library and there may not be any relationship between
-/// `ThreadId` and the underlying platform's notion of a thread identifier --
-/// the two concepts cannot, therefore, be used interchangeably. A `ThreadId`
-/// can be retrieved from the [`id`] method on a [`Thread`].
+/// `ThreadId` 是一個不透明物件，用於唯一識別行程生命週期中建立的每個執行緒。
+/// 即使執行緒終止，`ThreadId` 也保證不會被重複使用。`ThreadId` 由 Rust 標準函式庫控制，
+/// `ThreadId` 與底層平台的執行緒識別碼概念之間可能沒有任何關係——因此，這兩個概念不能互換使用。
+/// 可以透過 [`Thread`][super::Thread] 上的 [`id`][super::Thread::id] 方法取得 `ThreadId`。
 ///
 /// # Examples
 ///
@@ -104,14 +101,11 @@ impl ThreadId {
         NonZero::new(v).map(ThreadId)
     }
 
-    /// This returns a numeric identifier for the thread identified by this
-    /// `ThreadId`.
+    /// 回傳此 `ThreadId` 所識別執行緒的數值識別碼。
     ///
-    /// As noted in the documentation for the type itself, it is essentially an
-    /// opaque ID, but is guaranteed to be unique for each thread. The returned
-    /// value is entirely opaque -- only equality testing is stable. Note that
-    /// it is not guaranteed which values new threads will return, and this may
-    /// change across Rust versions.
+    /// 如型別文件所述，這本質上是一個不透明的 ID，但保證對每個執行緒都是唯一的。
+    /// 回傳值完全不透明——只有相等性測試是穩定的。注意，不保證新執行緒將回傳哪些值，
+    /// 且這可能會跨 Rust 版本而改變。
     #[must_use]
     #[unstable(feature = "thread_id_value", issue = "67939")]
     pub fn as_u64(&self) -> NonZero<u64> {

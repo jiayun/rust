@@ -1,25 +1,22 @@
-//! Functionality specific to the `x86_64-fortanix-unknown-sgx` target.
+//! `x86_64-fortanix-unknown-sgx` 目標特定的功能。
 //!
-//! This includes functions to deal with memory isolation, usercalls, and the
-//! SGX instruction set.
+//! 包含處理記憶體隔離、用戶呼叫（usercalls）以及 SGX 指令集的函式。
 
 #![deny(missing_docs)]
 #![unstable(feature = "sgx_platform", issue = "56975")]
 
-/// Low-level interfaces to usercalls. See the [ABI documentation] for more
-/// information.
+/// 用戶呼叫的低階介面。詳情請參閱 [ABI 文件][ABI documentation]。
 ///
 /// [ABI documentation]: https://docs.rs/fortanix-sgx-abi/
 pub mod usercalls {
     pub use crate::sys::abi::usercalls::*;
 
-    /// Primitives for allocating memory in userspace as well as copying data
-    /// to and from user memory.
+    /// 在用戶空間中分配記憶體以及在用戶記憶體之間複製資料的基本功能。
     pub mod alloc {
         pub use crate::sys::abi::usercalls::alloc::*;
     }
 
-    /// Lowest-level interfaces to usercalls and usercall ABI type definitions.
+    /// 用戶呼叫和用戶呼叫 ABI 型別定義的最低階介面。
     pub mod raw {
         pub use crate::sys::abi::usercalls::raw::{
             ByteBuffer, Cancel, EV_RETURNQ_NOT_EMPTY, EV_UNPARK, EV_USERCALLQ_NOT_FULL, Error,
@@ -32,7 +29,7 @@ pub mod usercalls {
     }
 }
 
-/// Functions for querying mapping information for pointers.
+/// 查詢指標映射資訊的函式。
 pub mod mem {
     pub use crate::sys::abi::mem::*;
 }
@@ -41,7 +38,7 @@ pub mod arch;
 pub mod ffi;
 pub mod io;
 
-/// Functions for querying thread-related information.
+/// 查詢執行緒相關資訊的函式。
 pub mod thread {
     pub use crate::sys::abi::thread::current;
 }

@@ -1,4 +1,4 @@
-//! WASIp1-specific extensions to primitives in the [`std::fs`] module.
+//! [`std::fs`] 模組中基本型別的 WASIp1 特定擴充。
 //!
 //! [`std::fs`]: crate::fs
 
@@ -19,68 +19,60 @@ use crate::path::Path;
 use crate::sys::err2io;
 use crate::sys::{AsInner, AsInnerMut};
 
-/// WASI-specific extensions to [`File`].
+/// [`File`] 的 WASI 特定擴充。
 pub trait FileExt {
-    /// Reads a number of bytes starting from a given offset.
+    /// 從指定偏移量開始讀取若干位元組。
     ///
-    /// Returns the number of bytes read.
+    /// 回傳已讀取的位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案開頭，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 此函式不影響目前的檔案游標。
     ///
-    /// Note that similar to [`File::read`], it is not an error to return with a
-    /// short read.
+    /// 請注意，與 [`File::read`] 類似，回傳較少位元組不視為錯誤。
     fn read_at(&self, buf: &mut [u8], offset: u64) -> io::Result<usize>;
 
-    /// Reads a number of bytes starting from a given offset.
+    /// 從指定偏移量開始讀取若干位元組。
     ///
-    /// Returns the number of bytes read.
+    /// 回傳已讀取的位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案開頭，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 此函式不影響目前的檔案游標。
     ///
-    /// Note that similar to [`File::read_vectored`], it is not an error to
-    /// return with a short read.
+    /// 請注意，與 [`File::read_vectored`] 類似，回傳較少位元組不視為錯誤。
     fn read_vectored_at(&self, bufs: &mut [IoSliceMut<'_>], offset: u64) -> io::Result<usize>;
 
-    /// Reads some bytes starting from a given offset into the buffer.
+    /// 從指定偏移量開始讀取部分位元組到緩衝區中。
     ///
-    /// This equivalent to the [`read_at`](FileExt::read_at) method, except that it is passed a
-    /// [`BorrowedCursor`] rather than `&mut [u8]` to allow use with uninitialized buffers. The new
-    /// data will be appended to any existing contents of `buf`.
+    /// 此方法等同於 [`read_at`][FileExt::read_at]，但接受 [`BorrowedCursor`]
+    /// 而非 `&mut [u8]`，以允許使用未初始化的緩衝區。新資料將附加到 `buf` 的現有內容之後。
     fn read_buf_at(&self, buf: BorrowedCursor<'_>, offset: u64) -> io::Result<()>;
 
-    /// Reads the exact number of byte required to fill `buf` from the given offset.
+    /// 從指定偏移量開始讀取恰好足以填滿 `buf` 的位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案開頭，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 此函式不影響目前的檔案游標。
     ///
-    /// Similar to [`Read::read_exact`] but uses [`read_at`] instead of `read`.
+    /// 類似於 [`Read::read_exact`]，但使用 [`read_at`] 而非 `read`。
     ///
     /// [`read_at`]: FileExt::read_at
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If this function encounters an error of the kind
-    /// [`io::ErrorKind::Interrupted`] then the error is ignored and the operation
-    /// will continue.
+    /// 若此函式遇到 [`io::ErrorKind::Interrupted`] 類型的錯誤，
+    /// 該錯誤會被忽略，操作將繼續進行。
     ///
-    /// If this function encounters an "end of file" before completely filling
-    /// the buffer, it returns an error of the kind [`io::ErrorKind::UnexpectedEof`].
-    /// The contents of `buf` are unspecified in this case.
+    /// 若此函式在完全填滿緩衝區之前遇到「檔案結尾」，
+    /// 將回傳 [`io::ErrorKind::UnexpectedEof`] 類型的錯誤。
+    /// 此時 `buf` 的內容是未定義的。
     ///
-    /// If any other read error is encountered then this function immediately
-    /// returns. The contents of `buf` are unspecified in this case.
+    /// 若遇到其他讀取錯誤，此函式將立即回傳。
+    /// 此時 `buf` 的內容是未定義的。
     ///
-    /// If this function returns an error, it is unspecified how many bytes it
-    /// has read, but it will never read more than would be necessary to
-    /// completely fill the buffer.
+    /// 若此函式回傳錯誤，已讀取的位元組數是未定義的，
+    /// 但絕不會超過完全填滿緩衝區所需的位元組數。
     fn read_exact_at(&self, mut buf: &mut [u8], mut offset: u64) -> io::Result<()> {
         while !buf.is_empty() {
             match self.read_at(buf, offset) {
@@ -97,56 +89,46 @@ pub trait FileExt {
         if !buf.is_empty() { Err(io::Error::READ_EXACT_EOF) } else { Ok(()) }
     }
 
-    /// Writes a number of bytes starting from a given offset.
+    /// 從指定偏移量開始寫入若干位元組。
     ///
-    /// Returns the number of bytes written.
+    /// 回傳已寫入的位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案開頭，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 此函式不影響目前的檔案游標。
     ///
-    /// When writing beyond the end of the file, the file is appropriately
-    /// extended and the intermediate bytes are initialized with the value 0.
+    /// 當寫入超過檔案末尾時，檔案會適當延伸，中間的位元組以 0 初始化。
     ///
-    /// Note that similar to [`File::write`], it is not an error to return a
-    /// short write.
+    /// 請注意，與 [`File::write`] 類似，回傳較少位元組不視為錯誤。
     fn write_at(&self, buf: &[u8], offset: u64) -> io::Result<usize>;
 
-    /// Writes a number of bytes starting from a given offset.
+    /// 從指定偏移量開始寫入若干位元組。
     ///
-    /// Returns the number of bytes written.
+    /// 回傳已寫入的位元組數。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案開頭，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 此函式不影響目前的檔案游標。
     ///
-    /// When writing beyond the end of the file, the file is appropriately
-    /// extended and the intermediate bytes are initialized with the value 0.
+    /// 當寫入超過檔案末尾時，檔案會適當延伸，中間的位元組以 0 初始化。
     ///
-    /// Note that similar to [`File::write_vectored`], it is not an error to return a
-    /// short write.
+    /// 請注意，與 [`File::write_vectored`] 類似，回傳較少位元組不視為錯誤。
     fn write_vectored_at(&self, bufs: &[IoSlice<'_>], offset: u64) -> io::Result<usize>;
 
-    /// Attempts to write an entire buffer starting from a given offset.
+    /// 嘗試從指定偏移量開始寫入整個緩衝區。
     ///
-    /// The offset is relative to the start of the file and thus independent
-    /// from the current cursor.
+    /// 偏移量相對於檔案開頭，因此與目前游標位置無關。
     ///
-    /// The current file cursor is not affected by this function.
+    /// 此函式不影響目前的檔案游標。
     ///
-    /// This method will continuously call [`write_at`] until there is no more data
-    /// to be written or an error of non-[`io::ErrorKind::Interrupted`] kind is
-    /// returned. This method will not return until the entire buffer has been
-    /// successfully written or such an error occurs. The first error that is
-    /// not of [`io::ErrorKind::Interrupted`] kind generated from this method will be
-    /// returned.
+    /// 此方法將持續呼叫 [`write_at`]，直到沒有更多資料需要寫入，
+    /// 或回傳非 [`io::ErrorKind::Interrupted`] 類型的錯誤為止。
+    /// 在整個緩衝區成功寫入或發生此類錯誤之前，此方法不會回傳。
+    /// 此方法產生的第一個非 [`io::ErrorKind::Interrupted`] 類型的錯誤將被回傳。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return the first error of
-    /// non-[`io::ErrorKind::Interrupted`] kind that [`write_at`] returns.
+    /// 此函式將回傳 [`write_at`] 回傳的第一個非 [`io::ErrorKind::Interrupted`] 類型的錯誤。
     ///
     /// [`write_at`]: FileExt::write_at
     fn write_all_at(&self, mut buf: &[u8], mut offset: u64) -> io::Result<()> {
@@ -166,51 +148,51 @@ pub trait FileExt {
         Ok(())
     }
 
-    /// Adjusts the flags associated with this file.
+    /// 調整與此檔案關聯的旗標。
     ///
-    /// This corresponds to the `fd_fdstat_set_flags` syscall.
+    /// 對應 `fd_fdstat_set_flags` 系統呼叫。
     #[doc(alias = "fd_fdstat_set_flags")]
     #[cfg(target_env = "p1")]
     fn fdstat_set_flags(&self, flags: u16) -> io::Result<()>;
 
-    /// Adjusts the rights associated with this file.
+    /// 調整與此檔案關聯的權限。
     ///
-    /// This corresponds to the `fd_fdstat_set_rights` syscall.
+    /// 對應 `fd_fdstat_set_rights` 系統呼叫。
     #[doc(alias = "fd_fdstat_set_rights")]
     #[cfg(target_env = "p1")]
     fn fdstat_set_rights(&self, rights: u64, inheriting: u64) -> io::Result<()>;
 
-    /// Provides file advisory information on a file descriptor.
+    /// 對檔案描述符提供檔案建議資訊。
     ///
-    /// This corresponds to the `fd_advise` syscall.
+    /// 對應 `fd_advise` 系統呼叫。
     #[doc(alias = "fd_advise")]
     #[cfg(target_env = "p1")]
     fn advise(&self, offset: u64, len: u64, advice: u8) -> io::Result<()>;
 
-    /// Forces the allocation of space in a file.
+    /// 強制在檔案中分配空間。
     ///
-    /// This corresponds to the `fd_allocate` syscall.
+    /// 對應 `fd_allocate` 系統呼叫。
     #[doc(alias = "fd_allocate")]
     #[cfg(target_env = "p1")]
     fn allocate(&self, offset: u64, len: u64) -> io::Result<()>;
 
-    /// Creates a directory.
+    /// 建立目錄。
     ///
-    /// This corresponds to the `path_create_directory` syscall.
+    /// 對應 `path_create_directory` 系統呼叫。
     #[doc(alias = "path_create_directory")]
     #[cfg(target_env = "p1")]
     fn create_directory<P: AsRef<Path>>(&self, dir: P) -> io::Result<()>;
 
-    /// Unlinks a file.
+    /// 取消連結檔案。
     ///
-    /// This corresponds to the `path_unlink_file` syscall.
+    /// 對應 `path_unlink_file` 系統呼叫。
     #[doc(alias = "path_unlink_file")]
     #[cfg(target_env = "p1")]
     fn remove_file<P: AsRef<Path>>(&self, path: P) -> io::Result<()>;
 
-    /// Removes a directory.
+    /// 移除目錄。
     ///
-    /// This corresponds to the `path_remove_directory` syscall.
+    /// 對應 `path_remove_directory` 系統呼叫。
     #[doc(alias = "path_remove_directory")]
     #[cfg(target_env = "p1")]
     fn remove_directory<P: AsRef<Path>>(&self, path: P) -> io::Result<()>;
@@ -303,9 +285,9 @@ impl FileExt for File {
     }
 }
 
-/// WASI-specific extensions to [`OpenOptions`].
+/// [`OpenOptions`] 的 WASI 特定擴充。
 pub trait OpenOptionsExt {
-    /// Pass custom flags to the `flags` argument of `open`.
+    /// 傳遞自訂旗標給 `open` 的 `flags` 參數。
     fn custom_flags(&mut self, flags: i32) -> &mut Self;
 }
 
@@ -316,13 +298,13 @@ impl OpenOptionsExt for OpenOptions {
     }
 }
 
-/// WASI-specific extensions to [`fs::Metadata`].
+/// [`fs::Metadata`] 的 WASI 特定擴充。
 pub trait MetadataExt {
-    /// Returns the `st_dev` field of the internal `filestat_t`
+    /// 回傳內部 `filestat_t` 的 `st_dev` 欄位
     fn dev(&self) -> u64;
-    /// Returns the `st_ino` field of the internal `filestat_t`
+    /// 回傳內部 `filestat_t` 的 `st_ino` 欄位
     fn ino(&self) -> u64;
-    /// Returns the `st_nlink` field of the internal `filestat_t`
+    /// 回傳內部 `filestat_t` 的 `st_nlink` 欄位
     fn nlink(&self) -> u64;
 }
 
@@ -338,16 +320,15 @@ impl MetadataExt for fs::Metadata {
     }
 }
 
-/// WASI-specific extensions for [`fs::FileType`].
+/// [`fs::FileType`] 的 WASI 特定擴充。
 ///
-/// Adds support for special WASI file types such as block/character devices,
-/// pipes, and sockets.
+/// 新增對特殊 WASI 檔案型別的支援，例如區塊/字元裝置、管道和套接字。
 pub trait FileTypeExt {
-    /// Returns `true` if this file type is a block device.
+    /// 若此檔案型別為區塊裝置則回傳 `true`。
     fn is_block_device(&self) -> bool;
-    /// Returns `true` if this file type is a character device.
+    /// 若此檔案型別為字元裝置則回傳 `true`。
     fn is_char_device(&self) -> bool;
-    /// Returns `true` if this file type is any type of socket.
+    /// 若此檔案型別為任何類型的套接字則回傳 `true`。
     fn is_socket(&self) -> bool;
 }
 
@@ -363,9 +344,9 @@ impl FileTypeExt for fs::FileType {
     }
 }
 
-/// WASI-specific extension methods for [`fs::DirEntry`].
+/// [`fs::DirEntry`] 的 WASI 特定擴充方法。
 pub trait DirEntryExt {
-    /// Returns the underlying `d_ino` field of the `dirent_t`
+    /// 回傳 `dirent_t` 的底層 `d_ino` 欄位
     fn ino(&self) -> u64;
 }
 
@@ -375,9 +356,9 @@ impl DirEntryExt for fs::DirEntry {
     }
 }
 
-/// Creates a hard link.
+/// 建立硬連結。
 ///
-/// This corresponds to the `path_link` syscall.
+/// 對應 `path_link` 系統呼叫。
 #[doc(alias = "path_link")]
 #[cfg(target_env = "p1")]
 pub fn link<P: AsRef<Path>, U: AsRef<Path>>(
@@ -399,9 +380,9 @@ pub fn link<P: AsRef<Path>, U: AsRef<Path>>(
     }
 }
 
-/// Renames a file or directory.
+/// 重新命名檔案或目錄。
 ///
-/// This corresponds to the `path_rename` syscall.
+/// 對應 `path_rename` 系統呼叫。
 #[doc(alias = "path_rename")]
 #[cfg(target_env = "p1")]
 pub fn rename<P: AsRef<Path>, U: AsRef<Path>>(
@@ -421,9 +402,9 @@ pub fn rename<P: AsRef<Path>, U: AsRef<Path>>(
     }
 }
 
-/// Creates a symbolic link.
+/// 建立符號連結。
 ///
-/// This corresponds to the `path_symlink` syscall.
+/// 對應 `path_symlink` 系統呼叫。
 #[doc(alias = "path_symlink")]
 #[cfg(target_env = "p1")]
 pub fn symlink<P: AsRef<Path>, U: AsRef<Path>>(
@@ -441,10 +422,10 @@ pub fn symlink<P: AsRef<Path>, U: AsRef<Path>>(
     }
 }
 
-/// Creates a symbolic link.
+/// 建立符號連結。
 ///
-/// This is a convenience API similar to `std::os::unix::fs::symlink` and
-/// `std::os::windows::fs::symlink_file` and `std::os::windows::fs::symlink_dir`.
+/// 這是類似於 `std::os::unix::fs::symlink`、
+/// `std::os::windows::fs::symlink_file` 和 `std::os::windows::fs::symlink_dir` 的便利 API。
 pub fn symlink_path<P: AsRef<Path>, U: AsRef<Path>>(old_path: P, new_path: U) -> io::Result<()> {
     crate::sys::fs::symlink(old_path.as_ref(), new_path.as_ref())
 }

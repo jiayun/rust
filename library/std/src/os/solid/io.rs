@@ -1,46 +1,40 @@
-//! SOLID-specific extensions to general I/O primitives
+//! 一般 I/O 基本型別的 SOLID 特定擴充
 //!
-//! Just like raw pointers, raw SOLID Sockets file descriptors point to
-//! resources with dynamic lifetimes, and they can dangle if they outlive their
-//! resources or be forged if they're created from invalid values.
+//! 如同原始指標，原始 SOLID Sockets 檔案描述符指向具有動態生命週期的資源，
+//! 若其存活時間超過所指向的資源，可能懸空；若從無效值建立，則可能偽造。
 //!
-//! This module provides three types for representing raw file descriptors
-//! with different ownership properties: raw, borrowed, and owned, which are
-//! analogous to types used for representing pointers:
+//! 本模組提供三種型別，以不同的所有權屬性來表示原始檔案描述符：
+//! 原始、借用和擁有，它們類似於用於表示指標的型別：
 //!
-//! | Type               | Analogous to |
+//! | 型別               | 類似於       |
 //! | ------------------ | ------------ |
 //! | [`RawFd`]          | `*const _`   |
 //! | [`BorrowedFd<'a>`] | `&'a _`      |
 //! | [`OwnedFd`]        | `Box<_>`     |
 //!
-//! Like raw pointers, `RawFd` values are primitive values. And in new code,
-//! they should be considered unsafe to do I/O on (analogous to dereferencing
-//! them). Rust did not always provide this guidance, so existing code in the
-//! Rust ecosystem often doesn't mark `RawFd` usage as unsafe. Once the
-//! `io_safety` feature is stable, libraries will be encouraged to migrate,
-//! either by adding `unsafe` to APIs that dereference `RawFd` values, or by
-//! using to `BorrowedFd` or `OwnedFd` instead.
+//! 如同原始指標，`RawFd` 值是基本型別的值。在新程式碼中，
+//! 對其進行 I/O 操作應被視為不安全的（類似於解引用它們）。
+//! Rust 並非一直都提供此指導方針，因此 Rust 生態系統中的現有程式碼
+//! 通常不將 `RawFd` 的使用標記為 unsafe。一旦 `io_safety` 功能穩定，
+//! 將鼓勵程式庫進行遷移，方法是對解引用 `RawFd` 值的 API 新增 `unsafe`，
+//! 或改用 `BorrowedFd` 或 `OwnedFd`。
 //!
-//! Like references, `BorrowedFd` values are tied to a lifetime, to ensure
-//! that they don't outlive the resource they point to. These are safe to
-//! use. `BorrowedFd` values may be used in APIs which provide safe access to
-//! any system call except for:
+//! 如同參考，`BorrowedFd` 值與生命週期綁定，以確保它們不會
+//! 比其所指向的資源存活更久。這些是安全的。`BorrowedFd` 值可用於
+//! 提供對任何系統呼叫的安全存取的 API，但以下情況除外：
 //!
-//!  - `close`, because that would end the dynamic lifetime of the resource
-//!    without ending the lifetime of the file descriptor.
+//!  - `close`，因為這會結束資源的動態生命週期，
+//!    而不結束檔案描述符的生命週期。
 //!
-//!  - `dup2`/`dup3`, in the second argument, because this argument is
-//!    closed and assigned a new resource, which may break the assumptions
-//!    other code using that file descriptor.
+//!  - `dup2`/`dup3` 的第二個參數，因為此參數會被關閉並分配新的資源，
+//!    這可能會破壞其他使用該檔案描述符的程式碼的假設。
 //!
-//! `BorrowedFd` values may be used in APIs which provide safe access to `dup`
-//! system calls, so types implementing `AsFd` or `From<OwnedFd>` should not
-//! assume they always have exclusive access to the underlying file
-//! description.
+//! `BorrowedFd` 值可用於提供對 `dup` 系統呼叫的安全存取的 API，
+//! 因此實作 `AsFd` 或 `From<OwnedFd>` 的型別不應假設它們始終
+//! 對底層檔案描述具有獨佔存取權。
 //!
-//! Like boxes, `OwnedFd` values conceptually own the resource they point to,
-//! and free (close) it when they are dropped.
+//! 如同 box，`OwnedFd` 值在概念上擁有它們所指向的資源，
+//! 並在 drop 時釋放（關閉）它。
 //!
 //! [`BorrowedFd<'a>`]: crate::os::solid::io::BorrowedFd
 
@@ -51,25 +45,22 @@ use crate::mem::ManuallyDrop;
 use crate::sys::{AsInner, FromInner, IntoInner};
 use crate::{fmt, io, net, sys};
 
-/// Raw file descriptors.
+/// 原始檔案描述符。
 pub type RawFd = i32;
 
 // The max of this is -2, in two's complement. -1 is `SOLID_NET_INVALID_FD`.
 type ValidRawFd = core::num::niche_types::NotAllOnes<RawFd>;
 
-/// A borrowed SOLID Sockets file descriptor.
+/// 借用的 SOLID Sockets 檔案描述符。
 ///
-/// This has a lifetime parameter to tie it to the lifetime of something that
-/// owns the socket.
+/// 此型別具有生命週期參數，用於將其與擁有該 socket 的某物之生命週期綁定。
 ///
-/// This uses `repr(transparent)` and has the representation of a host file
-/// descriptor, so it can be used in FFI in places where a socket is passed as
-/// an argument, it is not captured or consumed, and it never has the value
-/// `SOLID_NET_INVALID_FD`.
+/// 此型別使用 `repr(transparent)` 並具有主機檔案描述符的表示形式，
+/// 因此可在 FFI 中作為 socket 參數傳遞的地方使用，它不會被捕獲或消耗，
+/// 且其值永遠不為 `SOLID_NET_INVALID_FD`。
 ///
-/// This type's `.to_owned()` implementation returns another `BorrowedFd`
-/// rather than an `OwnedFd`. It just makes a trivial copy of the raw
-/// socket, which is then borrowed under the same lifetime.
+/// 此型別的 `.to_owned()` 實作回傳另一個 `BorrowedFd` 而非 `OwnedFd`。
+/// 它只是對原始 socket 進行簡單複製，然後在相同生命週期下借用。
 #[derive(Copy, Clone)]
 #[repr(transparent)]
 #[rustc_nonnull_optimization_guaranteed]
@@ -78,14 +69,13 @@ pub struct BorrowedFd<'socket> {
     _phantom: PhantomData<&'socket OwnedFd>,
 }
 
-/// An owned SOLID Sockets file descriptor.
+/// 擁有的 SOLID Sockets 檔案描述符。
 ///
-/// This closes the file descriptor on drop.
+/// 此型別在 drop 時關閉檔案描述符。
 ///
-/// This uses `repr(transparent)` and has the representation of a host file
-/// descriptor, so it can be used in FFI in places where a socket is passed as
-/// an argument, it is not captured or consumed, and it never has the value
-/// `SOLID_NET_INVALID_FD`.
+/// 此型別使用 `repr(transparent)` 並具有主機檔案描述符的表示形式，
+/// 因此可在 FFI 中作為 socket 參數傳遞的地方使用，它不會被捕獲或消耗，
+/// 且其值永遠不為 `SOLID_NET_INVALID_FD`。
 #[repr(transparent)]
 #[rustc_nonnull_optimization_guaranteed]
 pub struct OwnedFd {
@@ -93,13 +83,12 @@ pub struct OwnedFd {
 }
 
 impl BorrowedFd<'_> {
-    /// Returns a `BorrowedFd` holding the given raw file descriptor.
+    /// 回傳持有給定原始檔案描述符的 `BorrowedFd`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The resource pointed to by `fd` must remain open for the duration of
-    /// the returned `BorrowedFd`, and it must not have the value
-    /// `SOLID_NET_INVALID_FD`.
+    /// `fd` 所指向的資源必須在回傳的 `BorrowedFd` 的整個生命週期內保持開啟，
+    /// 且其值不得為 `SOLID_NET_INVALID_FD`。
     #[inline]
     #[track_caller]
     pub const unsafe fn borrow_raw(fd: RawFd) -> Self {
@@ -108,16 +97,14 @@ impl BorrowedFd<'_> {
 }
 
 impl OwnedFd {
-    /// Creates a new `OwnedFd` instance that shares the same underlying file
-    /// description as the existing `OwnedFd` instance.
+    /// 建立一個新的 `OwnedFd` 實例，與現有的 `OwnedFd` 實例共享相同的底層檔案描述。
     pub fn try_clone(&self) -> io::Result<Self> {
         self.as_fd().try_clone_to_owned()
     }
 }
 
 impl BorrowedFd<'_> {
-    /// Creates a new `OwnedFd` instance that shares the same underlying file
-    /// description as the existing `BorrowedFd` instance.
+    /// 建立一個新的 `OwnedFd` 實例，與現有的 `BorrowedFd` 實例共享相同的底層檔案描述。
     pub fn try_clone_to_owned(&self) -> io::Result<OwnedFd> {
         let fd = sys::net::cvt(unsafe { crate::sys::abi::sockets::dup(self.as_raw_fd()) })?;
         Ok(unsafe { OwnedFd::from_raw_fd(fd) })
@@ -146,12 +133,12 @@ impl IntoRawFd for OwnedFd {
 }
 
 impl FromRawFd for OwnedFd {
-    /// Constructs a new instance of `Self` from the given raw file descriptor.
+    /// 從給定的原始檔案描述符構造 `Self` 的新實例。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The resource pointed to by `fd` must be open and suitable for assuming
-    /// ownership. The resource must not require any cleanup other than `close`.
+    /// `fd` 所指向的資源必須是已開啟的，且適合承擔所有權。
+    /// 該資源除了 `close` 之外不得需要任何清理工作。
     #[inline]
     #[track_caller]
     unsafe fn from_raw_fd(fd: RawFd) -> Self {
@@ -195,10 +182,9 @@ macro_rules! impl_is_terminal {
 
 impl_is_terminal!(BorrowedFd<'_>, OwnedFd);
 
-/// A trait to borrow the SOLID Sockets file descriptor from an underlying
-/// object.
+/// 從底層物件借用 SOLID Sockets 檔案描述符的特徵。
 pub trait AsFd {
-    /// Borrows the file descriptor.
+    /// 借用檔案描述符。
     fn as_fd(&self) -> BorrowedFd<'_>;
 }
 
@@ -259,7 +245,7 @@ macro_rules! impl_owned_fd_traits {
 }
 impl_owned_fd_traits! { TcpStream TcpListener UdpSocket }
 
-/// This impl allows implementing traits that require `AsFd` on Arc.
+/// 此實作允許在 Arc 上實作需要 `AsFd` 的特徵。
 /// ```
 /// # #[cfg(target_os = "solid_asp3")] mod group_cfg {
 /// # use std::os::solid::io::AsFd;
@@ -292,49 +278,41 @@ impl<T: AsFd> AsFd for Box<T> {
     }
 }
 
-/// A trait to extract the raw SOLID Sockets file descriptor from an underlying
-/// object.
+/// 從底層物件提取原始 SOLID Sockets 檔案描述符的特徵。
 pub trait AsRawFd {
-    /// Extracts the raw file descriptor.
+    /// 提取原始檔案描述符。
     ///
-    /// This method does **not** pass ownership of the raw file descriptor
-    /// to the caller. The descriptor is only guaranteed to be valid while
-    /// the original object has not yet been destroyed.
+    /// 此方法**不會**將原始檔案描述符的所有權轉移給呼叫者。
+    /// 描述符僅在原始物件尚未被銷毀時才保證有效。
     fn as_raw_fd(&self) -> RawFd;
 }
 
-/// A trait to express the ability to construct an object from a raw file
-/// descriptor.
+/// 表達從原始檔案描述符構造物件能力的特徵。
 pub trait FromRawFd {
-    /// Constructs a new instance of `Self` from the given raw file
-    /// descriptor.
+    /// 從給定的原始檔案描述符構造 `Self` 的新實例。
     ///
-    /// This function is typically used to **consume ownership** of the
-    /// specified file descriptor. When used in this way, the returned object
-    /// will take responsibility for closing it when the object goes out of
-    /// scope.
+    /// 此函式通常用於**消耗**指定檔案描述符的所有權。
+    /// 以此方式使用時，回傳的物件將負責在其離開作用域時關閉該描述符。
     ///
-    /// However, consuming ownership is not strictly required. Use a
-    /// [`From<OwnedFd>::from`] implementation for an API which strictly
-    /// consumes ownership.
+    /// 不過，消耗所有權並非嚴格必要。請使用
+    /// [`From<OwnedFd>::from`][From<OwnedFd>::from] 實作以取得嚴格消耗所有權的 API。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The `fd` passed in must be an [owned file descriptor][io-safety];
-    /// in particular, it must be open.
+    /// 傳入的 `fd` 必須是[擁有的檔案描述符][io-safety]；
+    /// 特別地，它必須是已開啟的。
     ///
     /// [io-safety]: io#io-safety
     unsafe fn from_raw_fd(fd: RawFd) -> Self;
 }
 
-/// A trait to express the ability to consume an object and acquire ownership of
-/// its raw file descriptor.
+/// 表達消耗物件並取得其原始檔案描述符所有權能力的特徵。
 pub trait IntoRawFd {
-    /// Consumes this object, returning the raw underlying file descriptor.
+    /// 消耗此物件，回傳底層的原始檔案描述符。
     ///
-    /// This function **transfers ownership** of the underlying file descriptor
-    /// to the caller. Callers are then the unique owners of the file descriptor
-    /// and must close the descriptor once it's no longer needed.
+    /// 此函式將底層檔案描述符的**所有權轉移**給呼叫者。
+    /// 呼叫者將成為該檔案描述符的唯一擁有者，
+    /// 並必須在不再需要時將其關閉。
     #[must_use = "losing the raw file descriptor may leak resources"]
     fn into_raw_fd(self) -> RawFd;
 }

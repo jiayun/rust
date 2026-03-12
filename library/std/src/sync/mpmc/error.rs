@@ -1,21 +1,20 @@
 pub use crate::sync::mpsc::{RecvError, RecvTimeoutError, SendError, TryRecvError, TrySendError};
 use crate::{error, fmt};
 
-/// An error returned from the [`send_timeout`] method.
+/// 從 [`send_timeout`] 方法回傳的錯誤。
 ///
-/// The error contains the message being sent so it can be recovered.
+/// 錯誤中包含正在傳送的訊息，以便可以恢復它。
 ///
 /// [`send_timeout`]: super::Sender::send_timeout
 #[derive(PartialEq, Eq, Clone, Copy)]
 #[unstable(feature = "mpmc_channel", issue = "126840")]
 pub enum SendTimeoutError<T> {
-    /// The message could not be sent because the channel is full and the operation timed out.
+    /// 因通道已滿且操作超時，訊息無法傳送。
     ///
-    /// If this is a zero-capacity channel, then the error indicates that there was no receiver
-    /// available to receive the message and the operation timed out.
+    /// 若這是零容量通道，則錯誤表示沒有可用的接收者來接收訊息，且操作超時。
     Timeout(T),
 
-    /// The message could not be sent because the channel is disconnected.
+    /// 因通道已斷開連線，訊息無法傳送。
     Disconnected(T),
 }
 

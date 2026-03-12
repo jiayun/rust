@@ -1,14 +1,11 @@
-//! This is a densely packed error representation which is used on targets with
-//! 64-bit pointers.
+//! 這是一種密集封裝的錯誤表示方式，用於具有 64 位元指標的目標平台。
 //!
-//! (Note that `bitpacked` vs `unpacked` here has no relationship to
-//! `#[repr(packed)]`, it just refers to attempting to use any available bits in
-//! a more clever manner than `rustc`'s default layout algorithm would).
+//! （注意：此處的 `bitpacked`（位元封裝）與 `unpacked`（未封裝）與 `#[repr(packed)]` 無關，
+//! 它僅指嘗試以比 `rustc` 預設佈局演算法更聰明的方式使用任何可用的位元）。
 //!
-//! Conceptually, it stores the same data as the "unpacked" equivalent we use on
-//! other targets. Specifically, you can imagine it as an optimized version of
-//! the following enum (which is roughly equivalent to what's stored by
-//! `repr_unpacked::Repr`, e.g. `super::ErrorData<Box<Custom>>`):
+//! 從概念上講，它儲存與其他目標平台上使用的「未封裝」等效物相同的資料。
+//! 具體來說，您可以將其想像為以下 enum 的最佳化版本
+//! （大致等同於 `repr_unpacked::Repr` 儲存的內容，例如 `super::ErrorData<Box<Custom>>`）：
 //!
 //! ```ignore (exposition-only)
 //! enum ErrorData {
@@ -19,55 +16,45 @@
 //! }
 //! ```
 //!
-//! However, it packs this data into a 64bit non-zero value.
+//! 然而，它將這些資料封裝成一個 64 位元的非零值。
 //!
-//! This optimization not only allows `io::Error` to occupy a single pointer,
-//! but improves `io::Result` as well, especially for situations like
-//! `io::Result<()>` (which is now 64 bits) or `io::Result<u64>` (which is now
-//! 128 bits), which are quite common.
+//! 此最佳化不僅允許 `io::Error` 佔用單個指標，還改善了 `io::Result`，
+//! 特別是對於像 `io::Result<()>`（現在是 64 位元）或 `io::Result<u64>`（現在是 128 位元）
+//! 這類相當常見的情況。
 //!
-//! # Layout
-//! Tagged values are 64 bits, with the 2 least significant bits used for the
-//! tag. This means there are 4 "variants":
+//! # 佈局
+//! 標記值為 64 位元，最低有效的 2 個位元用作標記。這意味著有 4 個「變體」：
 //!
-//! - **Tag 0b00**: The first variant is equivalent to
-//!   `ErrorData::SimpleMessage`, and holds a `&'static SimpleMessage` directly.
+//! - **標記 0b00**：第一個變體等同於 `ErrorData::SimpleMessage`，
+//!   直接保存一個 `&'static SimpleMessage`。
 //!
-//!   `SimpleMessage` has an alignment >= 4 (which is requested with
-//!   `#[repr(align)]` and checked statically at the bottom of this file), which
-//!   means every `&'static SimpleMessage` should have the both tag bits as 0,
-//!   meaning its tagged and untagged representation are equivalent.
+//!   `SimpleMessage` 的對齊 >= 4（透過 `#[repr(align)]` 請求，並在此檔案底部靜態檢查），
+//!   這意味著每個 `&'static SimpleMessage` 的兩個標記位元都應為 0，
+//!   即其標記與未標記的表示是等價的。
 //!
-//!   This means we can skip tagging it, which is necessary as this variant can
-//!   be constructed from a `const fn`, which probably cannot tag pointers (or
-//!   at least it would be difficult).
+//!   這意味著我們可以跳過標記，這是必要的，因為此變體可以由 `const fn` 建構，
+//!   而 `const fn` 可能無法標記指標（或至少會很困難）。
 //!
-//! - **Tag 0b01**: The other pointer variant holds the data for
-//!   `ErrorData::Custom` and the remaining 62 bits are used to store a
-//!   `Box<Custom>`. `Custom` also has alignment >= 4, so the bottom two bits
-//!   are free to use for the tag.
+//! - **標記 0b01**：另一個指標變體保存 `ErrorData::Custom` 的資料，
+//!   剩餘的 62 個位元用於儲存 `Box<Custom>`。`Custom` 的對齊也 >= 4，
+//!   因此底部兩個位元可以用於標記。
 //!
-//!   The only important thing to note is that `ptr::wrapping_add` and
-//!   `ptr::wrapping_sub` are used to tag the pointer, rather than bitwise
-//!   operations. This should preserve the pointer's provenance, which would
-//!   otherwise be lost.
+//!   唯一需要注意的是，使用 `ptr::wrapping_add` 和 `ptr::wrapping_sub` 來標記指標，
+//!   而非位元運算。這樣可以保留指標的來源（provenance），否則來源資訊將會遺失。
 //!
-//! - **Tag 0b10**: Holds the data for `ErrorData::Os(i32)`. We store the `i32`
-//!   in the pointer's most significant 32 bits, and don't use the bits `2..32`
-//!   for anything. Using the top 32 bits is just to let us easily recover the
-//!   `i32` code with the correct sign.
+//! - **標記 0b10**：保存 `ErrorData::Os(i32)` 的資料。我們將 `i32`
+//!   儲存在指標最高有效的 32 個位元中，而 `2..32` 的位元不用於任何用途。
+//!   使用最高的 32 個位元只是為了讓我們能夠輕鬆地以正確的符號恢復 `i32` 代碼。
 //!
-//! - **Tag 0b11**: Holds the data for `ErrorData::Simple(ErrorKind)`. This
-//!   stores the `ErrorKind` in the top 32 bits as well, although it doesn't
-//!   occupy nearly that many. Most of the bits are unused here, but it's not
-//!   like we need them for anything else yet.
+//! - **標記 0b11**：保存 `ErrorData::Simple(ErrorKind)` 的資料。
+//!   這同樣將 `ErrorKind` 儲存在最高的 32 個位元中，儘管實際上不需要那麼多位元。
+//!   這裡大多數位元未被使用，但目前也不需要用於其他用途。
 //!
-//! # Use of `NonNull<()>`
+//! # `NonNull<()>` 的使用
 //!
-//! Everything is stored in a `NonNull<()>`, which is odd, but actually serves a
-//! purpose.
+//! 所有內容都儲存在 `NonNull<()>` 中，這看起來很奇怪，但實際上有其目的。
 //!
-//! Conceptually you might think of this more like:
+//! 從概念上看，您可能更容易這樣理解：
 //!
 //! ```ignore (exposition-only)
 //! union Repr {
@@ -81,26 +68,20 @@
 //! }
 //! ```
 //!
-//! But there are a few problems with this:
+//! 但這樣做有一些問題：
 //!
-//! 1. Union access is equivalent to a transmute, so this representation would
-//!    require we transmute between integers and pointers in at least one
-//!    direction, which may be UB (and even if not, it is likely harder for a
-//!    compiler to reason about than explicit ptr->int operations).
+//! 1. 聯合體（union）存取等同於 transmute，因此這種表示方式需要至少在一個方向上
+//!    在整數和指標之間進行 transmute，這可能是未定義行為（即使不是，
+//!    編譯器也比顯式的 ptr->int 操作更難推理）。
 //!
-//! 2. Even if all fields of a union have a niche, the union itself doesn't,
-//!    although this may change in the future. This would make things like
-//!    `io::Result<()>` and `io::Result<usize>` larger, which defeats part of
-//!    the motivation of this bitpacking.
+//! 2. 即使聯合體的所有欄位都有 niche，聯合體本身沒有，儘管這在未來可能會改變。
+//!    這會使 `io::Result<()>` 和 `io::Result<usize>` 等變得更大，
+//!    從而削弱了此位元封裝的部分動機。
 //!
-//! Storing everything in a `NonZero<usize>` (or some other integer) would be a
-//! bit more traditional for pointer tagging, but it would lose provenance
-//! information, couldn't be constructed from a `const fn`, and would probably
-//! run into other issues as well.
+//! 將所有內容儲存在 `NonZero<usize>`（或其他整數型別）中對於指標標記來說更為傳統，
+//! 但這會丟失來源資訊，無法從 `const fn` 建構，且可能會遇到其他問題。
 //!
-//! The `NonNull<()>` seems like the only alternative, even if it's fairly odd
-//! to use a pointer type to store something that may hold an integer, some of
-//! the time.
+//! `NonNull<()>` 似乎是唯一的替代方案，即使使用指標型別來有時儲存整數有些奇怪。
 
 use core::marker::PhantomData;
 use core::num::NonZeroUsize;
@@ -115,10 +96,9 @@ const TAG_CUSTOM: usize = 0b01;
 const TAG_OS: usize = 0b10;
 const TAG_SIMPLE: usize = 0b11;
 
-/// The internal representation.
+/// 內部表示。
 ///
-/// See the module docs for more, this is just a way to hack in a check that we
-/// indeed are not unwind-safe.
+/// 詳見模組文件。這只是一種用於確認我們確實不是展開安全（unwind-safe）的技巧性檢查方式。
 ///
 /// ```compile_fail,E0277
 /// fn is_unwind_safe<T: core::panic::UnwindSafe>() {}

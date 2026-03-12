@@ -1,7 +1,7 @@
 use crate::cell::Cell;
 use crate::ops::{Deref, DerefMut};
 
-/// Pads and aligns a value to the length of a cache line.
+/// 將值填充並對齊至快取行的長度。
 #[derive(Clone, Copy, Default, Hash, PartialEq, Eq)]
 // Starting from Intel's Sandy Bridge, spatial prefetcher is now pulling pairs of 64-byte cache
 // lines at a time, so we have to align to 128 bytes rather than 64.
@@ -72,7 +72,7 @@ pub struct CachePadded<T> {
 }
 
 impl<T> CachePadded<T> {
-    /// Pads and aligns a value to the length of a cache line.
+    /// 將值填充並對齊至快取行的長度。
     pub fn new(value: T) -> CachePadded<T> {
         CachePadded::<T> { value }
     }
@@ -94,21 +94,20 @@ impl<T> DerefMut for CachePadded<T> {
 
 const SPIN_LIMIT: u32 = 6;
 
-/// Performs quadratic backoff in spin loops.
+/// 在自旋迴圈中執行二次退避。
 pub struct Backoff {
     step: Cell<u32>,
 }
 
 impl Backoff {
-    /// Creates a new `Backoff`.
+    /// 建立一個新的 `Backoff`。
     pub fn new() -> Self {
         Backoff { step: Cell::new(0) }
     }
 
-    /// Backs off using lightweight spinning.
+    /// 使用輕量級自旋進行退避。
     ///
-    /// This method should be used for retrying an operation because another thread made
-    /// progress. i.e. on CAS failure.
+    /// 此方法應在因另一個執行緒取得進展而重試操作時使用，例如 CAS 失敗時。
     #[inline]
     pub fn spin_light(&self) {
         let step = self.step.get().min(SPIN_LIMIT);
@@ -119,9 +118,9 @@ impl Backoff {
         self.step.set(self.step.get() + 1);
     }
 
-    /// Backs off using heavyweight spinning.
+    /// 使用重量級自旋進行退避。
     ///
-    /// This method should be used in blocking loops where parking the thread is not an option.
+    /// 此方法應在無法暫停執行緒的阻塞迴圈中使用。
     #[inline]
     pub fn spin_heavy(&self) {
         if self.step.get() <= SPIN_LIMIT {

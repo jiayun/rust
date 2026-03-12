@@ -1,4 +1,4 @@
-//! Darwin-specific extension traits to [`fs`].
+//! [`fs`] 的 Darwin 特定擴充特徵。
 //!
 //! [`fs`]: crate::fs
 #![stable(feature = "metadata_ext", since = "1.1.0")]
@@ -8,17 +8,15 @@ use crate::sealed::Sealed;
 use crate::sys::{AsInner, AsInnerMut, IntoInner};
 use crate::time::SystemTime;
 
-/// OS-specific extensions to [`fs::Metadata`].
+/// [`fs::Metadata`] 的 OS 特定擴充。
 ///
 /// [`fs::Metadata`]: crate::fs::Metadata
 #[stable(feature = "metadata_ext", since = "1.1.0")]
 pub trait MetadataExt {
-    /// Gain a reference to the underlying `stat` structure which contains
-    /// the raw information returned by the OS.
+    /// 取得底層 `stat` 結構的參照，其中包含作業系統回傳的原始資訊。
     ///
-    /// The contents of the returned `stat` are **not** consistent across
-    /// Unix platforms. The `os::unix::fs::MetadataExt` trait contains the
-    /// cross-Unix abstractions contained within the raw stat.
+    /// 回傳的 `stat` 內容在各 Unix 平台之間**不**保證一致。
+    /// `os::unix::fs::MetadataExt` 特徵包含了原始 stat 中跨 Unix 的抽象。
     #[stable(feature = "metadata_ext", since = "1.1.0")]
     #[deprecated(
         since = "1.8.0",
@@ -155,10 +153,10 @@ impl MetadataExt for Metadata {
     }
 }
 
-/// OS-specific extensions to [`fs::FileTimes`].
+/// [`fs::FileTimes`] 的 OS 特定擴充。
 #[stable(feature = "file_set_times", since = "1.75.0")]
 pub trait FileTimesExt: Sealed {
-    /// Set the creation time of a file.
+    /// 設定檔案的建立時間。
     #[stable(feature = "file_set_times", since = "1.75.0")]
     fn set_created(self, t: SystemTime) -> Self;
 }

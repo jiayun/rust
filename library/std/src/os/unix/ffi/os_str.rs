@@ -7,21 +7,21 @@ use crate::sys::{AsInner, FromInner, IntoInner};
 // Note: this file is currently reused in other `std::os::{platform}::ffi` modules to reduce duplication.
 // Keep this in mind when applying changes to this file that only apply to `unix`.
 
-/// Platform-specific extensions to [`OsString`].
+/// [`OsString`] 的平台特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此特徵是密封的：它不能在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait OsStringExt: Sealed {
-    /// Creates an [`OsString`] from a byte vector.
+    /// 從位元組向量建立 [`OsString`]。
     ///
-    /// See the module documentation for an example.
+    /// 請參閱模組說明文件中的範例。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn from_vec(vec: Vec<u8>) -> Self;
 
-    /// Yields the underlying byte vector of this [`OsString`].
+    /// 產出此 [`OsString`] 的底層位元組向量。
     ///
-    /// See the module documentation for an example.
+    /// 請參閱模組說明文件中的範例。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn into_vec(self) -> Vec<u8>;
 }
@@ -38,21 +38,21 @@ impl OsStringExt for OsString {
     }
 }
 
-/// Platform-specific extensions to [`OsStr`].
+/// [`OsStr`] 的平台特定擴充。
 ///
-/// This trait is sealed: it cannot be implemented outside the standard library.
-/// This is so that future additional methods are not breaking changes.
+/// 此特徵是密封的：它不能在標準函式庫之外實作。
+/// 這樣做是為了確保未來新增的方法不會造成破壞性變更。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait OsStrExt: Sealed {
     #[stable(feature = "rust1", since = "1.0.0")]
-    /// Creates an [`OsStr`] from a byte slice.
+    /// 從位元組切片建立 [`OsStr`]。
     ///
-    /// See the module documentation for an example.
+    /// 請參閱模組說明文件中的範例。
     fn from_bytes(slice: &[u8]) -> &Self;
 
-    /// Gets the underlying byte view of the [`OsStr`] slice.
+    /// 取得此 [`OsStr`] 切片的底層位元組檢視。
     ///
-    /// See the module documentation for an example.
+    /// 請參閱模組說明文件中的範例。
     #[stable(feature = "rust1", since = "1.0.0")]
     fn as_bytes(&self) -> &[u8];
 }

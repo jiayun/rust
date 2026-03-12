@@ -14,10 +14,10 @@ local_pointer! {
     static CURRENT;
 }
 
-/// Persistent storage for the thread ID.
+/// 執行緒 ID 的持久儲存。
 ///
-/// We store the thread ID so that it never gets destroyed during the lifetime
-/// of a thread, either using `#[thread_local]` or multiple `local_pointer!`s.
+/// 我們儲存執行緒 ID 使其在執行緒的生命週期內永不被銷毀，
+/// 可使用 `#[thread_local]` 或多個 `local_pointer!`。
 pub(super) mod id {
     use super::*;
 
@@ -116,8 +116,8 @@ pub(super) mod id {
     }
 }
 
-/// Tries to set the thread handle for the current thread. Fails if a handle was
-/// already set or if the thread ID of `thread` would change an already-set ID.
+/// 嘗試為當前執行緒設定執行緒句柄。若句柄已設定，或 `thread` 的執行緒 ID
+/// 會改變已設定的 ID，則失敗。
 pub(super) fn set_current(thread: Thread) -> Result<(), Thread> {
     if CURRENT.get() != NONE {
         return Err(thread);
@@ -136,13 +136,13 @@ pub(super) fn set_current(thread: Thread) -> Result<(), Thread> {
     Ok(())
 }
 
-/// Gets the unique identifier of the thread which invokes it.
+/// 取得呼叫此函式的執行緒的唯一識別碼。
 ///
-/// Calling this function may be more efficient than accessing the current
-/// thread id through the current thread handle. i.e. `thread::current().id()`.
+/// 呼叫此函式可能比透過當前執行緒句柄存取執行緒 ID 更有效率，
+/// 即 `thread::current().id()`。
 ///
-/// This function will always succeed, will always return the same value for
-/// one thread and is guaranteed not to call the global allocator.
+/// 此函式永遠會成功，對同一執行緒永遠回傳相同的值，
+/// 且保證不會呼叫全域分配器。
 ///
 /// # Examples
 ///
@@ -174,19 +174,16 @@ pub fn current_id() -> ThreadId {
     id::get_or_init()
 }
 
-/// Gets the OS thread ID of the thread that invokes it, if available. If not, return the Rust
-/// thread ID.
+/// 取得呼叫此函式的執行緒的作業系統執行緒 ID（若可取得）。若無法取得，則回傳 Rust 執行緒 ID。
 ///
-/// We use a `u64` to all possible platform IDs without excess `cfg`; most use `int`, some use a
-/// pointer, and Apple uses `uint64_t`. This is a "best effort" approach for diagnostics and is
-/// allowed to fall back to a non-OS ID (such as the Rust thread ID) or a non-unique ID (such as a
-/// PID) if the thread ID cannot be retrieved.
+/// 我們使用 `u64` 來涵蓋所有可能的平台 ID，無需過多的 `cfg`；大多數平台使用 `int`，
+/// 部分使用指標，Apple 使用 `uint64_t`。這是一種針對診斷目的的「盡力而為」方式，
+/// 若無法取得執行緒 ID，則允許退而使用非 OS ID（如 Rust 執行緒 ID）或非唯一 ID（如 PID）。
 pub(crate) fn current_os_id() -> u64 {
     imp::current_os_id().unwrap_or_else(|| current_id().as_u64().get())
 }
 
-/// Gets a reference to the handle of the thread that invokes it, if the handle
-/// has been initialized.
+/// 取得呼叫此函式的執行緒句柄的參考（若句柄已初始化）。
 fn try_with_current<F, R>(f: F) -> R
 where
     F: FnOnce(Option<&Thread>) -> R,
@@ -205,10 +202,9 @@ where
     }
 }
 
-/// Run a function with the current thread's name.
+/// 以當前執行緒的名稱執行一個函式。
 ///
-/// Modulo thread local accesses, this function is safe to call from signal
-/// handlers and in similar circumstances where allocations are not possible.
+/// 除執行緒本地存取外，此函式可以安全地從訊號處理器及類似無法進行記憶體分配的情境中呼叫。
 pub(crate) fn with_current_name<F, R>(f: F) -> R
 where
     F: FnOnce(Option<&str>) -> R,
@@ -235,9 +231,8 @@ where
     })
 }
 
-/// Gets a handle to the thread that invokes it. If the handle stored in thread-
-/// local storage was already destroyed, this creates a new unnamed temporary
-/// handle to allow thread parking in nearly all situations.
+/// 取得呼叫此函式的執行緒的句柄。若儲存在執行緒本地儲存中的句柄已被銷毀，
+/// 則建立一個新的無名臨時句柄，以允許在幾乎所有情況下進行執行緒停放。
 pub(crate) fn current_or_unnamed() -> Thread {
     let current = CURRENT.get();
     if current > DESTROYED {
@@ -252,11 +247,11 @@ pub(crate) fn current_or_unnamed() -> Thread {
     }
 }
 
-/// Gets a handle to the thread that invokes it.
+/// 取得呼叫此函式的執行緒的句柄。
 ///
 /// # Examples
 ///
-/// Getting a handle to the current thread with `thread::current()`:
+/// 使用 `thread::current()` 取得當前執行緒的句柄：
 ///
 /// ```
 /// use std::thread;
@@ -319,8 +314,7 @@ fn init_current(current: *mut ()) -> Thread {
     }
 }
 
-/// This should be run in [`crate::rt::thread_cleanup`] to reset the thread
-/// handle.
+/// 此函式應在 [`crate::rt::thread_cleanup`] 中執行以重置執行緒句柄。
 pub(crate) fn drop_current() {
     let current = CURRENT.get();
     if current > DESTROYED {

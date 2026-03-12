@@ -1,4 +1,4 @@
-//! Unbounded channel implemented as a linked list.
+//! 以鏈結串列實作的無界通道。
 
 use super::context::Context;
 use super::error::*;
@@ -31,17 +31,17 @@ const SHIFT: usize = 1;
 // * If set in tail, indicates that the channel is disconnected.
 const MARK_BIT: usize = 1;
 
-/// A slot in a block.
+/// 區塊中的一個插槽。
 struct Slot<T> {
-    /// The message.
+    /// 訊息。
     msg: UnsafeCell<MaybeUninit<T>>,
 
-    /// The state of the slot.
+    /// 插槽的狀態。
     state: Atomic<usize>,
 }
 
 impl<T> Slot<T> {
-    /// Waits until a message is written into the slot.
+    /// 等待直到訊息被寫入插槽。
     fn wait_write(&self) {
         let backoff = Backoff::new();
         while self.state.load(Ordering::Acquire) & WRITE == 0 {
@@ -50,19 +50,19 @@ impl<T> Slot<T> {
     }
 }
 
-/// A block in a linked list.
+/// 鏈結串列中的一個區塊。
 ///
-/// Each block in the list can hold up to `BLOCK_CAP` messages.
+/// 串列中的每個區塊最多可容納 `BLOCK_CAP` 個訊息。
 struct Block<T> {
-    /// The next block in the linked list.
+    /// 鏈結串列中的下一個區塊。
     next: Atomic<*mut Block<T>>,
 
-    /// Slots for messages.
+    /// 存放訊息的插槽。
     slots: [Slot<T>; BLOCK_CAP],
 }
 
 impl<T> Block<T> {
-    /// Creates an empty block.
+    /// 建立一個空區塊。
     fn new() -> Box<Block<T>> {
         // SAFETY: This is safe because:
         //  [1] `Block::next` (Atomic<*mut _>) may be safely zero initialized.
@@ -73,7 +73,7 @@ impl<T> Block<T> {
         unsafe { Box::new_zeroed().assume_init() }
     }
 
-    /// Waits until the next pointer is set.
+    /// 等待直到 next 指標被設定。
     fn wait_next(&self) -> *mut Block<T> {
         let backoff = Backoff::new();
         loop {
@@ -85,7 +85,7 @@ impl<T> Block<T> {
         }
     }
 
-    /// Sets the `DESTROY` bit in slots starting from `start` and destroys the block.
+    /// 在從 `start` 開始的插槽中設定 `DESTROY` 位元並銷毀該區塊。
     unsafe fn destroy(this: *mut Block<T>, start: usize) {
         // It is not necessary to set the `DESTROY` bit in the last slot because that slot has
         // begun destruction of the block.
@@ -106,23 +106,23 @@ impl<T> Block<T> {
     }
 }
 
-/// A position in a channel.
+/// 通道中的一個位置。
 #[derive(Debug)]
 struct Position<T> {
-    /// The index in the channel.
+    /// 通道中的索引。
     index: Atomic<usize>,
 
-    /// The block in the linked list.
+    /// 鏈結串列中的區塊。
     block: Atomic<*mut Block<T>>,
 }
 
-/// The token type for the list flavor.
+/// 串列種類的 token 型別。
 #[derive(Debug)]
 pub(crate) struct ListToken {
-    /// The block of slots.
+    /// 插槽所在的區塊。
     block: *const u8,
 
-    /// The offset into the block.
+    /// 在區塊中的偏移量。
     offset: usize,
 }
 
@@ -133,29 +133,28 @@ impl Default for ListToken {
     }
 }
 
-/// Unbounded channel implemented as a linked list.
+/// 以鏈結串列實作的無界通道。
 ///
-/// Each message sent into the channel is assigned a sequence number, i.e. an index. Indices are
-/// represented as numbers of type `usize` and wrap on overflow.
+/// 傳送到通道的每個訊息都會被分配一個序號，即索引。索引以 `usize` 型別的數字表示，
+/// 溢位時會回繞。
 ///
-/// Consecutive messages are grouped into blocks in order to put less pressure on the allocator and
-/// improve cache efficiency.
+/// 連續的訊息被分組到區塊中，以減少對分配器的壓力並提升快取效率。
 pub(crate) struct Channel<T> {
-    /// The head of the channel.
+    /// 通道的頭部。
     head: CachePadded<Position<T>>,
 
-    /// The tail of the channel.
+    /// 通道的尾部。
     tail: CachePadded<Position<T>>,
 
-    /// Receivers waiting while the channel is empty and not disconnected.
+    /// 當通道為空且未斷開連線時等待的接收者。
     receivers: SyncWaker,
 
-    /// Indicates that dropping a `Channel<T>` may drop messages of type `T`.
+    /// 表示丟棄 `Channel<T>` 可能會丟棄型別 `T` 的訊息。
     _marker: PhantomData<T>,
 }
 
 impl<T> Channel<T> {
-    /// Creates a new unbounded channel.
+    /// 建立一個新的無界通道。
     pub(crate) fn new() -> Self {
         Channel {
             head: CachePadded::new(Position {
@@ -171,7 +170,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Attempts to reserve a slot for sending a message.
+    /// 嘗試為傳送訊息預留一個插槽。
     fn start_send(&self, token: &mut Token) -> bool {
         let backoff = Backoff::new();
         let mut tail = self.tail.index.load(Ordering::Acquire);
@@ -259,7 +258,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Writes a message into the channel.
+    /// 將訊息寫入通道。
     pub(crate) unsafe fn write(&self, token: &mut Token, msg: T) -> Result<(), T> {
         // If there is no slot, the channel is disconnected.
         if token.list.block.is_null() {
@@ -280,7 +279,7 @@ impl<T> Channel<T> {
         Ok(())
     }
 
-    /// Attempts to reserve a slot for receiving a message.
+    /// 嘗試為接收訊息預留一個插槽。
     fn start_recv(&self, token: &mut Token) -> bool {
         let backoff = Backoff::new();
         let mut head = self.head.index.load(Ordering::Acquire);
@@ -365,7 +364,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Reads a message from the channel.
+    /// 從通道讀取訊息。
     pub(crate) unsafe fn read(&self, token: &mut Token) -> Result<T, ()> {
         if token.list.block.is_null() {
             // The channel is disconnected.
@@ -392,7 +391,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Attempts to send a message into the channel.
+    /// 嘗試向通道傳送訊息。
     pub(crate) fn try_send(&self, msg: T) -> Result<(), TrySendError<T>> {
         self.send(msg, None).map_err(|err| match err {
             SendTimeoutError::Disconnected(msg) => TrySendError::Disconnected(msg),
@@ -400,7 +399,7 @@ impl<T> Channel<T> {
         })
     }
 
-    /// Sends a message into the channel.
+    /// 向通道傳送訊息。
     pub(crate) fn send(
         &self,
         msg: T,
@@ -411,7 +410,7 @@ impl<T> Channel<T> {
         unsafe { self.write(token, msg).map_err(SendTimeoutError::Disconnected) }
     }
 
-    /// Attempts to receive a message without blocking.
+    /// 嘗試在不阻塞的情況下接收訊息。
     pub(crate) fn try_recv(&self) -> Result<T, TryRecvError> {
         let token = &mut Token::default();
 
@@ -422,7 +421,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Receives a message from the channel.
+    /// 從通道接收訊息。
     pub(crate) fn recv(&self, deadline: Option<Instant>) -> Result<T, RecvTimeoutError> {
         let token = &mut Token::default();
         loop {
@@ -465,7 +464,7 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Returns the current number of messages inside the channel.
+    /// 回傳通道中當前的訊息數量。
     pub(crate) fn len(&self) -> usize {
         loop {
             // Load the tail index, then load the head index.
@@ -501,14 +500,14 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Returns the capacity of the channel.
+    /// 回傳通道的容量。
     pub(crate) fn capacity(&self) -> Option<usize> {
         None
     }
 
-    /// Disconnects senders and wakes up all blocked receivers.
+    /// 斷開傳送者的連線並喚醒所有被阻塞的接收者。
     ///
-    /// Returns `true` if this call disconnected the channel.
+    /// 若此次呼叫斷開了通道連線，則回傳 `true`。
     pub(crate) fn disconnect_senders(&self) -> bool {
         let tail = self.tail.index.fetch_or(MARK_BIT, Ordering::SeqCst);
 
@@ -520,9 +519,9 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Disconnects receivers.
+    /// 斷開接收者的連線。
     ///
-    /// Returns `true` if this call disconnected the channel.
+    /// 若此次呼叫斷開了通道連線，則回傳 `true`。
     pub(crate) fn disconnect_receivers(&self) -> bool {
         let tail = self.tail.index.fetch_or(MARK_BIT, Ordering::SeqCst);
 
@@ -536,9 +535,9 @@ impl<T> Channel<T> {
         }
     }
 
-    /// Discards all messages.
+    /// 丟棄所有訊息。
     ///
-    /// This method should only be called when all receivers are dropped.
+    /// 此方法只應在所有接收者都被丟棄時呼叫。
     fn discard_all_messages(&self) {
         let backoff = Backoff::new();
         let mut tail = self.tail.index.load(Ordering::Acquire);
@@ -611,19 +610,19 @@ impl<T> Channel<T> {
         self.head.index.store(head, Ordering::Release);
     }
 
-    /// Returns `true` if the channel is disconnected.
+    /// 若通道已斷開連線，則回傳 `true`。
     pub(crate) fn is_disconnected(&self) -> bool {
         self.tail.index.load(Ordering::SeqCst) & MARK_BIT != 0
     }
 
-    /// Returns `true` if the channel is empty.
+    /// 若通道為空，則回傳 `true`。
     pub(crate) fn is_empty(&self) -> bool {
         let head = self.head.index.load(Ordering::SeqCst);
         let tail = self.tail.index.load(Ordering::SeqCst);
         head >> SHIFT == tail >> SHIFT
     }
 
-    /// Returns `true` if the channel is full.
+    /// 若通道已滿，則回傳 `true`。
     pub(crate) fn is_full(&self) -> bool {
         false
     }

@@ -1,4 +1,4 @@
-//! The inner logic for thread spawning and joining.
+//! 執行緒生成與等待的內部邏輯。
 
 use super::current::set_current;
 use super::id::ThreadId;
@@ -140,18 +140,15 @@ where
     })
 }
 
-/// The data passed to the spawned thread for thread initialization. Any thread
-/// implementation should start a new thread by calling .init() on this before
-/// doing anything else to ensure the current thread is properly initialized and
-/// the global allocator works.
+/// 傳遞給生成執行緒用於執行緒初始化的資料。任何執行緒實作都應在執行其他操作之前，
+/// 先在此上呼叫 .init()，以確保當前執行緒已正確初始化且全域分配器可以運作。
 pub(crate) struct ThreadInit {
     pub handle: Thread,
     pub rust_start: Box<dyn FnOnce() + Send>,
 }
 
 impl ThreadInit {
-    /// Initialize the 'current thread' mechanism on this thread, returning the
-    /// Rust entry point.
+    /// 在此執行緒上初始化「當前執行緒」機制，並回傳 Rust 進入點。
     pub fn init(self: Box<Self>) -> Box<dyn FnOnce() + Send> {
         // Set the current thread before any (de)allocations on the global allocator occur,
         // so that it may call std::thread::current() in its implementation. This is also
@@ -221,7 +218,7 @@ impl<'scope, T> Drop for Packet<'scope, T> {
     }
 }
 
-/// Inner representation for JoinHandle
+/// JoinHandle 的內部表示
 pub(super) struct JoinInner<'scope, T> {
     native: imp::Thread,
     thread: Thread,

@@ -274,17 +274,17 @@ fn connect_impl(address: ServerAddress, blocking: bool) -> Result<Connection, Er
     }
 }
 
-/// Connects to a Xous server represented by the specified `address`.
+/// 連線到由指定 `address` 表示的 Xous 伺服器。
 ///
-/// The current thread will block until the server is available. Returns
-/// an error if the server cannot accept any more connections.
+/// 當前執行緒將阻塞，直到伺服器可用為止。若伺服器無法接受更多連線，
+/// 則回傳錯誤。
 pub(crate) fn connect(address: ServerAddress) -> Result<Connection, Error> {
     connect_impl(address, true)
 }
 
-/// Attempts to connect to a Xous server represented by the specified `address`.
+/// 嘗試連線到由指定 `address` 表示的 Xous 伺服器。
 ///
-/// If the server does not exist then None is returned.
+/// 若伺服器不存在，則回傳 None。
 pub(crate) fn try_connect(address: ServerAddress) -> Result<Option<Connection>, Error> {
     match connect_impl(address, false) {
         Ok(conn) => Ok(Some(conn)),
@@ -293,7 +293,7 @@ pub(crate) fn try_connect(address: ServerAddress) -> Result<Option<Connection>, 
     }
 }
 
-/// Terminates the current process and returns the specified code to the parent process.
+/// 終止當前行程，並將指定的代碼回傳給父行程。
 pub(crate) fn exit(return_code: u32) -> ! {
     let a0 = Syscall::TerminateProcess as usize;
     let a1 = return_code as usize;
@@ -320,9 +320,8 @@ pub(crate) fn exit(return_code: u32) -> ! {
     unreachable!();
 }
 
-/// Suspends the current thread and allow another thread to run. This thread may
-/// continue executing again immediately if there are no other threads available
-/// to run on the system.
+/// 暫停當前執行緒，並允許另一個執行緒執行。若系統中沒有其他可執行的執行緒，
+/// 此執行緒可能會立即繼續執行。
 pub(crate) fn do_yield() {
     let a0 = Syscall::Yield as usize;
     let a1 = 0;
@@ -348,17 +347,15 @@ pub(crate) fn do_yield() {
     };
 }
 
-/// Allocates memory from the system.
+/// 從系統分配記憶體。
 ///
-/// An optional physical and/or virtual address may be specified in order to
-/// ensure memory is allocated at specific offsets, otherwise the kernel will
-/// select an address.
+/// 可選擇性地指定實體位址和/或虛擬位址，以確保記憶體分配在特定的偏移量上，
+/// 否則核心將自行選擇位址。
 ///
 /// # Safety
 ///
-/// This function is safe unless a virtual address is specified. In that case,
-/// the kernel will return an alias to the existing range. This violates Rust's
-/// pointer uniqueness guarantee.
+/// 此函式在未指定虛擬位址時是安全的。若指定了虛擬位址，核心將回傳現有範圍的別名，
+/// 這違反了 Rust 的指標唯一性保證。
 pub(crate) unsafe fn map_memory<T>(
     phys: Option<core::ptr::NonNull<T>>,
     virt: Option<core::ptr::NonNull<T>>,
@@ -402,10 +399,9 @@ pub(crate) unsafe fn map_memory<T>(
     }
 }
 
-/// Destroys the given memory, returning it to the compiler.
+/// 銷毀給定的記憶體，將其歸還給編譯器。
 ///
-/// Safety: The memory pointed to by `range` should not be used after this
-/// function returns, even if this function returns Err().
+/// Safety：即使此函式回傳 Err()，`range` 所指向的記憶體在此函式回傳後也不應再使用。
 pub(crate) unsafe fn unmap_memory<T>(range: *mut [T]) -> Result<(), Error> {
     let mut a0 = Syscall::UnmapMemory as usize;
     let mut a1 = range.as_mut_ptr() as usize;
@@ -441,14 +437,13 @@ pub(crate) unsafe fn unmap_memory<T>(range: *mut [T]) -> Result<(), Error> {
     }
 }
 
-/// Adjusts the memory flags for the given range.
+/// 調整給定範圍的記憶體旗標。
 ///
-/// This can be used to remove flags from a given region in order to harden
-/// memory access. Note that flags may only be removed and may never be added.
+/// 可用於移除給定區域的旗標，以強化記憶體存取安全性。注意：旗標只能被移除，
+/// 不能被新增。
 ///
-/// Safety: The memory pointed to by `range` may become inaccessible or have its
-/// mutability removed. It is up to the caller to ensure that the flags specified
-/// by `new_flags` are upheld, otherwise the program will crash.
+/// Safety：`range` 所指向的記憶體可能變得無法存取，或其可變性被移除。
+/// 呼叫者必須確保 `new_flags` 所指定的旗標得到遵守，否則程式將崩潰。
 pub(crate) unsafe fn update_memory_flags<T>(
     range: *mut [T],
     new_flags: MemoryFlags,
@@ -487,7 +482,7 @@ pub(crate) unsafe fn update_memory_flags<T>(
     }
 }
 
-/// Creates a thread with a given stack and up to four arguments.
+/// 以給定的堆疊和最多四個參數建立一個執行緒。
 pub(crate) fn create_thread(
     start: *mut usize,
     stack: *mut [u8],
@@ -530,7 +525,7 @@ pub(crate) fn create_thread(
     }
 }
 
-/// Waits for the given thread to terminate and returns the exit code from that thread.
+/// 等待給定的執行緒終止，並回傳該執行緒的退出代碼。
 pub(crate) fn join_thread(thread_id: ThreadId) -> Result<usize, Error> {
     let mut a0 = Syscall::JoinThread as usize;
     let mut a1 = thread_id.into();
@@ -570,7 +565,7 @@ pub(crate) fn join_thread(thread_id: ThreadId) -> Result<usize, Error> {
     }
 }
 
-/// Gets the current thread's ID.
+/// 取得當前執行緒的 ID。
 pub(crate) fn thread_id() -> Result<ThreadId, Error> {
     let mut a0 = Syscall::GetThreadId as usize;
     let mut a1 = 0;
@@ -606,14 +601,11 @@ pub(crate) fn thread_id() -> Result<ThreadId, Error> {
     }
 }
 
-/// Adjusts the given `knob` limit to match the new value `new`. The current value must
-/// match the `current` in order for this to take effect.
+/// 調整給定的 `knob` 限制以匹配新值 `new`。當前值必須與 `current` 相符，此操作才會生效。
 ///
-/// The new value is returned as a result of this call. If the call fails, then the old
-/// value is returned. In either case, this function returns successfully.
+/// 新值將作為此呼叫的結果回傳。若呼叫失敗，則回傳舊值。無論哪種情況，此函式都會成功回傳。
 ///
-/// An error is generated if the `knob` is not a valid limit, or if the call
-/// would not succeed.
+/// 若 `knob` 不是有效的限制，或呼叫無法成功，則會產生錯誤。
 pub(crate) fn adjust_limit(knob: Limits, current: usize, new: usize) -> Result<usize, Error> {
     let mut a0 = Syscall::AdjustProcessLimit as usize;
     let mut a1 = knob as usize;

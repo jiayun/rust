@@ -1,4 +1,4 @@
-//! Thread-local channel context.
+//! 執行緒本地通道上下文。
 
 use super::select::Selected;
 use super::waker::current_thread_id;
@@ -9,37 +9,37 @@ use crate::sync::atomic::{Atomic, AtomicPtr, AtomicUsize, Ordering};
 use crate::thread::{self, Thread};
 use crate::time::Instant;
 
-/// Thread-local context.
+/// 執行緒本地上下文。
 #[derive(Debug, Clone)]
 pub struct Context {
     inner: Arc<Inner>,
 }
 
-/// Inner representation of `Context`.
+/// `Context` 的內部表示。
 #[derive(Debug)]
 struct Inner {
-    /// Selected operation.
+    /// 已選擇的操作。
     select: Atomic<usize>,
 
-    /// A slot into which another thread may store a pointer to its `Packet`.
+    /// 另一個執行緒可以將其 `Packet` 指標存入的插槽。
     packet: Atomic<*mut ()>,
 
-    /// Thread handle.
+    /// 執行緒句柄。
     thread: Thread,
 
-    /// Thread id.
+    /// 執行緒 ID。
     thread_id: usize,
 }
 
 impl Context {
-    /// Creates a new context for the duration of the closure.
+    /// 為閉包的持續時間建立一個新的上下文。
     #[inline]
     pub fn with<F, R>(f: F) -> R
     where
         F: FnOnce(&Context) -> R,
     {
         thread_local! {
-            /// Cached thread-local context.
+            /// 已快取的執行緒本地上下文。
             static CONTEXT: Cell<Option<Context>> = Cell::new(Some(Context::new()));
         }
 
@@ -62,7 +62,7 @@ impl Context {
             .unwrap_or_else(|_| f(&Context::new()))
     }
 
-    /// Creates a new `Context`.
+    /// 建立一個新的 `Context`。
     #[cold]
     fn new() -> Context {
         Context {
@@ -75,16 +75,16 @@ impl Context {
         }
     }
 
-    /// Resets `select` and `packet`.
+    /// 重置 `select` 和 `packet`。
     #[inline]
     fn reset(&self) {
         self.inner.select.store(Selected::Waiting.into(), Ordering::Release);
         self.inner.packet.store(ptr::null_mut(), Ordering::Release);
     }
 
-    /// Attempts to select an operation.
+    /// 嘗試選擇一個操作。
     ///
-    /// On failure, the previously selected operation is returned.
+    /// 若失敗，則回傳先前選擇的操作。
     #[inline]
     pub fn try_select(&self, select: Selected) -> Result<(), Selected> {
         self.inner
@@ -99,9 +99,9 @@ impl Context {
             .map_err(|e| e.into())
     }
 
-    /// Stores a packet.
+    /// 儲存封包。
     ///
-    /// This method must be called after `try_select` succeeds and there is a packet to provide.
+    /// 此方法必須在 `try_select` 成功且有封包需要提供時呼叫。
     #[inline]
     pub fn store_packet(&self, packet: *mut ()) {
         if !packet.is_null() {
@@ -109,12 +109,12 @@ impl Context {
         }
     }
 
-    /// Waits until an operation is selected and returns it.
+    /// 等待直到某個操作被選擇並回傳它。
     ///
-    /// If the deadline is reached, `Selected::Aborted` will be selected.
+    /// 若到達截止時間，將選擇 `Selected::Aborted`。
     ///
-    /// # Safety
-    /// This may only be called from the thread this `Context` belongs to.
+    /// # 安全性
+    /// 只能從此 `Context` 所屬的執行緒呼叫。
     #[inline]
     pub unsafe fn wait_until(&self, deadline: Option<Instant>) -> Selected {
         loop {
@@ -145,13 +145,13 @@ impl Context {
         }
     }
 
-    /// Unparks the thread this context belongs to.
+    /// 喚起此上下文所屬的執行緒。
     #[inline]
     pub fn unpark(&self) {
         self.inner.thread.unpark();
     }
 
-    /// Returns the id of the thread this context belongs to.
+    /// 回傳此上下文所屬執行緒的 ID。
     #[inline]
     pub fn thread_id(&self) -> usize {
         self.inner.thread_id

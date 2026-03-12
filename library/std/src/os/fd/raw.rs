@@ -1,4 +1,4 @@
-//! Raw Unix-like file descriptors.
+//! 原始 Unix 類檔案描述符。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -25,7 +25,7 @@ use crate::os::wasi::io::OwnedFd;
 #[cfg(not(target_os = "trusty"))]
 use crate::sys::{AsInner, FromInner, IntoInner};
 
-/// Raw file descriptors.
+/// 原始檔案描述符。
 #[stable(feature = "rust1", since = "1.0.0")]
 #[cfg(all(not(target_os = "hermit"), not(target_os = "motor")))]
 pub type RawFd = raw::c_int;
@@ -33,25 +33,22 @@ pub type RawFd = raw::c_int;
 #[cfg(any(target_os = "hermit", target_os = "motor"))]
 pub type RawFd = i32;
 
-/// A trait to extract the raw file descriptor from an underlying object.
+/// 從底層物件提取原始檔案描述符的特徵。
 ///
-/// This is only available on unix and WASI platforms and must be imported in
-/// order to call the method. Windows platforms have a corresponding
-/// `AsRawHandle` and `AsRawSocket` set of traits.
+/// 此特徵僅在 unix 和 WASI 平台上可用，必須先引入才能呼叫其方法。
+/// Windows 平台有對應的 `AsRawHandle` 和 `AsRawSocket` 特徵集。
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait AsRawFd {
-    /// Extracts the raw file descriptor.
+    /// 提取原始檔案描述符。
     ///
-    /// This function is typically used to **borrow** an owned file descriptor.
-    /// When used in this way, this method does **not** pass ownership of the
-    /// raw file descriptor to the caller, and the file descriptor is only
-    /// guaranteed to be valid while the original object has not yet been
-    /// destroyed.
+    /// 此函式通常用於**借用**一個擁有的檔案描述符。
+    /// 以此方式使用時，此方法**不會**將原始檔案描述符的所有權轉移給呼叫者，
+    /// 且檔案描述符僅在原始物件尚未被銷毀時才保證有效。
     ///
-    /// However, borrowing is not strictly required. See [`AsFd::as_fd`]
-    /// for an API which strictly borrows a file descriptor.
+    /// 不過，借用並非嚴格必要。請參閱 [`AsFd::as_fd`][AsFd::as_fd]
+    /// 以了解嚴格借用檔案描述符的 API。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -69,30 +66,25 @@ pub trait AsRawFd {
     fn as_raw_fd(&self) -> RawFd;
 }
 
-/// A trait to express the ability to construct an object from a raw file
-/// descriptor.
+/// 表達從原始檔案描述符構造物件能力的特徵。
 #[stable(feature = "from_raw_os", since = "1.1.0")]
 pub trait FromRawFd {
-    /// Constructs a new instance of `Self` from the given raw file
-    /// descriptor.
+    /// 從給定的原始檔案描述符構造 `Self` 的新實例。
     ///
-    /// This function is typically used to **consume ownership** of the
-    /// specified file descriptor. When used in this way, the returned object
-    /// will take responsibility for closing it when the object goes out of
-    /// scope.
+    /// 此函式通常用於**消耗**指定檔案描述符的所有權。
+    /// 以此方式使用時，回傳的物件將負責在其離開作用域時關閉該描述符。
     ///
-    /// However, consuming ownership is not strictly required. Use a
-    /// [`From<OwnedFd>::from`] implementation for an API which strictly
-    /// consumes ownership.
+    /// 不過，消耗所有權並非嚴格必要。請使用 [`From<OwnedFd>::from`][From<OwnedFd>::from]
+    /// 實作以取得嚴格消耗所有權的 API。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The `fd` passed in must be an [owned file descriptor][io-safety];
-    /// in particular, it must be open.
+    /// 傳入的 `fd` 必須是[擁有的檔案描述符][io-safety]；
+    /// 特別地，它必須是已開啟的。
     ///
     /// [io-safety]: io#io-safety
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -113,21 +105,19 @@ pub trait FromRawFd {
     unsafe fn from_raw_fd(fd: RawFd) -> Self;
 }
 
-/// A trait to express the ability to consume an object and acquire ownership of
-/// its raw file descriptor.
+/// 表達消耗物件並取得其原始檔案描述符所有權能力的特徵。
 #[stable(feature = "into_raw_os", since = "1.4.0")]
 pub trait IntoRawFd {
-    /// Consumes this object, returning the raw underlying file descriptor.
+    /// 消耗此物件，回傳底層的原始檔案描述符。
     ///
-    /// This function is typically used to **transfer ownership** of the underlying
-    /// file descriptor to the caller. When used in this way, callers are then the unique
-    /// owners of the file descriptor and must close it once it's no longer needed.
+    /// 此函式通常用於將底層檔案描述符的**所有權轉移**給呼叫者。
+    /// 以此方式使用時，呼叫者將成為該檔案描述符的唯一擁有者，
+    /// 並必須在不再需要時將其關閉。
     ///
-    /// However, transferring ownership is not strictly required. Use a
-    /// [`Into<OwnedFd>::into`] implementation for an API which strictly
-    /// transfers ownership.
+    /// 不過，轉移所有權並非嚴格必要。請使用 [`Into<OwnedFd>::into`][Into<OwnedFd>::into]
+    /// 實作以取得嚴格轉移所有權的 API。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs::File;
@@ -242,7 +232,7 @@ impl<'a> AsRawFd for io::StderrLock<'a> {
     }
 }
 
-/// This impl allows implementing traits that require `AsRawFd` on Arc.
+/// 此實作允許在 Arc 上實作需要 `AsRawFd` 的特徵。
 /// ```
 /// # #[cfg(any(unix, target_os = "wasi"))] mod group_cfg {
 /// # #[cfg(target_os = "wasi")]

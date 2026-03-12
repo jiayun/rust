@@ -1,49 +1,42 @@
-//! SGX-specific extensions to general I/O primitives
+//! SGX 特定的通用 I/O 原語擴充功能
 //!
-//! SGX file descriptors behave differently from Unix file descriptors. See the
-//! description of [`TryIntoRawFd`] for more details.
+//! SGX 檔案描述符的行為與 Unix 檔案描述符不同。詳情請參閱
+//! [`TryIntoRawFd`][TryIntoRawFd] 的說明。
 #![unstable(feature = "sgx_platform", issue = "56975")]
 
 use crate::net;
 pub use crate::sys::abi::usercalls::raw::Fd as RawFd;
 use crate::sys::{self, AsInner, FromInner, IntoInner, TryIntoInner};
 
-/// A trait to extract the raw SGX file descriptor from an underlying
-/// object.
+/// 從底層物件提取原始 SGX 檔案描述符的特徵。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub trait AsRawFd {
-    /// Extracts the raw file descriptor.
+    /// 提取原始檔案描述符。
     ///
-    /// This method does **not** pass ownership of the raw file descriptor
-    /// to the caller. The descriptor is only guaranteed to be valid while
-    /// the original object has not yet been destroyed.
+    /// 此方法**不會**將原始檔案描述符的所有權傳遞給呼叫者。
+    /// 描述符僅在原始物件尚未被銷毀時才保證有效。
     #[unstable(feature = "sgx_platform", issue = "56975")]
     fn as_raw_fd(&self) -> RawFd;
 }
 
-/// A trait to express the ability to construct an object from a raw file
-/// descriptor.
+/// 表達從原始檔案描述符建構物件能力的特徵。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub trait FromRawFd {
-    /// An associated type that contains relevant metadata for `Self`.
+    /// 包含 `Self` 相關元資料的關聯型別。
     type Metadata: Default;
 
-    /// Constructs a new instance of `Self` from the given raw file
-    /// descriptor and metadata.
+    /// 從給定的原始檔案描述符和元資料建構 `Self` 的新實例。
     ///
-    /// This function is typically used to **consume ownership** of the
-    /// specified file descriptor. When used in this way, the returned object
-    /// will take responsibility for closing it when the object goes out of
-    /// scope.
+    /// 此函式通常用於**消耗**指定檔案描述符的所有權。以這種方式使用時，
+    /// 回傳的物件將負責在其超出作用域時關閉它。
     ///
-    /// However, consuming ownership is not strictly required. Use a
-    /// [`From<OwnedFd>::from`] implementation for an API which strictly
-    /// consumes ownership.
+    /// 然而，消耗所有權並非嚴格要求。若需要嚴格消耗所有權的 API，
+    /// 請使用 [`From<OwnedFd>::from`] 的實作。
     ///
     /// # Safety
     ///
-    /// The `fd` passed in must be an [owned file descriptor][io-safety];
-    /// in particular, it must be open.
+    /// 傳入的 `fd` 必須是[擁有的檔案描述符][io-safety]；
+    /// 特別是，它必須是開啟的。
     // FIXME: say something about `metadata`.
     ///
     /// [io-safety]: io#io-safety
@@ -51,20 +44,16 @@ pub trait FromRawFd {
     unsafe fn from_raw_fd(fd: RawFd, metadata: Self::Metadata) -> Self;
 }
 
-/// A trait to express the ability to consume an object and acquire ownership of
-/// its raw file descriptor.
+/// 表達消耗物件並取得其原始檔案描述符所有權能力的特徵。
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub trait TryIntoRawFd: Sized {
-    /// Consumes this object, returning the raw underlying file descriptor, if
-    /// this object is not cloned.
+    /// 消耗此物件，若該物件未被複製，則回傳底層的原始檔案描述符。
     ///
-    /// This function **transfers ownership** of the underlying file descriptor
-    /// to the caller. Callers are then the unique owners of the file descriptor
-    /// and must close the descriptor once it's no longer needed.
+    /// 此函式將底層檔案描述符的**所有權轉移**給呼叫者。呼叫者隨後成為
+    /// 該檔案描述符的唯一擁有者，必須在不再需要時關閉該描述符。
     ///
-    /// Unlike other platforms, on SGX, the file descriptor is shared between
-    /// all clones of an object. To avoid race conditions, this function will
-    /// only return `Ok` when called on the final clone.
+    /// 與其他平台不同，在 SGX 上，檔案描述符由物件的所有複製品共享。
+    /// 為避免競態條件，此函式僅在對最後一個複製品呼叫時才回傳 `Ok`。
     #[unstable(feature = "sgx_platform", issue = "56975")]
     fn try_into_raw_fd(self) -> Result<RawFd, Self>;
 }
@@ -83,13 +72,13 @@ impl AsRawFd for net::TcpListener {
     }
 }
 
-/// Metadata for `TcpStream`.
+/// `TcpStream` 的元資料。
 #[derive(Debug, Clone, Default)]
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct TcpStreamMetadata {
-    /// Local address of the TCP stream
+    /// TCP 串流的本地位址
     pub local_addr: Option<String>,
-    /// Peer address of the TCP stream
+    /// TCP 串流的遠端位址
     pub peer_addr: Option<String>,
 }
 
@@ -104,11 +93,11 @@ impl FromRawFd for net::TcpStream {
     }
 }
 
-/// Metadata for `TcpListener`.
+/// `TcpListener` 的元資料。
 #[derive(Debug, Clone, Default)]
 #[unstable(feature = "sgx_platform", issue = "56975")]
 pub struct TcpListenerMetadata {
-    /// Local address of the TCP listener
+    /// TCP 監聽器的本地位址
     pub local_addr: Option<String>,
 }
 

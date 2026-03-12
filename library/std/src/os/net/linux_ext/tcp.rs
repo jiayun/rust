@@ -1,4 +1,4 @@
-//! Linux and Android-specific tcp extensions to primitives in the [`std::net`] module.
+//! [`std::net`] 模組中基本型別的 Linux 和 Android 特定 TCP 擴充。
 //!
 //! [`std::net`]: crate::net
 
@@ -8,21 +8,18 @@ use crate::sys::AsInner;
 use crate::time::Duration;
 use crate::{io, net};
 
-/// Os-specific extensions for [`TcpStream`]
-///
-/// [`TcpStream`]: net::TcpStream
+/// [`TcpStream`][net::TcpStream] 的作業系統特定擴充
 #[stable(feature = "tcp_quickack", since = "1.89.0")]
 pub trait TcpStreamExt: Sealed {
-    /// Enable or disable `TCP_QUICKACK`.
+    /// 啟用或停用 `TCP_QUICKACK`。
     ///
-    /// This flag causes Linux to eagerly send ACKs rather than delaying them.
-    /// Linux may reset this flag after further operations on the socket.
+    /// 此旗標使 Linux 積極地發送 ACK，而不是延遲發送。
+    /// Linux 可能在對 socket 進行進一步操作後重設此旗標。
     ///
-    /// See [`man 7 tcp`](https://man7.org/linux/man-pages/man7/tcp.7.html) and
-    /// [TCP delayed acknowledgement](https://en.wikipedia.org/wiki/TCP_delayed_acknowledgment)
-    /// for more information.
+    /// 如需更多資訊，請參閱 [`man 7 tcp`](https://man7.org/linux/man-pages/man7/tcp.7.html) 和
+    /// [TCP 延遲確認](https://en.wikipedia.org/wiki/TCP_delayed_acknowledgment)。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -38,11 +35,11 @@ pub trait TcpStreamExt: Sealed {
     #[stable(feature = "tcp_quickack", since = "1.89.0")]
     fn set_quickack(&self, quickack: bool) -> io::Result<()>;
 
-    /// Gets the value of the `TCP_QUICKACK` option on this socket.
+    /// 取得此 socket 上 `TCP_QUICKACK` 選項的值。
     ///
-    /// For more information about this option, see [`TcpStreamExt::set_quickack`].
+    /// 如需更多關於此選項的資訊，請參閱 [`TcpStreamExt::set_quickack`][TcpStreamExt::set_quickack]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::net::TcpStream;
@@ -59,19 +56,18 @@ pub trait TcpStreamExt: Sealed {
     #[stable(feature = "tcp_quickack", since = "1.89.0")]
     fn quickack(&self) -> io::Result<bool>;
 
-    /// A socket listener will be awakened solely when data arrives.
+    /// socket 監聽器僅在資料到達時才會被喚醒。
     ///
-    /// The `accept` argument set the maximum delay until the
-    /// data is available to read, reducing the number of short lived
-    /// connections without data to process.
-    /// Contrary to other platforms `SO_ACCEPTFILTER` feature equivalent, there is
-    /// no necessity to set it after the `listen` call.
-    /// Note that the delay is expressed as Duration from user's perspective
-    /// the call rounds it down to the nearest second expressible as a `c_int`.
+    /// `accept` 參數設定資料可讀取前的最大延遲，
+    /// 以減少沒有資料需要處理的短暫連線數量。
+    /// 與其他平台的 `SO_ACCEPTFILTER` 等效功能不同，
+    /// 無需在 `listen` 呼叫之後設定它。
+    /// 注意，延遲從使用者角度以 Duration 表示，
+    /// 呼叫會將其向下捨入至可用 `c_int` 表達的最近秒數。
     ///
-    /// See [`man 7 tcp`](https://man7.org/linux/man-pages/man7/tcp.7.html)
+    /// 請參閱 [`man 7 tcp`](https://man7.org/linux/man-pages/man7/tcp.7.html)
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no run
     /// #![feature(tcp_deferaccept)]
@@ -87,11 +83,11 @@ pub trait TcpStreamExt: Sealed {
     #[cfg(target_os = "linux")]
     fn set_deferaccept(&self, accept: Duration) -> io::Result<()>;
 
-    /// Gets the accept delay value of the `TCP_DEFER_ACCEPT` option.
+    /// 取得 `TCP_DEFER_ACCEPT` 選項的接受延遲值。
     ///
-    /// For more information about this option, see [`TcpStreamExt::set_deferaccept`].
+    /// 如需更多關於此選項的資訊，請參閱 [`TcpStreamExt::set_deferaccept`][TcpStreamExt::set_deferaccept]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(tcp_deferaccept)]

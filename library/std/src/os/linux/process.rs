@@ -1,4 +1,4 @@
-//! Linux-specific extensions to primitives in the [`std::process`] module.
+//! [`std::process`] 模組中基本型別的 Linux 特定擴充。
 //!
 //! [`std::process`]: crate::process
 
@@ -15,13 +15,12 @@ use crate::sys::{fd::FileDesc, linux::pidfd::PidFd as InnerPidFd};
 #[cfg(doc)]
 struct InnerPidFd;
 
-/// This type represents a file descriptor that refers to a process.
+/// 此型別表示指向某個行程的檔案描述符。
 ///
-/// A `PidFd` can be obtained by setting the corresponding option on [`Command`]
-/// with [`create_pidfd`]. Subsequently, the created pidfd can be retrieved
-/// from the [`Child`] by calling [`pidfd`] or [`into_pidfd`].
+/// 可透過在 [`Command`][process::Command] 上使用 [`create_pidfd`][CommandExt::create_pidfd] 設定對應選項來取得 `PidFd`。
+/// 之後，可透過呼叫 [`pidfd`][fn@ChildExt::pidfd] 或 [`into_pidfd`][ChildExt::into_pidfd] 從 [`Child`][process::Child] 中取回建立的 pidfd。
 ///
-/// Example:
+/// 範例：
 /// ```no_run
 /// #![feature(linux_pidfd)]
 /// use std::os::linux::process::{CommandExt, ChildExt};
@@ -38,13 +37,8 @@ struct InnerPidFd;
 ///
 /// // The file descriptor will be closed when `pidfd` is dropped.
 /// ```
-/// Refer to the man page of [`pidfd_open(2)`] for further details.
+/// 如需更多詳細資訊，請參閱 [`pidfd_open(2)`] 的 man 頁面。
 ///
-/// [`Command`]: process::Command
-/// [`create_pidfd`]: CommandExt::create_pidfd
-/// [`Child`]: process::Child
-/// [`pidfd`]: fn@ChildExt::pidfd
-/// [`into_pidfd`]: ChildExt::into_pidfd
 /// [`pidfd_open(2)`]: https://man7.org/linux/man-pages/man2/pidfd_open.2.html
 #[derive(Debug)]
 #[repr(transparent)]
@@ -53,36 +47,28 @@ pub struct PidFd {
 }
 
 impl PidFd {
-    /// Forces the child process to exit.
+    /// 強制子行程退出。
     ///
-    /// Unlike [`Child::kill`] it is possible to attempt to kill
-    /// reaped children since PidFd does not suffer from pid recycling
-    /// races. But doing so will return an Error.
-    ///
-    /// [`Child::kill`]: process::Child::kill
+    /// 與 [`Child::kill`][process::Child::kill] 不同，由於 PidFd 不受 pid 重用競爭問題影響，
+    /// 可以嘗試終止已被回收的子行程。但這樣做將回傳錯誤。
     pub fn kill(&self) -> Result<()> {
         self.inner.kill()
     }
 
-    /// Waits for the child to exit completely, returning the status that it exited with.
+    /// 等待子行程完全退出，回傳其退出狀態。
     ///
-    /// Unlike [`Child::wait`] it does not ensure that the stdin handle is closed.
+    /// 與 [`Child::wait`][process::Child::wait] 不同，此方法不確保 stdin 句柄已關閉。
     ///
-    /// Additionally on kernels prior to 6.15 only the first attempt to
-    /// reap a child will return an ExitStatus, further attempts
-    /// will return an Error.
-    ///
-    /// [`Child::wait`]: process::Child::wait
+    /// 另外，在 6.15 之前的核心上，只有第一次嘗試回收子行程才會回傳 ExitStatus，
+    /// 後續嘗試將回傳錯誤。
     pub fn wait(&self) -> Result<ExitStatus> {
         self.inner.wait().map(FromInner::from_inner)
     }
 
-    /// Attempts to collect the exit status of the child if it has already exited.
+    /// 嘗試收集子行程的退出狀態（若其已退出）。
     ///
-    /// On kernels prior to 6.15, and unlike [`Child::try_wait`], only the first attempt
-    /// to reap a child will return an ExitStatus, further attempts will return an Error.
-    ///
-    /// [`Child::try_wait`]: process::Child::try_wait
+    /// 在 6.15 之前的核心上，與 [`Child::try_wait`][process::Child::try_wait] 不同，
+    /// 只有第一次嘗試回收子行程才會回傳 ExitStatus，後續嘗試將回傳錯誤。
     pub fn try_wait(&self) -> Result<Option<ExitStatus>> {
         Ok(self.inner.try_wait()?.map(FromInner::from_inner))
     }
@@ -144,68 +130,46 @@ impl From<PidFd> for OwnedFd {
     }
 }
 
-/// Os-specific extensions for [`Child`]
-///
-/// [`Child`]: process::Child
+/// [`Child`][process::Child] 的作業系統特定擴充
 pub trait ChildExt: Sealed {
-    /// Obtains a reference to the [`PidFd`] created for this [`Child`], if available.
+    /// 取得為此 [`Child`][process::Child] 建立的 [`PidFd`] 的參考（若可用）。
     ///
-    /// A pidfd will only be available if its creation was requested with
-    /// [`create_pidfd`] when the corresponding [`Command`] was created.
+    /// 只有在建立對應的 [`Command`][process::Command] 時
+    /// 使用 [`create_pidfd`][CommandExt::create_pidfd] 請求建立才會有 pidfd。
     ///
-    /// Even if requested, a pidfd may not be available due to an older
-    /// version of Linux being in use, or if some other error occurred.
-    ///
-    /// [`Command`]: process::Command
-    /// [`create_pidfd`]: CommandExt::create_pidfd
-    /// [`Child`]: process::Child
+    /// 即使有請求，由於使用的 Linux 版本較舊或發生了其他錯誤，pidfd 也可能不可用。
     fn pidfd(&self) -> Result<&PidFd>;
 
-    /// Returns the [`PidFd`] created for this [`Child`], if available.
-    /// Otherwise self is returned.
+    /// 回傳為此 [`Child`][process::Child] 建立的 [`PidFd`]（若可用），
+    /// 否則回傳 self。
     ///
-    /// A pidfd will only be available if its creation was requested with
-    /// [`create_pidfd`] when the corresponding [`Command`] was created.
+    /// 只有在建立對應的 [`Command`][process::Command] 時
+    /// 使用 [`create_pidfd`][CommandExt::create_pidfd] 請求建立才會有 pidfd。
     ///
-    /// Taking ownership of the PidFd consumes the Child to avoid pid reuse
-    /// races. Use [`pidfd`] and [`BorrowedFd::try_clone_to_owned`] if
-    /// you don't want to disassemble the Child yet.
+    /// 取得 PidFd 的所有權會消耗 Child，以避免 pid 重用競爭。
+    /// 若尚不想拆解 Child，請使用 [`pidfd`][ChildExt::pidfd] 和 [`BorrowedFd::try_clone_to_owned`][BorrowedFd::try_clone_to_owned]。
     ///
-    /// Even if requested, a pidfd may not be available due to an older
-    /// version of Linux being in use, or if some other error occurred.
-    ///
-    /// [`Command`]: process::Command
-    /// [`create_pidfd`]: CommandExt::create_pidfd
-    /// [`pidfd`]: ChildExt::pidfd
-    /// [`Child`]: process::Child
+    /// 即使有請求，由於使用的 Linux 版本較舊或發生了其他錯誤，pidfd 也可能不可用。
     fn into_pidfd(self) -> crate::result::Result<PidFd, Self>
     where
         Self: Sized;
 }
 
-/// Os-specific extensions for [`Command`]
-///
-/// [`Command`]: process::Command
+/// [`Command`][process::Command] 的作業系統特定擴充
 pub trait CommandExt: Sealed {
-    /// Sets whether a [`PidFd`](struct@PidFd) should be created for the [`Child`]
-    /// spawned by this [`Command`].
-    /// By default, no pidfd will be created.
+    /// 設定是否應為此 [`Command`][process::Command] 生成的 [`Child`][process::Child]
+    /// 建立 [`PidFd`](struct@PidFd)。
+    /// 預設情況下不會建立 pidfd。
     ///
-    /// The pidfd can be retrieved from the child with [`pidfd`] or [`into_pidfd`].
+    /// 可透過 [`pidfd`][fn@ChildExt::pidfd] 或 [`into_pidfd`][ChildExt::into_pidfd] 從子行程取回 pidfd。
     ///
-    /// A pidfd will only be created if it is possible to do so
-    /// in a guaranteed race-free manner. Otherwise, [`pidfd`] will return an error.
+    /// 只有在能夠以保證無競爭的方式建立時，才會建立 pidfd。
+    /// 否則，[`pidfd`][fn@ChildExt::pidfd] 將回傳錯誤。
     ///
-    /// If a pidfd has been successfully created and not been taken from the `Child`
-    /// then calls to `kill()`, `wait()` and `try_wait()` will use the pidfd
-    /// instead of the pid. This can prevent pid recycling races, e.g.
-    /// those  caused by rogue libraries in the same process prematurely reaping
-    /// zombie children via `waitpid(-1, ...)` calls.
-    ///
-    /// [`Command`]: process::Command
-    /// [`Child`]: process::Child
-    /// [`pidfd`]: fn@ChildExt::pidfd
-    /// [`into_pidfd`]: ChildExt::into_pidfd
+    /// 若 pidfd 已成功建立且尚未從 `Child` 中取出，
+    /// 則對 `kill()`、`wait()` 和 `try_wait()` 的呼叫將使用 pidfd 而非 pid。
+    /// 這可以防止 pid 重用競爭，例如那些由同一行程中的惡意程式庫
+    /// 透過 `waitpid(-1, ...)` 呼叫過早回收殭屍子行程所造成的競爭。
     fn create_pidfd(&mut self, val: bool) -> &mut process::Command;
 }
 

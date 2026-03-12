@@ -1,22 +1,22 @@
 use crate::sync::atomic::{Atomic, AtomicBool, AtomicUsize, Ordering};
 use crate::{ops, process};
 
-/// Reference counter internals.
+/// 參考計數器的內部結構。
 struct Counter<C> {
-    /// The number of senders associated with the channel.
+    /// 與通道關聯的傳送者數量。
     senders: Atomic<usize>,
 
-    /// The number of receivers associated with the channel.
+    /// 與通道關聯的接收者數量。
     receivers: Atomic<usize>,
 
-    /// Set to `true` if the last sender or the last receiver reference deallocates the channel.
+    /// 若最後一個傳送者或接收者參考解除分配通道，則設為 `true`。
     destroy: Atomic<bool>,
 
-    /// The internal channel.
+    /// 內部通道。
     chan: C,
 }
 
-/// Wraps a channel into the reference counter.
+/// 將通道包裝到參考計數器中。
 pub(crate) fn new<C>(chan: C) -> (Sender<C>, Receiver<C>) {
     let counter = Box::into_raw(Box::new(Counter {
         senders: AtomicUsize::new(1),
@@ -29,18 +29,18 @@ pub(crate) fn new<C>(chan: C) -> (Sender<C>, Receiver<C>) {
     (s, r)
 }
 
-/// The sending side.
+/// 傳送端。
 pub(crate) struct Sender<C> {
     counter: *mut Counter<C>,
 }
 
 impl<C> Sender<C> {
-    /// Returns the internal `Counter`.
+    /// 回傳內部 `Counter`。
     fn counter(&self) -> &Counter<C> {
         unsafe { &*self.counter }
     }
 
-    /// Acquires another sender reference.
+    /// 取得另一個傳送者參考。
     pub(crate) fn acquire(&self) -> Sender<C> {
         let count = self.counter().senders.fetch_add(1, Ordering::Relaxed);
 
@@ -54,9 +54,9 @@ impl<C> Sender<C> {
         Sender { counter: self.counter }
     }
 
-    /// Releases the sender reference.
+    /// 釋放傳送者參考。
     ///
-    /// Function `disconnect` will be called if this is the last sender reference.
+    /// 若這是最後一個傳送者參考，將呼叫 `disconnect` 函式。
     pub(crate) unsafe fn release<F: FnOnce(&C) -> bool>(&self, disconnect: F) {
         if self.counter().senders.fetch_sub(1, Ordering::AcqRel) == 1 {
             disconnect(&self.counter().chan);
@@ -82,18 +82,18 @@ impl<C> PartialEq for Sender<C> {
     }
 }
 
-/// The receiving side.
+/// 接收端。
 pub(crate) struct Receiver<C> {
     counter: *mut Counter<C>,
 }
 
 impl<C> Receiver<C> {
-    /// Returns the internal `Counter`.
+    /// 回傳內部 `Counter`。
     fn counter(&self) -> &Counter<C> {
         unsafe { &*self.counter }
     }
 
-    /// Acquires another receiver reference.
+    /// 取得另一個接收者參考。
     pub(crate) fn acquire(&self) -> Receiver<C> {
         let count = self.counter().receivers.fetch_add(1, Ordering::Relaxed);
 
@@ -107,9 +107,9 @@ impl<C> Receiver<C> {
         Receiver { counter: self.counter }
     }
 
-    /// Releases the receiver reference.
+    /// 釋放接收者參考。
     ///
-    /// Function `disconnect` will be called if this is the last receiver reference.
+    /// 若這是最後一個接收者參考，將呼叫 `disconnect` 函式。
     pub(crate) unsafe fn release<F: FnOnce(&C) -> bool>(&self, disconnect: F) {
         if self.counter().receivers.fetch_sub(1, Ordering::AcqRel) == 1 {
             disconnect(&self.counter().chan);

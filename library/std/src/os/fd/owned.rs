@@ -1,4 +1,4 @@
-//! Owned and borrowed Unix-like file descriptors.
+//! 擁有的與借用的 Unix 類檔案描述符。
 
 #![stable(feature = "io_safety", since = "1.63.0")]
 #![deny(unsafe_op_in_unsafe_fn)]
@@ -25,25 +25,22 @@ use crate::{fmt, io};
 
 type ValidRawFd = core::num::niche_types::NotAllOnes<RawFd>;
 
-/// A borrowed file descriptor.
+/// 借用的檔案描述符。
 ///
-/// This has a lifetime parameter to tie it to the lifetime of something that owns the file
-/// descriptor. For the duration of that lifetime, it is guaranteed that nobody will close the file
-/// descriptor.
+/// 此型別具有生命週期參數，用於將其與擁有該檔案描述符的某物之生命週期綁定。
+/// 在該生命週期內，保證沒有任何人會關閉此檔案描述符。
 ///
-/// This uses `repr(transparent)` and has the representation of a host file
-/// descriptor, so it can be used in FFI in places where a file descriptor is
-/// passed as an argument, it is not captured or consumed, and it never has the
-/// value `-1`.
+/// 此型別使用 `repr(transparent)` 並具有主機檔案描述符的表示形式，
+/// 因此可在 FFI 中作為參數傳遞的地方使用，它不會被捕獲或消耗，
+/// 且其值永遠不為 `-1`。
 ///
-/// This type does not have a [`ToOwned`][crate::borrow::ToOwned]
-/// implementation. Calling `.to_owned()` on a variable of this type will call
-/// it on `&BorrowedFd` and use `Clone::clone()` like `ToOwned` does for all
-/// types implementing `Clone`. The result will be descriptor borrowed under
-/// the same lifetime.
+/// 此型別沒有 [`ToOwned`][crate::borrow::ToOwned] 的實作。
+/// 對此型別的變數呼叫 `.to_owned()` 將會在 `&BorrowedFd` 上呼叫，
+/// 並如同所有實作 `Clone` 的型別的 `ToOwned` 一樣使用 `Clone::clone()`。
+/// 結果將是在相同生命週期下借用的描述符。
 ///
-/// To obtain an [`OwnedFd`], you can use [`BorrowedFd::try_clone_to_owned`]
-/// instead, but this is not supported on all platforms.
+/// 若要取得 [`OwnedFd`]，可以改用 [`BorrowedFd::try_clone_to_owned`][BorrowedFd::try_clone_to_owned]，
+/// 但並非所有平台都支援此操作。
 #[derive(Copy, Clone)]
 #[repr(transparent)]
 #[rustc_nonnull_optimization_guaranteed]
@@ -53,17 +50,15 @@ pub struct BorrowedFd<'fd> {
     _phantom: PhantomData<&'fd OwnedFd>,
 }
 
-/// An owned file descriptor.
+/// 擁有的檔案描述符。
 ///
-/// This closes the file descriptor on drop. It is guaranteed that nobody else will close the file
-/// descriptor.
+/// 此型別在 drop 時關閉檔案描述符。保證沒有其他人會關閉此檔案描述符。
 ///
-/// This uses `repr(transparent)` and has the representation of a host file
-/// descriptor, so it can be used in FFI in places where a file descriptor is
-/// passed as a consumed argument or returned as an owned value, and it never
-/// has the value `-1`.
+/// 此型別使用 `repr(transparent)` 並具有主機檔案描述符的表示形式，
+/// 因此可在 FFI 中作為被消耗的參數傳遞或作為擁有值回傳的地方使用，
+/// 且其值永遠不為 `-1`。
 ///
-/// You can use [`AsFd::as_fd`] to obtain a [`BorrowedFd`].
+/// 你可以使用 [`AsFd::as_fd`][AsFd::as_fd] 來取得 [`BorrowedFd`]。
 #[repr(transparent)]
 #[rustc_nonnull_optimization_guaranteed]
 #[stable(feature = "io_safety", since = "1.63.0")]
@@ -72,16 +67,15 @@ pub struct OwnedFd {
 }
 
 impl BorrowedFd<'_> {
-    /// Returns a `BorrowedFd` holding the given raw file descriptor.
+    /// 回傳持有給定原始檔案描述符的 `BorrowedFd`。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The resource pointed to by `fd` must remain open for the duration of
-    /// the returned `BorrowedFd`.
+    /// `fd` 所指向的資源必須在回傳的 `BorrowedFd` 的整個生命週期內保持開啟。
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if the raw file descriptor has the value `-1`.
+    /// 若原始檔案描述符的值為 `-1`，則會恐慌。
     #[inline]
     #[track_caller]
     #[rustc_const_stable(feature = "io_safety", since = "1.63.0")]
@@ -92,8 +86,7 @@ impl BorrowedFd<'_> {
 }
 
 impl OwnedFd {
-    /// Creates a new `OwnedFd` instance that shares the same underlying file
-    /// description as the existing `OwnedFd` instance.
+    /// 建立一個新的 `OwnedFd` 實例，與現有的 `OwnedFd` 實例共享相同的底層檔案描述。
     #[stable(feature = "io_safety", since = "1.63.0")]
     pub fn try_clone(&self) -> io::Result<Self> {
         self.as_fd().try_clone_to_owned()
@@ -101,8 +94,7 @@ impl OwnedFd {
 }
 
 impl BorrowedFd<'_> {
-    /// Creates a new `OwnedFd` instance that shares the same underlying file
-    /// description as the existing `BorrowedFd` instance.
+    /// 建立一個新的 `OwnedFd` 實例，與現有的 `BorrowedFd` 實例共享相同的底層檔案描述。
     #[cfg(not(any(
         target_arch = "wasm32",
         target_os = "hermit",
@@ -129,16 +121,14 @@ impl BorrowedFd<'_> {
         Ok(unsafe { OwnedFd::from_raw_fd(fd) })
     }
 
-    /// Creates a new `OwnedFd` instance that shares the same underlying file
-    /// description as the existing `BorrowedFd` instance.
+    /// 建立一個新的 `OwnedFd` 實例，與現有的 `BorrowedFd` 實例共享相同的底層檔案描述。
     #[cfg(any(target_arch = "wasm32", target_os = "hermit", target_os = "trusty"))]
     #[stable(feature = "io_safety", since = "1.63.0")]
     pub fn try_clone_to_owned(&self) -> io::Result<OwnedFd> {
         Err(io::Error::UNSUPPORTED_PLATFORM)
     }
 
-    /// Creates a new `OwnedFd` instance that shares the same underlying file
-    /// description as the existing `BorrowedFd` instance.
+    /// 建立一個新的 `OwnedFd` 實例，與現有的 `BorrowedFd` 實例共享相同的底層檔案描述。
     #[cfg(target_os = "motor")]
     #[stable(feature = "io_safety", since = "1.63.0")]
     pub fn try_clone_to_owned(&self) -> io::Result<OwnedFd> {
@@ -173,18 +163,18 @@ impl IntoRawFd for OwnedFd {
 
 #[stable(feature = "io_safety", since = "1.63.0")]
 impl FromRawFd for OwnedFd {
-    /// Constructs a new instance of `Self` from the given raw file descriptor.
+    /// 從給定的原始檔案描述符構造 `Self` 的新實例。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The resource pointed to by `fd` must be open and suitable for assuming
-    /// [ownership][io-safety]. The resource must not require any cleanup other than `close`.
+    /// `fd` 所指向的資源必須是已開啟的，且適合承擔[所有權][io-safety]。
+    /// 該資源除了 `close` 之外不得需要任何清理工作。
     ///
     /// [io-safety]: io#io-safety
     ///
-    /// # Panics
+    /// # 恐慌
     ///
-    /// Panics if the raw file descriptor has the value `-1`.
+    /// 若原始檔案描述符的值為 `-1`，則會恐慌。
     #[inline]
     #[track_caller]
     unsafe fn from_raw_fd(fd: RawFd) -> Self {
@@ -252,16 +242,15 @@ macro_rules! impl_is_terminal {
 
 impl_is_terminal!(BorrowedFd<'_>, OwnedFd);
 
-/// A trait to borrow the file descriptor from an underlying object.
+/// 從底層物件借用檔案描述符的特徵。
 ///
-/// This is only available on unix platforms and must be imported in order to
-/// call the method. Windows platforms have a corresponding `AsHandle` and
-/// `AsSocket` set of traits.
+/// 此特徵僅在 unix 平台上可用，必須先引入才能呼叫其方法。
+/// Windows 平台有對應的 `AsHandle` 和 `AsSocket` 特徵集。
 #[stable(feature = "io_safety", since = "1.63.0")]
 pub trait AsFd {
-    /// Borrows the file descriptor.
+    /// 借用檔案描述符。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```rust,no_run
     /// use std::fs::File;
@@ -325,7 +314,7 @@ impl AsFd for fs::File {
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[cfg(not(target_os = "trusty"))]
 impl From<fs::File> for OwnedFd {
-    /// Takes ownership of a [`File`](fs::File)'s underlying file descriptor.
+    /// 取得 [`File`](fs::File) 底層檔案描述符的所有權。
     #[inline]
     fn from(file: fs::File) -> OwnedFd {
         file.into_inner().into_inner().into_inner()
@@ -335,8 +324,7 @@ impl From<fs::File> for OwnedFd {
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[cfg(not(target_os = "trusty"))]
 impl From<OwnedFd> for fs::File {
-    /// Returns a [`File`](fs::File) that takes ownership of the given
-    /// file descriptor.
+    /// 回傳一個取得給定檔案描述符所有權的 [`File`](fs::File)。
     #[inline]
     fn from(owned_fd: OwnedFd) -> Self {
         Self::from_inner(FromInner::from_inner(FromInner::from_inner(owned_fd)))
@@ -355,7 +343,7 @@ impl AsFd for crate::net::TcpStream {
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[cfg(not(target_os = "trusty"))]
 impl From<crate::net::TcpStream> for OwnedFd {
-    /// Takes ownership of a [`TcpStream`](crate::net::TcpStream)'s socket file descriptor.
+    /// 取得 [`TcpStream`](crate::net::TcpStream) socket 檔案描述符的所有權。
     #[inline]
     fn from(tcp_stream: crate::net::TcpStream) -> OwnedFd {
         tcp_stream.into_inner().into_socket().into_inner().into_inner().into()
@@ -385,7 +373,7 @@ impl AsFd for crate::net::TcpListener {
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[cfg(not(target_os = "trusty"))]
 impl From<crate::net::TcpListener> for OwnedFd {
-    /// Takes ownership of a [`TcpListener`](crate::net::TcpListener)'s socket file descriptor.
+    /// 取得 [`TcpListener`](crate::net::TcpListener) socket 檔案描述符的所有權。
     #[inline]
     fn from(tcp_listener: crate::net::TcpListener) -> OwnedFd {
         tcp_listener.into_inner().into_socket().into_inner().into_inner().into()
@@ -415,7 +403,7 @@ impl AsFd for crate::net::UdpSocket {
 #[stable(feature = "io_safety", since = "1.63.0")]
 #[cfg(not(target_os = "trusty"))]
 impl From<crate::net::UdpSocket> for OwnedFd {
-    /// Takes ownership of a [`UdpSocket`](crate::net::UdpSocket)'s file descriptor.
+    /// 取得 [`UdpSocket`](crate::net::UdpSocket) 檔案描述符的所有權。
     #[inline]
     fn from(udp_socket: crate::net::UdpSocket) -> OwnedFd {
         udp_socket.into_inner().into_socket().into_inner().into_inner().into()
@@ -434,7 +422,7 @@ impl From<OwnedFd> for crate::net::UdpSocket {
 }
 
 #[stable(feature = "asfd_ptrs", since = "1.64.0")]
-/// This impl allows implementing traits that require `AsFd` on Arc.
+/// 此實作允許在 Arc 上實作需要 `AsFd` 的特徵。
 /// ```
 /// # #[cfg(any(unix, target_os = "wasi"))] mod group_cfg {
 /// # #[cfg(target_os = "wasi")]

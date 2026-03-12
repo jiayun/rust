@@ -1,4 +1,4 @@
-//! L4Re-specific extensions to primitives in the [`std::fs`] module.
+//! [`std::fs`] 模組中基本型別的 L4Re 特定擴充。
 //!
 //! [`std::fs`]: crate::fs
 
@@ -9,21 +9,19 @@ use crate::fs::Metadata;
 use crate::os::l4re::raw;
 use crate::sys::AsInner;
 
-/// OS-specific extensions to [`fs::Metadata`].
+/// [`fs::Metadata`] 的 OS 特定擴充。
 ///
 /// [`fs::Metadata`]: crate::fs::Metadata
 #[stable(feature = "metadata_ext", since = "1.1.0")]
 pub trait MetadataExt {
-    /// Gain a reference to the underlying `stat` structure which contains
-    /// the raw information returned by the OS.
+    /// 取得底層 `stat` 結構的參照，其中包含作業系統回傳的原始資訊。
     ///
-    /// The contents of the returned [`stat`] are **not** consistent across
-    /// Unix platforms. The `os::unix::fs::MetadataExt` trait contains the
-    /// cross-Unix abstractions contained within the raw stat.
+    /// 回傳的 [`stat`] 內容在各 Unix 平台之間**不**保證一致。
+    /// `os::unix::fs::MetadataExt` 特徵包含了原始 stat 中跨 Unix 的抽象。
     ///
     /// [`stat`]: struct@crate::os::linux::raw::stat
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -41,9 +39,9 @@ pub trait MetadataExt {
     #[allow(deprecated)]
     fn as_raw_stat(&self) -> &raw::stat;
 
-    /// Returns the device ID on which this file resides.
+    /// 回傳此檔案所在的裝置 ID。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -58,9 +56,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_dev(&self) -> u64;
-    /// Returns the inode number.
+    /// 回傳 inode 編號。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -75,9 +73,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_ino(&self) -> u64;
-    /// Returns the file type and mode.
+    /// 回傳檔案型別與模式。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -92,9 +90,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_mode(&self) -> u32;
-    /// Returns the number of hard links to file.
+    /// 回傳指向此檔案的硬連結數量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -109,9 +107,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_nlink(&self) -> u64;
-    /// Returns the user ID of the file owner.
+    /// 回傳檔案擁有者的使用者 ID。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -126,9 +124,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_uid(&self) -> u32;
-    /// Returns the group ID of the file owner.
+    /// 回傳檔案擁有者的群組 ID。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -143,9 +141,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_gid(&self) -> u32;
-    /// Returns the device ID that this file represents. Only relevant for special file.
+    /// 回傳此檔案所代表的裝置 ID。僅對特殊檔案有意義。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -160,12 +158,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_rdev(&self) -> u64;
-    /// Returns the size of the file (if it is a regular file or a symbolic link) in bytes.
+    /// 回傳檔案大小（若為一般檔案或符號連結）以位元組為單位。
     ///
-    /// The size of a symbolic link is the length of the pathname it contains,
-    /// without a terminating null byte.
+    /// 符號連結的大小為其所包含路徑名稱的長度，不含結尾的 null 位元組。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -180,9 +177,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_size(&self) -> u64;
-    /// Returns the last access time of the file, in seconds since Unix Epoch.
+    /// 回傳檔案的最後存取時間，以 Unix Epoch 起算的秒數表示。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -197,11 +194,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_atime(&self) -> i64;
-    /// Returns the last access time of the file, in nanoseconds since [`st_atime`].
+    /// 回傳檔案的最後存取時間，以自 [`st_atime`] 起算的奈秒數表示。
     ///
     /// [`st_atime`]: Self::st_atime
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -216,9 +213,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_atime_nsec(&self) -> i64;
-    /// Returns the last modification time of the file, in seconds since Unix Epoch.
+    /// 回傳檔案的最後修改時間，以 Unix Epoch 起算的秒數表示。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -233,11 +230,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_mtime(&self) -> i64;
-    /// Returns the last modification time of the file, in nanoseconds since [`st_mtime`].
+    /// 回傳檔案的最後修改時間，以自 [`st_mtime`] 起算的奈秒數表示。
     ///
     /// [`st_mtime`]: Self::st_mtime
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -252,9 +249,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_mtime_nsec(&self) -> i64;
-    /// Returns the last status change time of the file, in seconds since Unix Epoch.
+    /// 回傳檔案的最後狀態變更時間，以 Unix Epoch 起算的秒數表示。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -269,11 +266,11 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_ctime(&self) -> i64;
-    /// Returns the last status change time of the file, in nanoseconds since [`st_ctime`].
+    /// 回傳檔案的最後狀態變更時間，以自 [`st_ctime`] 起算的奈秒數表示。
     ///
     /// [`st_ctime`]: Self::st_ctime
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -288,9 +285,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_ctime_nsec(&self) -> i64;
-    /// Returns the "preferred" block size for efficient filesystem I/O.
+    /// 回傳有效率的檔案系統 I/O 所偏好的區塊大小。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;
@@ -305,9 +302,9 @@ pub trait MetadataExt {
     /// ```
     #[stable(feature = "metadata_ext2", since = "1.8.0")]
     fn st_blksize(&self) -> u64;
-    /// Returns the number of blocks allocated to the file, 512-byte units.
+    /// 回傳分配給此檔案的區塊數量，以 512 位元組為單位。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```no_run
     /// use std::fs;

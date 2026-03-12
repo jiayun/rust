@@ -165,11 +165,11 @@ struct AncillaryDataIter<'a, T> {
 }
 
 impl<'a, T> AncillaryDataIter<'a, T> {
-    /// Creates `AncillaryDataIter` struct to iterate through the data unit in the control message.
+    /// 建立 `AncillaryDataIter` 結構以遍歷控制訊息中的資料單元。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `data` must contain a valid control message.
+    /// `data` 必須包含有效的控制訊息。
     unsafe fn new(data: &'a [u8]) -> AncillaryDataIter<'a, T> {
         AncillaryDataIter { data, phantom: PhantomData }
     }
@@ -203,7 +203,7 @@ impl<'a, T> Iterator for AncillaryDataIter<'a, T> {
 #[derive(Clone)]
 pub struct SocketCred(());
 
-/// Unix credential.
+/// Unix 憑證。
 #[cfg(any(target_os = "android", target_os = "linux", target_os = "cygwin"))]
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 #[derive(Clone)]
@@ -222,48 +222,48 @@ pub struct SocketCred(libc::sockcred2);
 #[doc(cfg(any(target_os = "android", target_os = "linux", target_os = "cygwin")))]
 #[cfg(any(target_os = "android", target_os = "linux", target_os = "cygwin"))]
 impl SocketCred {
-    /// Creates a Unix credential struct.
+    /// 建立 Unix 憑證結構。
     ///
-    /// PID, UID and GID is set to 0.
+    /// PID、UID 與 GID 均設為 0。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     #[must_use]
     pub fn new() -> SocketCred {
         SocketCred(libc::ucred { pid: 0, uid: 0, gid: 0 })
     }
 
-    /// Set the PID.
+    /// 設定 PID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_pid(&mut self, pid: libc::pid_t) {
         self.0.pid = pid;
     }
 
-    /// Gets the current PID.
+    /// 取得目前的 PID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_pid(&self) -> libc::pid_t {
         self.0.pid
     }
 
-    /// Set the UID.
+    /// 設定 UID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_uid(&mut self, uid: libc::uid_t) {
         self.0.uid = uid;
     }
 
-    /// Gets the current UID.
+    /// 取得目前的 UID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_uid(&self) -> libc::uid_t {
         self.0.uid
     }
 
-    /// Set the GID.
+    /// 設定 GID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_gid(&mut self, gid: libc::gid_t) {
         self.0.gid = gid;
     }
 
-    /// Gets the current GID.
+    /// 取得目前的 GID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_gid(&self) -> libc::gid_t {
@@ -273,9 +273,9 @@ impl SocketCred {
 
 #[cfg(target_os = "freebsd")]
 impl SocketCred {
-    /// Creates a Unix credential struct.
+    /// 建立 Unix 憑證結構。
     ///
-    /// PID, UID and GID is set to 0.
+    /// PID、UID 與 GID 均設為 0。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     #[must_use]
     pub fn new() -> SocketCred {
@@ -291,39 +291,39 @@ impl SocketCred {
         })
     }
 
-    /// Set the PID.
+    /// 設定 PID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_pid(&mut self, pid: libc::pid_t) {
         self.0.sc_pid = pid;
     }
 
-    /// Gets the current PID.
+    /// 取得目前的 PID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_pid(&self) -> libc::pid_t {
         self.0.sc_pid
     }
 
-    /// Set the UID.
+    /// 設定 UID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_uid(&mut self, uid: libc::uid_t) {
         self.0.sc_euid = uid;
     }
 
-    /// Gets the current UID.
+    /// 取得目前的 UID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_uid(&self) -> libc::uid_t {
         self.0.sc_euid
     }
 
-    /// Set the GID.
+    /// 設定 GID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_gid(&mut self, gid: libc::gid_t) {
         self.0.sc_egid = gid;
     }
 
-    /// Gets the current GID.
+    /// 取得目前的 GID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_gid(&self) -> libc::gid_t {
@@ -333,9 +333,9 @@ impl SocketCred {
 
 #[cfg(target_os = "netbsd")]
 impl SocketCred {
-    /// Creates a Unix credential struct.
+    /// 建立 Unix 憑證結構。
     ///
-    /// PID, UID and GID is set to 0.
+    /// PID、UID 與 GID 均設為 0。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn new() -> SocketCred {
         SocketCred(libc::sockcred {
@@ -349,39 +349,39 @@ impl SocketCred {
         })
     }
 
-    /// Set the PID.
+    /// 設定 PID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_pid(&mut self, pid: libc::pid_t) {
         self.0.sc_pid = pid;
     }
 
-    /// Gets the current PID.
+    /// 取得目前的 PID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_pid(&self) -> libc::pid_t {
         self.0.sc_pid
     }
 
-    /// Set the UID.
+    /// 設定 UID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_uid(&mut self, uid: libc::uid_t) {
         self.0.sc_uid = uid;
     }
 
-    /// Gets the current UID.
+    /// 取得目前的 UID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_uid(&self) -> libc::uid_t {
         self.0.sc_uid
     }
 
-    /// Set the GID.
+    /// 設定 GID。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn set_gid(&mut self, gid: libc::gid_t) {
         self.0.sc_gid = gid;
     }
 
-    /// Gets the current GID.
+    /// 取得目前的 GID。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn get_gid(&self) -> libc::gid_t {
@@ -389,9 +389,9 @@ impl SocketCred {
     }
 }
 
-/// This control message contains file descriptors.
+/// 此控制訊息包含檔案描述符。
 ///
-/// The level is equal to `SOL_SOCKET` and the type is equal to `SCM_RIGHTS`.
+/// level 等於 `SOL_SOCKET`，type 等於 `SCM_RIGHTS`。
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub struct ScmRights<'a>(AncillaryDataIter<'a, RawFd>);
 
@@ -415,9 +415,9 @@ impl<'a> Iterator for ScmRights<'a> {
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub struct ScmCredentials<'a>(AncillaryDataIter<'a, ()>);
 
-/// This control message contains unix credentials.
+/// 此控制訊息包含 unix 憑證。
 ///
-/// The level is equal to `SOL_SOCKET` and the type is equal to `SCM_CREDENTIALS` or `SCM_CREDS`.
+/// level 等於 `SOL_SOCKET`，type 等於 `SCM_CREDENTIALS` 或 `SCM_CREDS`。
 #[cfg(any(target_os = "android", target_os = "linux", target_os = "cygwin"))]
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub struct ScmCredentials<'a>(AncillaryDataIter<'a, libc::ucred>);
@@ -447,7 +447,7 @@ impl<'a> Iterator for ScmCredentials<'a> {
     }
 }
 
-/// The error type which is returned from parsing the type a control message.
+/// 解析控制訊息型別時所回傳的錯誤型別。
 #[non_exhaustive]
 #[derive(Debug)]
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
@@ -455,7 +455,7 @@ pub enum AncillaryError {
     Unknown { cmsg_level: i32, cmsg_type: i32 },
 }
 
-/// This enum represent one control message of variable type.
+/// 此列舉表示一個可變型別的控制訊息。
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub enum AncillaryData<'a> {
     ScmRights(ScmRights<'a>),
@@ -471,24 +471,24 @@ pub enum AncillaryData<'a> {
 }
 
 impl<'a> AncillaryData<'a> {
-    /// Creates an `AncillaryData::ScmRights` variant.
+    /// 建立 `AncillaryData::ScmRights` 變體。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `data` must contain a valid control message and the control message must be type of
-    /// `SOL_SOCKET` and level of `SCM_RIGHTS`.
+    /// `data` 必須包含有效的控制訊息，且該控制訊息的 type 必須為
+    /// `SOL_SOCKET`，level 必須為 `SCM_RIGHTS`。
     unsafe fn as_rights(data: &'a [u8]) -> Self {
         let ancillary_data_iter = AncillaryDataIter::new(data);
         let scm_rights = ScmRights(ancillary_data_iter);
         AncillaryData::ScmRights(scm_rights)
     }
 
-    /// Creates an `AncillaryData::ScmCredentials` variant.
+    /// 建立 `AncillaryData::ScmCredentials` 變體。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// `data` must contain a valid control message and the control message must be type of
-    /// `SOL_SOCKET` and level of `SCM_CREDENTIALS` or `SCM_CREDS`.
+    /// `data` 必須包含有效的控制訊息，且該控制訊息的 type 必須為
+    /// `SOL_SOCKET`，level 必須為 `SCM_CREDENTIALS` 或 `SCM_CREDS`。
     #[cfg(any(
         doc,
         target_os = "android",
@@ -531,7 +531,7 @@ impl<'a> AncillaryData<'a> {
     }
 }
 
-/// This struct is used to iterate through the control messages.
+/// 此結構用於遍歷控制訊息。
 #[must_use = "iterators are lazy and do nothing unless consumed"]
 #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
 pub struct Messages<'a> {
@@ -573,9 +573,9 @@ impl<'a> Iterator for Messages<'a> {
     }
 }
 
-/// A Unix socket Ancillary data struct.
+/// Unix socket 附屬資料結構。
 ///
-/// # Example
+/// # 範例
 /// ```no_run
 /// #![feature(unix_socket_ancillary_data)]
 /// use std::os::unix::net::{UnixStream, SocketAncillary, AncillaryData};
@@ -611,9 +611,9 @@ pub struct SocketAncillary<'a> {
 }
 
 impl<'a> SocketAncillary<'a> {
-    /// Creates an ancillary data with the given buffer.
+    /// 以給定的緩衝區建立附屬資料。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// # #![allow(unused_mut)]
@@ -627,36 +627,36 @@ impl<'a> SocketAncillary<'a> {
         SocketAncillary { buffer, length: 0, truncated: false }
     }
 
-    /// Returns the capacity of the buffer.
+    /// 回傳緩衝區的容量。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn capacity(&self) -> usize {
         self.buffer.len()
     }
 
-    /// Returns `true` if the ancillary data is empty.
+    /// 若附屬資料為空，則回傳 `true`。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn is_empty(&self) -> bool {
         self.length == 0
     }
 
-    /// Returns the number of used bytes.
+    /// 回傳已使用的位元組數。
     #[must_use]
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn len(&self) -> usize {
         self.length
     }
 
-    /// Returns the iterator of the control messages.
+    /// 回傳控制訊息的疊代器。
     #[unstable(feature = "unix_socket_ancillary_data", issue = "76915")]
     pub fn messages(&self) -> Messages<'_> {
         Messages { buffer: &self.buffer[..self.length], current: None }
     }
 
-    /// Is `true` if during a recv operation the ancillary was truncated.
+    /// 若在接收操作期間附屬資料被截斷，則為 `true`。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_ancillary_data)]
@@ -683,14 +683,13 @@ impl<'a> SocketAncillary<'a> {
         self.truncated
     }
 
-    /// Add file descriptors to the ancillary data.
+    /// 將檔案描述符加入附屬資料。
     ///
-    /// The function returns `true` if there was enough space in the buffer.
-    /// If there was not enough space then no file descriptors was appended.
-    /// Technically, that means this operation adds a control message with the level `SOL_SOCKET`
-    /// and type `SCM_RIGHTS`.
+    /// 若緩衝區空間足夠，函式回傳 `true`。
+    /// 若空間不足，則不會附加任何檔案描述符。
+    /// 從技術上說，此操作新增了一個 level 為 `SOL_SOCKET`、type 為 `SCM_RIGHTS` 的控制訊息。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_ancillary_data)]
@@ -723,12 +722,11 @@ impl<'a> SocketAncillary<'a> {
         )
     }
 
-    /// Add credentials to the ancillary data.
+    /// 將憑證加入附屬資料。
     ///
-    /// The function returns `true` if there is enough space in the buffer.
-    /// If there is not enough space then no credentials will be appended.
-    /// Technically, that means this operation adds a control message with the level `SOL_SOCKET`
-    /// and type `SCM_CREDENTIALS`, `SCM_CREDS`, or `SCM_CREDS2`.
+    /// 若緩衝區空間足夠，函式回傳 `true`。
+    /// 若空間不足，則不會附加任何憑證。
+    /// 從技術上說，此操作新增了一個 level 為 `SOL_SOCKET`、type 為 `SCM_CREDENTIALS`、`SCM_CREDS` 或 `SCM_CREDS2` 的控制訊息。
     ///
     #[cfg(any(
         doc,
@@ -755,9 +753,9 @@ impl<'a> SocketAncillary<'a> {
         )
     }
 
-    /// Clears the ancillary data, removing all values.
+    /// 清除附屬資料，移除所有值。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```no_run
     /// #![feature(unix_socket_ancillary_data)]
