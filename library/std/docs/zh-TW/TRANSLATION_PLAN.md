@@ -275,7 +275,7 @@
 | A0-10 | `alloc/src/collections/binary_heap/mod.rs` | 816 | BinaryHeap |
 | A0-11 | `alloc/src/collections/linked_list.rs` | 739 | LinkedList |
 
-## A1：alloc 其他模組（約 5,000 行）
+## A1：alloc 其他模組（約 5,000 行）✅ 已完成
 
 | 編號 | 檔案 | 行數 | 說明 |
 |------|------|------|------|
