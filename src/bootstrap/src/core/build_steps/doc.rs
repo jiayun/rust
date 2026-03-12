@@ -817,6 +817,12 @@ fn doc_std(
         cargo.rustdocflag(arg);
     }
 
+    // Inject custom HTML for Google Analytics and AdSense
+    let ga_head = builder.src.join("src/doc/custom-html/ga-adsense-head.html");
+    if ga_head.exists() {
+        cargo.rustdocflag("--html-in-header").rustdocflag(ga_head.to_str().unwrap());
+    }
+
     if builder.config.library_docs_private_items {
         cargo.rustdocflag("--document-private-items").rustdocflag("--document-hidden-items");
     }
