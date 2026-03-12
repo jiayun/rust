@@ -1,4 +1,4 @@
-//! Composable asynchronous iteration.
+//! 可組合的非同步迭代。
 //!
 //! If you've found yourself with an asynchronous collection of some kind,
 //! and needed to perform an operation on the elements of said collection,

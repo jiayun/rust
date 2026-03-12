@@ -1,4 +1,4 @@
-//! The `ByteStr` and `ByteString` types and trait implementations.
+//! `ByteStr` 和 `ByteString` 型別及特徵實作。
 
 // This could be more fine-grained.
 #![cfg(not(no_global_oom_handling))]

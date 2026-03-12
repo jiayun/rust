@@ -10,9 +10,9 @@ macro_rules! legacy_int_module {
         )]
         #[rustc_diagnostic_item = concat!(stringify!($T), "_legacy_mod")]
         pub mod $T {
-            #![doc = concat!("Redundant constants module for the [`", stringify!($T), "` primitive type][", stringify!($T), "].")]
+            #![doc = concat!("[`", stringify!($T), "` 原始型別][", stringify!($T), "]的冗餘常數模組。")]
             //!
-            //! New code should use the associated constants directly on the primitive type.
+            //! 新程式碼應直接使用原始型別上的關聯常數。
 
             #[doc = concat!(
                 "The smallest value that can be represented by this integer type. Use ",

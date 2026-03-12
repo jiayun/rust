@@ -1,4 +1,4 @@
-Interfaces for working with Errors.
+處理錯誤的介面。
 
 # Error Handling In Rust
 

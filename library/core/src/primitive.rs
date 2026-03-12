@@ -1,5 +1,4 @@
-//! This module reexports the primitive types to allow usage that is not
-//! possibly shadowed by other declared types.
+//! 此模組重新匯出原始型別，以允許不會被其他宣告的型別遮蔽的使用方式。
 //!
 //! This is normally only useful in macro generated code.
 //!

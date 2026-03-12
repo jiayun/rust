@@ -223,14 +223,14 @@ use prelude::rust_2024::*;
 mod macros;
 
 #[unstable(feature = "assert_matches", issue = "82775")]
-/// Unstable module containing the unstable `assert_matches` macro.
+/// 包含不穩定 `assert_matches` 巨集的不穩定模組。
 pub mod assert_matches {
     #[unstable(feature = "assert_matches", issue = "82775")]
     pub use crate::macros::{assert_matches, debug_assert_matches};
 }
 
 #[unstable(feature = "derive_from", issue = "144889")]
-/// Unstable module containing the unstable `From` derive macro.
+/// 包含不穩定 `From` 衍生巨集的不穩定模組。
 pub mod from {
     #[unstable(feature = "derive_from", issue = "144889")]
     pub use crate::macros::builtin::From;

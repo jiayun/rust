@@ -1,4 +1,4 @@
-SIMD and vendor intrinsics module.
+SIMD 與供應商內建函式模組。
 
 This module is intended to be the gateway to architecture-specific
 intrinsic functions, typically related to SIMD (but not always!). Each

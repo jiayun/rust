@@ -602,7 +602,7 @@ pub mod simd {
 }
 
 #[unstable(feature = "autodiff", issue = "124509")]
-/// This module provides support for automatic differentiation.
+/// 此模組提供自動微分的支援。
 pub mod autodiff {
     /// This macro handles automatic differentiation.
     pub use core::autodiff::{autodiff_forward, autodiff_reverse};
@@ -610,7 +610,7 @@ pub mod autodiff {
 
 #[stable(feature = "futures_api", since = "1.36.0")]
 pub mod task {
-    //! Types and Traits for working with asynchronous tasks.
+    //! 用於處理非同步任務的型別與特徵。
 
     #[doc(inline)]
     #[stable(feature = "wake_trait", since = "1.51.0")]
@@ -697,7 +697,7 @@ pub use core::{
 
 // Re-export unstable derive macro defined through core.
 #[unstable(feature = "derive_from", issue = "144889")]
-/// Unstable module containing the unstable `From` derive macro.
+/// 包含不穩定 `From` 衍生巨集的不穩定模組。
 pub mod from {
     #[unstable(feature = "derive_from", issue = "144889")]
     pub use core::from::From;

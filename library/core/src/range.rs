@@ -1,4 +1,4 @@
-//! # Experimental replacement range types
+//! # 實驗性的替代範圍型別
 //!
 //! The types within this module are meant to replace the existing
 //! `Range`, `RangeInclusive`, and `RangeFrom` types in a future edition.

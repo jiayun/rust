@@ -1,4 +1,4 @@
-//! Overloadable operators.
+//! 可重載的運算子。
 //!
 //! Implementing these traits allows you to overload certain operators.
 //!

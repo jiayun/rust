@@ -1,6 +1,6 @@
 #![stable(feature = "futures_api", since = "1.36.0")]
 
-//! Asynchronous basic functionality.
+//! 非同步基礎功能。
 //!
 //! Please see the fundamental [`async`] and [`await`] keywords and the [async book]
 //! for more information on asynchronous programming in Rust.

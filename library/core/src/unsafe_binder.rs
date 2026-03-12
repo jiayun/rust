@@ -1,4 +1,4 @@
-//! Operators used to turn types into unsafe binders and back.
+//! 用於將型別轉換為 unsafe binder 及其逆向操作的運算子。
 
 /// Unwrap an unsafe binder into its underlying type.
 #[allow_internal_unstable(builtin_syntax)]

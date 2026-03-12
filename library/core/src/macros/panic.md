@@ -1,4 +1,4 @@
-Panics the current thread.
+使目前的執行緒 panic。
 
 This allows a program to terminate immediately and provide feedback
 to the caller of the program.

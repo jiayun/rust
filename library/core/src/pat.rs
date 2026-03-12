@@ -1,4 +1,4 @@
-//! Helper module for exporting the `pattern_type` macro
+//! 用於匯出 `pattern_type` 巨集的輔助模組
 
 use crate::marker::{Freeze, PointeeSized, Unsize};
 use crate::ops::{CoerceUnsized, DispatchFromDyn};
