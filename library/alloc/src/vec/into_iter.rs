@@ -30,12 +30,12 @@ macro non_null {
     }},
 }
 
-/// An iterator that moves out of a vector.
+/// 從向量中移出元素的迭代器。
 ///
-/// This `struct` is created by the `into_iter` method on [`Vec`](super::Vec)
-/// (provided by the [`IntoIterator`] trait).
+/// 此 `struct` 由 [`Vec`](super::Vec) 上的 `into_iter` 方法建立
+///（由 [`IntoIterator`] 特徵提供）。
 ///
-/// # Example
+/// # 範例
 ///
 /// ```
 /// let v = vec![0, 1, 2];
@@ -54,10 +54,10 @@ pub struct IntoIter<
     // to avoid dropping the allocator twice we need to wrap it into ManuallyDrop
     pub(super) alloc: ManuallyDrop<A>,
     pub(super) ptr: NonNull<T>,
-    /// If T is a ZST, this is actually ptr+len. This encoding is picked so that
-    /// ptr == end is a quick test for the Iterator being empty, that works
-    /// for both ZST and non-ZST.
-    /// For non-ZSTs the pointer is treated as `NonNull<T>`
+    /// 若 T 是 ZST，這實際上是 ptr+len。選擇此編碼方式是為了讓
+    /// ptr == end 成為迭代器是否為空的快速測試，適用於
+    /// ZST 和非 ZST 兩種情況。
+    /// 對於非 ZST，指標被視為 `NonNull<T>`
     pub(super) end: *const T,
 }
 
@@ -74,9 +74,9 @@ impl<T: fmt::Debug, A: Allocator> fmt::Debug for IntoIter<T, A> {
 }
 
 impl<T, A: Allocator> IntoIter<T, A> {
-    /// Returns the remaining items of this iterator as a slice.
+    /// 將此迭代器的剩餘元素以切片形式回傳。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let vec = vec!['a', 'b', 'c'];
@@ -90,9 +90,9 @@ impl<T, A: Allocator> IntoIter<T, A> {
         unsafe { slice::from_raw_parts(self.ptr.as_ptr(), self.len()) }
     }
 
-    /// Returns the remaining items of this iterator as a mutable slice.
+    /// 將此迭代器的剩餘元素以可變切片形式回傳。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let vec = vec!['a', 'b', 'c'];
@@ -108,7 +108,7 @@ impl<T, A: Allocator> IntoIter<T, A> {
         unsafe { &mut *self.as_raw_mut_slice() }
     }
 
-    /// Returns a reference to the underlying allocator.
+    /// 回傳底層配置器的參考。
     #[unstable(feature = "allocator_api", issue = "32838")]
     #[inline]
     pub fn allocator(&self) -> &A {
@@ -119,12 +119,11 @@ impl<T, A: Allocator> IntoIter<T, A> {
         ptr::slice_from_raw_parts_mut(self.ptr.as_ptr(), self.len())
     }
 
-    /// Drops remaining elements and relinquishes the backing allocation.
+    /// 丟棄剩餘元素並釋放底層分配。
     ///
-    /// This method guarantees it won't panic before relinquishing the backing
-    /// allocation.
+    /// 此方法保證在釋放底層分配之前不會 panic。
     ///
-    /// This is roughly equivalent to the following, but more efficient
+    /// 這大致等同於以下程式碼，但更有效率
     ///
     /// ```
     /// # let mut vec = Vec::<u8>::with_capacity(10);
@@ -138,8 +137,8 @@ impl<T, A: Allocator> IntoIter<T, A> {
     /// # drop(unsafe { Vec::<u8>::from_raw_parts(ptr, 0, 10) });
     /// ```
     ///
-    /// This method is used by in-place iteration, refer to the vec::in_place_collect
-    /// documentation for an overview.
+    /// 此方法用於就地迭代，請參閱 vec::in_place_collect
+    /// 文件以獲得概述。
     #[cfg(not(no_global_oom_handling))]
     pub(super) fn forget_allocation_drop_remaining(&mut self) {
         let remaining = self.as_raw_mut_slice();
@@ -159,7 +158,7 @@ impl<T, A: Allocator> IntoIter<T, A> {
         }
     }
 
-    /// Forgets to Drop the remaining elements while still allowing the backing allocation to be freed.
+    /// 忘記 Drop 剩餘元素，同時仍允許釋放底層分配。
     pub(crate) fn forget_remaining_elements(&mut self) {
         // For the ZST case, it is crucial that we mutate `end` here, not `ptr`.
         // `ptr` must stay aligned, while `end` may be unaligned.
@@ -451,7 +450,7 @@ impl<T, A> Default for IntoIter<T, A>
 where
     A: Allocator + Default,
 {
-    /// Creates an empty `vec::IntoIter`.
+    /// 建立一個空的 `vec::IntoIter`。
     ///
     /// ```
     /// # use std::vec;

@@ -16,11 +16,11 @@ use core::ptr::{self, NonNull, Pointee};
 
 use crate::alloc::{self, Layout, LayoutError};
 
-/// ThinBox.
+/// ThinBox。
 ///
-/// A thin pointer for heap allocation, regardless of T.
+/// 無論 T 為何，均使用細指標進行堆積分配。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// #![feature(thin_box)]
@@ -41,20 +41,19 @@ pub struct ThinBox<T: ?Sized> {
     _marker: PhantomData<T>,
 }
 
-/// `ThinBox<T>` is `Send` if `T` is `Send` because the data is owned.
+/// 若 `T` 是 `Send`，則 `ThinBox<T>` 也是 `Send`，因為資料是被擁有的。
 #[unstable(feature = "thin_box", issue = "92791")]
 unsafe impl<T: ?Sized + Send> Send for ThinBox<T> {}
 
-/// `ThinBox<T>` is `Sync` if `T` is `Sync` because the data is owned.
+/// 若 `T` 是 `Sync`，則 `ThinBox<T>` 也是 `Sync`，因為資料是被擁有的。
 #[unstable(feature = "thin_box", issue = "92791")]
 unsafe impl<T: ?Sized + Sync> Sync for ThinBox<T> {}
 
 #[unstable(feature = "thin_box", issue = "92791")]
 impl<T> ThinBox<T> {
-    /// Moves a type to the heap with its [`Metadata`] stored in the heap allocation instead of on
-    /// the stack.
+    /// 將型別移到堆積上，其 [`Metadata`][Metadata] 儲存在堆積分配中而非堆疊上。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(thin_box)]
@@ -63,7 +62,7 @@ impl<T> ThinBox<T> {
     /// let five = ThinBox::new(5);
     /// ```
     ///
-    /// [`Metadata`]: core::ptr::Pointee::Metadata
+    /// [Metadata]: core::ptr::Pointee::Metadata
     #[cfg(not(no_global_oom_handling))]
     pub fn new(value: T) -> Self {
         let meta = ptr::metadata(&value);
@@ -71,10 +70,9 @@ impl<T> ThinBox<T> {
         ThinBox { ptr, _marker: PhantomData }
     }
 
-    /// Moves a type to the heap with its [`Metadata`] stored in the heap allocation instead of on
-    /// the stack. Returns an error if allocation fails, instead of aborting.
+    /// 將型別移到堆積上，其 [`Metadata`][Metadata] 儲存在堆積分配中而非堆疊上。若分配失敗則回傳錯誤，而非中止。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -85,7 +83,7 @@ impl<T> ThinBox<T> {
     /// # Ok::<(), std::alloc::AllocError>(())
     /// ```
     ///
-    /// [`Metadata`]: core::ptr::Pointee::Metadata
+    /// [Metadata]: core::ptr::Pointee::Metadata
     pub fn try_new(value: T) -> Result<Self, core::alloc::AllocError> {
         let meta = ptr::metadata(&value);
         WithOpaqueHeader::try_new(meta, value).map(|ptr| ThinBox { ptr, _marker: PhantomData })
@@ -94,10 +92,9 @@ impl<T> ThinBox<T> {
 
 #[unstable(feature = "thin_box", issue = "92791")]
 impl<Dyn: ?Sized> ThinBox<Dyn> {
-    /// Moves a type to the heap with its [`Metadata`] stored in the heap allocation instead of on
-    /// the stack.
+    /// 將型別移到堆積上，其 [`Metadata`][Metadata] 儲存在堆積分配中而非堆疊上。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(thin_box)]
@@ -106,7 +103,7 @@ impl<Dyn: ?Sized> ThinBox<Dyn> {
     /// let thin_slice = ThinBox::<[i32]>::new_unsize([1, 2, 3, 4]);
     /// ```
     ///
-    /// [`Metadata`]: core::ptr::Pointee::Metadata
+    /// [Metadata]: core::ptr::Pointee::Metadata
     #[cfg(not(no_global_oom_handling))]
     pub fn new_unsize<T>(value: T) -> Self
     where
@@ -188,16 +185,15 @@ impl<T: ?Sized> ThinBox<T> {
     }
 }
 
-/// A pointer to type-erased data, guaranteed to either be:
-/// 1. `NonNull::dangling()`, in the case where both the pointee (`T`) and
-///    metadata (`H`) are ZSTs.
-/// 2. A pointer to a valid `T` that has a header `H` directly before the
-///    pointed-to location.
+/// 指向型別抹除資料的指標，保證為以下其中之一：
+/// 1. `NonNull::dangling()`，即指向對象（`T`）和
+///    元資料（`H`）均為 ZST 的情況。
+/// 2. 指向有效 `T` 的指標，且在所指向位置的正前方有標頭 `H`。
 #[repr(transparent)]
 struct WithHeader<H>(NonNull<u8>, PhantomData<H>);
 
-/// An opaque representation of `WithHeader<H>` to avoid the
-/// projection invariance of `<T as Pointee>::Metadata`.
+/// `WithHeader<H>` 的不透明表示，用於避免
+/// `<T as Pointee>::Metadata` 的投影不變性。
 #[repr(transparent)]
 struct WithOpaqueHeader(NonNull<u8>);
 
@@ -266,8 +262,8 @@ impl<H> WithHeader<H> {
         }
     }
 
-    /// Non-panicking version of `new`.
-    /// Any error is returned as `Err(core::alloc::AllocError)`.
+    /// `new` 的非 panic 版本。
+    /// 任何錯誤都會以 `Err(core::alloc::AllocError)` 的形式回傳。
     fn try_new<T>(header: H, value: T) -> Result<WithHeader<H>, core::alloc::AllocError> {
         let value_layout = Layout::new::<T>();
         let Ok((layout, value_offset)) = Self::alloc_layout(value_layout) else {

@@ -1,4 +1,4 @@
-//! Memory allocation APIs
+//! 記憶體配置 API
 
 #![stable(feature = "alloc_module", since = "1.28.0")]
 
@@ -37,32 +37,30 @@ unsafe extern "Rust" {
     fn __rust_no_alloc_shim_is_unstable_v2();
 }
 
-/// The global memory allocator.
+/// 全域記憶體配置器。
 ///
-/// This type implements the [`Allocator`] trait by forwarding calls
-/// to the allocator registered with the `#[global_allocator]` attribute
-/// if there is one, or the `std` crate’s default.
+/// 此型別通過將呼叫轉發給以 `#[global_allocator]` 屬性註冊的配置器
+///（若有的話）或 `std` crate 的預設值，來實作 [`Allocator`] 特徵。
 ///
-/// Note: while this type is unstable, the functionality it provides can be
-/// accessed through the [free functions in `alloc`](self#functions).
+/// 注意：雖然此型別是不穩定的，但其提供的功能可以通過
+/// [`alloc` 中的自由函式](self#functions) 訪問。
 #[unstable(feature = "allocator_api", issue = "32838")]
 #[derive(Copy, Clone, Default, Debug)]
 // the compiler needs to know when a Box uses the global allocator vs a custom one
 #[lang = "global_alloc_ty"]
 pub struct Global;
 
-/// Allocates memory with the global allocator.
+/// 使用全域配置器配置記憶體。
 ///
-/// This function forwards calls to the [`GlobalAlloc::alloc`] method
-/// of the allocator registered with the `#[global_allocator]` attribute
-/// if there is one, or the `std` crate’s default.
+/// 此函式將呼叫轉發給以 `#[global_allocator]` 屬性註冊的配置器的
+/// [`GlobalAlloc::alloc`] 方法（若有的話），或 `std` crate 的預設值。
 ///
-/// This function is expected to be deprecated in favor of the `allocate` method
-/// of the [`Global`] type when it and the [`Allocator`] trait become stable.
+/// 此函式預計在 [`Global`] 型別及 [`Allocator`] 特徵穩定後，
+/// 被廢棄以支持 `allocate` 方法。
 ///
 /// # Safety
 ///
-/// See [`GlobalAlloc::alloc`].
+/// 請參見 [`GlobalAlloc::alloc`]。
 ///
 /// # Examples
 ///
@@ -96,18 +94,17 @@ pub unsafe fn alloc(layout: Layout) -> *mut u8 {
     }
 }
 
-/// Deallocates memory with the global allocator.
+/// 使用全域配置器釋配記憶體。
 ///
-/// This function forwards calls to the [`GlobalAlloc::dealloc`] method
-/// of the allocator registered with the `#[global_allocator]` attribute
-/// if there is one, or the `std` crate’s default.
+/// 此函式將呼叫轉發給以 `#[global_allocator]` 屬性註冊的配置器的
+/// [`GlobalAlloc::dealloc`] 方法（若有的話），或 `std` crate 的預設值。
 ///
-/// This function is expected to be deprecated in favor of the `deallocate` method
-/// of the [`Global`] type when it and the [`Allocator`] trait become stable.
+/// 此函式預計在 [`Global`] 型別及 [`Allocator`] 特徵穩定後，
+/// 被廢棄以支持 `deallocate` 方法。
 ///
 /// # Safety
 ///
-/// See [`GlobalAlloc::dealloc`].
+/// 請參見 [`GlobalAlloc::dealloc`]。
 #[stable(feature = "global_alloc", since = "1.28.0")]
 #[inline]
 #[cfg_attr(miri, track_caller)] // even without panics, this helps for Miri backtraces
@@ -115,18 +112,17 @@ pub unsafe fn dealloc(ptr: *mut u8, layout: Layout) {
     unsafe { __rust_dealloc(ptr, layout.size(), layout.align()) }
 }
 
-/// Reallocates memory with the global allocator.
+/// 使用全域配置器重新配置記憶體。
 ///
-/// This function forwards calls to the [`GlobalAlloc::realloc`] method
-/// of the allocator registered with the `#[global_allocator]` attribute
-/// if there is one, or the `std` crate’s default.
+/// 此函式將呼叫轉發給以 `#[global_allocator]` 屬性註冊的配置器的
+/// [`GlobalAlloc::realloc`] 方法（若有的話），或 `std` crate 的預設值。
 ///
-/// This function is expected to be deprecated in favor of the `grow` and `shrink` methods
-/// of the [`Global`] type when it and the [`Allocator`] trait become stable.
+/// 此函式預計在 [`Global`] 型別及 [`Allocator`] 特徵穩定後，
+/// 被廢棄以支持 [`Global`] 型別的 `grow` 和 `shrink` 方法。
 ///
 /// # Safety
 ///
-/// See [`GlobalAlloc::realloc`].
+/// 請參見 [`GlobalAlloc::realloc`]。
 #[stable(feature = "global_alloc", since = "1.28.0")]
 #[must_use = "losing the pointer will leak memory"]
 #[inline]
@@ -135,18 +131,17 @@ pub unsafe fn realloc(ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 
     unsafe { __rust_realloc(ptr, layout.size(), layout.align(), new_size) }
 }
 
-/// Allocates zero-initialized memory with the global allocator.
+/// 使用全域配置器配置零初始化的記憶體。
 ///
-/// This function forwards calls to the [`GlobalAlloc::alloc_zeroed`] method
-/// of the allocator registered with the `#[global_allocator]` attribute
-/// if there is one, or the `std` crate’s default.
+/// 此函式將呼叫轉發給以 `#[global_allocator]` 屬性註冊的配置器的
+/// [`GlobalAlloc::alloc_zeroed`] 方法（若有的話），或 `std` crate 的預設值。
 ///
-/// This function is expected to be deprecated in favor of the `allocate_zeroed` method
-/// of the [`Global`] type when it and the [`Allocator`] trait become stable.
+/// 此函式預計在 [`Global`] 型別及 [`Allocator`] 特徵穩定後，
+/// 被廢棄以支持 `allocate_zeroed` 方法。
 ///
 /// # Safety
 ///
-/// See [`GlobalAlloc::alloc_zeroed`].
+/// 請參見 [`GlobalAlloc::alloc_zeroed`]。
 ///
 /// # Examples
 ///
@@ -479,7 +474,7 @@ unsafe impl const Allocator for Global {
     }
 }
 
-/// The allocator for `Box`.
+/// `Box` 的配置器。
 #[cfg(not(no_global_oom_handling))]
 #[lang = "exchange_malloc"]
 #[inline]
@@ -503,26 +498,25 @@ unsafe extern "Rust" {
     fn __rust_alloc_error_handler(size: usize, align: usize) -> !;
 }
 
-/// Signals a memory allocation error.
+/// 發出記憶體配置錯誤信號。
 ///
-/// Callers of memory allocation APIs wishing to cease execution
-/// in response to an allocation error are encouraged to call this function,
-/// rather than directly invoking [`panic!`] or similar.
+/// 希望在響應配置錯誤時停止執行的記憶體配置 API 呼叫者，
+/// 建議呼叫此函式，而非直接呼叫 [`panic!`] 或類似方法。
 ///
-/// This function is guaranteed to diverge (not return normally with a value), but depending on
-/// global configuration, it may either panic (resulting in unwinding or aborting as per
-/// configuration for all panics), or abort the process (with no unwinding).
+/// 此函式保證會發散（不會正常回傳值），但根據全域配置，
+/// 它可能會 panic（導致根據所有 panic 的配置進行展開或中止），
+/// 或中止進程（不進行展開）。
 ///
-/// The default behavior is:
+/// 預設行為為：
 ///
-///  * If the binary links against `std` (typically the case), then
-///   print a message to standard error and abort the process.
-///   This behavior can be replaced with [`set_alloc_error_hook`] and [`take_alloc_error_hook`].
-///   Future versions of Rust may panic by default instead.
+///  * 若二進位檔案連結到 `std`（通常情況），則
+///   將訊息列印到標準錯誤並中止進程。
+///   此行為可以用 [`set_alloc_error_hook`] 和 [`take_alloc_error_hook`] 替換。
+///   未來版本的 Rust 可能預設改為 panic。
 ///
-/// * If the binary does not link against `std` (all of its crates are marked
-///   [`#![no_std]`][no_std]), then call [`panic!`] with a message.
-///   [The panic handler] applies as to any panic.
+/// * 若二進位檔案未連結到 `std`（其所有 crate 都標記了
+///   [`#![no_std]`][no_std]），則使用訊息呼叫 [`panic!`]。
+///   [The panic handler] 適用於任何 panic。
 ///
 /// [`set_alloc_error_hook`]: ../../std/alloc/fn.set_alloc_error_hook.html
 /// [`take_alloc_error_hook`]: ../../std/alloc/fn.take_alloc_error_hook.html

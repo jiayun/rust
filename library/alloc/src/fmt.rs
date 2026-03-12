@@ -1,15 +1,15 @@
-//! Utilities for formatting and printing `String`s.
+//! 格式化和列印 `String` 的工具函式。
 //!
-//! This module contains the runtime support for the [`format!`] syntax extension.
-//! This macro is implemented in the compiler to emit calls to this module in
-//! order to format arguments at runtime into strings.
+//! 此模組包含 [`format!`] 語法擴充的執行時期支援。
+//! 此巨集由編譯器實作，在執行時期將引數格式化為字串時
+//! 會發出對此模組的呼叫。
 //!
-//! # Usage
+//! # 用法
 //!
-//! The [`format!`] macro is intended to be familiar to those coming from C's
-//! `printf`/`fprintf` functions or Python's `str.format` function.
+//! [`format!`] 巨集的設計旨在讓熟悉 C 的 `printf`/`fprintf` 函式
+//! 或 Python 的 `str.format` 函式的人感到親切。
 //!
-//! Some examples of the [`format!`] extension are:
+//! 以下是一些 [`format!`] 擴充的範例：
 //!
 //! ```
 //! # #![allow(unused_must_use)]
@@ -28,55 +28,51 @@
 //!                                   //     )"
 //! ```
 //!
-//! From these, you can see that the first argument is a format string. It is
-//! required by the compiler for this to be a string literal; it cannot be a
-//! variable passed in (in order to perform validity checking). The compiler
-//! will then parse the format string and determine if the list of arguments
-//! provided is suitable to pass to this format string.
+//! 從這些範例可以看出，第一個引數是格式字串。
+//! 編譯器要求此引數必須是字串字面值；不能是傳入的變數
+//! （以便進行有效性檢查）。編譯器將解析格式字串並確認
+//! 提供的引數列表是否適合傳遞給此格式字串。
 //!
-//! To convert a single value to a string, use the [`to_string`] method. This
-//! will use the [`Display`] formatting trait.
+//! 若要將單一值轉換為字串，請使用 [`to_string`] 方法。
+//! 這將使用 [`Display`] 格式化特徵。
 //!
-//! ## Positional parameters
+//! ## 位置參數
 //!
-//! Each formatting argument is allowed to specify which value argument it's
-//! referencing, and if omitted it is assumed to be "the next argument". For
-//! example, the format string `{} {} {}` would take three parameters, and they
-//! would be formatted in the same order as they're given. The format string
-//! `{2} {1} {0}`, however, would format arguments in reverse order.
+//! 每個格式化引數都可以指定它參照的值引數，
+//! 若省略則假設為「下一個引數」。例如，格式字串 `{} {} {}`
+//! 會接受三個參數，並按給定順序格式化。
+//! 但格式字串 `{2} {1} {0}` 則會以反序格式化引數。
 //!
-//! Things can get a little tricky once you start intermingling the two types of
-//! positional specifiers. The "next argument" specifier can be thought of as an
-//! iterator over the argument. Each time a "next argument" specifier is seen,
-//! the iterator advances. This leads to behavior like this:
+//! 一旦開始混用兩種位置指定符，情況會變得有些複雜。
+//! 「下一個引數」指定符可以視為對引數的迭代器。
+//! 每次看到「下一個引數」指定符時，迭代器就前進一步。
+//! 這導致了以下行為：
 //!
 //! ```
 //! # #![allow(unused_must_use)]
 //! format!("{1} {} {0} {}", 1, 2); // => "2 1 1 2"
 //! ```
 //!
-//! The internal iterator over the argument has not been advanced by the time
-//! the first `{}` is seen, so it prints the first argument. Then upon reaching
-//! the second `{}`, the iterator has advanced forward to the second argument.
-//! Essentially, parameters that explicitly name their argument do not affect
-//! parameters that do not name an argument in terms of positional specifiers.
+//! 看到第一個 `{}` 時，對引數的內部迭代器尚未前進，
+//! 因此列印第一個引數。然後看到第二個 `{}` 時，
+//! 迭代器已前進到第二個引數。
+//! 本質上，明確命名其引數的參數不影響
+//! 未命名引數的位置計數。
 //!
-//! A format string is required to use all of its arguments, otherwise it is a
-//! compile-time error. You may refer to the same argument more than once in the
-//! format string.
+//! 格式字串必須使用所有引數，否則為編譯時期錯誤。
+//! 你可以在格式字串中多次參照同一個引數。
 //!
-//! ## Named parameters
+//! ## 具名參數
 //!
-//! Rust itself does not have a Python-like equivalent of named parameters to a
-//! function, but the [`format!`] macro is a syntax extension that allows it to
-//! leverage named parameters. Named parameters are listed at the end of the
-//! argument list and have the syntax:
+//! Rust 本身沒有類似 Python 的函式具名參數，
+//! 但 [`format!`] 巨集是一個語法擴充，允許它利用具名參數。
+//! 具名參數列在引數列表的末尾，語法為：
 //!
 //! ```text
 //! identifier '=' expression
 //! ```
 //!
-//! For example, the following [`format!`] expressions all use named arguments:
+//! 例如，以下 [`format!`] 表達式都使用具名引數：
 //!
 //! ```
 //! # #![allow(unused_must_use)]
@@ -85,8 +81,8 @@
 //! format!("{a} {c} {b}", a="a", b='b', c=3);  // => "a 3 b"
 //! ```
 //!
-//! If a named parameter does not appear in the argument list, `format!` will
-//! reference a variable with that name in the current scope.
+//! 若具名參數未出現在引數列表中，`format!` 將參照當前作用域中
+//! 同名的變數。
 //!
 //! ```
 //! # #![allow(unused_must_use)]
@@ -99,19 +95,17 @@
 //! make_string(927, "label"); // => "label 927"
 //! ```
 //!
-//! It is not valid to put positional parameters (those without names) after
-//! arguments that have names. Like with positional parameters, it is not
-//! valid to provide named parameters that are unused by the format string.
+//! 在具名引數之後放置位置參數（沒有名稱的參數）是無效的。
+//! 與位置參數一樣，提供格式字串未使用的具名參數也是無效的。
 //!
-//! # Formatting Parameters
+//! # 格式化參數
 //!
-//! Each argument being formatted can be transformed by a number of formatting
-//! parameters (corresponding to `format_spec` in [the syntax](#syntax)). These
-//! parameters affect the string representation of what's being formatted.
+//! 每個被格式化的引數都可以透過許多格式化參數進行轉換
+//! （對應於[語法](#syntax)中的 `format_spec`）。
+//! 這些參數影響被格式化內容的字串表示。
 //!
-//! The colon `:` in format syntax divides identifier of the input data and
-//! the formatting options, the colon itself does not change anything, only
-//! introduces the options.
+//! 格式語法中的冒號 `:` 分隔輸入資料的識別符和格式化選項，
+//! 冒號本身不改變任何東西，只是引入選項。
 //!
 //! ```
 //! let a = 5;
@@ -119,7 +113,7 @@
 //! println!("{a:e} {b:p}"); // => 5e0 0x7ffe37b7273c
 //! ```
 //!
-//! ## Width
+//! ## 寬度
 //!
 //! ```
 //! // All of these print "Hello x    !"
@@ -131,20 +125,17 @@
 //! println!("Hello {:width$}!", "x");
 //! ```
 //!
-//! This is a parameter for the "minimum width" that the format should take up.
-//! If the value's string does not fill up this many characters, then the
-//! padding specified by fill/alignment will be used to take up the required
-//! space (see below).
+//! 這是格式應佔用的「最小寬度」參數。
+//! 若值的字串未填滿這麼多字元，則會使用填充/對齊指定的
+//! 填充來佔用所需空間（見下文）。
 //!
-//! The value for the width can also be provided as a [`usize`] in the list of
-//! parameters by adding a postfix `$`, indicating that the second argument is
-//! a [`usize`] specifying the width.
+//! 寬度值也可以透過在參數列表中加入後綴 `$` 的 [`usize`] 提供，
+//! 表示第二個引數是指定寬度的 [`usize`]。
 //!
-//! Referring to an argument with the dollar syntax does not affect the "next
-//! argument" counter, so it's usually a good idea to refer to arguments by
-//! position, or use named arguments.
+//! 使用 dollar 語法參照引數不影響「下一個引數」計數器，
+//! 因此通常最好透過位置或使用具名引數來參照引數。
 //!
-//! ## Fill/Alignment
+//! ## 填充/對齊
 //!
 //! ```
 //! assert_eq!(format!("Hello {:<5}!", "x"),  "Hello x    !");
@@ -153,32 +144,29 @@
 //! assert_eq!(format!("Hello {:>5}!", "x"),  "Hello     x!");
 //! ```
 //!
-//! The optional fill character and alignment is provided normally in conjunction with the
-//! [`width`](#width) parameter. It must be defined before `width`, right after the `:`.
-//! This indicates that if the value being formatted is smaller than
-//! `width` some extra characters will be printed around it.
-//! Filling comes in the following variants for different alignments:
+//! 可選的填充字元和對齊通常與 [`width`](#width) 參數一起提供。
+//! 必須在 `width` 之前、緊接 `:` 之後定義。
+//! 這表示若被格式化的值小於 `width`，
+//! 則會在其周圍列印一些額外字元。
+//! 填充有以下幾種對齊變體：
 //!
-//! * `[fill]<` - the argument is left-aligned in `width` columns
-//! * `[fill]^` - the argument is center-aligned in `width` columns
-//! * `[fill]>` - the argument is right-aligned in `width` columns
+//! * `[fill]<` - 引數在 `width` 欄中靠左對齊
+//! * `[fill]^` - 引數在 `width` 欄中置中對齊
+//! * `[fill]>` - 引數在 `width` 欄中靠右對齊
 //!
-//! The default [fill/alignment](#fillalignment) for non-numerics is a space and
-//! left-aligned. The
-//! default for numeric formatters is also a space character but with right-alignment. If
-//! the `0` flag (see below) is specified for numerics, then the implicit fill character is
-//! `0`.
+//! 非數值的預設[填充/對齊](#fillalignment)為空格且靠左對齊。
+//! 數值格式化的預設也是空格字元，但靠右對齊。若為數值指定了 `0` 旗標
+//! （見下文），則隱含的填充字元為 `0`。
 //!
-//! Note that alignment might not be implemented by some types. In particular, it
-//! is not generally implemented for the `Debug` trait.  A good way to ensure
-//! padding is applied is to format your input, then pad this resulting string
-//! to obtain your output:
+//! 注意，某些型別可能未實作對齊。特別是，`Debug` 特徵通常未實作對齊。
+//! 確保套用填充的一個好方法是先格式化你的輸入，
+//! 然後填充結果字串以取得輸出：
 //!
 //! ```
 //! println!("Hello {:^15}!", format!("{:?}", Some("hi"))); // => "Hello   Some("hi")   !"
 //! ```
 //!
-//! ## Sign/`#`/`0`
+//! ## 符號/`#`/`0`
 //!
 //! ```
 //! assert_eq!(format!("Hello {:+}!", 5), "Hello +5!");
@@ -188,66 +176,59 @@
 //! assert_eq!(format!("{:#010x}!", 27), "0x0000001b!");
 //! ```
 //!
-//! These are all flags altering the behavior of the formatter.
+//! 這些都是改變格式化器行為的旗標。
 //!
-//! * `+` - This is intended for numeric types and indicates that the sign
-//!         should always be printed. By default only the negative sign of signed values
-//!         is printed, and the sign of positive or unsigned values is omitted.
-//!         This flag indicates that the correct sign (`+` or `-`) should always be printed.
-//! * `-` - Currently not used
-//! * `#` - This flag indicates that the "alternate" form of printing should
-//!         be used. The alternate forms are:
-//!     * `#?` - pretty-print the [`Debug`] formatting (adds linebreaks and indentation)
-//!     * `#x` - precedes the argument with a `0x`
-//!     * `#X` - precedes the argument with a `0x`
-//!     * `#b` - precedes the argument with a `0b`
-//!     * `#o` - precedes the argument with a `0o`
+//! * `+` - 這用於數值型別，表示應始終列印符號。預設情況下，
+//!         有號值只列印負號，正數或無號值的符號省略。
+//!         此旗標表示應始終列印正確的符號（`+` 或 `-`）。
+//! * `-` - 目前未使用
+//! * `#` - 此旗標表示應使用「替代」形式列印。替代形式為：
+//!     * `#?` - 美化列印 [`Debug`] 格式（加入換行和縮排）
+//!     * `#x` - 在引數前加上 `0x`
+//!     * `#X` - 在引數前加上 `0x`
+//!     * `#b` - 在引數前加上 `0b`
+//!     * `#o` - 在引數前加上 `0o`
 //!
-//!   See [Formatting traits](#formatting-traits) for a description of what the `?`, `x`, `X`,
-//!   `b`, and `o` flags do.
+//!   有關 `?`、`x`、`X`、`b` 和 `o` 旗標的說明，
+//!   請見[格式化特徵](#formatting-traits)。
 //!
-//! * `0` - This is used to indicate for integer formats that the padding to `width` should
-//!         both be done with a `0` character as well as be sign-aware. A format
-//!         like `{:08}` would yield `00000001` for the integer `1`, while the
-//!         same format would yield `-0000001` for the integer `-1`. Notice that
-//!         the negative version has one fewer zero than the positive version.
-//!         Note that padding zeros are always placed after the sign (if any)
-//!         and before the digits. When used together with the `#` flag, a similar
-//!         rule applies: padding zeros are inserted after the prefix but before
-//!         the digits. The prefix is included in the total width.
-//!         This flag overrides the [fill character and alignment flag](#fillalignment).
+//! * `0` - 這用於整數格式，表示填充到 `width` 時應使用 `0` 字元，
+//!         且要感知符號。例如，格式 `{:08}` 對整數 `1` 產生 `00000001`，
+//!         而同樣的格式對整數 `-1` 產生 `-0000001`。注意負數版本
+//!         比正數版本少一個零。注意填充零始終置於符號（若有）之後、
+//!         數字之前。當與 `#` 旗標一起使用時，類似的規則適用：
+//!         填充零插入在前綴之後、數字之前。前綴計入總寬度。
+//!         此旗標覆蓋[填充字元和對齊旗標](#fillalignment)。
 //!
-//! ## Precision
+//! ## 精度
 //!
-//! For non-numeric types, this can be considered a "maximum width". If the resulting string is
-//! longer than this width, then it is truncated down to this many characters and that truncated
-//! value is emitted with proper `fill`, `alignment` and `width` if those parameters are set.
+//! 對於非數值型別，這可以視為「最大寬度」。若結果字串超過此寬度，
+//! 則截斷為這麼多字元，截斷後的值在設定了 `fill`、`alignment` 和 `width`
+//! 參數的情況下正確輸出。
 //!
-//! For integral types, this is ignored.
+//! 對於整數型別，此參數被忽略。
 //!
-//! For floating-point types, this indicates how many digits after the decimal point should be
-//! printed.
+//! 對於浮點數型別，這表示小數點後應列印多少位。
 //!
-//! There are three possible ways to specify the desired `precision`:
+//! 有三種方式可以指定所需的 `precision`：
 //!
-//! 1. An integer `.N`:
+//! 1. 整數 `.N`：
 //!
-//!    the integer `N` itself is the precision.
+//!    整數 `N` 本身即為精度。
 //!
-//! 2. An integer or name followed by dollar sign `.N$`:
+//! 2. 整數或名稱後接 dollar 符號 `.N$`：
 //!
-//!    use format *argument* `N` (which must be a `usize`) as the precision.
+//!    使用格式*引數* `N`（必須是 `usize`）作為精度。
 //!
-//! 3. An asterisk `.*`:
+//! 3. 星號 `.*`：
 //!
-//!    `.*` means that this `{...}` is associated with *two* format inputs rather than one:
-//!    - If a format string in the fashion of `{:<spec>.*}` is used, then the first input holds
-//!      the `usize` precision, and the second holds the value to print.
-//!    - If a format string in the fashion of `{<arg>:<spec>.*}` is used, then the `<arg>` part
-//!      refers to the value to print, and the `precision` is taken like it was specified with an
-//!      omitted positional parameter (`{}` instead of `{<arg>:}`).
+//!    `.*` 表示此 `{...}` 與*兩個*格式輸入相關聯而非一個：
+//!    - 若使用 `{:<spec>.*}` 形式的格式字串，則第一個輸入持有 `usize` 精度，
+//!      第二個持有要列印的值。
+//!    - 若使用 `{<arg>:<spec>.*}` 形式的格式字串，則 `<arg>` 部分參照要列印的值，
+//!      精度的取用方式如同以省略的位置參數指定（`{}` 而非 `{<arg>:}`）。
 //!
-//! For example, the following calls all print the same thing `Hello x is 0.01000`:
+//! 例如，以下呼叫全都列印相同的內容 `Hello x is 0.01000`：
 //!
 //! ```
 //! // Hello {arg 0 ("x")} is {arg 1 (0.01) with precision specified inline (5)}
@@ -276,7 +257,7 @@
 //! println!("Hello {} is {number:.prec$}", "x", prec = 5, number = 0.01);
 //! ```
 //!
-//! While these:
+//! 而以下：
 //!
 //! ```
 //! println!("{}, `{name:.*}` has 3 fractional digits", "Hello", 3, name=1234.56);
@@ -284,7 +265,7 @@
 //! println!("{}, `{name:>8.*}` has 3 right-aligned characters", "Hello", 3, name="1234.56");
 //! ```
 //!
-//! print three significantly different things:
+//! 列印三個截然不同的結果：
 //!
 //! ```text
 //! Hello, `1234.560` has 3 fractional digits
@@ -292,55 +273,51 @@
 //! Hello, `     123` has 3 right-aligned characters
 //! ```
 //!
-//! When truncating these values, Rust uses [round half-to-even](https://en.wikipedia.org/wiki/Rounding#Rounding_half_to_even),
-//! which is the default rounding mode in IEEE 754.
-//! For example,
+//! 截斷這些值時，Rust 使用[四捨六入五成雙](https://en.wikipedia.org/wiki/Rounding#Rounding_half_to_even)，
+//! 這是 IEEE 754 的預設捨入模式。
+//! 例如：
 //!
 //! ```
 //! print!("{0:.1$e}", 12345, 3);
 //! print!("{0:.1$e}", 12355, 3);
 //! ```
 //!
-//! Would return:
+//! 將回傳：
 //!
 //! ```text
 //! 1.234e4
 //! 1.236e4
 //! ```
 //!
-//! ## Localization
+//! ## 本地化
 //!
-//! In some programming languages, the behavior of string formatting functions
-//! depends on the operating system's locale setting. The format functions
-//! provided by Rust's standard library do not have any concept of locale and
-//! will produce the same results on all systems regardless of user
-//! configuration.
+//! 在某些程式語言中，字串格式化函式的行為取決於作業系統的地區設定。
+//! Rust 標準函式庫提供的格式化函式沒有任何地區設定概念，
+//! 無論使用者設定如何，在所有系統上都會產生相同的結果。
 //!
-//! For example, the following code will always print `1.5` even if the system
-//! locale uses a decimal separator other than a dot.
+//! 例如，即使系統地區設定使用非點號的小數分隔符，
+//! 以下程式碼也始終列印 `1.5`。
 //!
 //! ```
 //! println!("The value is {}", 1.5);
 //! ```
 //!
-//! # Escaping
+//! # 跳脫
 //!
-//! The literal characters `{` and `}` may be included in a string by preceding
-//! them with the same character. For example, the `{` character is escaped with
-//! `{{` and the `}` character is escaped with `}}`.
+//! 字面字元 `{` 和 `}` 可以在字串中透過在其前面加上相同字元來包含。
+//! 例如，`{` 字元以 `{{` 跳脫，`}` 字元以 `}}` 跳脫。
 //!
 //! ```
 //! assert_eq!(format!("Hello {{}}"), "Hello {}");
 //! assert_eq!(format!("{{ Hello"), "{ Hello");
 //! ```
 //!
-//! # Syntax
+//! # 語法
 //!
-//! To summarize, here you can find the full grammar of format strings.
-//! The syntax for the formatting language used is drawn from other languages,
-//! so it should not be too alien. Arguments are formatted with Python-like
-//! syntax, meaning that arguments are surrounded by `{}` instead of the C-like
-//! `%`. The actual grammar for the formatting syntax is:
+//! 綜上所述，以下是格式字串的完整文法。
+//! 所用格式化語言的語法借鑒自其他語言，因此不應過於陌生。
+//! 引數以類似 Python 的語法格式化，意味著引數以 `{}` 括起而非 C 風格的 `%`。
+//! 格式化語法的實際文法為：
 //!
 //! ```text
 //! format_string := text [ maybe_format text ] *
@@ -358,24 +335,23 @@
 //! count := parameter | integer
 //! parameter := argument '$'
 //! ```
-//! In the above grammar,
-//! - `text` must not contain any `'{'` or `'}'` characters,
-//! - `ws` is any character for which [`char::is_whitespace`] returns `true`, has no semantic
-//!   meaning and is completely optional,
-//! - `integer` is a decimal integer that may contain leading zeroes and must fit into an `usize` and
-//! - `identifier` is an `IDENTIFIER_OR_KEYWORD` (not an `IDENTIFIER`) as defined by the [Rust language reference](https://doc.rust-lang.org/reference/identifiers.html).
+//! 在上述文法中，
+//! - `text` 不得包含任何 `'{'` 或 `'}'` 字元，
+//! - `ws` 是任何 [`char::is_whitespace`] 回傳 `true` 的字元，沒有語意意義且完全可選，
+//! - `integer` 是可能包含前導零的十進位整數，且必須符合 `usize`，以及
+//! - `identifier` 是[Rust 語言參考](https://doc.rust-lang.org/reference/identifiers.html)定義的 `IDENTIFIER_OR_KEYWORD`（而非 `IDENTIFIER`）。
 //!
-//! # Formatting traits
+//! # 格式化特徵
 //!
-//! When requesting that an argument be formatted with a particular type, you
-//! are actually requesting that an argument ascribes to a particular trait.
-//! This allows multiple actual types to be formatted via `{:x}` (like [`i8`] as
-//! well as [`isize`]). The current mapping of types to traits is:
+//! 當要求以特定型別格式化引數時，
+//! 實際上是要求引數符合特定特徵。
+//! 這允許多種實際型別透過 `{:x}` 格式化（如 [`i8`] 和 [`isize`]）。
+//! 目前型別到特徵的映射為：
 //!
-//! * *nothing* ⇒ [`Display`]
+//! * *無* ⇒ [`Display`]
 //! * `?` ⇒ [`Debug`]
-//! * `x?` ⇒ [`Debug`] with lower-case hexadecimal integers
-//! * `X?` ⇒ [`Debug`] with upper-case hexadecimal integers
+//! * `x?` ⇒ [`Debug`] 附帶小寫十六進位整數
+//! * `X?` ⇒ [`Debug`] 附帶大寫十六進位整數
 //! * `o` ⇒ [`Octal`]
 //! * `x` ⇒ [`LowerHex`]
 //! * `X` ⇒ [`UpperHex`]
@@ -384,14 +360,12 @@
 //! * `e` ⇒ [`LowerExp`]
 //! * `E` ⇒ [`UpperExp`]
 //!
-//! What this means is that any type of argument which implements the
-//! [`fmt::Binary`][`Binary`] trait can then be formatted with `{:b}`. Implementations
-//! are provided for these traits for a number of primitive types by the
-//! standard library as well. If no format is specified (as in `{}` or `{:6}`),
-//! then the format trait used is the [`Display`] trait.
+//! 這意味著任何實作了 [`fmt::Binary`][`Binary`] 特徵的引數型別
+//! 都可以用 `{:b}` 格式化。標準函式庫也為許多基本型別提供了這些特徵的實作。
+//! 若未指定格式（如 `{}` 或 `{:6}`），
+//! 則使用的格式化特徵為 [`Display`] 特徵。
 //!
-//! When implementing a format trait for your own type, you will have to
-//! implement a method of the signature:
+//! 為自己的型別實作格式化特徵時，你需要實作以下簽名的方法：
 //!
 //! ```
 //! # #![allow(dead_code)]
@@ -403,26 +377,21 @@
 //! # } }
 //! ```
 //!
-//! Your type will be passed as `self` by-reference, and then the function
-//! should emit output into the Formatter `f` which implements `fmt::Write`. It is up to each
-//! format trait implementation to correctly adhere to the requested formatting parameters.
-//! The values of these parameters can be accessed with methods of the
-//! [`Formatter`] struct. In order to help with this, the [`Formatter`] struct also
-//! provides some helper methods.
+//! 你的型別將以參考 `self` 的形式傳入，然後函式
+//! 應將輸出發送到實作了 `fmt::Write` 的 Formatter `f` 中。
+//! 每個格式化特徵的實作都要正確遵守請求的格式化參數。
+//! 這些參數的值可以透過 [`Formatter`] 結構體的方法存取。
+//! 為了協助完成此工作，[`Formatter`] 結構體也提供了一些輔助方法。
 //!
-//! Additionally, the return value of this function is [`fmt::Result`] which is a
-//! type alias of <code>[Result]<(), [std::fmt::Error]></code>. Formatting implementations
-//! should ensure that they propagate errors from the [`Formatter`] (e.g., when
-//! calling [`write!`]). However, they should never return errors spuriously. That
-//! is, a formatting implementation must and may only return an error if the
-//! passed-in [`Formatter`] returns an error. This is because, contrary to what
-//! the function signature might suggest, string formatting is an infallible
-//! operation. This function only returns a [`Result`] because writing to the
-//! underlying stream might fail and it must provide a way to propagate the fact
-//! that an error has occurred back up the stack.
+//! 此外，此函式的回傳值為 [`fmt::Result`]，它是 <code>[Result]<(), [std::fmt::Error]></code> 的型別別名。
+//! 格式化實作應確保它們傳播來自 [`Formatter`] 的錯誤
+//! （例如，呼叫 [`write!`] 時）。但它們永遠不應無故回傳錯誤。
+//! 也就是說，格式化實作只有在傳入的 [`Formatter`] 回傳錯誤時才可以回傳錯誤。
+//! 這是因為，與函式簽名所暗示的相反，字串格式化是一個不可失敗的操作。
+//! 此函式僅因底層串流的寫入可能失敗而回傳 [`Result`]，
+//! 必須提供一種方式將錯誤發生的事實傳播回呼叫堆疊。
 //!
-//! An example of implementing the formatting traits would look
-//! like:
+//! 實作格式化特徵的範例如下：
 //!
 //! ```
 //! use std::fmt;
@@ -468,19 +437,18 @@
 //! }
 //! ```
 //!
-//! ### `fmt::Display` vs `fmt::Debug`
+//! ### `fmt::Display` 與 `fmt::Debug`
 //!
-//! These two formatting traits have distinct purposes:
+//! 這兩個格式化特徵有不同的目的：
 //!
-//! - [`fmt::Display`][`Display`] implementations assert that the type can be faithfully
-//!   represented as a UTF-8 string at all times. It is **not** expected that
-//!   all types implement the [`Display`] trait.
-//! - [`fmt::Debug`][`Debug`] implementations should be implemented for **all** public types.
-//!   Output will typically represent the internal state as faithfully as possible.
-//!   The purpose of the [`Debug`] trait is to facilitate debugging Rust code. In
-//!   most cases, using `#[derive(Debug)]` is sufficient and recommended.
+//! - [`fmt::Display`][`Display`] 的實作斷言型別在任何時候都能忠實地表示為 UTF-8 字串。
+//!   **不**期望所有型別都實作 [`Display`] 特徵。
+//! - [`fmt::Debug`][`Debug`] 的實作應為**所有**公開型別實作。
+//!   輸出通常盡可能忠實地表示內部狀態。
+//!   [`Debug`] 特徵的目的是協助除錯 Rust 程式碼。
+//!   在大多數情況下，使用 `#[derive(Debug)]` 就已足夠且推薦。
 //!
-//! Some examples of the output from both traits:
+//! 兩種特徵輸出的範例：
 //!
 //! ```
 //! assert_eq!(format!("{} {:?}", 3, 4), "3 4");
@@ -488,10 +456,9 @@
 //! assert_eq!(format!("{} {:?}", "foo\n", "bar\n"), "foo\n \"bar\\n\"");
 //! ```
 //!
-//! # Related macros
+//! # 相關巨集
 //!
-//! There are a number of related macros in the [`format!`] family. The ones that
-//! are currently implemented are:
+//! [`format!`] 家族中有許多相關巨集。目前已實作的有：
 //!
 //! ```ignore (only-for-syntax-highlight)
 //! format!      // described above
@@ -506,11 +473,11 @@
 //!
 //! ### `write!`
 //!
-//! [`write!`] and [`writeln!`] are two macros which are used to emit the format string
-//! to a specified stream. This is used to prevent intermediate allocations of
-//! format strings and instead directly write the output. Under the hood, this
-//! function is actually invoking the [`write_fmt`] function defined on the
-//! [`std::io::Write`] and the [`std::fmt::Write`] trait. Example usage is:
+//! [`write!`] 和 [`writeln!`] 是兩個用於將格式字串發送到指定串流的巨集。
+//! 這用於防止格式字串的中間配置，而是直接寫入輸出。
+//! 在底層，此函式實際上調用定義在
+//! [`std::io::Write`] 和 [`std::fmt::Write`] 特徵上的 [`write_fmt`] 函式。
+//! 用法範例：
 //!
 //! ```
 //! # #![allow(unused_must_use)]
@@ -521,9 +488,8 @@
 //!
 //! ### `print!`
 //!
-//! This and [`println!`] emit their output to stdout. Similarly to the [`write!`]
-//! macro, the goal of these macros is to avoid intermediate allocations when
-//! printing output. Example usage is:
+//! 此巨集和 [`println!`] 將輸出發送到標準輸出。與 [`write!`] 巨集類似，
+//! 這些巨集的目標是在列印輸出時避免中間配置。用法範例：
 //!
 //! ```
 //! print!("Hello {}!", "world");
@@ -531,18 +497,16 @@
 //! ```
 //! ### `eprint!`
 //!
-//! The [`eprint!`] and [`eprintln!`] macros are identical to
-//! [`print!`] and [`println!`], respectively, except they emit their
-//! output to stderr.
+//! [`eprint!`] 和 [`eprintln!`] 巨集與
+//! [`print!`] 和 [`println!`] 完全相同，
+//! 差別在於它們將輸出發送到標準錯誤輸出。
 //!
 //! ### `format_args!`
 //!
-//! [`format_args!`] is a curious macro used to safely pass around
-//! an opaque object describing the format string. This object
-//! does not require any heap allocations to create, and it only
-//! references information on the stack. Under the hood, all of
-//! the related macros are implemented in terms of this. First
-//! off, some example usage is:
+//! [`format_args!`] 是一個有趣的巨集，用於安全地傳遞
+//! 描述格式字串的不透明物件。此物件不需要任何堆積配置即可建立，
+//! 且只參照堆疊上的資訊。在底層，所有相關巨集都根據此實作。
+//! 首先，一些用法範例：
 //!
 //! ```
 //! # #![allow(unused_must_use)]
@@ -558,15 +522,13 @@
 //! my_fmt_fn(format_args!(", or a {} too", "function"));
 //! ```
 //!
-//! The result of the [`format_args!`] macro is a value of type [`fmt::Arguments`].
-//! This structure can then be passed to the [`write`] and [`format`] functions
-//! inside this module in order to process the format string.
-//! The goal of this macro is to even further prevent intermediate allocations
-//! when dealing with formatting strings.
+//! [`format_args!`] 巨集的結果是 [`fmt::Arguments`] 型別的值。
+//! 此結構體隨後可傳遞給此模組中的 [`write`] 和 [`format`] 函式，
+//! 以便處理格式字串。
+//! 此巨集的目標是在處理格式字串時進一步防止中間配置。
 //!
-//! For example, a logging library could use the standard formatting syntax, but
-//! it would internally pass around this structure until it has been determined
-//! where output should go to.
+//! 例如，日誌函式庫可以使用標準格式化語法，
+//! 但在內部傳遞此結構體，直到確定輸出應去向何處。
 //!
 //! [`fmt::Result`]: Result "fmt::Result"
 //! [Result]: core::result::Result "std::result::Result"
@@ -612,13 +574,13 @@ pub use core::fmt::{LowerHex, Pointer, UpperHex};
 #[cfg(not(no_global_oom_handling))]
 use crate::string;
 
-/// Takes an [`Arguments`] struct and returns the resulting formatted string.
+/// 接受一個 [`Arguments`] 結構體並回傳格式化後的字串。
 ///
-/// The [`Arguments`] instance can be created with the [`format_args!`] macro.
+/// [`Arguments`] 實例可以用 [`format_args!`] 巨集建立。
 ///
-/// # Examples
+/// # 範例
 ///
-/// Basic usage:
+/// 基本用法：
 ///
 /// ```
 /// use std::fmt;
@@ -627,8 +589,8 @@ use crate::string;
 /// assert_eq!(s, "Hello, world!");
 /// ```
 ///
-/// Please note that using [`format!`] might be preferable.
-/// Example:
+/// 請注意，使用 [`format!`] 可能更為簡便。
+/// 範例：
 ///
 /// ```
 /// let s = format!("Hello, {}!", "world");

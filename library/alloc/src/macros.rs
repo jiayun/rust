@@ -1,9 +1,9 @@
-/// Creates a [`Vec`] containing the arguments.
+/// 建立包含引數的 [`Vec`]。
 ///
-/// `vec!` allows `Vec`s to be defined with the same syntax as array expressions.
-/// There are two forms of this macro:
+/// `vec!` 允許以與陣列表達式相同的語法定義 `Vec`。
+/// 此巨集有兩種形式：
 ///
-/// - Create a [`Vec`] containing a given list of elements:
+/// - 建立包含給定元素列表的 [`Vec`]：
 ///
 /// ```
 /// let v = vec![1, 2, 3];
@@ -12,26 +12,23 @@
 /// assert_eq!(v[2], 3);
 /// ```
 ///
-/// - Create a [`Vec`] from a given element and size:
+/// - 從給定元素和大小建立 [`Vec`]：
 ///
 /// ```
 /// let v = vec![1; 3];
 /// assert_eq!(v, [1, 1, 1]);
 /// ```
 ///
-/// Note that unlike array expressions this syntax supports all elements
-/// which implement [`Clone`] and the number of elements doesn't have to be
-/// a constant.
+/// 注意，與陣列表達式不同，此語法支援所有實作了 [`Clone`] 的元素，
+/// 且元素數量不必是常數。
 ///
-/// This will use `clone` to duplicate an expression, so one should be careful
-/// using this with types having a nonstandard `Clone` implementation. For
-/// example, `vec![Rc::new(1); 5]` will create a vector of five references
-/// to the same boxed integer value, not five references pointing to independently
-/// boxed integers.
+/// 這將使用 `clone` 來複製表達式，因此對於具有非標準 `Clone` 實作的型別應謹慎使用。
+/// 例如，`vec![Rc::new(1); 5]` 將建立一個包含五個指向同一個
+/// boxed 整數值的參考的向量，而不是五個指向各自獨立 boxed 整數的參考。
 ///
-/// Also, note that `vec![expr; 0]` is allowed, and produces an empty vector.
-/// This will still evaluate `expr`, however, and immediately drop the resulting value, so
-/// be mindful of side effects.
+/// 另外，注意 `vec![expr; 0]` 是允許的，並產生一個空向量。
+/// 這仍然會對 `expr` 求值，但會立即丟棄結果值，
+/// 因此請注意副作用。
 ///
 /// [`Vec`]: crate::vec::Vec
 #[cfg(not(no_global_oom_handling))]
@@ -55,25 +52,23 @@ macro_rules! vec {
     );
 }
 
-/// Creates a `String` using interpolation of runtime expressions.
+/// 使用執行時期表達式的插值建立 `String`。
 ///
-/// The first argument `format!` receives is a format string. This must be a string
-/// literal. The power of the formatting string is in the `{}`s contained.
-/// Additional parameters passed to `format!` replace the `{}`s within the
-/// formatting string in the order given unless named or positional parameters
-/// are used.
+/// `format!` 接收的第一個引數是格式字串。這必須是字串字面值。
+/// 格式字串的強大之處在於其中包含的 `{}`。
+/// 傳遞給 `format!` 的其他參數將按給定順序替換格式字串中的 `{}`，
+/// 除非使用了具名或位置參數。
 ///
-/// See [the formatting syntax documentation in `std::fmt`](../std/fmt/index.html)
-/// for details.
+/// 有關詳情，請參閱[`std::fmt` 中的格式化語法文件](../std/fmt/index.html)。
 ///
-/// A common use for `format!` is concatenation and interpolation of strings.
-/// The same convention is used with [`print!`] and [`write!`] macros,
-/// depending on the intended destination of the string; all these macros internally use [`format_args!`].
+/// `format!` 的常見用途是字串的串接和插值。
+/// 相同的慣例用於 [`print!`] 和 [`write!`] 巨集，
+/// 取決於字串的目標位置；所有這些巨集內部都使用 [`format_args!`]。
 ///
-/// To convert a single value to a string, use the [`to_string`] method. This
-/// will use the [`Display`] formatting trait.
+/// 若要將單一值轉換為字串，請使用 [`to_string`] 方法。
+/// 這將使用 [`Display`] 格式化特徵。
 ///
-/// To concatenate literals into a `&'static str`, use the [`concat!`] macro.
+/// 若要將字面值串接為 `&'static str`，請使用 [`concat!`] 巨集。
 ///
 /// [`print!`]: ../std/macro.print.html
 /// [`write!`]: core::write
@@ -84,11 +79,11 @@ macro_rules! vec {
 ///
 /// # Panics
 ///
-/// `format!` panics if a formatting trait implementation returns an error.
-/// This indicates an incorrect implementation
-/// since `fmt::Write for String` never returns an error itself.
+/// 若格式化特徵實作回傳錯誤，`format!` 會 panic。
+/// 這表示實作有誤，
+/// 因為 `fmt::Write for String` 本身從不回傳錯誤。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// # #![allow(unused_must_use)]

@@ -1,4 +1,4 @@
-//! [`CString`] and its related types.
+//! [`CString`] 及其相關型別。
 
 use core::borrow::Borrow;
 use core::ffi::{CStr, c_char};
@@ -15,63 +15,55 @@ use crate::string::String;
 use crate::sync::Arc;
 use crate::vec::Vec;
 
-/// A type representing an owned, C-compatible, nul-terminated string with no nul bytes in the
-/// middle.
+/// 代表一個擁有所有權、與 C 相容、以 nul 結尾且中間不含 nul 位元組的字串型別。
 ///
-/// This type serves the purpose of being able to safely generate a
-/// C-compatible string from a Rust byte slice or vector. An instance of this
-/// type is a static guarantee that the underlying bytes contain no interior 0
-/// bytes ("nul characters") and that the final byte is 0 ("nul terminator").
+/// 此型別的目的是能夠從 Rust 的位元組切片或向量中安全地生成
+/// 與 C 相容的字串。此型別的實例能靜態地保證底層位元組
+/// 不含內部的 0 位元組（「nul 字元」），且最後一個位元組為 0（「nul 終止符」）。
 ///
-/// `CString` is to <code>&[CStr]</code> as [`String`] is to <code>&[str]</code>: the former
-/// in each pair are owned strings; the latter are borrowed
-/// references.
+/// `CString` 之於 <code>&[CStr]</code>，如同 [`String`] 之於 <code>&[str]</code>：
+/// 每對中前者為擁有所有權的字串；後者為借用的參考。
 ///
-/// # Creating a `CString`
+/// # 建立 `CString`
 ///
-/// A `CString` is created from either a byte slice or a byte vector,
-/// or anything that implements <code>[Into]<[Vec]<[u8]>></code> (for
-/// example, you can build a `CString` straight out of a [`String`] or
-/// a <code>&[str]</code>, since both implement that trait).
-/// You can create a `CString` from a literal with `CString::from(c"Text")`.
+/// `CString` 可從位元組切片或位元組向量建立，
+/// 或任何實作了 <code>[Into]<[Vec]<[u8]>></code> 的型別（例如，
+/// 你可以直接從 [`String`] 或 <code>&[str]</code> 建立 `CString`，
+/// 因為兩者都實作了該特徵）。
+/// 你可以使用 `CString::from(c"Text")` 從字面值建立 `CString`。
 ///
-/// The [`CString::new`] method will actually check that the provided <code>&[[u8]]</code>
-/// does not have 0 bytes in the middle, and return an error if it
-/// finds one.
+/// [`CString::new`] 方法實際上會檢查提供的 <code>&[[u8]]</code>
+/// 中間是否含有 0 位元組，若找到則回傳錯誤。
 ///
-/// # Extracting a raw pointer to the whole C string
+/// # 提取整個 C 字串的原始指標
 ///
-/// `CString` implements an [`as_ptr`][`CStr::as_ptr`] method through the [`Deref`]
-/// trait. This method will give you a `*const c_char` which you can
-/// feed directly to extern functions that expect a nul-terminated
-/// string, like C's `strdup()`. Notice that [`as_ptr`][`CStr::as_ptr`] returns a
-/// read-only pointer; if the C code writes to it, that causes
-/// undefined behavior.
+/// `CString` 透過 [`Deref`] 特徵實作了 [`as_ptr`][`CStr::as_ptr`] 方法。
+/// 此方法會給你一個 `*const c_char`，你可以直接傳遞給
+/// 期望接收 nul 結尾字串的外部函式，例如 C 的 `strdup()`。
+/// 注意 [`as_ptr`][`CStr::as_ptr`] 回傳的是唯讀指標；如果 C 程式碼對其寫入，
+/// 將導致未定義行為。
 ///
-/// # Extracting a slice of the whole C string
+/// # 提取整個 C 字串的切片
 ///
-/// Alternatively, you can obtain a <code>&[[u8]]</code> slice from a
-/// `CString` with the [`CString::as_bytes`] method. Slices produced in this
-/// way do *not* contain the trailing nul terminator. This is useful
-/// when you will be calling an extern function that takes a `*const
-/// u8` argument which is not necessarily nul-terminated, plus another
-/// argument with the length of the string — like C's `strndup()`.
-/// You can of course get the slice's length with its
-/// [`len`][slice::len] method.
+/// 你也可以使用 [`CString::as_bytes`] 方法從
+/// `CString` 取得 <code>&[[u8]]</code> 切片。以此方式產生的切片
+/// 不包含尾端的 nul 終止符。當你要呼叫一個接受 `*const
+/// u8` 引數（不一定 nul 結尾）加上字串長度引數的外部函式時，
+/// 這很有用——例如 C 的 `strndup()`。
+/// 你當然可以用切片的 [`len`][slice::len] 方法取得其長度。
 ///
-/// If you need a <code>&[[u8]]</code> slice *with* the nul terminator, you
-/// can use [`CString::as_bytes_with_nul`] instead.
+/// 如果你需要包含 nul 終止符的 <code>&[[u8]]</code> 切片，
+/// 可改用 [`CString::as_bytes_with_nul`]。
 ///
-/// Once you have the kind of slice you need (with or without a nul
-/// terminator), you can call the slice's own
-/// [`as_ptr`][slice::as_ptr] method to get a read-only raw pointer to pass to
-/// extern functions. See the documentation for that function for a
-/// discussion on ensuring the lifetime of the raw pointer.
+/// 一旦你取得了所需的切片（無論是否含 nul 終止符），
+/// 你可以呼叫切片自身的 [`as_ptr`][slice::as_ptr] 方法，
+/// 取得唯讀原始指標並傳遞給外部函式。
+/// 請參閱該函式的文件，了解如何確保原始指標的生命週期。
 ///
 /// [str]: prim@str "str"
 /// [`Deref`]: ops::Deref
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```ignore (extern-declaration)
 /// # fn main() {
@@ -91,16 +83,13 @@ use crate::vec::Vec;
 /// # }
 /// ```
 ///
-/// # Safety
+/// # 安全性
 ///
-/// `CString` is intended for working with traditional C-style strings
-/// (a sequence of non-nul bytes terminated by a single nul byte); the
-/// primary use case for these kinds of strings is interoperating with C-like
-/// code. Often you will need to transfer ownership to/from that external
-/// code. It is strongly recommended that you thoroughly read through the
-/// documentation of `CString` before use, as improper ownership management
-/// of `CString` instances can lead to invalid memory accesses, memory leaks,
-/// and other memory errors.
+/// `CString` 的設計目的是與傳統 C 風格字串（一段以單個 nul 位元組結尾的非 nul 位元組序列）一起使用；
+/// 這類字串的主要使用情境是與類 C 程式碼互動。
+/// 你通常需要在 Rust 和外部程式碼之間轉移所有權。
+/// 強烈建議在使用前仔細閱讀 `CString` 的完整文件，
+/// 因為不當的 `CString` 所有權管理可能導致無效記憶體存取、記憶體洩漏及其他記憶體錯誤。
 #[derive(PartialEq, PartialOrd, Eq, Ord, Hash, Clone)]
 #[rustc_diagnostic_item = "cstring_type"]
 #[stable(feature = "alloc_c_string", since = "1.64.0")]
@@ -111,15 +100,15 @@ pub struct CString {
     inner: Box<[u8]>,
 }
 
-/// An error indicating that an interior nul byte was found.
+/// 表示發現了內部 nul 位元組的錯誤。
 ///
-/// While Rust strings may contain nul bytes in the middle, C strings
-/// can't, as that byte would effectively truncate the string.
+/// 雖然 Rust 字串中間可以含有 nul 位元組，但 C 字串不行，
+/// 因為那個位元組會有效地截斷字串。
 ///
-/// This error is created by the [`new`][`CString::new`] method on
-/// [`CString`]. See its documentation for more.
+/// 此錯誤由 [`CString`] 的 [`new`][`CString::new`] 方法建立。
+/// 詳情請見其文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ffi::{CString, NulError};
@@ -136,15 +125,15 @@ enum FromBytesWithNulErrorKind {
     NotNulTerminated,
 }
 
-/// An error indicating that a nul byte was not in the expected position.
+/// 表示 nul 位元組不在預期位置的錯誤。
 ///
-/// The vector used to create a [`CString`] must have one and only one nul byte,
-/// positioned at the end.
+/// 用於建立 [`CString`] 的向量必須有且僅有一個 nul 位元組，
+/// 且該位元組必須位於末尾。
 ///
-/// This error is created by the [`CString::from_vec_with_nul`] method.
-/// See its documentation for more.
+/// 此錯誤由 [`CString::from_vec_with_nul`] 方法建立。
+/// 詳情請見其文件。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::ffi::{CString, FromVecWithNulError};
@@ -160,11 +149,11 @@ pub struct FromVecWithNulError {
 
 #[stable(feature = "cstring_from_vec_with_nul", since = "1.58.0")]
 impl FromVecWithNulError {
-    /// Returns a slice of [`u8`]s bytes that were attempted to convert to a [`CString`].
+    /// 回傳嘗試轉換為 [`CString`] 的 [`u8`] 位元組切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::ffi::CString;
@@ -182,15 +171,14 @@ impl FromVecWithNulError {
         &self.bytes[..]
     }
 
-    /// Returns the bytes that were attempted to convert to a [`CString`].
+    /// 回傳嘗試轉換為 [`CString`] 的位元組。
     ///
-    /// This method is carefully constructed to avoid allocation. It will
-    /// consume the error, moving out the bytes, so that a copy of the bytes
-    /// does not need to be made.
+    /// 此方法經過精心設計以避免配置記憶體。它會消耗此錯誤，
+    /// 移出其中的位元組，因此不需要複製位元組。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// use std::ffi::CString;
@@ -209,14 +197,14 @@ impl FromVecWithNulError {
     }
 }
 
-/// An error indicating invalid UTF-8 when converting a [`CString`] into a [`String`].
+/// 表示將 [`CString`] 轉換為 [`String`] 時遭遇無效 UTF-8 的錯誤。
 ///
-/// `CString` is just a wrapper over a buffer of bytes with a nul terminator;
-/// [`CString::into_string`] performs UTF-8 validation on those bytes and may
-/// return this error.
+/// `CString` 只是一個帶有 nul 終止符的位元組緩衝區包裝；
+/// [`CString::into_string`] 會對這些位元組進行 UTF-8 驗證，
+/// 並可能回傳此錯誤。
 ///
-/// This `struct` is created by [`CString::into_string()`]. See
-/// its documentation for more.
+/// 此 `struct` 由 [`CString::into_string()`] 建立。
+/// 詳情請見其文件。
 #[derive(Clone, PartialEq, Eq, Debug)]
 #[stable(feature = "alloc_c_string", since = "1.64.0")]
 pub struct IntoStringError {
@@ -225,15 +213,14 @@ pub struct IntoStringError {
 }
 
 impl CString {
-    /// Creates a new C-compatible string from a container of bytes.
+    /// 從位元組容器建立新的 C 相容字串。
     ///
-    /// This function will consume the provided data and use the
-    /// underlying bytes to construct a new string, ensuring that
-    /// there is a trailing 0 byte. This trailing 0 byte will be
-    /// appended by this function; the provided data should *not*
-    /// contain any 0 bytes in it.
+    /// 此函式會消耗提供的資料，並使用底層位元組
+    /// 建構新字串，確保末尾有一個 0 位元組。
+    /// 此尾端的 0 位元組將由此函式附加；提供的資料
+    /// 本身不應包含任何 0 位元組。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```ignore (extern-declaration)
     /// use std::ffi::CString;
@@ -247,11 +234,10 @@ impl CString {
     /// }
     /// ```
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// This function will return an error if the supplied bytes contain an
-    /// internal 0 byte. The [`NulError`] returned will contain the bytes as well as
-    /// the position of the nul byte.
+    /// 若提供的位元組包含內部的 0 位元組，此函式將回傳錯誤。
+    /// 回傳的 [`NulError`] 將包含這些位元組以及 nul 位元組的位置。
     #[stable(feature = "rust1", since = "1.0.0")]
     pub fn new<T: Into<Vec<u8>>>(t: T) -> Result<CString, NulError> {
         trait SpecNewImpl {
@@ -311,16 +297,16 @@ impl CString {
         t.spec_new_impl()
     }
 
-    /// Creates a C-compatible string by consuming a byte vector,
-    /// without checking for interior 0 bytes.
+    /// 消耗一個位元組向量來建立 C 相容字串，
+    /// 不檢查內部是否有 0 位元組。
     ///
-    /// Trailing 0 byte will be appended by this function.
+    /// 尾端的 0 位元組將由此函式附加。
     ///
-    /// This method is equivalent to [`CString::new`] except that no runtime
-    /// assertion is made that `v` contains no 0 bytes, and it requires an
-    /// actual byte vector, not anything that can be converted to one with Into.
+    /// 此方法等同於 [`CString::new`]，差別在於不做執行時期斷言
+    /// `v` 不含 0 位元組，且需要實際的位元組向量，
+    /// 而非任何可透過 Into 轉換的型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -343,39 +329,33 @@ impl CString {
         Self { inner: v.into_boxed_slice() }
     }
 
-    /// Retakes ownership of a `CString` that was transferred to C via
-    /// [`CString::into_raw`].
+    /// 重新取得透過 [`CString::into_raw`] 轉移給 C 的 `CString` 的所有權。
     ///
-    /// Additionally, the length of the string will be recalculated from the pointer.
+    /// 此外，字串的長度將從指標重新計算。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// This should only ever be called with a pointer that was earlier
-    /// obtained by calling [`CString::into_raw`], and the memory it points to must not be accessed
-    /// through any other pointer during the lifetime of reconstructed `CString`.
-    /// Other usage (e.g., trying to take ownership of a string that was allocated by foreign code)
-    /// is likely to lead to undefined behavior or allocator corruption.
+    /// 此函式只應以先前透過呼叫 [`CString::into_raw`] 取得的指標來呼叫，
+    /// 且在重建的 `CString` 生命週期內，其指向的記憶體不得透過任何其他指標存取。
+    /// 其他用法（例如，嘗試取得由外部程式碼配置的字串的所有權）
+    /// 可能導致未定義行為或配置器損壞。
     ///
-    /// This function does not validate ownership of the raw pointer's memory.
-    /// A double-free may occur if the function is called twice on the same raw pointer.
-    /// Additionally, the caller must ensure the pointer is not dangling.
+    /// 此函式不會驗證原始指標的記憶體所有權。
+    /// 若對同一個原始指標呼叫此函式兩次，可能發生 double-free。
+    /// 此外，呼叫者必須確保指標不是懸空指標。
     ///
-    /// It should be noted that the length isn't just "recomputed," but that
-    /// the recomputed length must match the original length from the
-    /// [`CString::into_raw`] call. This means the [`CString::into_raw`]/`from_raw`
-    /// methods should not be used when passing the string to C functions that can
-    /// modify the string's length.
+    /// 值得注意的是，長度不只是「重新計算」，
+    /// 重新計算的長度必須與 [`CString::into_raw`] 呼叫時的原始長度相符。
+    /// 這意味著當將字串傳遞給可能修改字串長度的 C 函式時，
+    /// 不應使用 [`CString::into_raw`]/`from_raw` 這對方法。
     ///
-    /// > **Note:** If you need to borrow a string that was allocated by
-    /// > foreign code, use [`CStr`]. If you need to take ownership of
-    /// > a string that was allocated by foreign code, you will need to
-    /// > make your own provisions for freeing it appropriately, likely
-    /// > with the foreign code's API to do that.
+    /// > **注意：** 若你需要借用由外部程式碼配置的字串，請使用 [`CStr`]。
+    /// > 若你需要取得由外部程式碼配置的字串的所有權，你需要自行安排
+    /// > 適當的釋放方式，可能需要使用外部程式碼的 API 來完成。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Creates a `CString`, pass ownership to an `extern` function (via raw pointer), then retake
-    /// ownership with `from_raw`:
+    /// 建立 `CString`，透過原始指標將所有權轉移給 `extern` 函式，然後用 `from_raw` 取回所有權：
     ///
     /// ```ignore (extern-declaration)
     /// use std::ffi::CString;
@@ -411,21 +391,19 @@ impl CString {
         }
     }
 
-    /// Consumes the `CString` and transfers ownership of the string to a C caller.
+    /// 消耗 `CString` 並將字串的所有權轉移給 C 的呼叫者。
     ///
-    /// The pointer which this function returns must be returned to Rust and reconstituted using
-    /// [`CString::from_raw`] to be properly deallocated. Specifically, one
-    /// should *not* use the standard C `free()` function to deallocate
-    /// this string.
+    /// 此函式回傳的指標必須歸還給 Rust 並透過
+    /// [`CString::from_raw`] 重建，以便正確地釋放記憶體。
+    /// 特別是，不應使用標準 C 的 `free()` 函式來釋放此字串。
     ///
-    /// Failure to call [`CString::from_raw`] will lead to a memory leak.
+    /// 未呼叫 [`CString::from_raw`] 將導致記憶體洩漏。
     ///
-    /// The C side must **not** modify the length of the string (by writing a
-    /// nul byte somewhere inside the string or removing the final one) before
-    /// it makes it back into Rust using [`CString::from_raw`]. See the safety section
-    /// in [`CString::from_raw`].
+    /// 在字串透過 [`CString::from_raw`] 歸還給 Rust 之前，
+    /// C 端**不得**修改字串的長度（例如在字串內部寫入 nul 位元組或移除末尾的 nul）。
+    /// 請參閱 [`CString::from_raw`] 的安全性說明。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -451,11 +429,11 @@ impl CString {
         Box::into_raw(self.into_inner()) as *mut c_char
     }
 
-    /// Converts the `CString` into a [`String`] if it contains valid UTF-8 data.
+    /// 若 `CString` 包含有效的 UTF-8 資料，則將其轉換為 [`String`]。
     ///
-    /// On failure, ownership of the original `CString` is returned.
+    /// 失敗時，會歸還原始 `CString` 的所有權。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -477,13 +455,12 @@ impl CString {
         })
     }
 
-    /// Consumes the `CString` and returns the underlying byte buffer.
+    /// 消耗 `CString` 並回傳底層位元組緩衝區。
     ///
-    /// The returned buffer does **not** contain the trailing nul
-    /// terminator, and it is guaranteed to not have any interior nul
-    /// bytes.
+    /// 回傳的緩衝區**不**包含尾端的 nul 終止符，
+    /// 且保證不含任何內部 nul 位元組。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -501,10 +478,9 @@ impl CString {
         vec
     }
 
-    /// Equivalent to [`CString::into_bytes()`] except that the
-    /// returned vector includes the trailing nul terminator.
+    /// 等同於 [`CString::into_bytes()`]，但回傳的向量包含尾端的 nul 終止符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -519,14 +495,13 @@ impl CString {
         self.into_inner().into_vec()
     }
 
-    /// Returns the contents of this `CString` as a slice of bytes.
+    /// 以位元組切片的形式回傳此 `CString` 的內容。
     ///
-    /// The returned slice does **not** contain the trailing nul
-    /// terminator, and it is guaranteed to not have any interior nul
-    /// bytes. If you need the nul terminator, use
-    /// [`CString::as_bytes_with_nul`] instead.
+    /// 回傳的切片**不**包含尾端的 nul 終止符，
+    /// 且保證不含任何內部 nul 位元組。
+    /// 若需要 nul 終止符，請改用 [`CString::as_bytes_with_nul`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -543,10 +518,9 @@ impl CString {
         unsafe { self.inner.get_unchecked(..self.inner.len() - 1) }
     }
 
-    /// Equivalent to [`CString::as_bytes()`] except that the
-    /// returned slice includes the trailing nul terminator.
+    /// 等同於 [`CString::as_bytes()`]，但回傳的切片包含尾端的 nul 終止符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -562,9 +536,9 @@ impl CString {
         &self.inner
     }
 
-    /// Extracts a [`CStr`] slice containing the entire string.
+    /// 提取包含整個字串的 [`CStr`] 切片。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::{CString, CStr};
@@ -582,9 +556,9 @@ impl CString {
         unsafe { CStr::from_bytes_with_nul_unchecked(self.as_bytes_with_nul()) }
     }
 
-    /// Converts this `CString` into a boxed [`CStr`].
+    /// 將此 `CString` 轉換為 boxed [`CStr`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let c_string = c"foo".to_owned();
@@ -597,7 +571,7 @@ impl CString {
         unsafe { Box::from_raw(Box::into_raw(self.into_inner()) as *mut CStr) }
     }
 
-    /// Bypass "move out of struct which implements [`Drop`] trait" restriction.
+    /// 繞過「無法移出實作了 [`Drop`] 特徵的結構體」的限制。
     #[inline]
     fn into_inner(self) -> Box<[u8]> {
         // Rationale: `mem::forget(self)` invalidates the previous call to `ptr::read(&self.inner)`
@@ -608,15 +582,14 @@ impl CString {
         unsafe { ptr::read(&this.inner) }
     }
 
-    /// Converts a <code>[Vec]<[u8]></code> to a [`CString`] without checking the
-    /// invariants on the given [`Vec`].
+    /// 將 <code>[Vec]<[u8]></code> 轉換為 [`CString`]，不檢查給定 [`Vec`] 的不變式。
     ///
-    /// # Safety
+    /// # 安全性
     ///
-    /// The given [`Vec`] **must** have one nul byte as its last element.
-    /// This means it cannot be empty nor have any other nul byte anywhere else.
+    /// 給定的 [`Vec`] **必須**以 nul 位元組作為最後一個元素。
+    /// 這意味著它不能為空，也不能在其他地方有任何 nul 位元組。
     ///
-    /// # Example
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -636,20 +609,18 @@ impl CString {
         Self { inner: v.into_boxed_slice() }
     }
 
-    /// Attempts to convert a <code>[Vec]<[u8]></code> to a [`CString`].
+    /// 嘗試將 <code>[Vec]<[u8]></code> 轉換為 [`CString`]。
     ///
-    /// Runtime checks are present to ensure there is only one nul byte in the
-    /// [`Vec`], its last element.
+    /// 執行時期檢查確保 [`Vec`] 中只有一個 nul 位元組，且位於末尾。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// If a nul byte is present and not the last element or no nul bytes
-    /// is present, an error will be returned.
+    /// 若 nul 位元組存在但不是最後一個元素，或完全不存在 nul 位元組，
+    /// 則回傳錯誤。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// A successful conversion will produce the same result as [`CString::new`]
-    /// when called without the ending nul byte.
+    /// 成功的轉換將產生與不帶尾端 nul 位元組呼叫 [`CString::new`] 相同的結果。
     ///
     /// ```
     /// use std::ffi::CString;
@@ -660,7 +631,7 @@ impl CString {
     /// );
     /// ```
     ///
-    /// An incorrectly formatted [`Vec`] will produce an error.
+    /// 格式不正確的 [`Vec`] 將產生錯誤。
     ///
     /// ```
     /// use std::ffi::{CString, FromVecWithNulError};
@@ -714,8 +685,8 @@ impl ops::Deref for CString {
     }
 }
 
-/// Delegates to the [`CStr`] implementation of [`fmt::Debug`],
-/// showing invalid UTF-8 as hex escapes.
+/// 委派給 [`CStr`] 的 [`fmt::Debug`] 實作，
+/// 將無效 UTF-8 顯示為十六進位跳脫序列。
 #[stable(feature = "rust1", since = "1.0.0")]
 impl fmt::Debug for CString {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -725,9 +696,9 @@ impl fmt::Debug for CString {
 
 #[stable(feature = "cstring_into", since = "1.7.0")]
 impl From<CString> for Vec<u8> {
-    /// Converts a [`CString`] into a <code>[Vec]<[u8]></code>.
+    /// 將 [`CString`] 轉換為 <code>[Vec]<[u8]></code>。
     ///
-    /// The conversion consumes the [`CString`], and removes the terminating NUL byte.
+    /// 此轉換會消耗 [`CString`]，並移除尾端的 NUL 位元組。
     #[inline]
     fn from(s: CString) -> Vec<u8> {
         s.into_bytes()
@@ -736,7 +707,7 @@ impl From<CString> for Vec<u8> {
 
 #[stable(feature = "cstr_default", since = "1.10.0")]
 impl Default for CString {
-    /// Creates an empty `CString`.
+    /// 建立一個空的 `CString`。
     fn default() -> CString {
         let a: &CStr = Default::default();
         a.to_owned()
@@ -753,8 +724,7 @@ impl Borrow<CStr> for CString {
 
 #[stable(feature = "cstring_from_cow_cstr", since = "1.28.0")]
 impl<'a> From<Cow<'a, CStr>> for CString {
-    /// Converts a `Cow<'a, CStr>` into a `CString`, by copying the contents if they are
-    /// borrowed.
+    /// 將 `Cow<'a, CStr>` 轉換為 `CString`，若內容為借用則複製之。
     #[inline]
     fn from(s: Cow<'a, CStr>) -> Self {
         s.into_owned()
@@ -763,8 +733,8 @@ impl<'a> From<Cow<'a, CStr>> for CString {
 
 #[stable(feature = "box_from_c_str", since = "1.17.0")]
 impl From<&CStr> for Box<CStr> {
-    /// Converts a `&CStr` into a `Box<CStr>`,
-    /// by copying the contents into a newly allocated [`Box`].
+    /// 將 `&CStr` 轉換為 `Box<CStr>`，
+    /// 透過複製內容到新配置的 [`Box`] 中。
     fn from(s: &CStr) -> Box<CStr> {
         Box::clone_from_ref(s)
     }
@@ -772,8 +742,8 @@ impl From<&CStr> for Box<CStr> {
 
 #[stable(feature = "box_from_mut_slice", since = "1.84.0")]
 impl From<&mut CStr> for Box<CStr> {
-    /// Converts a `&mut CStr` into a `Box<CStr>`,
-    /// by copying the contents into a newly allocated [`Box`].
+    /// 將 `&mut CStr` 轉換為 `Box<CStr>`，
+    /// 透過複製內容到新配置的 [`Box`] 中。
     fn from(s: &mut CStr) -> Box<CStr> {
         Self::from(&*s)
     }
@@ -781,8 +751,8 @@ impl From<&mut CStr> for Box<CStr> {
 
 #[stable(feature = "box_from_cow", since = "1.45.0")]
 impl From<Cow<'_, CStr>> for Box<CStr> {
-    /// Converts a `Cow<'a, CStr>` into a `Box<CStr>`,
-    /// by copying the contents if they are borrowed.
+    /// 將 `Cow<'a, CStr>` 轉換為 `Box<CStr>`，
+    /// 若內容為借用則複製之。
     #[inline]
     fn from(cow: Cow<'_, CStr>) -> Box<CStr> {
         match cow {
@@ -794,7 +764,7 @@ impl From<Cow<'_, CStr>> for Box<CStr> {
 
 #[stable(feature = "c_string_from_box", since = "1.18.0")]
 impl From<Box<CStr>> for CString {
-    /// Converts a <code>[Box]<[CStr]></code> into a [`CString`] without copying or allocating.
+    /// 將 <code>[Box]<[CStr]></code> 轉換為 [`CString`]，不複製也不配置記憶體。
     #[inline]
     fn from(s: Box<CStr>) -> CString {
         let raw = Box::into_raw(s) as *mut [u8];
@@ -804,8 +774,8 @@ impl From<Box<CStr>> for CString {
 
 #[stable(feature = "cstring_from_vec_of_nonzerou8", since = "1.43.0")]
 impl From<Vec<NonZero<u8>>> for CString {
-    /// Converts a <code>[Vec]<[NonZero]<[u8]>></code> into a [`CString`] without
-    /// copying nor checking for inner nul bytes.
+    /// 將 <code>[Vec]<[NonZero]<[u8]>></code> 轉換為 [`CString`]，
+    /// 不複製也不檢查內部 nul 位元組。
     #[inline]
     fn from(v: Vec<NonZero<u8>>) -> CString {
         unsafe {
@@ -828,9 +798,9 @@ impl From<Vec<NonZero<u8>>> for CString {
 impl FromStr for CString {
     type Err = NulError;
 
-    /// Converts a string `s` into a [`CString`].
+    /// 將字串 `s` 轉換為 [`CString`]。
     ///
-    /// This method is equivalent to [`CString::new`].
+    /// 此方法等同於 [`CString::new`]。
     #[inline]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::new(s)
@@ -841,9 +811,9 @@ impl FromStr for CString {
 impl TryFrom<CString> for String {
     type Error = IntoStringError;
 
-    /// Converts a [`CString`] into a [`String`] if it contains valid UTF-8 data.
+    /// 若 [`CString`] 包含有效的 UTF-8 資料，則將其轉換為 [`String`]。
     ///
-    /// This method is equivalent to [`CString::into_string`].
+    /// 此方法等同於 [`CString::into_string`]。
     #[inline]
     fn try_from(value: CString) -> Result<Self, Self::Error> {
         value.into_string()
@@ -860,7 +830,7 @@ impl Clone for Box<CStr> {
 
 #[stable(feature = "box_from_c_string", since = "1.20.0")]
 impl From<CString> for Box<CStr> {
-    /// Converts a [`CString`] into a <code>[Box]<[CStr]></code> without copying or allocating.
+    /// 將 [`CString`] 轉換為 <code>[Box]<[CStr]></code>，不複製也不配置記憶體。
     #[inline]
     fn from(s: CString) -> Box<CStr> {
         s.into_boxed_c_str()
@@ -869,7 +839,7 @@ impl From<CString> for Box<CStr> {
 
 #[stable(feature = "cow_from_cstr", since = "1.28.0")]
 impl<'a> From<CString> for Cow<'a, CStr> {
-    /// Converts a [`CString`] into an owned [`Cow`] without copying or allocating.
+    /// 將 [`CString`] 轉換為擁有所有權的 [`Cow`]，不複製也不配置記憶體。
     #[inline]
     fn from(s: CString) -> Cow<'a, CStr> {
         Cow::Owned(s)
@@ -878,7 +848,7 @@ impl<'a> From<CString> for Cow<'a, CStr> {
 
 #[stable(feature = "cow_from_cstr", since = "1.28.0")]
 impl<'a> From<&'a CStr> for Cow<'a, CStr> {
-    /// Converts a [`CStr`] into a borrowed [`Cow`] without copying or allocating.
+    /// 將 [`CStr`] 轉換為借用的 [`Cow`]，不複製也不配置記憶體。
     #[inline]
     fn from(s: &'a CStr) -> Cow<'a, CStr> {
         Cow::Borrowed(s)
@@ -887,7 +857,7 @@ impl<'a> From<&'a CStr> for Cow<'a, CStr> {
 
 #[stable(feature = "cow_from_cstr", since = "1.28.0")]
 impl<'a> From<&'a CString> for Cow<'a, CStr> {
-    /// Converts a `&`[`CString`] into a borrowed [`Cow`] without copying or allocating.
+    /// 將 `&`[`CString`] 轉換為借用的 [`Cow`]，不複製也不配置記憶體。
     #[inline]
     fn from(s: &'a CString) -> Cow<'a, CStr> {
         Cow::Borrowed(s.as_c_str())
@@ -897,8 +867,7 @@ impl<'a> From<&'a CString> for Cow<'a, CStr> {
 #[cfg(target_has_atomic = "ptr")]
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<CString> for Arc<CStr> {
-    /// Converts a [`CString`] into an <code>[Arc]<[CStr]></code> by moving the [`CString`]
-    /// data into a new [`Arc`] buffer.
+    /// 透過將 [`CString`] 資料移入新的 [`Arc`] 緩衝區，將其轉換為 <code>[Arc]<[CStr]></code>。
     #[inline]
     fn from(s: CString) -> Arc<CStr> {
         let arc: Arc<[u8]> = Arc::from(s.into_inner());
@@ -909,8 +878,8 @@ impl From<CString> for Arc<CStr> {
 #[cfg(target_has_atomic = "ptr")]
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<&CStr> for Arc<CStr> {
-    /// Converts a `&CStr` into a `Arc<CStr>`,
-    /// by copying the contents into a newly allocated [`Arc`].
+    /// 將 `&CStr` 轉換為 `Arc<CStr>`，
+    /// 透過複製內容到新配置的 [`Arc`] 中。
     #[inline]
     fn from(s: &CStr) -> Arc<CStr> {
         let arc: Arc<[u8]> = Arc::from(s.to_bytes_with_nul());
@@ -921,8 +890,8 @@ impl From<&CStr> for Arc<CStr> {
 #[cfg(target_has_atomic = "ptr")]
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut CStr> for Arc<CStr> {
-    /// Converts a `&mut CStr` into a `Arc<CStr>`,
-    /// by copying the contents into a newly allocated [`Arc`].
+    /// 將 `&mut CStr` 轉換為 `Arc<CStr>`，
+    /// 透過複製內容到新配置的 [`Arc`] 中。
     #[inline]
     fn from(s: &mut CStr) -> Arc<CStr> {
         Arc::from(&*s)
@@ -931,8 +900,7 @@ impl From<&mut CStr> for Arc<CStr> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<CString> for Rc<CStr> {
-    /// Converts a [`CString`] into an <code>[Rc]<[CStr]></code> by moving the [`CString`]
-    /// data into a new [`Rc`] buffer.
+    /// 透過將 [`CString`] 資料移入新的 [`Rc`] 緩衝區，將其轉換為 <code>[Rc]<[CStr]></code>。
     #[inline]
     fn from(s: CString) -> Rc<CStr> {
         let rc: Rc<[u8]> = Rc::from(s.into_inner());
@@ -942,8 +910,8 @@ impl From<CString> for Rc<CStr> {
 
 #[stable(feature = "shared_from_slice2", since = "1.24.0")]
 impl From<&CStr> for Rc<CStr> {
-    /// Converts a `&CStr` into a `Rc<CStr>`,
-    /// by copying the contents into a newly allocated [`Rc`].
+    /// 將 `&CStr` 轉換為 `Rc<CStr>`，
+    /// 透過複製內容到新配置的 [`Rc`] 中。
     #[inline]
     fn from(s: &CStr) -> Rc<CStr> {
         let rc: Rc<[u8]> = Rc::from(s.to_bytes_with_nul());
@@ -953,8 +921,8 @@ impl From<&CStr> for Rc<CStr> {
 
 #[stable(feature = "shared_from_mut_slice", since = "1.84.0")]
 impl From<&mut CStr> for Rc<CStr> {
-    /// Converts a `&mut CStr` into a `Rc<CStr>`,
-    /// by copying the contents into a newly allocated [`Rc`].
+    /// 將 `&mut CStr` 轉換為 `Rc<CStr>`，
+    /// 透過複製內容到新配置的 [`Rc`] 中。
     #[inline]
     fn from(s: &mut CStr) -> Rc<CStr> {
         Rc::from(&*s)
@@ -964,9 +932,9 @@ impl From<&mut CStr> for Rc<CStr> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "more_rc_default_impls", since = "1.80.0")]
 impl Default for Rc<CStr> {
-    /// Creates an empty CStr inside an Rc
+    /// 在 Rc 中建立一個空的 CStr
     ///
-    /// This may or may not share an allocation with other Rcs on the same thread.
+    /// 這可能與同一執行緒上的其他 Rc 共享配置，也可能不共享。
     #[inline]
     fn default() -> Self {
         Rc::from(c"")
@@ -981,10 +949,9 @@ impl Default for Box<CStr> {
 }
 
 impl NulError {
-    /// Returns the position of the nul byte in the slice that caused
-    /// [`CString::new`] to fail.
+    /// 回傳導致 [`CString::new`] 失敗的切片中 nul 位元組的位置。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -1001,10 +968,9 @@ impl NulError {
         self.0
     }
 
-    /// Consumes this error, returning the underlying vector of bytes which
-    /// generated the error in the first place.
+    /// 消耗此錯誤，回傳最初產生此錯誤的底層位元組向量。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::CString;
@@ -1041,15 +1007,14 @@ impl fmt::Display for FromVecWithNulError {
 }
 
 impl IntoStringError {
-    /// Consumes this error, returning original [`CString`] which generated the
-    /// error.
+    /// 消耗此錯誤，回傳產生此錯誤的原始 [`CString`]。
     #[must_use = "`self` will be dropped if the result is not used"]
     #[stable(feature = "cstring_into", since = "1.7.0")]
     pub fn into_cstring(self) -> CString {
         self.inner
     }
 
-    /// Access the underlying UTF-8 error that was the cause of this error.
+    /// 存取造成此錯誤的底層 UTF-8 錯誤。
     #[must_use]
     #[stable(feature = "cstring_into", since = "1.7.0")]
     pub fn utf8_error(&self) -> Utf8Error {
@@ -1081,8 +1046,8 @@ impl ToOwned for CStr {
 
 #[stable(feature = "cstring_asref", since = "1.7.0")]
 impl From<&CStr> for CString {
-    /// Converts a <code>&[CStr]</code> into a [`CString`]
-    /// by copying the contents into a new allocation.
+    /// 將 <code>&[CStr]</code> 轉換為 [`CString`]，
+    /// 透過複製內容到新配置的記憶體中。
     fn from(s: &CStr) -> CString {
         s.to_owned()
     }
@@ -1147,24 +1112,23 @@ impl AsRef<CStr> for CString {
 }
 
 impl CStr {
-    /// Converts a `CStr` into a <code>[Cow]<[str]></code>.
+    /// 將 `CStr` 轉換為 <code>[Cow]<[str]></code>。
     ///
-    /// If the contents of the `CStr` are valid UTF-8 data, this
-    /// function will return a <code>[Cow]::[Borrowed]\(&[str])</code>
-    /// with the corresponding <code>&[str]</code> slice. Otherwise, it will
-    /// replace any invalid UTF-8 sequences with
-    /// [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD] and return a
-    /// <code>[Cow]::[Owned]\([String])</code> with the result.
+    /// 若 `CStr` 的內容為有效的 UTF-8 資料，此函式將回傳
+    /// <code>[Cow]::[Borrowed]\(&[str])</code>，包含對應的 <code>&[str]</code> 切片。
+    /// 否則，它將把所有無效的 UTF-8 序列替換為
+    /// [`U+FFFD REPLACEMENT CHARACTER`][U+FFFD]，並回傳
+    /// 包含結果的 <code>[Cow]::[Owned]\([String])</code>。
     ///
     /// [str]: prim@str "str"
     /// [Borrowed]: Cow::Borrowed
     /// [Owned]: Cow::Owned
     /// [U+FFFD]: core::char::REPLACEMENT_CHARACTER "std::char::REPLACEMENT_CHARACTER"
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Calling `to_string_lossy` on a `CStr` containing valid UTF-8. The leading
-    /// `c` on the string literal denotes a `CStr`.
+    /// 在包含有效 UTF-8 的 `CStr` 上呼叫 `to_string_lossy`。字串字面值前的
+    /// `c` 表示這是一個 `CStr`。
     ///
     /// ```
     /// use std::borrow::Cow;
@@ -1172,14 +1136,14 @@ impl CStr {
     /// assert_eq!(c"Hello World".to_string_lossy(), Cow::Borrowed("Hello World"));
     /// ```
     ///
-    /// Calling `to_string_lossy` on a `CStr` containing invalid UTF-8:
+    /// 在包含無效 UTF-8 的 `CStr` 上呼叫 `to_string_lossy`：
     ///
     /// ```
     /// use std::borrow::Cow;
     ///
     /// assert_eq!(
     ///     c"Hello \xF0\x90\x80World".to_string_lossy(),
-    ///     Cow::Owned(String::from("Hello �World")) as Cow<'_, str>
+    ///     Cow::Owned(String::from("Hello \u{FFFD}World")) as Cow<'_, str>
     /// );
     /// ```
     #[rustc_allow_incoherent_impl]
@@ -1190,9 +1154,9 @@ impl CStr {
         String::from_utf8_lossy(self.to_bytes())
     }
 
-    /// Converts a <code>[Box]<[CStr]></code> into a [`CString`] without copying or allocating.
+    /// 將 <code>[Box]<[CStr]></code> 轉換為 [`CString`]，不複製也不配置記憶體。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::ffi::{CStr, CString};

@@ -17,12 +17,12 @@ use crate::vec::Vec;
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "from_for_ptrs", since = "1.6.0")]
 impl<T> From<T> for Box<T> {
-    /// Converts a `T` into a `Box<T>`
+    /// 將 `T` 轉換為 `Box<T>`
     ///
-    /// The conversion allocates on the heap and moves `t`
-    /// from the stack into it.
+    /// 此轉換會在堆積上分配記憶體，並將 `t`
+    /// 從堆疊移入其中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// let x = 5;
@@ -40,17 +40,17 @@ impl<T: ?Sized, A: Allocator> From<Box<T, A>> for Pin<Box<T, A>>
 where
     A: 'static,
 {
-    /// Converts a `Box<T>` into a `Pin<Box<T>>`. If `T` does not implement [`Unpin`], then
-    /// `*boxed` will be pinned in memory and unable to be moved.
+    /// 將 `Box<T>` 轉換為 `Pin<Box<T>>`。若 `T` 未實作 [`Unpin`]，則
+    /// `*boxed` 將被固定在記憶體中，無法移動。
     ///
-    /// This conversion does not allocate on the heap and happens in place.
+    /// 此轉換不在堆積上分配記憶體，而是就地進行。
     ///
-    /// This is also available via [`Box::into_pin`].
+    /// 也可透過 [`Box::into_pin`] 使用。
     ///
-    /// Constructing and pinning a `Box` with <code><Pin<Box\<T>>>::from([Box::new]\(x))</code>
-    /// can also be written more concisely using <code>[Box::pin]\(x)</code>.
-    /// This `From` implementation is useful if you already have a `Box<T>`, or you are
-    /// constructing a (pinned) `Box` in a different way than with [`Box::new`].
+    /// 使用 <code><Pin<Box\<T>>>::from([Box::new]\(x))</code> 構造並固定 `Box`
+    /// 也可以用 <code>[Box::pin]\(x)</code> 更簡潔地寫出。
+    /// 若你已有 `Box<T>`，或以 [`Box::new`] 以外的方式構造（固定的）`Box`，
+    /// 此 `From` 實作會很有用。
     fn from(boxed: Box<T, A>) -> Self {
         Box::into_pin(boxed)
     }
@@ -59,12 +59,12 @@ where
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_slice", since = "1.17.0")]
 impl<T: Clone> From<&[T]> for Box<[T]> {
-    /// Converts a `&[T]` into a `Box<[T]>`
+    /// 將 `&[T]` 轉換為 `Box<[T]>`
     ///
-    /// This conversion allocates on the heap
-    /// and performs a copy of `slice` and its contents.
+    /// 此轉換在堆積上分配記憶體
+    /// 並對 `slice` 及其內容進行複製。
     ///
-    /// # Examples
+    /// # 範例
     /// ```rust
     /// // create a &[u8] which will be used to create a Box<[u8]>
     /// let slice: &[u8] = &[104, 101, 108, 108, 111];
@@ -81,12 +81,12 @@ impl<T: Clone> From<&[T]> for Box<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_mut_slice", since = "1.84.0")]
 impl<T: Clone> From<&mut [T]> for Box<[T]> {
-    /// Converts a `&mut [T]` into a `Box<[T]>`
+    /// 將 `&mut [T]` 轉換為 `Box<[T]>`
     ///
-    /// This conversion allocates on the heap
-    /// and performs a copy of `slice` and its contents.
+    /// 此轉換在堆積上分配記憶體
+    /// 並對 `slice` 及其內容進行複製。
     ///
-    /// # Examples
+    /// # 範例
     /// ```rust
     /// // create a &mut [u8] which will be used to create a Box<[u8]>
     /// let mut array = [104, 101, 108, 108, 111];
@@ -104,12 +104,12 @@ impl<T: Clone> From<&mut [T]> for Box<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_cow", since = "1.45.0")]
 impl<T: Clone> From<Cow<'_, [T]>> for Box<[T]> {
-    /// Converts a `Cow<'_, [T]>` into a `Box<[T]>`
+    /// 將 `Cow<'_, [T]>` 轉換為 `Box<[T]>`
     ///
-    /// When `cow` is the `Cow::Borrowed` variant, this
-    /// conversion allocates on the heap and copies the
-    /// underlying slice. Otherwise, it will try to reuse the owned
-    /// `Vec`'s allocation.
+    /// 當 `cow` 是 `Cow::Borrowed` 變體時，此
+    /// 轉換在堆積上分配記憶體並複製
+    /// 底層切片。否則，它會嘗試重用擁有的
+    /// `Vec` 的分配。
     #[inline]
     fn from(cow: Cow<'_, [T]>) -> Box<[T]> {
         match cow {
@@ -122,12 +122,12 @@ impl<T: Clone> From<Cow<'_, [T]>> for Box<[T]> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_slice", since = "1.17.0")]
 impl From<&str> for Box<str> {
-    /// Converts a `&str` into a `Box<str>`
+    /// 將 `&str` 轉換為 `Box<str>`
     ///
-    /// This conversion allocates on the heap
-    /// and performs a copy of `s`.
+    /// 此轉換在堆積上分配記憶體
+    /// 並對 `s` 進行複製。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// let boxed: Box<str> = Box::from("hello");
@@ -142,12 +142,12 @@ impl From<&str> for Box<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_mut_slice", since = "1.84.0")]
 impl From<&mut str> for Box<str> {
-    /// Converts a `&mut str` into a `Box<str>`
+    /// 將 `&mut str` 轉換為 `Box<str>`
     ///
-    /// This conversion allocates on the heap
-    /// and performs a copy of `s`.
+    /// 此轉換在堆積上分配記憶體
+    /// 並對 `s` 進行複製。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// let mut original = String::from("hello");
@@ -164,14 +164,14 @@ impl From<&mut str> for Box<str> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_cow", since = "1.45.0")]
 impl From<Cow<'_, str>> for Box<str> {
-    /// Converts a `Cow<'_, str>` into a `Box<str>`
+    /// 將 `Cow<'_, str>` 轉換為 `Box<str>`
     ///
-    /// When `cow` is the `Cow::Borrowed` variant, this
-    /// conversion allocates on the heap and copies the
-    /// underlying `str`. Otherwise, it will try to reuse the owned
-    /// `String`'s allocation.
+    /// 當 `cow` 是 `Cow::Borrowed` 變體時，此
+    /// 轉換在堆積上分配記憶體並複製
+    /// 底層 `str`。否則，它會嘗試重用擁有的
+    /// `String` 的分配。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// use std::borrow::Cow;
@@ -198,11 +198,11 @@ impl From<Cow<'_, str>> for Box<str> {
 
 #[stable(feature = "boxed_str_conv", since = "1.19.0")]
 impl<A: Allocator> From<Box<str, A>> for Box<[u8], A> {
-    /// Converts a `Box<str>` into a `Box<[u8]>`
+    /// 將 `Box<str>` 轉換為 `Box<[u8]>`
     ///
-    /// This conversion does not allocate on the heap and happens in place.
+    /// 此轉換不在堆積上分配記憶體，而是就地進行。
     ///
-    /// # Examples
+    /// # 範例
     /// ```rust
     /// // create a Box<str> which will be used to create a Box<[u8]>
     /// let boxed: Box<str> = Box::from("hello");
@@ -224,11 +224,11 @@ impl<A: Allocator> From<Box<str, A>> for Box<[u8], A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "box_from_array", since = "1.45.0")]
 impl<T, const N: usize> From<[T; N]> for Box<[T]> {
-    /// Converts a `[T; N]` into a `Box<[T]>`
+    /// 將 `[T; N]` 轉換為 `Box<[T]>`
     ///
-    /// This conversion moves the array to newly heap-allocated memory.
+    /// 此轉換將陣列移到新配置的堆積記憶體。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```rust
     /// let boxed: Box<[u8]> = Box::from([4, 2]);
@@ -239,11 +239,11 @@ impl<T, const N: usize> From<[T; N]> for Box<[T]> {
     }
 }
 
-/// Casts a boxed slice to a boxed array.
+/// 將 boxed 切片強制轉換為 boxed 陣列。
 ///
 /// # Safety
 ///
-/// `boxed_slice.len()` must be exactly `N`.
+/// `boxed_slice.len()` 必須恰好等於 `N`。
 unsafe fn boxed_slice_as_array_unchecked<T, A: Allocator, const N: usize>(
     boxed_slice: Box<[T], A>,
 ) -> Box<[T; N], A> {
@@ -259,15 +259,15 @@ unsafe fn boxed_slice_as_array_unchecked<T, A: Allocator, const N: usize>(
 impl<T, const N: usize> TryFrom<Box<[T]>> for Box<[T; N]> {
     type Error = Box<[T]>;
 
-    /// Attempts to convert a `Box<[T]>` into a `Box<[T; N]>`.
+    /// 嘗試將 `Box<[T]>` 轉換為 `Box<[T; N]>`。
     ///
-    /// The conversion occurs in-place and does not require a
-    /// new memory allocation.
+    /// 轉換就地發生，不需要
+    /// 新的記憶體分配。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns the old `Box<[T]>` in the `Err` variant if
-    /// `boxed_slice.len()` does not equal `N`.
+    /// 若 `boxed_slice.len()` 不等於 `N`，
+    /// 則在 `Err` 變體中回傳舊的 `Box<[T]>`。
     fn try_from(boxed_slice: Box<[T]>) -> Result<Self, Self::Error> {
         if boxed_slice.len() == N {
             Ok(unsafe { boxed_slice_as_array_unchecked(boxed_slice) })
@@ -282,19 +282,19 @@ impl<T, const N: usize> TryFrom<Box<[T]>> for Box<[T; N]> {
 impl<T, const N: usize> TryFrom<Vec<T>> for Box<[T; N]> {
     type Error = Vec<T>;
 
-    /// Attempts to convert a `Vec<T>` into a `Box<[T; N]>`.
+    /// 嘗試將 `Vec<T>` 轉換為 `Box<[T; N]>`。
     ///
-    /// Like [`Vec::into_boxed_slice`], this is in-place if `vec.capacity() == N`,
-    /// but will require a reallocation otherwise.
+    /// 類似於 [`Vec::into_boxed_slice`]，若 `vec.capacity() == N` 則就地轉換，
+    /// 否則需要重新分配。
     ///
-    /// # Errors
+    /// # 錯誤
     ///
-    /// Returns the original `Vec<T>` in the `Err` variant if
-    /// `boxed_slice.len()` does not equal `N`.
+    /// 若 `boxed_slice.len()` 不等於 `N`，
+    /// 則在 `Err` 變體中回傳原始 `Vec<T>`。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// This can be used with [`vec!`] to create an array on the heap:
+    /// 可以與 [`vec!`] 一起使用，在堆積上建立陣列：
     ///
     /// ```
     /// let state: Box<[f32; 100]> = vec![1.0; 100].try_into().unwrap();
@@ -311,9 +311,9 @@ impl<T, const N: usize> TryFrom<Vec<T>> for Box<[T; N]> {
 }
 
 impl<A: Allocator> Box<dyn Any, A> {
-    /// Attempts to downcast the box to a concrete type.
+    /// 嘗試將 box 向下轉型為具體型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::any::Any;
@@ -334,11 +334,11 @@ impl<A: Allocator> Box<dyn Any, A> {
         if self.is::<T>() { unsafe { Ok(self.downcast_unchecked::<T>()) } } else { Err(self) }
     }
 
-    /// Downcasts the box to a concrete type.
+    /// 將 box 向下轉型為具體型別。
     ///
-    /// For a safe alternative see [`downcast`].
+    /// 安全的替代方案請見 [`downcast`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(downcast_unchecked)]
@@ -354,8 +354,8 @@ impl<A: Allocator> Box<dyn Any, A> {
     ///
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     ///
     /// [`downcast`]: Self::downcast
     #[inline]
@@ -370,9 +370,9 @@ impl<A: Allocator> Box<dyn Any, A> {
 }
 
 impl<A: Allocator> Box<dyn Any + Send, A> {
-    /// Attempts to downcast the box to a concrete type.
+    /// 嘗試將 box 向下轉型為具體型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::any::Any;
@@ -393,11 +393,11 @@ impl<A: Allocator> Box<dyn Any + Send, A> {
         if self.is::<T>() { unsafe { Ok(self.downcast_unchecked::<T>()) } } else { Err(self) }
     }
 
-    /// Downcasts the box to a concrete type.
+    /// 將 box 向下轉型為具體型別。
     ///
-    /// For a safe alternative see [`downcast`].
+    /// 安全的替代方案請見 [`downcast`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(downcast_unchecked)]
@@ -413,8 +413,8 @@ impl<A: Allocator> Box<dyn Any + Send, A> {
     ///
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     ///
     /// [`downcast`]: Self::downcast
     #[inline]
@@ -429,9 +429,9 @@ impl<A: Allocator> Box<dyn Any + Send, A> {
 }
 
 impl<A: Allocator> Box<dyn Any + Send + Sync, A> {
-    /// Attempts to downcast the box to a concrete type.
+    /// 嘗試將 box 向下轉型為具體型別。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::any::Any;
@@ -452,11 +452,11 @@ impl<A: Allocator> Box<dyn Any + Send + Sync, A> {
         if self.is::<T>() { unsafe { Ok(self.downcast_unchecked::<T>()) } } else { Err(self) }
     }
 
-    /// Downcasts the box to a concrete type.
+    /// 將 box 向下轉型為具體型別。
     ///
-    /// For a safe alternative see [`downcast`].
+    /// 安全的替代方案請見 [`downcast`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(downcast_unchecked)]
@@ -472,8 +472,8 @@ impl<A: Allocator> Box<dyn Any + Send + Sync, A> {
     ///
     /// # Safety
     ///
-    /// The contained value must be of type `T`. Calling this method
-    /// with the incorrect type is *undefined behavior*.
+    /// 所含的值必須是型別 `T`。以不正確的型別呼叫此方法
+    /// 是*未定義行為*。
     ///
     /// [`downcast`]: Self::downcast
     #[inline]
@@ -491,9 +491,9 @@ impl<A: Allocator> Box<dyn Any + Send + Sync, A> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<'a, E: Error + 'a> From<E> for Box<dyn Error + 'a> {
-    /// Converts a type of [`Error`] into a box of dyn [`Error`].
+    /// 將 [`Error`] 型別轉換為 dyn [`Error`] 的 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -523,10 +523,10 @@ impl<'a, E: Error + 'a> From<E> for Box<dyn Error + 'a> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<'a, E: Error + Send + Sync + 'a> From<E> for Box<dyn Error + Send + Sync + 'a> {
-    /// Converts a type of [`Error`] + [`Send`] + [`Sync`] into a box of
-    /// dyn [`Error`] + [`Send`] + [`Sync`].
+    /// 將 [`Error`] + [`Send`] + [`Sync`] 型別轉換為
+    /// dyn [`Error`] + [`Send`] + [`Sync`] 的 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -561,9 +561,9 @@ impl<'a, E: Error + Send + Sync + 'a> From<E> for Box<dyn Error + Send + Sync + 
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<'a> From<String> for Box<dyn Error + Send + Sync + 'a> {
-    /// Converts a [`String`] into a box of dyn [`Error`] + [`Send`] + [`Sync`].
+    /// 將 [`String`] 轉換為 dyn [`Error`] + [`Send`] + [`Sync`] 的 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -599,9 +599,9 @@ impl<'a> From<String> for Box<dyn Error + Send + Sync + 'a> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "string_box_error", since = "1.6.0")]
 impl<'a> From<String> for Box<dyn Error + 'a> {
-    /// Converts a [`String`] into a box of dyn [`Error`].
+    /// 將 [`String`] 轉換為 dyn [`Error`] 的 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -620,11 +620,11 @@ impl<'a> From<String> for Box<dyn Error + 'a> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "rust1", since = "1.0.0")]
 impl<'a> From<&str> for Box<dyn Error + Send + Sync + 'a> {
-    /// Converts a [`str`] into a box of dyn [`Error`] + [`Send`] + [`Sync`].
+    /// 將 [`str`] 轉換為 dyn [`Error`] + [`Send`] + [`Sync`] 的 box。
     ///
     /// [`str`]: prim@str
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -643,11 +643,11 @@ impl<'a> From<&str> for Box<dyn Error + Send + Sync + 'a> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "string_box_error", since = "1.6.0")]
 impl<'a> From<&str> for Box<dyn Error + 'a> {
-    /// Converts a [`str`] into a box of dyn [`Error`].
+    /// 將 [`str`] 轉換為 dyn [`Error`] 的 box。
     ///
     /// [`str`]: prim@str
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -664,9 +664,9 @@ impl<'a> From<&str> for Box<dyn Error + 'a> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "cow_box_error", since = "1.22.0")]
 impl<'a, 'b> From<Cow<'b, str>> for Box<dyn Error + Send + Sync + 'a> {
-    /// Converts a [`Cow`] into a box of dyn [`Error`] + [`Send`] + [`Sync`].
+    /// 將 [`Cow`] 轉換為 dyn [`Error`] + [`Send`] + [`Sync`] 的 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -685,9 +685,9 @@ impl<'a, 'b> From<Cow<'b, str>> for Box<dyn Error + Send + Sync + 'a> {
 #[cfg(not(no_global_oom_handling))]
 #[stable(feature = "cow_box_error", since = "1.22.0")]
 impl<'a, 'b> From<Cow<'b, str>> for Box<dyn Error + 'a> {
-    /// Converts a [`Cow`] into a box of dyn [`Error`].
+    /// 將 [`Cow`] 轉換為 dyn [`Error`] 的 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::error::Error;
@@ -703,7 +703,7 @@ impl<'a, 'b> From<Cow<'b, str>> for Box<dyn Error + 'a> {
 }
 
 impl dyn Error {
-    /// Attempts to downcast the box to a concrete type.
+    /// 嘗試將 box 向下轉型為具體型別。
     #[inline]
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[rustc_allow_incoherent_impl]
@@ -720,7 +720,7 @@ impl dyn Error {
 }
 
 impl dyn Error + Send {
-    /// Attempts to downcast the box to a concrete type.
+    /// 嘗試將 box 向下轉型為具體型別。
     #[inline]
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[rustc_allow_incoherent_impl]
@@ -734,7 +734,7 @@ impl dyn Error + Send {
 }
 
 impl dyn Error + Send + Sync {
-    /// Attempts to downcast the box to a concrete type.
+    /// 嘗試將 box 向下轉型為具體型別。
     #[inline]
     #[stable(feature = "error_downcast", since = "1.3.0")]
     #[rustc_allow_incoherent_impl]

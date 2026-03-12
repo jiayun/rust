@@ -9,13 +9,13 @@ use super::node::ForceResult::*;
 use super::node::{Handle, NodeRef, marker};
 
 pub(super) enum SearchBound<T> {
-    /// An inclusive bound to look for, just like `Bound::Included(T)`.
+    /// 要搜尋的包含性界限，類似於 `Bound::Included(T)`。
     Included(T),
-    /// An exclusive bound to look for, just like `Bound::Excluded(T)`.
+    /// 要搜尋的排除性界限，類似於 `Bound::Excluded(T)`。
     Excluded(T),
-    /// An unconditional inclusive bound, just like `Bound::Unbounded`.
+    /// 無條件包含性界限，類似於 `Bound::Unbounded`。
     AllIncluded,
-    /// An unconditional exclusive bound.
+    /// 無條件排除性界限。
     AllExcluded,
 }
 
@@ -40,12 +40,11 @@ pub(super) enum IndexResult {
 }
 
 impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
-    /// Looks up a given key in a (sub)tree headed by the node, recursively.
-    /// Returns a `Found` with the handle of the matching KV, if any. Otherwise,
-    /// returns a `GoDown` with the handle of the leaf edge where the key belongs.
+    /// 遞迴地在以該節點為頭的（子）樹中查找給定的鍵。
+    /// 若找到匹配的 KV，則回傳帶有其 handle 的 `Found`，否則
+    /// 回傳帶有鍵所屬葉邊緣 handle 的 `GoDown`。
     ///
-    /// The result is meaningful only if the tree is ordered by key, like the tree
-    /// in a `BTreeMap` is.
+    /// 只有當樹按鍵排序時（如 `BTreeMap` 中的樹），結果才有意義。
     pub(super) fn search_tree<Q: ?Sized>(
         mut self,
         key: &Q,
@@ -65,21 +64,17 @@ impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Lea
         }
     }
 
-    /// Descends to the nearest node where the edge matching the lower bound
-    /// of the range is different from the edge matching the upper bound, i.e.,
-    /// the nearest node that has at least one key contained in the range.
+    /// 下降到最近的節點，其中匹配範圍下界的邊緣與匹配上界的邊緣不同，
+    /// 即包含至少一個在範圍內的鍵的最近節點。
     ///
-    /// If found, returns an `Ok` with that node, the strictly ascending pair of
-    /// edge indices in the node delimiting the range, and the corresponding
-    /// pair of bounds for continuing the search in the child nodes, in case
-    /// the node is internal.
+    /// 若找到，回傳 `Ok` 以及該節點、嚴格升序排列的一對劃定範圍的邊緣索引，
+    /// 以及在節點為內部節點時用於繼續在子節點中搜尋的對應界限對。
     ///
-    /// If not found, returns an `Err` with the leaf edge matching the entire
-    /// range.
+    /// 若未找到，回傳 `Err` 以及匹配整個範圍的葉邊緣。
     ///
-    /// As a diagnostic service, panics if the range specifies impossible bounds.
+    /// 作為診斷服務，若範圍指定了不可能的界限，則會 panic。
     ///
-    /// The result is meaningful only if the tree is ordered by key.
+    /// 只有當樹按鍵排序時，結果才有意義。
     pub(super) fn search_tree_for_bifurcation<'r, Q: ?Sized, R>(
         mut self,
         range: &'r R,
@@ -151,11 +146,10 @@ impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Lea
         }
     }
 
-    /// Finds an edge in the node delimiting the lower bound of a range.
-    /// Also returns the lower bound to be used for continuing the search in
-    /// the matching child node, if `self` is an internal node.
+    /// 在節點中尋找劃定範圍下界的邊緣。
+    /// 若 `self` 是內部節點，還回傳用於在匹配子節點中繼續搜尋的下界。
     ///
-    /// The result is meaningful only if the tree is ordered by key.
+    /// 只有當樹按鍵排序時，結果才有意義。
     pub(super) fn find_lower_bound_edge<'r, Q>(
         self,
         bound: SearchBound<&'r Q>,
@@ -169,7 +163,7 @@ impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Lea
         (edge, bound)
     }
 
-    /// Clone of `find_lower_bound_edge` for the upper bound.
+    /// `find_lower_bound_edge` 的上界版本。
     pub(super) fn find_upper_bound_edge<'r, Q>(
         self,
         bound: SearchBound<&'r Q>,
@@ -185,13 +179,12 @@ impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Lea
 }
 
 impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
-    /// Looks up a given key in the node, without recursion.
-    /// Returns a `Found` with the handle of the matching KV, if any. Otherwise,
-    /// returns a `GoDown` with the handle of the edge where the key might be found
-    /// (if the node is internal) or where the key can be inserted.
+    /// 在節點中查找給定的鍵，不進行遞迴。
+    /// 若找到匹配的 KV，回傳帶有其 handle 的 `Found`，否則
+    /// 回傳帶有可能找到鍵的邊緣 handle（若節點是內部節點）
+    /// 或可以插入鍵的位置的 `GoDown`。
     ///
-    /// The result is meaningful only if the tree is ordered by key, like the tree
-    /// in a `BTreeMap` is.
+    /// 只有當樹按鍵排序時（如 `BTreeMap` 中的樹），結果才有意義。
     pub(super) fn search_node<Q: ?Sized>(
         self,
         key: &Q,
@@ -206,14 +199,13 @@ impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
         }
     }
 
-    /// Returns either the KV index in the node at which the key (or an equivalent)
-    /// exists, or the edge index where the key belongs, starting from a particular index.
+    /// 回傳鍵（或等價物）存在的節點中的 KV 索引，
+    /// 或從特定索引開始鍵所屬的邊緣索引。
     ///
-    /// The result is meaningful only if the tree is ordered by key, like the tree
-    /// in a `BTreeMap` is.
+    /// 只有當樹按鍵排序時（如 `BTreeMap` 中的樹），結果才有意義。
     ///
     /// # Safety
-    /// `start_index` must be a valid edge index for the node.
+    /// `start_index` 必須是節點的有效邊緣索引。
     unsafe fn find_key_index<Q: ?Sized>(&self, key: &Q, start_index: usize) -> IndexResult
     where
         Q: Ord,
@@ -232,11 +224,10 @@ impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
         IndexResult::Edge(keys.len())
     }
 
-    /// Finds an edge index in the node delimiting the lower bound of a range.
-    /// Also returns the lower bound to be used for continuing the search in
-    /// the matching child node, if `self` is an internal node.
+    /// 在節點中尋找劃定範圍下界的邊緣索引。
+    /// 若 `self` 是內部節點，還回傳用於在匹配子節點中繼續搜尋的下界。
     ///
-    /// The result is meaningful only if the tree is ordered by key.
+    /// 只有當樹按鍵排序時，結果才有意義。
     fn find_lower_bound_index<'r, Q>(
         &self,
         bound: SearchBound<&'r Q>,
@@ -259,11 +250,11 @@ impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
         }
     }
 
-    /// Mirror image of `find_lower_bound_index` for the upper bound,
-    /// with an additional parameter to skip part of the key array.
+    /// `find_lower_bound_index` 的上界鏡像版本，
+    /// 帶有額外參數以跳過鍵陣列的部分內容。
     ///
     /// # Safety
-    /// `start_index` must be a valid edge index for the node.
+    /// `start_index` 必須是節點的有效邊緣索引。
     unsafe fn find_upper_bound_index<'r, Q>(
         &self,
         bound: SearchBound<&'r Q>,

@@ -1,12 +1,11 @@
-//! Utilities for the slice primitive type.
+//! 切片基本型別的工具函式。
 //!
-//! *[See also the slice primitive type](slice).*
+//! *[另請參閱切片基本型別][slice]。*
 //!
-//! Most of the structs in this module are iterator types which can only be created
-//! using a certain function. For example, `slice.iter()` yields an [`Iter`].
+//! 此模組中的大多數結構體都是迭代器型別，只能透過特定函式建立。
+//! 例如，`slice.iter()` 會產生一個 [`Iter`]。
 //!
-//! A few functions are provided to create a slice from a value reference
-//! or from a raw pointer.
+//! 此處提供了幾個函式，用於從值參考或原始指標建立切片。
 #![stable(feature = "rust1", since = "1.0.0")]
 
 use core::borrow::{Borrow, BorrowMut};
@@ -67,53 +66,48 @@ use crate::boxed::Box;
 use crate::vec::Vec;
 
 impl<T> [T] {
-    /// Sorts the slice in ascending order, preserving initial order of equal elements.
+    /// 以升冪排序切片，保留相等元素的初始順序。
     ///
-    /// This sort is stable (i.e., does not reorder equal elements) and *O*(*n* \* log(*n*))
-    /// worst-case.
+    /// 此排序是穩定的（即不會重新排列相等的元素），最壞情況為 *O*(*n* \* log(*n*))。
     ///
-    /// If the implementation of [`Ord`] for `T` does not implement a [total order], the function
-    /// may panic; even if the function exits normally, the resulting order of elements in the slice
-    /// is unspecified. See also the note on panicking below.
+    /// 若 `T` 的 [`Ord`] 實作未實作[全序][total order]，此函式可能會
+    /// panic；即使函式正常退出，切片中元素的結果順序也是未定義的。
+    /// 另請參閱下方關於 panic 的說明。
     ///
-    /// When applicable, unstable sorting is preferred because it is generally faster than stable
-    /// sorting and it doesn't allocate auxiliary memory. See
-    /// [`sort_unstable`](slice::sort_unstable). The exception are partially sorted slices, which
-    /// may be better served with `slice::sort`.
+    /// 在適用的情況下，不穩定排序通常比穩定排序更快，且不需要配置輔助記憶體，
+    /// 因此較為推薦。請參閱 [`sort_unstable`](slice::sort_unstable)。
+    /// 例外情況是部分已排序的切片，此時 `slice::sort` 可能更合適。
     ///
-    /// Sorting types that only implement [`PartialOrd`] such as [`f32`] and [`f64`] require
-    /// additional precautions. For example, `f32::NAN != f32::NAN`, which doesn't fulfill the
-    /// reflexivity requirement of [`Ord`]. By using an alternative comparison function with
-    /// `slice::sort_by` such as [`f32::total_cmp`] or [`f64::total_cmp`] that defines a [total
-    /// order] users can sort slices containing floating-point values. Alternatively, if all values
-    /// in the slice are guaranteed to be in a subset for which [`PartialOrd::partial_cmp`] forms a
-    /// [total order], it's possible to sort the slice with `sort_by(|a, b|
-    /// a.partial_cmp(b).unwrap())`.
+    /// 對於只實作 [`PartialOrd`] 的型別（如 [`f32`] 和 [`f64`]）進行排序時需要額外注意。
+    /// 例如，`f32::NAN != f32::NAN` 不滿足 [`Ord`] 的自反性要求。
+    /// 透過使用替代比較函式（如 [`f32::total_cmp`] 或 [`f64::total_cmp`]）
+    /// 搭配 `slice::sort_by`，使用者可以對包含浮點數值的切片進行排序，
+    /// 這些函式定義了[全序][total order]。或者，若切片中所有值都保證在某個子集中，
+    /// 使得 [`PartialOrd::partial_cmp`] 形成[全序][total order]，
+    /// 也可以用 `sort_by(|a, b| a.partial_cmp(b).unwrap())` 來排序。
     ///
-    /// # Current implementation
+    /// # 目前的實作
     ///
-    /// The current implementation is based on [driftsort] by Orson Peters and Lukas Bergdoll, which
-    /// combines the fast average case of quicksort with the fast worst case and partial run
-    /// detection of mergesort, achieving linear time on fully sorted and reversed inputs. On inputs
-    /// with k distinct elements, the expected time to sort the data is *O*(*n* \* log(*k*)).
+    /// 目前的實作基於 Orson Peters 和 Lukas Bergdoll 的 [driftsort]，
+    /// 結合了快速排序的快速平均情況和歸併排序的快速最壞情況及部分執行檢測，
+    /// 對完全排序和反向排序的輸入達到線性時間。對於含有 k 個相異元素的輸入，
+    /// 排序資料的預期時間為 *O*(*n* \* log(*k*))。
     ///
-    /// The auxiliary memory allocation behavior depends on the input length. Short slices are
-    /// handled without allocation, medium sized slices allocate `self.len()` and beyond that it
-    /// clamps at `self.len() / 2`.
+    /// 輔助記憶體的配置行為取決於輸入長度。短切片不需要配置，
+    /// 中等大小的切片配置 `self.len()`，超過此長度則上限為 `self.len() / 2`。
     ///
     /// # Panics
     ///
-    /// May panic if the implementation of [`Ord`] for `T` does not implement a [total order], or if
-    /// the [`Ord`] implementation itself panics.
+    /// 若 `T` 的 [`Ord`] 實作未實作[全序][total order]，
+    /// 或 [`Ord`] 實作本身 panic，則可能 panic。
     ///
-    /// All safe functions on slices preserve the invariant that even if the function panics, all
-    /// original elements will remain in the slice and any possible modifications via interior
-    /// mutability are observed in the input. This ensures that recovery code (for instance inside
-    /// of a `Drop` or following a `catch_unwind`) will still have access to all the original
-    /// elements. For instance, if the slice belongs to a `Vec`, the `Vec::drop` method will be able
-    /// to dispose of all contained elements.
+    /// 切片上的所有安全函式都保持不變式：即使函式 panic，所有原始元素仍會留在切片中，
+    /// 且任何透過內部可變性進行的修改都會在輸入中反映。
+    /// 這確保了恢復程式碼（例如在 `Drop` 中或在 `catch_unwind` 之後）
+    /// 仍能存取所有原始元素。例如，若切片屬於 `Vec`，
+    /// `Vec::drop` 方法將能夠處置所有包含的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [4, -5, 1, -3, 2];
@@ -135,43 +129,39 @@ impl<T> [T] {
         stable_sort(self, T::lt);
     }
 
-    /// Sorts the slice in ascending order with a comparison function, preserving initial order of
-    /// equal elements.
+    /// 以升冪和比較函式排序切片，保留相等元素的初始順序。
     ///
-    /// This sort is stable (i.e., does not reorder equal elements) and *O*(*n* \* log(*n*))
-    /// worst-case.
+    /// 此排序是穩定的（即不會重新排列相等的元素），最壞情況為 *O*(*n* \* log(*n*))。
     ///
-    /// If the comparison function `compare` does not implement a [total order], the function may
-    /// panic; even if the function exits normally, the resulting order of elements in the slice is
-    /// unspecified. See also the note on panicking below.
+    /// 若比較函式 `compare` 未實作[全序][total order]，此函式可能會
+    /// panic；即使函式正常退出，切片中元素的結果順序也是未定義的。
+    /// 另請參閱下方關於 panic 的說明。
     ///
-    /// For example `|a, b| (a - b).cmp(a)` is a comparison function that is neither transitive nor
-    /// reflexive nor total, `a < b < c < a` with `a = 1, b = 2, c = 3`. For more information and
-    /// examples see the [`Ord`] documentation.
+    /// 例如 `|a, b| (a - b).cmp(a)` 是一個既不具傳遞性、也不具自反性，
+    /// 也不具全序性的比較函式，對於 `a = 1, b = 2, c = 3` 有 `a < b < c < a`。
+    /// 更多資訊和範例請見 [`Ord`] 文件。
     ///
-    /// # Current implementation
+    /// # 目前的實作
     ///
-    /// The current implementation is based on [driftsort] by Orson Peters and Lukas Bergdoll, which
-    /// combines the fast average case of quicksort with the fast worst case and partial run
-    /// detection of mergesort, achieving linear time on fully sorted and reversed inputs. On inputs
-    /// with k distinct elements, the expected time to sort the data is *O*(*n* \* log(*k*)).
+    /// 目前的實作基於 Orson Peters 和 Lukas Bergdoll 的 [driftsort]，
+    /// 結合了快速排序的快速平均情況和歸併排序的快速最壞情況及部分執行檢測，
+    /// 對完全排序和反向排序的輸入達到線性時間。對於含有 k 個相異元素的輸入，
+    /// 排序資料的預期時間為 *O*(*n* \* log(*k*))。
     ///
-    /// The auxiliary memory allocation behavior depends on the input length. Short slices are
-    /// handled without allocation, medium sized slices allocate `self.len()` and beyond that it
-    /// clamps at `self.len() / 2`.
+    /// 輔助記憶體的配置行為取決於輸入長度。短切片不需要配置，
+    /// 中等大小的切片配置 `self.len()`，超過此長度則上限為 `self.len() / 2`。
     ///
     /// # Panics
     ///
-    /// May panic if `compare` does not implement a [total order], or if `compare` itself panics.
+    /// 若 `compare` 未實作[全序][total order]，或 `compare` 本身 panic，則可能 panic。
     ///
-    /// All safe functions on slices preserve the invariant that even if the function panics, all
-    /// original elements will remain in the slice and any possible modifications via interior
-    /// mutability are observed in the input. This ensures that recovery code (for instance inside
-    /// of a `Drop` or following a `catch_unwind`) will still have access to all the original
-    /// elements. For instance, if the slice belongs to a `Vec`, the `Vec::drop` method will be able
-    /// to dispose of all contained elements.
+    /// 切片上的所有安全函式都保持不變式：即使函式 panic，所有原始元素仍會留在切片中，
+    /// 且任何透過內部可變性進行的修改都會在輸入中反映。
+    /// 這確保了恢復程式碼（例如在 `Drop` 中或在 `catch_unwind` 之後）
+    /// 仍能存取所有原始元素。例如，若切片屬於 `Vec`，
+    /// `Vec::drop` 方法將能夠處置所有包含的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [4, -5, 1, -3, 2];
@@ -196,40 +186,37 @@ impl<T> [T] {
         stable_sort(self, |a, b| compare(a, b) == Less);
     }
 
-    /// Sorts the slice in ascending order with a key extraction function, preserving initial order
-    /// of equal elements.
+    /// 以升冪和鍵提取函式排序切片，保留相等元素的初始順序。
     ///
-    /// This sort is stable (i.e., does not reorder equal elements) and *O*(*m* \* *n* \* log(*n*))
-    /// worst-case, where the key function is *O*(*m*).
+    /// 此排序是穩定的（即不會重新排列相等的元素），最壞情況為
+    /// *O*(*m* \* *n* \* log(*n*))，其中鍵函式的複雜度為 *O*(*m*)。
     ///
-    /// If the implementation of [`Ord`] for `K` does not implement a [total order], the function
-    /// may panic; even if the function exits normally, the resulting order of elements in the slice
-    /// is unspecified. See also the note on panicking below.
+    /// 若 `K` 的 [`Ord`] 實作未實作[全序][total order]，此函式可能會
+    /// panic；即使函式正常退出，切片中元素的結果順序也是未定義的。
+    /// 另請參閱下方關於 panic 的說明。
     ///
-    /// # Current implementation
+    /// # 目前的實作
     ///
-    /// The current implementation is based on [driftsort] by Orson Peters and Lukas Bergdoll, which
-    /// combines the fast average case of quicksort with the fast worst case and partial run
-    /// detection of mergesort, achieving linear time on fully sorted and reversed inputs. On inputs
-    /// with k distinct elements, the expected time to sort the data is *O*(*n* \* log(*k*)).
+    /// 目前的實作基於 Orson Peters 和 Lukas Bergdoll 的 [driftsort]，
+    /// 結合了快速排序的快速平均情況和歸併排序的快速最壞情況及部分執行檢測，
+    /// 對完全排序和反向排序的輸入達到線性時間。對於含有 k 個相異元素的輸入，
+    /// 排序資料的預期時間為 *O*(*n* \* log(*k*))。
     ///
-    /// The auxiliary memory allocation behavior depends on the input length. Short slices are
-    /// handled without allocation, medium sized slices allocate `self.len()` and beyond that it
-    /// clamps at `self.len() / 2`.
+    /// 輔助記憶體的配置行為取決於輸入長度。短切片不需要配置，
+    /// 中等大小的切片配置 `self.len()`，超過此長度則上限為 `self.len() / 2`。
     ///
     /// # Panics
     ///
-    /// May panic if the implementation of [`Ord`] for `K` does not implement a [total order], or if
-    /// the [`Ord`] implementation or the key-function `f` panics.
+    /// 若 `K` 的 [`Ord`] 實作未實作[全序][total order]，或 [`Ord`] 實作
+    /// 或鍵函式 `f` panic，則可能 panic。
     ///
-    /// All safe functions on slices preserve the invariant that even if the function panics, all
-    /// original elements will remain in the slice and any possible modifications via interior
-    /// mutability are observed in the input. This ensures that recovery code (for instance inside
-    /// of a `Drop` or following a `catch_unwind`) will still have access to all the original
-    /// elements. For instance, if the slice belongs to a `Vec`, the `Vec::drop` method will be able
-    /// to dispose of all contained elements.
+    /// 切片上的所有安全函式都保持不變式：即使函式 panic，所有原始元素仍會留在切片中，
+    /// 且任何透過內部可變性進行的修改都會在輸入中反映。
+    /// 這確保了恢復程式碼（例如在 `Drop` 中或在 `catch_unwind` 之後）
+    /// 仍能存取所有原始元素。例如，若切片屬於 `Vec`，
+    /// `Vec::drop` 方法將能夠處置所有包含的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [4i32, -5, 1, -3, 2];
@@ -252,48 +239,43 @@ impl<T> [T] {
         stable_sort(self, |a, b| f(a).lt(&f(b)));
     }
 
-    /// Sorts the slice in ascending order with a key extraction function, preserving initial order
-    /// of equal elements.
+    /// 以升冪和鍵提取函式排序切片，保留相等元素的初始順序。
     ///
-    /// This sort is stable (i.e., does not reorder equal elements) and *O*(*m* \* *n* + *n* \*
-    /// log(*n*)) worst-case, where the key function is *O*(*m*).
+    /// 此排序是穩定的（即不會重新排列相等的元素），最壞情況為
+    /// *O*(*m* \* *n* + *n* \* log(*n*))，其中鍵函式的複雜度為 *O*(*m*)。
     ///
-    /// During sorting, the key function is called at most once per element, by using temporary
-    /// storage to remember the results of key evaluation. The order of calls to the key function is
-    /// unspecified and may change in future versions of the standard library.
+    /// 排序過程中，每個元素最多呼叫鍵函式一次，
+    /// 使用暫時儲存來記住鍵求值的結果。
+    /// 鍵函式的呼叫順序是未定義的，未來的標準函式庫版本可能會改變。
     ///
-    /// If the implementation of [`Ord`] for `K` does not implement a [total order], the function
-    /// may panic; even if the function exits normally, the resulting order of elements in the slice
-    /// is unspecified. See also the note on panicking below.
+    /// 若 `K` 的 [`Ord`] 實作未實作[全序][total order]，此函式可能會
+    /// panic；即使函式正常退出，切片中元素的結果順序也是未定義的。
+    /// 另請參閱下方關於 panic 的說明。
     ///
-    /// For simple key functions (e.g., functions that are property accesses or basic operations),
-    /// [`sort_by_key`](slice::sort_by_key) is likely to be faster.
+    /// 對於簡單的鍵函式（例如屬性存取或基本運算），
+    /// [`sort_by_key`](slice::sort_by_key) 可能更快。
     ///
-    /// # Current implementation
+    /// # 目前的實作
     ///
-    /// The current implementation is based on [instruction-parallel-network sort][ipnsort] by Lukas
-    /// Bergdoll, which combines the fast average case of randomized quicksort with the fast worst
-    /// case of heapsort, while achieving linear time on fully sorted and reversed inputs. And
-    /// *O*(*k* \* log(*n*)) where *k* is the number of distinct elements in the input. It leverages
-    /// superscalar out-of-order execution capabilities commonly found in CPUs, to efficiently
-    /// perform the operation.
+    /// 目前的實作基於 Lukas Bergdoll 的[指令並行網路排序][ipnsort]，
+    /// 結合了隨機快速排序的快速平均情況和堆積排序的快速最壞情況，
+    /// 同時對完全排序和反向排序的輸入達到線性時間。
+    /// 對於輸入中有 *k* 個相異元素的情況，時間複雜度為 *O*(*k* \* log(*n*))。
+    /// 它利用 CPU 中常見的超純量亂序執行能力來高效地執行操作。
     ///
-    /// In the worst case, the algorithm allocates temporary storage in a `Vec<(K, usize)>` the
-    /// length of the slice.
+    /// 最壞情況下，演算法在 `Vec<(K, usize)>` 中配置長度等於切片長度的暫時儲存。
     ///
     /// # Panics
     ///
-    /// May panic if the implementation of [`Ord`] for `K` does not implement a [total order], or if
-    /// the [`Ord`] implementation panics.
+    /// 若 `K` 的 [`Ord`] 實作未實作[全序][total order]，或 [`Ord`] 實作 panic，則可能 panic。
     ///
-    /// All safe functions on slices preserve the invariant that even if the function panics, all
-    /// original elements will remain in the slice and any possible modifications via interior
-    /// mutability are observed in the input. This ensures that recovery code (for instance inside
-    /// of a `Drop` or following a `catch_unwind`) will still have access to all the original
-    /// elements. For instance, if the slice belongs to a `Vec`, the `Vec::drop` method will be able
-    /// to dispose of all contained elements.
+    /// 切片上的所有安全函式都保持不變式：即使函式 panic，所有原始元素仍會留在切片中，
+    /// 且任何透過內部可變性進行的修改都會在輸入中反映。
+    /// 這確保了恢復程式碼（例如在 `Drop` 中或在 `catch_unwind` 之後）
+    /// 仍能存取所有原始元素。例如，若切片屬於 `Vec`，
+    /// `Vec::drop` 方法將能夠處置所有包含的元素。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let mut v = [4i32, -5, 1, -3, 2, 10];
@@ -355,9 +337,9 @@ impl<T> [T] {
         sort_by_key!(usize, self, f)
     }
 
-    /// Copies `self` into a new `Vec`.
+    /// 將 `self` 複製到新的 `Vec` 中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = [10, 40, 30];
@@ -376,9 +358,9 @@ impl<T> [T] {
         self.to_vec_in(Global)
     }
 
-    /// Copies `self` into a new `Vec` with an allocator.
+    /// 將 `self` 複製到帶有配置器的新 `Vec` 中。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(allocator_api)]
@@ -457,12 +439,11 @@ impl<T> [T] {
         }
     }
 
-    /// Converts `self` into a vector without clones or allocation.
+    /// 將 `self` 轉換為向量，不複製也不配置記憶體。
     ///
-    /// The resulting vector can be converted back into a box via
-    /// `Vec<T>`'s `into_boxed_slice` method.
+    /// 回傳的向量可透過 `Vec<T>` 的 `into_boxed_slice` 方法轉換回 box。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s: Box<[i32]> = Box::new([10, 40, 30]);
@@ -483,19 +464,19 @@ impl<T> [T] {
         }
     }
 
-    /// Creates a vector by copying a slice `n` times.
+    /// 透過將切片複製 `n` 次來建立向量。
     ///
     /// # Panics
     ///
-    /// This function will panic if the capacity would overflow.
+    /// 若容量溢位，此函式將 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!([1, 2].repeat(3), vec![1, 2, 1, 2, 1, 2]);
     /// ```
     ///
-    /// A panic upon overflow:
+    /// 溢位時 panic：
     ///
     /// ```should_panic
     /// // this will panic at runtime
@@ -562,9 +543,9 @@ impl<T> [T] {
         buf
     }
 
-    /// Flattens a slice of `T` into a single value `Self::Output`.
+    /// 將 `T` 的切片展開為單一值 `Self::Output`。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(["hello", "world"].concat(), "helloworld");
@@ -579,10 +560,9 @@ impl<T> [T] {
         Concat::concat(self)
     }
 
-    /// Flattens a slice of `T` into a single value `Self::Output`, placing a
-    /// given separator between each.
+    /// 將 `T` 的切片展開為單一值 `Self::Output`，在各元素之間插入給定的分隔符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// assert_eq!(["hello", "world"].join(" "), "hello world");
@@ -598,10 +578,9 @@ impl<T> [T] {
         Join::join(self, sep)
     }
 
-    /// Flattens a slice of `T` into a single value `Self::Output`, placing a
-    /// given separator between each.
+    /// 將 `T` 的切片展開為單一值 `Self::Output`，在各元素之間插入給定的分隔符。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// # #![allow(deprecated)]
@@ -620,13 +599,13 @@ impl<T> [T] {
 }
 
 impl [u8] {
-    /// Returns a vector containing a copy of this slice where each byte
-    /// is mapped to its ASCII upper case equivalent.
+    /// 回傳一個向量，其中包含此切片的副本，
+    /// 每個位元組都映射到其對應的 ASCII 大寫字母。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To uppercase the value in-place, use [`make_ascii_uppercase`].
+    /// 若要就地轉換為大寫，請使用 [`make_ascii_uppercase`]。
     ///
     /// [`make_ascii_uppercase`]: slice::make_ascii_uppercase
     #[cfg(not(no_global_oom_handling))]
@@ -641,13 +620,13 @@ impl [u8] {
         me
     }
 
-    /// Returns a vector containing a copy of this slice where each byte
-    /// is mapped to its ASCII lower case equivalent.
+    /// 回傳一個向量，其中包含此切片的副本，
+    /// 每個位元組都映射到其對應的 ASCII 小寫字母。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To lowercase the value in-place, use [`make_ascii_lowercase`].
+    /// 若要就地轉換為小寫，請使用 [`make_ascii_lowercase`]。
     ///
     /// [`make_ascii_lowercase`]: slice::make_ascii_lowercase
     #[cfg(not(no_global_oom_handling))]
@@ -667,11 +646,11 @@ impl [u8] {
 // Extension traits for slices over specific kinds of data
 ////////////////////////////////////////////////////////////////////////////////
 
-/// Helper trait for [`[T]::concat`](slice::concat).
+/// [`[T]::concat`](slice::concat) 的輔助特徵。
 ///
-/// Note: the `Item` type parameter is not used in this trait,
-/// but it allows impls to be more generic.
-/// Without it, we get this error:
+/// 注意：`Item` 型別參數在此特徵中並未使用，
+/// 但它允許 impl 更加泛型化。
+/// 若沒有它，我們會得到以下錯誤：
 ///
 /// ```error
 /// error[E0207]: the type parameter `T` is not constrained by the impl trait, self type, or predica
@@ -681,8 +660,8 @@ impl [u8] {
 ///     |      ^ unconstrained type parameter
 /// ```
 ///
-/// This is because there could exist `V` types with multiple `Borrow<[_]>` impls,
-/// such that multiple `T` types would apply:
+/// 這是因為可能存在具有多個 `Borrow<[_]>` impl 的 `V` 型別，
+/// 使得多個 `T` 型別都適用：
 ///
 /// ```
 /// # #[allow(dead_code)]
@@ -699,22 +678,22 @@ impl [u8] {
 #[unstable(feature = "slice_concat_trait", issue = "27747")]
 pub trait Concat<Item: ?Sized> {
     #[unstable(feature = "slice_concat_trait", issue = "27747")]
-    /// The resulting type after concatenation
+    /// 串接後的結果型別
     type Output;
 
-    /// Implementation of [`[T]::concat`](slice::concat)
+    /// [`[T]::concat`](slice::concat) 的實作
     #[unstable(feature = "slice_concat_trait", issue = "27747")]
     fn concat(slice: &Self) -> Self::Output;
 }
 
-/// Helper trait for [`[T]::join`](slice::join)
+/// [`[T]::join`](slice::join) 的輔助特徵
 #[unstable(feature = "slice_concat_trait", issue = "27747")]
 pub trait Join<Separator> {
     #[unstable(feature = "slice_concat_trait", issue = "27747")]
-    /// The resulting type after concatenation
+    /// 串接後的結果型別
     type Output;
 
-    /// Implementation of [`[T]::join`](slice::join)
+    /// [`[T]::join`](slice::join) 的實作
     #[unstable(feature = "slice_concat_trait", issue = "27747")]
     fn join(slice: &Self, sep: Separator) -> Self::Output;
 }

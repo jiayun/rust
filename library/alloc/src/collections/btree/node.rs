@@ -47,31 +47,31 @@ const KV_IDX_CENTER: usize = B - 1;
 const EDGE_IDX_LEFT_OF_CENTER: usize = B - 1;
 const EDGE_IDX_RIGHT_OF_CENTER: usize = B;
 
-/// The underlying representation of leaf nodes and part of the representation of internal nodes.
+/// 葉節點的底層表示，以及內部節點表示的一部分。
 struct LeafNode<K, V> {
-    /// We want to be covariant in `K` and `V`.
+    /// 我們希望在 `K` 和 `V` 上是協變的。
     parent: Option<NonNull<InternalNode<K, V>>>,
 
-    /// This node's index into the parent node's `edges` array.
-    /// `*node.parent.edges[node.parent_idx]` should be the same thing as `node`.
-    /// This is only guaranteed to be initialized when `parent` is non-null.
+    /// 此節點在父節點 `edges` 陣列中的索引。
+    /// `*node.parent.edges[node.parent_idx]` 應與 `node` 是同一個節點。
+    /// 僅在 `parent` 非空時才保證已初始化。
     parent_idx: MaybeUninit<u16>,
 
-    /// The number of keys and values this node stores.
+    /// 此節點儲存的鍵和值的數量。
     len: u16,
 
-    /// The arrays storing the actual data of the node. Only the first `len` elements of each
-    /// array are initialized and valid.
+    /// 儲存節點實際資料的陣列。每個陣列中只有前 `len` 個元素
+    /// 已初始化且有效。
     keys: [MaybeUninit<K>; CAPACITY],
     vals: [MaybeUninit<V>; CAPACITY],
 }
 
 impl<K, V> LeafNode<K, V> {
-    /// Initializes a new `LeafNode` in-place.
+    /// 就地初始化一個新的 `LeafNode`。
     ///
     /// # Safety
     ///
-    /// The caller must ensure that `this` points to a (possibly uninitialized) `LeafNode`
+    /// 呼叫者必須確保 `this` 指向一個（可能未初始化的）`LeafNode`
     unsafe fn init(this: *mut Self) {
         // As a general policy, we leave fields uninitialized if they can be, as this should
         // be both slightly faster and easier to track in Valgrind.
@@ -82,7 +82,7 @@ impl<K, V> LeafNode<K, V> {
         }
     }
 
-    /// Creates a new boxed `LeafNode`.
+    /// 建立一個新的 boxed `LeafNode`。
     fn new<A: Allocator + Clone>(alloc: A) -> Box<Self, A> {
         let mut leaf = Box::new_uninit_in(alloc);
         unsafe {
@@ -94,29 +94,29 @@ impl<K, V> LeafNode<K, V> {
     }
 }
 
-/// The underlying representation of internal nodes. As with `LeafNode`s, these should be hidden
-/// behind `BoxedNode`s to prevent dropping uninitialized keys and values. Any pointer to an
-/// `InternalNode` can be directly cast to a pointer to the underlying `LeafNode` portion of the
-/// node, allowing code to act on leaf and internal nodes generically without having to even check
-/// which of the two a pointer is pointing at. This property is enabled by the use of `repr(C)`.
+/// 內部節點的底層表示。與 `LeafNode` 一樣，這些應隱藏在
+/// `BoxedNode` 後面，以防止丟棄未初始化的鍵和值。任何指向
+/// `InternalNode` 的指標都可以直接強制轉換為指向節點底層 `LeafNode` 部分的
+/// 指標，允許程式碼以泛型方式處理葉節點和內部節點，甚至無需
+/// 檢查指標指向的是哪種類型。此屬性由 `repr(C)` 的使用啟用。
 #[repr(C)]
 // gdb_providers.py uses this type name for introspection.
 struct InternalNode<K, V> {
     data: LeafNode<K, V>,
 
-    /// The pointers to the children of this node. `len + 1` of these are considered
-    /// initialized and valid, except that near the end, while the tree is held
-    /// through borrow type `Dying`, some of these pointers are dangling.
+    /// 指向此節點子節點的指標。其中 `len + 1` 個被認為
+    /// 已初始化且有效，但在末尾附近，當樹透過借用型別 `Dying` 持有時，
+    /// 其中一些指標是懸空的。
     edges: [MaybeUninit<BoxedNode<K, V>>; 2 * B],
 }
 
 impl<K, V> InternalNode<K, V> {
-    /// Creates a new boxed `InternalNode`.
+    /// 建立一個新的 boxed `InternalNode`。
     ///
     /// # Safety
-    /// An invariant of internal nodes is that they have at least one
-    /// initialized and valid edge. This function does not set up
-    /// such an edge.
+    /// 內部節點的不變性是它們至少有一個
+    /// 已初始化且有效的邊緣。此函數不設定
+    /// 此類邊緣。
     unsafe fn new<A: Allocator + Clone>(alloc: A) -> Box<Self, A> {
         let mut node = Box::<Self, _>::new_uninit_in(alloc);
         unsafe {
@@ -128,12 +128,12 @@ impl<K, V> InternalNode<K, V> {
     }
 }
 
-/// A managed, non-null pointer to a node. This is either an owned pointer to
-/// `LeafNode<K, V>` or an owned pointer to `InternalNode<K, V>`.
+/// 指向節點的受管理非空指標。這要麼是指向
+/// `LeafNode<K, V>` 的擁有指標，要麼是指向 `InternalNode<K, V>` 的擁有指標。
 ///
-/// However, `BoxedNode` contains no information as to which of the two types
-/// of nodes it actually contains, and, partially due to this lack of information,
-/// is not a separate type and has no destructor.
+/// 然而，`BoxedNode` 不包含實際包含哪種類型節點的資訊，
+/// 且部分由於缺乏此資訊，
+/// 它不是一個單獨的型別，也沒有解構子。
 type BoxedNode<K, V> = NonNull<LeafNode<K, V>>;
 
 // N.B. `NodeRef` is always covariant in `K` and `V`, even when the `BorrowType`
@@ -142,67 +142,61 @@ type BoxedNode<K, V> = NonNull<LeafNode<K, V>>;
 // However, whenever a public type wraps `NodeRef`, make sure that it has the
 // correct variance.
 ///
-/// A reference to a node.
+/// 節點的參考。
 ///
-/// This type has a number of parameters that control how it acts:
-/// - `BorrowType`: A dummy type that describes the kind of borrow and carries a lifetime.
-///    - When this is `Immut<'a>`, the `NodeRef` acts roughly like `&'a Node`.
-///    - When this is `ValMut<'a>`, the `NodeRef` acts roughly like `&'a Node`
-///      with respect to keys and tree structure, but also allows many
-///      mutable references to values throughout the tree to coexist.
-///    - When this is `Mut<'a>`, the `NodeRef` acts roughly like `&'a mut Node`,
-///      although insert methods allow a mutable pointer to a value to coexist.
-///    - When this is `Owned`, the `NodeRef` acts roughly like `Box<Node>`,
-///      but does not have a destructor, and must be cleaned up manually.
-///    - When this is `Dying`, the `NodeRef` still acts roughly like `Box<Node>`,
-///      but has methods to destroy the tree bit by bit, and ordinary methods,
-///      while not marked as unsafe to call, can invoke UB if called incorrectly.
-///   Since any `NodeRef` allows navigating through the tree, `BorrowType`
-///   effectively applies to the entire tree, not just to the node itself.
-/// - `K` and `V`: These are the types of keys and values stored in the nodes.
-/// - `Type`: This can be `Leaf`, `Internal`, or `LeafOrInternal`. When this is
-///   `Leaf`, the `NodeRef` points to a leaf node, when this is `Internal` the
-///   `NodeRef` points to an internal node, and when this is `LeafOrInternal` the
-///   `NodeRef` could be pointing to either type of node.
-///   `Type` is named `NodeType` when used outside `NodeRef`.
+/// 此型別有多個參數控制其行為：
+/// - `BorrowType`：描述借用類型並攜帶生命週期的虛擬型別。
+///    - 當此為 `Immut<'a>` 時，`NodeRef` 大致像 `&'a Node`。
+///    - 當此為 `ValMut<'a>` 時，`NodeRef` 在鍵和樹結構方面大致像 `&'a Node`，
+///      但也允許整個樹中的許多值的可變參考共存。
+///    - 當此為 `Mut<'a>` 時，`NodeRef` 大致像 `&'a mut Node`，
+///      儘管插入方法允許值的可變指標共存。
+///    - 當此為 `Owned` 時，`NodeRef` 大致像 `Box<Node>`，
+///      但沒有解構子，必須手動清理。
+///    - 當此為 `Dying` 時，`NodeRef` 仍大致像 `Box<Node>`，
+///      但有逐步銷毀樹的方法，普通方法雖然沒有標記為 unsafe，
+///      但若呼叫不正確可能引發未定義行為。
+///   由於任何 `NodeRef` 都允許遍歷樹，`BorrowType`
+///   實際上適用於整個樹，而不僅僅是節點本身。
+/// - `K` 和 `V`：這些是儲存在節點中的鍵和值的型別。
+/// - `Type`：這可以是 `Leaf`、`Internal` 或 `LeafOrInternal`。當此為
+///   `Leaf` 時，`NodeRef` 指向葉節點；當此為 `Internal` 時，
+///   `NodeRef` 指向內部節點；當此為 `LeafOrInternal` 時，
+///   `NodeRef` 可能指向任一類型的節點。
+///   `Type` 在 `NodeRef` 外部使用時命名為 `NodeType`。
 ///
-/// Both `BorrowType` and `NodeType` restrict what methods we implement, to
-/// exploit static type safety. There are limitations in the way we can apply
-/// such restrictions:
-/// - For each type parameter, we can only define a method either generically
-///   or for one particular type. For example, we cannot define a method like
-///   `into_kv` generically for all `BorrowType`, or once for all types that
-///   carry a lifetime, because we want it to return `&'a` references.
-///   Therefore, we define it only for the least powerful type `Immut<'a>`.
-/// - We cannot get implicit coercion from say `Mut<'a>` to `Immut<'a>`.
-///   Therefore, we have to explicitly call `reborrow` on a more powerful
-///   `NodeRef` in order to reach a method like `into_kv`.
+/// `BorrowType` 和 `NodeType` 都限制了我們實作的方法，
+/// 以利用靜態型別安全。在套用此類限制的方式上存在一些限制：
+/// - 對於每個型別參數，我們只能泛型地或針對某個特定型別定義方法。
+///   例如，我們無法泛型地為所有 `BorrowType` 定義 `into_kv` 方法，
+///   也無法為所有攜帶生命週期的型別定義一次，因為我們希望它回傳 `&'a` 參考。
+///   因此，我們只為最不強大的型別 `Immut<'a>` 定義它。
+/// - 我們無法從 `Mut<'a>` 隱式強制轉換為 `Immut<'a>`。
+///   因此，我們必須在更強大的 `NodeRef` 上明確呼叫 `reborrow`
+///   以達到像 `into_kv` 這樣的方法。
 ///
-/// All methods on `NodeRef` that return some kind of reference, either:
-/// - Take `self` by value, and return the lifetime carried by `BorrowType`.
-///   Sometimes, to invoke such a method, we need to call `reborrow_mut`.
-/// - Take `self` by reference, and (implicitly) return that reference's
-///   lifetime, instead of the lifetime carried by `BorrowType`. That way,
-///   the borrow checker guarantees that the `NodeRef` remains borrowed as long
-///   as the returned reference is used.
-///   The methods supporting insert bend this rule by returning a raw pointer,
-///   i.e., a reference without any lifetime.
+/// `NodeRef` 上所有回傳某種參考的方法，要麼：
+/// - 按值取 `self`，並回傳 `BorrowType` 攜帶的生命週期。
+///   有時，為了呼叫此類方法，我們需要先呼叫 `reborrow_mut`。
+/// - 按參考取 `self`，並（隱式地）回傳該參考的
+///   生命週期，而非 `BorrowType` 攜帶的生命週期。這樣，
+///   借用檢查器保證 `NodeRef` 在回傳的參考使用期間保持借用狀態。
+///   支援插入的方法通過回傳原始指標（即沒有任何生命週期的參考）來彎曲此規則。
 pub(super) struct NodeRef<BorrowType, K, V, Type> {
-    /// The number of levels that the node and the level of leaves are apart, a
-    /// constant of the node that cannot be entirely described by `Type`, and that
-    /// the node itself does not store. We only need to store the height of the root
-    /// node, and derive every other node's height from it.
-    /// Must be zero if `Type` is `Leaf` and non-zero if `Type` is `Internal`.
+    /// 節點與葉節點層級之間的層數，是節點的常數，
+    /// 無法完全由 `Type` 描述，且節點本身不儲存此資訊。
+    /// 我們只需儲存根節點的高度，並從中推導每個其他節點的高度。
+    /// 若 `Type` 為 `Leaf` 則必須為零；若 `Type` 為 `Internal` 則必須非零。
     height: usize,
-    /// The pointer to the leaf or internal node. The definition of `InternalNode`
-    /// ensures that the pointer is valid either way.
+    /// 指向葉節點或內部節點的指標。`InternalNode` 的定義
+    /// 確保無論哪種情況指標都是有效的。
     node: NonNull<LeafNode<K, V>>,
     _marker: PhantomData<(BorrowType, Type)>,
 }
 
-/// The root node of an owned tree.
+/// 擁有樹的根節點。
 ///
-/// Note that this does not have a destructor, and must be cleaned up manually.
+/// 注意：這沒有解構子，必須手動清理。
 pub(super) type Root<K, V> = NodeRef<marker::Owned, K, V, marker::LeafOrInternal>;
 
 impl<'a, K: 'a, V: 'a, Type> Copy for NodeRef<marker::Immut<'a>, K, V, Type> {}
@@ -233,14 +227,14 @@ impl<K, V> NodeRef<marker::Owned, K, V, marker::Leaf> {
 }
 
 impl<K, V> NodeRef<marker::Owned, K, V, marker::Internal> {
-    /// Creates a new internal (height > 0) `NodeRef`
+    /// 建立一個新的內部（height > 0）`NodeRef`
     fn new_internal<A: Allocator + Clone>(child: Root<K, V>, alloc: A) -> Self {
         let mut new_node = unsafe { InternalNode::new(alloc) };
         new_node.edges[0].write(child.node);
         NodeRef::from_new_internal(new_node, NonZero::new(child.height + 1).unwrap())
     }
 
-    /// Creates a new internal (height > 0) `NodeRef` from an existing internal node
+    /// 從現有內部節點建立一個新的內部（height > 0）`NodeRef`
     fn from_new_internal<A: Allocator + Clone>(
         internal: Box<InternalNode<K, V>, A>,
         height: NonZero<usize>,
@@ -254,7 +248,7 @@ impl<K, V> NodeRef<marker::Owned, K, V, marker::Internal> {
 }
 
 impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Internal> {
-    /// Unpack a node reference that was packed as `NodeRef::parent`.
+    /// 解包作為 `NodeRef::parent` 打包的節點參考。
     fn from_internal(node: NonNull<InternalNode<K, V>>, height: usize) -> Self {
         debug_assert!(height > 0);
         NodeRef { height, node: node.cast(), _marker: PhantomData }
@@ -262,9 +256,9 @@ impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Internal> {
 }
 
 impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Internal> {
-    /// Exposes the data of an internal node.
+    /// 公開內部節點的資料。
     ///
-    /// Returns a raw ptr to avoid invalidating other references to this node.
+    /// 回傳原始指標以避免使此節點的其他參考失效。
     fn as_internal_ptr(this: &Self) -> *mut InternalNode<K, V> {
         // SAFETY: the static node type is `Internal`.
         this.node.as_ptr() as *mut InternalNode<K, V>
@@ -272,7 +266,7 @@ impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Internal> {
 }
 
 impl<'a, K, V> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
-    /// Borrows exclusive access to the data of an internal node.
+    /// 借用內部節點資料的獨佔存取。
     fn as_internal_mut(&mut self) -> &mut InternalNode<K, V> {
         let ptr = Self::as_internal_ptr(self);
         unsafe { &mut *ptr }
@@ -280,33 +274,33 @@ impl<'a, K, V> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
 }
 
 impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
-    /// Finds the length of the node. This is the number of keys or values.
-    /// The number of edges is `len() + 1`.
-    /// Note that, despite being safe, calling this function can have the side effect
-    /// of invalidating mutable references that unsafe code has created.
+    /// 尋找節點的長度。這是鍵或值的數量。
+    /// 邊緣數量為 `len() + 1`。
+    /// 請注意，儘管是安全的，呼叫此函數可能具有使 unsafe 程式碼
+    /// 建立的可變參考失效的副作用。
     pub(super) fn len(&self) -> usize {
         // Crucially, we only access the `len` field here. If BorrowType is marker::ValMut,
         // there might be outstanding mutable references to values that we must not invalidate.
         unsafe { usize::from((*Self::as_leaf_ptr(self)).len) }
     }
 
-    /// Returns the number of levels that the node and leaves are apart. Zero
-    /// height means the node is a leaf itself. If you picture trees with the
-    /// root on top, the number says at which elevation the node appears.
-    /// If you picture trees with leaves on top, the number says how high
-    /// the tree extends above the node.
+    /// 回傳節點與葉節點之間相差的層數。高度為零
+    /// 意味著節點本身是葉節點。若你想像根在頂部的樹，
+    /// 這個數字表示節點出現在哪個高度。
+    /// 若你想像葉在頂部的樹，這個數字表示
+    /// 樹在節點上方延伸的高度。
     pub(super) fn height(&self) -> usize {
         self.height
     }
 
-    /// Temporarily takes out another, immutable reference to the same node.
+    /// 臨時取出對同一節點的另一個不可變參考。
     pub(super) fn reborrow(&self) -> NodeRef<marker::Immut<'_>, K, V, Type> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 
-    /// Exposes the leaf portion of any leaf or internal node.
+    /// 公開任何葉節點或內部節點的葉節點部分。
     ///
-    /// Returns a raw ptr to avoid invalidating other references to this node.
+    /// 回傳原始指標以避免使此節點的其他參考失效。
     fn as_leaf_ptr(this: &Self) -> *mut LeafNode<K, V> {
         // The node must be valid for at least the LeafNode portion.
         // This is not a reference in the NodeRef type because we don't know if
@@ -316,15 +310,14 @@ impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
 }
 
 impl<BorrowType: marker::BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
-    /// Finds the parent of the current node. Returns `Ok(handle)` if the current
-    /// node actually has a parent, where `handle` points to the edge of the parent
-    /// that points to the current node. Returns `Err(self)` if the current node has
-    /// no parent, giving back the original `NodeRef`.
+    /// 尋找當前節點的父節點。若當前節點確實有父節點，則回傳
+    /// `Ok(handle)`，其中 `handle` 指向父節點中指向當前節點的邊緣。
+    /// 若當前節點沒有父節點，則回傳 `Err(self)`，還回原始 `NodeRef`。
     ///
-    /// The method name assumes you picture trees with the root node on top.
+    /// 方法名稱假設你想像根節點在頂部的樹。
     ///
-    /// `edge.descend().ascend().unwrap()` and `node.ascend().unwrap().descend()` should
-    /// both, upon success, do nothing.
+    /// `edge.descend().ascend().unwrap()` 和 `node.ascend().unwrap().descend()` 應該
+    /// 在成功時都不執行任何操作。
     pub(super) fn ascend(
         self,
     ) -> Result<Handle<NodeRef<BorrowType, K, V, marker::Internal>, marker::Edge>, Self> {
@@ -354,14 +347,14 @@ impl<BorrowType: marker::BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type>
         unsafe { Handle::new_edge(self, len) }
     }
 
-    /// Note that `self` must be nonempty.
+    /// 注意 `self` 必須非空。
     pub(super) fn first_kv(self) -> Handle<Self, marker::KV> {
         let len = self.len();
         assert!(len > 0);
         unsafe { Handle::new_kv(self, 0) }
     }
 
-    /// Note that `self` must be nonempty.
+    /// 注意 `self` 必須非空。
     pub(super) fn last_kv(self) -> Handle<Self, marker::KV> {
         let len = self.len();
         assert!(len > 0);
@@ -370,7 +363,7 @@ impl<BorrowType: marker::BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type>
 }
 
 impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
-    /// Could be a public implementation of PartialEq, but only used in this module.
+    /// 可以作為 PartialEq 的公開實作，但只在此模組中使用。
     fn eq(&self, other: &Self) -> bool {
         let Self { node, height, _marker } = self;
         if node.eq(&other.node) {
@@ -383,14 +376,14 @@ impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
 }
 
 impl<'a, K: 'a, V: 'a, Type> NodeRef<marker::Immut<'a>, K, V, Type> {
-    /// Exposes the leaf portion of any leaf or internal node in an immutable tree.
+    /// 公開不可變樹中任何葉節點或內部節點的葉節點部分。
     fn into_leaf(self) -> &'a LeafNode<K, V> {
         let ptr = Self::as_leaf_ptr(&self);
         // SAFETY: there can be no mutable references into this tree borrowed as `Immut`.
         unsafe { &*ptr }
     }
 
-    /// Borrows a view into the keys stored in the node.
+    /// 借用節點中儲存的鍵的檢視。
     pub(super) fn keys(&self) -> &[K] {
         let leaf = self.into_leaf();
         unsafe { leaf.keys.get_unchecked(..usize::from(leaf.len)).assume_init_ref() }
@@ -398,9 +391,9 @@ impl<'a, K: 'a, V: 'a, Type> NodeRef<marker::Immut<'a>, K, V, Type> {
 }
 
 impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
-    /// Similar to `ascend`, gets a reference to a node's parent node, but also
-    /// deallocates the current node in the process. This is unsafe because the
-    /// current node will still be accessible despite being deallocated.
+    /// 類似於 `ascend`，取得節點父節點的參考，但同時
+    /// 在此過程中釋放當前節點。這是 unsafe 的，因為
+    /// 當前節點在被釋放後仍然可存取。
     pub(super) unsafe fn deallocate_and_ascend<A: Allocator + Clone>(
         self,
         alloc: A,
@@ -423,13 +416,12 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
 }
 
 impl<'a, K, V, Type> NodeRef<marker::Mut<'a>, K, V, Type> {
-    /// Temporarily takes out another mutable reference to the same node. Beware, as
-    /// this method is very dangerous, doubly so since it might not immediately appear
-    /// dangerous.
+    /// 臨時取出對同一節點的另一個可變參考。請注意，
+    /// 此方法非常危險，而且可能不會立即看起來危險，更加危險。
     ///
-    /// Because mutable pointers can roam anywhere around the tree, the returned
-    /// pointer can easily be used to make the original pointer dangling, out of
-    /// bounds, or invalid under stacked borrow rules.
+    /// 由於可變指標可以在樹中任何地方漫遊，回傳的
+    /// 指標很容易被用來使原始指標懸空、越界，
+    /// 或在堆疊借用規則下無效。
     // FIXME(@gereeter) consider adding yet another type parameter to `NodeRef`
     // that restricts the use of navigation methods on reborrowed pointers,
     // preventing this unsafety.
@@ -437,41 +429,41 @@ impl<'a, K, V, Type> NodeRef<marker::Mut<'a>, K, V, Type> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 
-    /// Borrows exclusive access to the leaf portion of a leaf or internal node.
+    /// 借用葉節點或內部節點中葉節點部分的獨佔存取。
     fn as_leaf_mut(&mut self) -> &mut LeafNode<K, V> {
         let ptr = Self::as_leaf_ptr(self);
         // SAFETY: we have exclusive access to the entire node.
         unsafe { &mut *ptr }
     }
 
-    /// Offers exclusive access to the leaf portion of a leaf or internal node.
+    /// 提供葉節點或內部節點中葉節點部分的獨佔存取。
     fn into_leaf_mut(mut self) -> &'a mut LeafNode<K, V> {
         let ptr = Self::as_leaf_ptr(&mut self);
         // SAFETY: we have exclusive access to the entire node.
         unsafe { &mut *ptr }
     }
 
-    /// Returns a dormant copy of this node with its lifetime erased which can
-    /// be reawakened later.
+    /// 回傳此節點的休眠副本，其生命週期已被抹除，
+    /// 可在稍後重新喚醒。
     pub(super) fn dormant(&self) -> NodeRef<marker::DormantMut, K, V, Type> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 }
 
 impl<K, V, Type> NodeRef<marker::DormantMut, K, V, Type> {
-    /// Revert to the unique borrow initially captured.
+    /// 恢復到最初捕獲的唯一借用。
     ///
     /// # Safety
     ///
-    /// The reborrow must have ended, i.e., the reference returned by `new` and
-    /// all pointers and references derived from it, must not be used anymore.
+    /// 重借用必須已結束，即 `new` 回傳的參考
+    /// 以及從中派生的所有指標和參考，都不得再使用。
     pub(super) unsafe fn awaken<'a>(self) -> NodeRef<marker::Mut<'a>, K, V, Type> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 }
 
 impl<K, V, Type> NodeRef<marker::Dying, K, V, Type> {
-    /// Borrows exclusive access to the leaf portion of a dying leaf or internal node.
+    /// 借用垂死的葉節點或內部節點中葉節點部分的獨佔存取。
     fn as_leaf_dying(&mut self) -> &mut LeafNode<K, V> {
         let ptr = Self::as_leaf_ptr(self);
         // SAFETY: we have exclusive access to the entire node.
@@ -480,10 +472,10 @@ impl<K, V, Type> NodeRef<marker::Dying, K, V, Type> {
 }
 
 impl<'a, K: 'a, V: 'a, Type> NodeRef<marker::Mut<'a>, K, V, Type> {
-    /// Borrows exclusive access to an element of the key storage area.
+    /// 借用鍵儲存區域中某個元素的獨佔存取。
     ///
     /// # Safety
-    /// `index` is in bounds of 0..CAPACITY
+    /// `index` 在 0..CAPACITY 的範圍內
     unsafe fn key_area_mut<I, Output: ?Sized>(&mut self, index: I) -> &mut Output
     where
         I: SliceIndex<[MaybeUninit<K>], Output = Output>,
@@ -494,10 +486,10 @@ impl<'a, K: 'a, V: 'a, Type> NodeRef<marker::Mut<'a>, K, V, Type> {
         unsafe { self.as_leaf_mut().keys.as_mut_slice().get_unchecked_mut(index) }
     }
 
-    /// Borrows exclusive access to an element or slice of the node's value storage area.
+    /// 借用節點值儲存區域中某個元素或切片的獨佔存取。
     ///
     /// # Safety
-    /// `index` is in bounds of 0..CAPACITY
+    /// `index` 在 0..CAPACITY 的範圍內
     unsafe fn val_area_mut<I, Output: ?Sized>(&mut self, index: I) -> &mut Output
     where
         I: SliceIndex<[MaybeUninit<V>], Output = Output>,
@@ -510,10 +502,10 @@ impl<'a, K: 'a, V: 'a, Type> NodeRef<marker::Mut<'a>, K, V, Type> {
 }
 
 impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
-    /// Borrows exclusive access to an element or slice of the node's storage area for edge contents.
+    /// 借用節點邊緣內容儲存區域中某個元素或切片的獨佔存取。
     ///
     /// # Safety
-    /// `index` is in bounds of 0..CAPACITY + 1
+    /// `index` 在 0..CAPACITY + 1 的範圍內
     unsafe fn edge_area_mut<I, Output: ?Sized>(&mut self, index: I) -> &mut Output
     where
         I: SliceIndex<[MaybeUninit<BoxedNode<K, V>>], Output = Output>,
@@ -527,7 +519,7 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
 
 impl<'a, K, V, Type> NodeRef<marker::ValMut<'a>, K, V, Type> {
     /// # Safety
-    /// - The node has more than `idx` initialized elements.
+    /// - 節點有超過 `idx` 個已初始化的元素。
     unsafe fn into_key_val_mut_at(mut self, idx: usize) -> (&'a K, &'a mut V) {
         // We only create a reference to the one element we are interested in,
         // to avoid aliasing with outstanding references to other elements,
@@ -545,7 +537,7 @@ impl<'a, K, V, Type> NodeRef<marker::ValMut<'a>, K, V, Type> {
 }
 
 impl<'a, K: 'a, V: 'a, Type> NodeRef<marker::Mut<'a>, K, V, Type> {
-    /// Borrows exclusive access to the length of the node.
+    /// 借用節點長度的獨佔存取。
     pub(super) fn len_mut(&mut self) -> &mut u16 {
         &mut self.as_leaf_mut().len
     }
@@ -553,7 +545,7 @@ impl<'a, K: 'a, V: 'a, Type> NodeRef<marker::Mut<'a>, K, V, Type> {
 
 impl<'a, K, V> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
     /// # Safety
-    /// Every item returned by `range` is a valid edge index for the node.
+    /// `range` 回傳的每個項目都是節點的有效邊緣索引。
     unsafe fn correct_childrens_parent_links<R: Iterator<Item = usize>>(&mut self, range: R) {
         for i in range {
             debug_assert!(i <= self.len());
@@ -568,8 +560,8 @@ impl<'a, K, V> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
 }
 
 impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal> {
-    /// Sets the node's link to its parent edge,
-    /// without invalidating other references to the node.
+    /// 設定節點到其父邊緣的連結，
+    /// 而不使節點的其他參考失效。
     fn set_parent_link(&mut self, parent: NonNull<InternalNode<K, V>>, parent_idx: usize) {
         let leaf = Self::as_leaf_ptr(self);
         unsafe { (*leaf).parent = Some(parent) };
@@ -578,7 +570,7 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal> {
 }
 
 impl<K, V> NodeRef<marker::Owned, K, V, marker::LeafOrInternal> {
-    /// Clears the root's link to its parent edge.
+    /// 清除根節點到其父邊緣的連結。
     fn clear_parent_link(&mut self) {
         let mut root_node = self.borrow_mut();
         let leaf = root_node.as_leaf_mut();
@@ -587,14 +579,14 @@ impl<K, V> NodeRef<marker::Owned, K, V, marker::LeafOrInternal> {
 }
 
 impl<K, V> NodeRef<marker::Owned, K, V, marker::LeafOrInternal> {
-    /// Returns a new owned tree, with its own root node that is initially empty.
+    /// 回傳一個新的擁有樹，其根節點最初為空。
     pub(super) fn new<A: Allocator + Clone>(alloc: A) -> Self {
         NodeRef::new_leaf(alloc).forget_type()
     }
 
-    /// Adds a new internal node with a single edge pointing to the previous root node,
-    /// make that new node the root node, and return it. This increases the height by 1
-    /// and is the opposite of `pop_internal_level`.
+    /// 添加一個新的內部節點，其單個邊緣指向前一個根節點，
+    /// 使該新節點成為根節點，並回傳它。這使高度增加 1，
+    /// 是 `pop_internal_level` 的相反操作。
     pub(super) fn push_internal_level<A: Allocator + Clone>(
         &mut self,
         alloc: A,
@@ -605,15 +597,15 @@ impl<K, V> NodeRef<marker::Owned, K, V, marker::LeafOrInternal> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 
-    /// Removes the internal root node, using its first child as the new root node.
-    /// As it is intended only to be called when the root node has only one child,
-    /// no cleanup is done on any of the keys, values and other children.
-    /// This decreases the height by 1 and is the opposite of `push_internal_level`.
+    /// 移除內部根節點，使用其第一個子節點作為新的根節點。
+    /// 因為它只打算在根節點只有一個子節點時呼叫，
+    /// 所以不對任何鍵、值和其他子節點進行清理。
+    /// 這使高度減少 1，是 `push_internal_level` 的相反操作。
     ///
-    /// Does not invalidate any handles or references pointing into the subtree
-    /// rooted at the first child of `self`.
+    /// 不會使指向以 `self` 第一個子節點為根的子樹的
+    /// 任何 handle 或參考失效。
     ///
-    /// Panics if there is no internal level, i.e., if the root node is a leaf.
+    /// 若沒有內部層級（即根節點是葉節點），則 panic。
     pub(super) fn pop_internal_level<A: Allocator + Clone>(&mut self, alloc: A) {
         assert!(self.height > 0);
 
@@ -634,32 +626,31 @@ impl<K, V> NodeRef<marker::Owned, K, V, marker::LeafOrInternal> {
 }
 
 impl<K, V, Type> NodeRef<marker::Owned, K, V, Type> {
-    /// Mutably borrows the owned root node. Unlike `reborrow_mut`, this is safe
-    /// because the return value cannot be used to destroy the root, and there
-    /// cannot be other references to the tree.
+    /// 可變借用擁有的根節點。與 `reborrow_mut` 不同，這是安全的，
+    /// 因為回傳值不能用於銷毀根節點，且
+    /// 不可能有其他對樹的參考。
     pub(super) fn borrow_mut(&mut self) -> NodeRef<marker::Mut<'_>, K, V, Type> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 
-    /// Slightly mutably borrows the owned root node.
+    /// 輕度可變借用擁有的根節點。
     pub(super) fn borrow_valmut(&mut self) -> NodeRef<marker::ValMut<'_>, K, V, Type> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 
-    /// Irreversibly transitions to a reference that permits traversal and offers
-    /// destructive methods and little else.
+    /// 不可逆地轉換為允許遍歷並提供破壞性方法的參考。
     pub(super) fn into_dying(self) -> NodeRef<marker::Dying, K, V, Type> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 }
 
 impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::Leaf> {
-    /// Adds a key-value pair to the end of the node, and returns
-    /// a handle to the inserted value.
+    /// 在節點末尾添加鍵值對，並回傳
+    /// 插入值的 handle。
     ///
     /// # Safety
     ///
-    /// The returned handle has an unbound lifetime.
+    /// 回傳的 handle 具有未綁定的生命週期。
     pub(super) unsafe fn push_with_handle<'b>(
         &mut self,
         key: K,
@@ -679,8 +670,8 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::Leaf> {
         }
     }
 
-    /// Adds a key-value pair to the end of the node, and returns
-    /// the mutable reference of the inserted value.
+    /// 在節點末尾添加鍵值對，並回傳
+    /// 插入值的可變參考。
     pub(super) fn push(&mut self, key: K, val: V) -> *mut V {
         // SAFETY: The unbound handle is no longer accessible.
         unsafe { self.push_with_handle(key, val).into_val_mut() }
@@ -688,8 +679,7 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::Leaf> {
 }
 
 impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
-    /// Adds a key-value pair, and an edge to go to the right of that pair,
-    /// to the end of the node.
+    /// 在節點末尾添加鍵值對以及位於該對右側的邊緣。
     pub(super) fn push(&mut self, key: K, val: V, edge: Root<K, V>) {
         assert!(edge.height == self.height - 1);
 
@@ -707,21 +697,21 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
 }
 
 impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Leaf> {
-    /// Removes any static information asserting that this node is a `Leaf` node.
+    /// 移除斷言此節點是 `Leaf` 節點的任何靜態資訊。
     pub(super) fn forget_type(self) -> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 }
 
 impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Internal> {
-    /// Removes any static information asserting that this node is an `Internal` node.
+    /// 移除斷言此節點是 `Internal` 節點的任何靜態資訊。
     pub(super) fn forget_type(self) -> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 }
 
 impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
-    /// Checks whether a node is an `Internal` node or a `Leaf` node.
+    /// 檢查節點是 `Internal` 節點還是 `Leaf` 節點。
     pub(super) fn force(
         self,
     ) -> ForceResult<
@@ -745,7 +735,7 @@ impl<BorrowType, K, V> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
 }
 
 impl<'a, K, V> NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal> {
-    /// Unsafely asserts to the compiler the static information that this node is a `Leaf`.
+    /// 以 unsafe 方式向編譯器斷言此節點是 `Leaf` 的靜態資訊。
     pub(super) unsafe fn cast_to_leaf_unchecked(
         self,
     ) -> NodeRef<marker::Mut<'a>, K, V, marker::Leaf> {
@@ -753,21 +743,21 @@ impl<'a, K, V> NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal> {
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 
-    /// Unsafely asserts to the compiler the static information that this node is an `Internal`.
+    /// 以 unsafe 方式向編譯器斷言此節點是 `Internal` 的靜態資訊。
     unsafe fn cast_to_internal_unchecked(self) -> NodeRef<marker::Mut<'a>, K, V, marker::Internal> {
         debug_assert!(self.height > 0);
         NodeRef { height: self.height, node: self.node, _marker: PhantomData }
     }
 }
 
-/// A reference to a specific key-value pair or edge within a node. The `Node` parameter
-/// must be a `NodeRef`, while the `Type` can either be `KV` (signifying a handle on a key-value
-/// pair) or `Edge` (signifying a handle on an edge).
+/// 指向節點內特定鍵值對或邊緣的參考。`Node` 參數
+/// 必須是 `NodeRef`，而 `Type` 可以是 `KV`（表示鍵值對上的 handle）
+/// 或 `Edge`（表示邊緣上的 handle）。
 ///
-/// Note that even `Leaf` nodes can have `Edge` handles. Instead of representing a pointer to
-/// a child node, these represent the spaces where child pointers would go between the key-value
-/// pairs. For example, in a node with length 2, there would be 3 possible edge locations - one
-/// to the left of the node, one between the two pairs, and one at the right of the node.
+/// 請注意，即使是 `Leaf` 節點也可以有 `Edge` handle。這些不是代表指向
+/// 子節點的指標，而是代表鍵值對之間子指標可能存在的空間。
+/// 例如，在長度為 2 的節點中，會有 3 個可能的邊緣位置——一個在
+/// 節點左側，一個在兩對之間，一個在節點右側。
 pub(super) struct Handle<Node, Type> {
     node: Node,
     idx: usize,
@@ -784,20 +774,20 @@ impl<Node: Copy, Type> Clone for Handle<Node, Type> {
 }
 
 impl<Node, Type> Handle<Node, Type> {
-    /// Retrieves the node that contains the edge or key-value pair this handle points to.
+    /// 取得包含此 handle 所指向的邊緣或鍵值對的節點。
     pub(super) fn into_node(self) -> Node {
         self.node
     }
 
-    /// Returns the position of this handle in the node.
+    /// 回傳此 handle 在節點中的位置。
     pub(super) fn idx(&self) -> usize {
         self.idx
     }
 }
 
 impl<BorrowType, K, V, NodeType> Handle<NodeRef<BorrowType, K, V, NodeType>, marker::KV> {
-    /// Creates a new handle to a key-value pair in `node`.
-    /// Unsafe because the caller must ensure that `idx < node.len()`.
+    /// 建立指向 `node` 中鍵值對的新 handle。
+    /// Unsafe 因為呼叫者必須確保 `idx < node.len()`。
     pub(super) unsafe fn new_kv(node: NodeRef<BorrowType, K, V, NodeType>, idx: usize) -> Self {
         debug_assert!(idx < node.len());
 
@@ -825,7 +815,7 @@ impl<BorrowType, K, V, NodeType, HandleType> PartialEq
 impl<BorrowType, K, V, NodeType, HandleType>
     Handle<NodeRef<BorrowType, K, V, NodeType>, HandleType>
 {
-    /// Temporarily takes out another immutable handle on the same location.
+    /// 臨時取出同一位置的另一個不可變 handle。
     pub(super) fn reborrow(
         &self,
     ) -> Handle<NodeRef<marker::Immut<'_>, K, V, NodeType>, HandleType> {
@@ -835,11 +825,10 @@ impl<BorrowType, K, V, NodeType, HandleType>
 }
 
 impl<'a, K, V, NodeType, HandleType> Handle<NodeRef<marker::Mut<'a>, K, V, NodeType>, HandleType> {
-    /// Temporarily takes out another mutable handle on the same location. Beware, as
-    /// this method is very dangerous, doubly so since it might not immediately appear
-    /// dangerous.
+    /// 臨時取出同一位置的另一個可變 handle。請注意，
+    /// 此方法非常危險，而且可能不會立即看起來危險，更加危險。
     ///
-    /// For details, see `NodeRef::reborrow_mut`.
+    /// 詳情請見 `NodeRef::reborrow_mut`。
     pub(super) unsafe fn reborrow_mut(
         &mut self,
     ) -> Handle<NodeRef<marker::Mut<'_>, K, V, NodeType>, HandleType> {
@@ -847,9 +836,9 @@ impl<'a, K, V, NodeType, HandleType> Handle<NodeRef<marker::Mut<'a>, K, V, NodeT
         Handle { node: unsafe { self.node.reborrow_mut() }, idx: self.idx, _marker: PhantomData }
     }
 
-    /// Returns a dormant copy of this handle which can be reawakened later.
+    /// 回傳此 handle 的休眠副本，可在稍後重新喚醒。
     ///
-    /// See `DormantMutRef` for more details.
+    /// 詳情請見 `DormantMutRef`。
     pub(super) fn dormant(
         &self,
     ) -> Handle<NodeRef<marker::DormantMut, K, V, NodeType>, HandleType> {
@@ -858,12 +847,12 @@ impl<'a, K, V, NodeType, HandleType> Handle<NodeRef<marker::Mut<'a>, K, V, NodeT
 }
 
 impl<K, V, NodeType, HandleType> Handle<NodeRef<marker::DormantMut, K, V, NodeType>, HandleType> {
-    /// Revert to the unique borrow initially captured.
+    /// 恢復到最初捕獲的唯一借用。
     ///
     /// # Safety
     ///
-    /// The reborrow must have ended, i.e., the reference returned by `new` and
-    /// all pointers and references derived from it, must not be used anymore.
+    /// 重借用必須已結束，即 `new` 回傳的參考
+    /// 以及從中派生的所有指標和參考，都不得再使用。
     pub(super) unsafe fn awaken<'a>(
         self,
     ) -> Handle<NodeRef<marker::Mut<'a>, K, V, NodeType>, HandleType> {
@@ -872,8 +861,8 @@ impl<K, V, NodeType, HandleType> Handle<NodeRef<marker::DormantMut, K, V, NodeTy
 }
 
 impl<BorrowType, K, V, NodeType> Handle<NodeRef<BorrowType, K, V, NodeType>, marker::Edge> {
-    /// Creates a new handle to an edge in `node`.
-    /// Unsafe because the caller must ensure that `idx <= node.len()`.
+    /// 建立指向 `node` 中邊緣的新 handle。
+    /// Unsafe 因為呼叫者必須確保 `idx <= node.len()`。
     pub(super) unsafe fn new_edge(node: NodeRef<BorrowType, K, V, NodeType>, idx: usize) -> Self {
         debug_assert!(idx <= node.len());
 
@@ -906,11 +895,11 @@ pub(super) enum LeftOrRight<T> {
     Right(T),
 }
 
-/// Given an edge index where we want to insert into a node filled to capacity,
-/// computes a sensible KV index of a split point and where to perform the insertion.
-/// The goal of the split point is for its key and value to end up in a parent node;
-/// the keys, values and edges to the left of the split point become the left child;
-/// the keys, values and edges to the right of the split point become the right child.
+/// 給定一個要插入到已滿容量節點的邊緣索引，
+/// 計算分割點的合理 KV 索引以及執行插入的位置。
+/// 分割點的目標是讓其鍵和值最終進入父節點；
+/// 分割點左側的鍵、值和邊緣成為左子節點；
+/// 分割點右側的鍵、值和邊緣成為右子節點。
 fn splitpoint(edge_idx: usize) -> (usize, LeftOrRight<usize>) {
     debug_assert!(edge_idx <= CAPACITY);
     // Rust issue #74834 tries to explain these symmetric rules.
@@ -923,9 +912,8 @@ fn splitpoint(edge_idx: usize) -> (usize, LeftOrRight<usize>) {
 }
 
 impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, marker::Edge> {
-    /// Inserts a new key-value pair between the key-value pairs to the right and left of
-    /// this edge. This method assumes that there is enough space in the node for the new
-    /// pair to fit.
+    /// 在此邊緣右側和左側的鍵值對之間插入新的鍵值對。
+    /// 此方法假設節點中有足夠的空間容納新的對。
     unsafe fn insert_fit(
         mut self,
         key: K,
@@ -945,11 +933,10 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, mark
 }
 
 impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, marker::Edge> {
-    /// Inserts a new key-value pair between the key-value pairs to the right and left of
-    /// this edge. This method splits the node if there isn't enough room.
+    /// 在此邊緣右側和左側的鍵值對之間插入新的鍵值對。
+    /// 若空間不足，此方法會分割節點。
     ///
-    /// Returns a dormant handle to the inserted node which can be reawakened
-    /// once splitting is complete.
+    /// 回傳插入節點的休眠 handle，分割完成後可重新喚醒。
     fn insert<A: Allocator + Clone>(
         self,
         key: K,
@@ -984,8 +971,8 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, mark
 }
 
 impl<'a, K, V> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, marker::Edge> {
-    /// Fixes the parent pointer and index in the child node that this edge
-    /// links to. This is useful when the ordering of edges has been changed,
+    /// 修復此邊緣連結到的子節點中的父指標和索引。
+    /// 當邊緣排序已更改時，這很有用。
     fn correct_parent_link(self) {
         // Create backpointer without invalidating other references to the node.
         let ptr = unsafe { NonNull::new_unchecked(NodeRef::as_internal_ptr(&self.node)) };
@@ -996,9 +983,9 @@ impl<'a, K, V> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, marker::
 }
 
 impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, marker::Edge> {
-    /// Inserts a new key-value pair and an edge that will go to the right of that new pair
-    /// between this edge and the key-value pair to the right of this edge. This method assumes
-    /// that there is enough space in the node for the new pair to fit.
+    /// 在此邊緣和此邊緣右側的鍵值對之間，插入新的鍵值對和
+    /// 將位於該新對右側的邊緣。此方法假設
+    /// 節點中有足夠的空間容納新的對。
     fn insert_fit(&mut self, key: K, val: V, edge: Root<K, V>) {
         debug_assert!(self.node.len() < CAPACITY);
         debug_assert!(edge.height == self.node.height - 1);
@@ -1014,9 +1001,9 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, 
         }
     }
 
-    /// Inserts a new key-value pair and an edge that will go to the right of that new pair
-    /// between this edge and the key-value pair to the right of this edge. This method splits
-    /// the node if there isn't enough room.
+    /// 在此邊緣和此邊緣右側的鍵值對之間，插入新的鍵值對和
+    /// 將位於該新對右側的邊緣。若空間不足，
+    /// 此方法會分割節點。
     fn insert<A: Allocator + Clone>(
         mut self,
         key: K,
@@ -1048,13 +1035,12 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, 
 }
 
 impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, marker::Edge> {
-    /// Inserts a new key-value pair between the key-value pairs to the right and left of
-    /// this edge. This method splits the node if there isn't enough room, and tries to
-    /// insert the split off portion into the parent node recursively, until the root is reached.
+    /// 在此邊緣右側和左側的鍵值對之間插入新的鍵值對。若空間不足，
+    /// 此方法會分割節點，並嘗試遞迴地將分割部分插入父節點，直到到達根節點。
     ///
-    /// If the returned result is some `SplitResult`, the `left` field will be the root node.
-    /// The returned pointer points to the inserted value, which in the case of `SplitResult`
-    /// is in the `left` or `right` tree.
+    /// 若回傳結果是某個 `SplitResult`，`left` 欄位將是根節點。
+    /// 回傳的指標指向插入的值，在 `SplitResult` 的情況下，
+    /// 它在 `left` 或 `right` 樹中。
     pub(super) fn insert_recursing<A: Allocator + Clone>(
         self,
         key: K,
@@ -1093,12 +1079,12 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, mark
 impl<BorrowType: marker::BorrowType, K, V>
     Handle<NodeRef<BorrowType, K, V, marker::Internal>, marker::Edge>
 {
-    /// Finds the node pointed to by this edge.
+    /// 尋找此邊緣所指向的節點。
     ///
-    /// The method name assumes you picture trees with the root node on top.
+    /// 方法名稱假設你想像根節點在頂部的樹。
     ///
-    /// `edge.descend().ascend().unwrap()` and `node.ascend().unwrap().descend()` should
-    /// both, upon success, do nothing.
+    /// `edge.descend().ascend().unwrap()` 和 `node.ascend().unwrap().descend()` 應該
+    /// 在成功時都不執行任何操作。
     pub(super) fn descend(self) -> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
         const {
             assert!(BorrowType::TRAVERSAL_PERMIT);
@@ -1166,7 +1152,7 @@ impl<'a, K: 'a, V: 'a, NodeType> Handle<NodeRef<marker::Mut<'a>, K, V, NodeType>
         }
     }
 
-    /// Replaces the key and value that the KV handle refers to.
+    /// 替換 KV handle 所指向的鍵和值。
     pub(super) fn replace_kv(&mut self, k: K, v: V) -> (K, V) {
         let (key, val) = self.kv_mut();
         (mem::replace(key, k), mem::replace(val, v))
@@ -1174,9 +1160,9 @@ impl<'a, K: 'a, V: 'a, NodeType> Handle<NodeRef<marker::Mut<'a>, K, V, NodeType>
 }
 
 impl<K, V, NodeType> Handle<NodeRef<marker::Dying, K, V, NodeType>, marker::KV> {
-    /// Extracts the key and value that the KV handle refers to.
+    /// 提取 KV handle 所指向的鍵和值。
     /// # Safety
-    /// The node that the handle refers to must not yet have been deallocated.
+    /// handle 所指向的節點必須尚未被釋放。
     pub(super) unsafe fn into_key_val(mut self) -> (K, V) {
         debug_assert!(self.idx < self.node.len());
         let leaf = self.node.as_leaf_dying();
@@ -1187,9 +1173,9 @@ impl<K, V, NodeType> Handle<NodeRef<marker::Dying, K, V, NodeType>, marker::KV> 
         }
     }
 
-    /// Drops the key and value that the KV handle refers to.
+    /// 丟棄 KV handle 所指向的鍵和值。
     /// # Safety
-    /// The node that the handle refers to must not yet have been deallocated.
+    /// handle 所指向的節點必須尚未被釋放。
     #[inline]
     pub(super) unsafe fn drop_key_val(mut self) {
         // Run the destructor of the value even if the destructor of the key panics.
@@ -1216,8 +1202,7 @@ impl<K, V, NodeType> Handle<NodeRef<marker::Dying, K, V, NodeType>, marker::KV> 
 }
 
 impl<'a, K: 'a, V: 'a, NodeType> Handle<NodeRef<marker::Mut<'a>, K, V, NodeType>, marker::KV> {
-    /// Helps implementations of `split` for a particular `NodeType`,
-    /// by taking care of leaf data.
+    /// 通過處理葉節點資料，協助特定 `NodeType` 的 `split` 實作。
     fn split_leaf_data(&mut self, new_node: &mut LeafNode<K, V>) -> (K, V) {
         debug_assert!(self.idx < self.node.len());
         let old_len = self.node.len();
@@ -1243,13 +1228,12 @@ impl<'a, K: 'a, V: 'a, NodeType> Handle<NodeRef<marker::Mut<'a>, K, V, NodeType>
 }
 
 impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, marker::KV> {
-    /// Splits the underlying node into three parts:
+    /// 將底層節點分割成三部分：
     ///
-    /// - The node is truncated to only contain the key-value pairs to the left of
-    ///   this handle.
-    /// - The key and value pointed to by this handle are extracted.
-    /// - All the key-value pairs to the right of this handle are put into a newly
-    ///   allocated node.
+    /// - 節點被截斷為只包含此 handle 左側的鍵值對。
+    /// - 此 handle 所指向的鍵和值被提取出來。
+    /// - 此 handle 右側的所有鍵值對被放入新
+    ///   分配的節點中。
     pub(super) fn split<A: Allocator + Clone>(
         mut self,
         alloc: A,
@@ -1262,8 +1246,8 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, mark
         SplitResult { left: self.node, kv, right }
     }
 
-    /// Removes the key-value pair pointed to by this handle and returns it, along with the edge
-    /// that the key-value pair collapsed into.
+    /// 移除此 handle 所指向的鍵值對並回傳它，以及
+    /// 鍵值對折疊成的邊緣。
     pub(super) fn remove(
         mut self,
     ) -> ((K, V), Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, marker::Edge>) {
@@ -1278,13 +1262,12 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, mark
 }
 
 impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, marker::KV> {
-    /// Splits the underlying node into three parts:
+    /// 將底層節點分割成三部分：
     ///
-    /// - The node is truncated to only contain the edges and key-value pairs to the
-    ///   left of this handle.
-    /// - The key and value pointed to by this handle are extracted.
-    /// - All the edges and key-value pairs to the right of this handle are put into
-    ///   a newly allocated node.
+    /// - 節點被截斷為只包含此 handle 左側的邊緣和鍵值對。
+    /// - 此 handle 所指向的鍵和值被提取出來。
+    /// - 此 handle 右側的所有邊緣和鍵值對被放入
+    ///   新分配的節點中。
     pub(super) fn split<A: Allocator + Clone>(
         mut self,
         alloc: A,
@@ -1308,8 +1291,7 @@ impl<'a, K: 'a, V: 'a> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, 
     }
 }
 
-/// Represents a session for evaluating and performing a balancing operation
-/// around an internal key-value pair.
+/// 代表圍繞內部鍵值對評估和執行平衡操作的會話。
 pub(super) struct BalancingContext<'a, K, V> {
     parent: Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, marker::KV>,
     left_child: NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal>,
@@ -1329,20 +1311,19 @@ impl<'a, K, V> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Internal>, marker::
 }
 
 impl<'a, K, V> NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal> {
-    /// Chooses a balancing context involving the node as a child, thus between
-    /// the KV immediately to the left or to the right in the parent node.
-    /// Returns an `Err` if there is no parent.
-    /// Panics if the parent is empty.
+    /// 選擇一個以此節點為子節點的平衡上下文，即在父節點中
+    /// 緊接其左側或右側的 KV 之間。
+    /// 若沒有父節點則回傳 `Err`。
+    /// 若父節點為空則 panic。
     ///
-    /// Prefers the left side, to be optimal if the given node is somehow
-    /// underfull, meaning here only that it has fewer elements than its left
-    /// sibling and than its right sibling, if they exist. In that case,
-    /// merging with the left sibling is faster, since we only need to move
-    /// the node's N elements, instead of shifting them to the right and moving
-    /// more than N elements in front. Stealing from the left sibling is also
-    /// typically faster, since we only need to shift the node's N elements to
-    /// the right, instead of shifting at least N of the sibling's elements to
-    /// the left.
+    /// 優先選擇左側，以便在給定節點某種程度上欠滿時達到最優，
+    /// 這裡的欠滿僅意味著它比左兄弟節點和右兄弟節點
+    /// （若存在）有更少的元素。在這種情況下，
+    /// 與左兄弟合併更快，因為我們只需移動
+    /// 節點的 N 個元素，而不是將它們向右移動並在前面移動
+    /// 超過 N 個元素。從左兄弟竊取通常也更快，
+    /// 因為我們只需將節點的 N 個元素向右移動，
+    /// 而不是將兄弟的至少 N 個元素向左移動。
     pub(super) fn choose_parent_kv(self) -> Result<LeftOrRight<BalancingContext<'a, K, V>>, Self> {
         match unsafe { ptr::read(&self) }.ascend() {
             Ok(parent_edge) => match parent_edge.left_kv() {
@@ -1382,15 +1363,15 @@ impl<'a, K, V> BalancingContext<'a, K, V> {
         self.right_child
     }
 
-    /// Returns whether merging is possible, i.e., whether there is enough room
-    /// in a node to combine the central KV with both adjacent child nodes.
+    /// 回傳是否可以合併，即節點中是否有足夠的空間
+    /// 將中央 KV 與兩個相鄰子節點合併。
     pub(super) fn can_merge(&self) -> bool {
         self.left_child.len() + 1 + self.right_child.len() <= CAPACITY
     }
 }
 
 impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
-    /// Performs a merge and lets a closure decide what to return.
+    /// 執行合併並讓閉包決定回傳什麼。
     fn do_merge<
         F: FnOnce(
             NodeRef<marker::Mut<'a>, K, V, marker::Internal>,
@@ -1454,10 +1435,10 @@ impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
         result(parent_node, left_node)
     }
 
-    /// Merges the parent's key-value pair and both adjacent child nodes into
-    /// the left child node and returns the shrunk parent node.
+    /// 將父節點的鍵值對和兩個相鄰子節點合併到
+    /// 左子節點中，並回傳縮小的父節點。
     ///
-    /// Panics unless we `.can_merge()`.
+    /// 若不滿足 `.can_merge()` 則 panic。
     pub(super) fn merge_tracking_parent<A: Allocator + Clone>(
         self,
         alloc: A,
@@ -1465,10 +1446,10 @@ impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
         self.do_merge(|parent, _child| parent, alloc)
     }
 
-    /// Merges the parent's key-value pair and both adjacent child nodes into
-    /// the left child node and returns that child node.
+    /// 將父節點的鍵值對和兩個相鄰子節點合併到
+    /// 左子節點中，並回傳該子節點。
     ///
-    /// Panics unless we `.can_merge()`.
+    /// 若不滿足 `.can_merge()` 則 panic。
     pub(super) fn merge_tracking_child<A: Allocator + Clone>(
         self,
         alloc: A,
@@ -1476,11 +1457,11 @@ impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
         self.do_merge(|_parent, child| child, alloc)
     }
 
-    /// Merges the parent's key-value pair and both adjacent child nodes into
-    /// the left child node and returns the edge handle in that child node
-    /// where the tracked child edge ended up,
+    /// 將父節點的鍵值對和兩個相鄰子節點合併到
+    /// 左子節點中，並回傳該子節點中被追蹤子邊緣
+    /// 最終所在的邊緣 handle，
     ///
-    /// Panics unless we `.can_merge()`.
+    /// 若不滿足 `.can_merge()` 則 panic。
     pub(super) fn merge_tracking_child_edge<A: Allocator + Clone>(
         self,
         track_edge_idx: LeftOrRight<usize>,
@@ -1500,10 +1481,10 @@ impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
         unsafe { Handle::new_edge(child, new_idx) }
     }
 
-    /// Removes a key-value pair from the left child and places it in the key-value storage
-    /// of the parent, while pushing the old parent key-value pair into the right child.
-    /// Returns a handle to the edge in the right child corresponding to where the original
-    /// edge specified by `track_right_edge_idx` ended up.
+    /// 從左子節點移除一個鍵值對並將其放入父節點的鍵值儲存中，
+    /// 同時將舊的父節點鍵值對推入右子節點。
+    /// 回傳右子節點中對應 `track_right_edge_idx` 指定的原始邊緣
+    /// 最終所在位置的邊緣 handle。
     pub(super) fn steal_left(
         mut self,
         track_right_edge_idx: usize,
@@ -1512,10 +1493,10 @@ impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
         unsafe { Handle::new_edge(self.right_child, 1 + track_right_edge_idx) }
     }
 
-    /// Removes a key-value pair from the right child and places it in the key-value storage
-    /// of the parent, while pushing the old parent key-value pair onto the left child.
-    /// Returns a handle to the edge in the left child specified by `track_left_edge_idx`,
-    /// which didn't move.
+    /// 從右子節點移除一個鍵值對並將其放入父節點的鍵值儲存中，
+    /// 同時將舊的父節點鍵值對推入左子節點。
+    /// 回傳左子節點中由 `track_left_edge_idx` 指定的邊緣 handle，
+    /// 該邊緣沒有移動。
     pub(super) fn steal_right(
         mut self,
         track_left_edge_idx: usize,
@@ -1524,7 +1505,7 @@ impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
         unsafe { Handle::new_edge(self.left_child, track_left_edge_idx) }
     }
 
-    /// This does stealing similar to `steal_left` but steals multiple elements at once.
+    /// 這執行類似於 `steal_left` 的竊取，但一次竊取多個元素。
     pub(super) fn bulk_steal_left(&mut self, count: usize) {
         assert!(count > 0);
         unsafe {
@@ -1587,7 +1568,7 @@ impl<'a, K: 'a, V: 'a> BalancingContext<'a, K, V> {
         }
     }
 
-    /// The symmetric clone of `bulk_steal_left`.
+    /// `bulk_steal_left` 的對稱版本。
     pub(super) fn bulk_steal_right(&mut self, count: usize) {
         assert!(count > 0);
         unsafe {
@@ -1677,7 +1658,7 @@ impl<BorrowType, K, V> Handle<NodeRef<BorrowType, K, V, marker::Leaf>, marker::K
 }
 
 impl<BorrowType, K, V, Type> Handle<NodeRef<BorrowType, K, V, marker::LeafOrInternal>, Type> {
-    /// Checks whether the underlying node is an `Internal` node or a `Leaf` node.
+    /// 檢查底層節點是 `Internal` 節點還是 `Leaf` 節點。
     pub(super) fn force(
         self,
     ) -> ForceResult<
@@ -1696,7 +1677,7 @@ impl<BorrowType, K, V, Type> Handle<NodeRef<BorrowType, K, V, marker::LeafOrInte
 }
 
 impl<'a, K, V, Type> Handle<NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal>, Type> {
-    /// Unsafely asserts to the compiler the static information that the handle's node is a `Leaf`.
+    /// 以 unsafe 方式向編譯器斷言 handle 的節點是 `Leaf` 的靜態資訊。
     pub(super) unsafe fn cast_to_leaf_unchecked(
         self,
     ) -> Handle<NodeRef<marker::Mut<'a>, K, V, marker::Leaf>, Type> {
@@ -1706,8 +1687,8 @@ impl<'a, K, V, Type> Handle<NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInterna
 }
 
 impl<'a, K, V> Handle<NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal>, marker::Edge> {
-    /// Move the suffix after `self` from one node to another one. `right` must be empty.
-    /// The first edge of `right` remains unchanged.
+    /// 將 `self` 之後的後綴從一個節點移動到另一個節點。`right` 必須為空。
+    /// `right` 的第一個邊緣保持不變。
     pub(super) fn move_suffix(
         &mut self,
         right: &mut NodeRef<marker::Mut<'a>, K, V, marker::LeafOrInternal>,
@@ -1756,7 +1737,7 @@ pub(super) enum ForceResult<Leaf, Internal> {
     Internal(Internal),
 }
 
-/// Result of insertion, when a node needed to expand beyond its capacity.
+/// 插入結果，當節點需要擴展超出其容量時。
 pub(super) struct SplitResult<'a, K, V, NodeType> {
     // Altered node in existing tree with elements and edges that belong to the left of `kv`.
     pub left: NodeRef<marker::Mut<'a>, K, V, NodeType>,
@@ -1793,16 +1774,16 @@ pub(super) mod marker {
     pub(crate) struct ValMut<'a>(PhantomData<&'a mut ()>);
 
     pub(crate) trait BorrowType {
-        /// If node references of this borrow type allow traversing to other
-        /// nodes in the tree, this constant is set to `true`. It can be used
-        /// for a compile-time assertion.
+        /// 若此借用型別的節點參考允許遍歷樹中的其他
+        /// 節點，此常數設為 `true`。它可用於
+        /// 編譯時斷言。
         const TRAVERSAL_PERMIT: bool = true;
     }
     impl BorrowType for Owned {
-        /// Reject traversal, because it isn't needed. Instead traversal
-        /// happens using the result of `borrow_mut`.
-        /// By disabling traversal, and only creating new references to roots,
-        /// we know that every reference of the `Owned` type is to a root node.
+        /// 拒絕遍歷，因為不需要。遍歷改為
+        /// 使用 `borrow_mut` 的結果進行。
+        /// 通過禁用遍歷，並只建立對根節點的新參考，
+        /// 我們知道每個 `Owned` 型別的參考都是對根節點的。
         const TRAVERSAL_PERMIT: bool = false;
     }
     impl BorrowType for Dying {}
@@ -1815,10 +1796,10 @@ pub(super) mod marker {
     pub(crate) enum Edge {}
 }
 
-/// Inserts a value into a slice of initialized elements followed by one uninitialized element.
+/// 將值插入到已初始化元素的切片中，其後緊跟一個未初始化的元素。
 ///
 /// # Safety
-/// The slice has more than `idx` elements.
+/// 切片有超過 `idx` 個元素。
 unsafe fn slice_insert<T>(slice: &mut [MaybeUninit<T>], idx: usize, val: T) {
     unsafe {
         let len = slice.len();
@@ -1831,11 +1812,11 @@ unsafe fn slice_insert<T>(slice: &mut [MaybeUninit<T>], idx: usize, val: T) {
     }
 }
 
-/// Removes and returns a value from a slice of all initialized elements, leaving behind one
-/// trailing uninitialized element.
+/// 從所有已初始化元素的切片中移除並回傳一個值，留下一個
+/// 末尾的未初始化元素。
 ///
 /// # Safety
-/// The slice has more than `idx` elements.
+/// 切片有超過 `idx` 個元素。
 unsafe fn slice_remove<T>(slice: &mut [MaybeUninit<T>], idx: usize) -> T {
     unsafe {
         let len = slice.len();
@@ -1847,10 +1828,10 @@ unsafe fn slice_remove<T>(slice: &mut [MaybeUninit<T>], idx: usize) -> T {
     }
 }
 
-/// Shifts the elements in a slice `distance` positions to the left.
+/// 將切片中的元素向左移動 `distance` 個位置。
 ///
 /// # Safety
-/// The slice has at least `distance` elements.
+/// 切片至少有 `distance` 個元素。
 unsafe fn slice_shl<T>(slice: &mut [MaybeUninit<T>], distance: usize) {
     unsafe {
         let slice_ptr = slice.as_mut_ptr();
@@ -1858,10 +1839,10 @@ unsafe fn slice_shl<T>(slice: &mut [MaybeUninit<T>], distance: usize) {
     }
 }
 
-/// Shifts the elements in a slice `distance` positions to the right.
+/// 將切片中的元素向右移動 `distance` 個位置。
 ///
 /// # Safety
-/// The slice has at least `distance` elements.
+/// 切片至少有 `distance` 個元素。
 unsafe fn slice_shr<T>(slice: &mut [MaybeUninit<T>], distance: usize) {
     unsafe {
         let slice_ptr = slice.as_mut_ptr();
@@ -1869,9 +1850,9 @@ unsafe fn slice_shr<T>(slice: &mut [MaybeUninit<T>], distance: usize) {
     }
 }
 
-/// Moves all values from a slice of initialized elements to a slice
-/// of uninitialized elements, leaving behind `src` as all uninitialized.
-/// Works like `dst.copy_from_slice(src)` but does not require `T` to be `Copy`.
+/// 將所有值從已初始化元素的切片移動到
+/// 未初始化元素的切片，留下 `src` 全部未初始化。
+/// 類似於 `dst.copy_from_slice(src)`，但不要求 `T` 是 `Copy`。
 fn move_to_slice<T>(src: &mut [MaybeUninit<T>], dst: &mut [MaybeUninit<T>]) {
     assert!(src.len() == dst.len());
     unsafe {

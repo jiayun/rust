@@ -1,4 +1,4 @@
-//! Heap-allocated counterpart to core `wtf8` module.
+//! 堆分配的 core `wtf8` 模組對應物。
 #![unstable(
     feature = "wtf8_internals",
     issue = "none",
@@ -31,21 +31,19 @@ use crate::string::String;
 use crate::sync::Arc;
 use crate::vec::Vec;
 
-/// An owned, growable string of well-formed WTF-8 data.
+/// 擁有的、可增長的格式良好的 WTF-8 資料字串。
 ///
-/// Similar to `String`, but can additionally contain surrogate code points
-/// if they’re not in a surrogate pair.
+/// 類似於 `String`，但如果代理碼點不在代理對中，則還可以包含代理碼點。
 #[derive(Eq, PartialEq, Ord, PartialOrd, Clone)]
 #[doc(hidden)]
 pub struct Wtf8Buf {
     bytes: Vec<u8>,
 
-    /// Do we know that `bytes` holds a valid UTF-8 encoding? We can easily
-    /// know this if we're constructed from a `String` or `&str`.
+    /// 我們是否知道 `bytes` 持有有效的 UTF-8 編碼？若我們是從 `String` 或 `&str` 構建的，
+    /// 我們可以輕易知道這一點。
     ///
-    /// It is possible for `bytes` to have valid UTF-8 without this being
-    /// set, such as when we're concatenating `&Wtf8`'s and surrogates become
-    /// paired, as we don't bother to rescan the entire string.
+    /// `bytes` 可能持有有效的 UTF-8 而此標誌未設置，
+    /// 例如當我們連接 `&Wtf8` 且代理變為配對時，因為我們不會重新掃描整個字串。
     is_known_utf8: bool,
 }
 
@@ -63,12 +61,10 @@ impl ops::DerefMut for Wtf8Buf {
     }
 }
 
-/// Formats the string in double quotes, with characters escaped according to
-/// [`char::escape_debug`] and unpaired surrogates represented as `\u{xxxx}`,
-/// where each `x` is a hexadecimal digit.
+/// 將字串格式化為雙引號，其中字元根據 [`char::escape_debug`] 進行轉義，
+/// 未配對的代理以 `\u{xxxx}` 表示，其中每個 `x` 是十六進制數字。
 ///
-/// For example, the code units [U+0061, U+D800, U+000A] are formatted as
-/// `"a\u{D800}\n"`.
+/// 例如，碼元 [U+0061, U+D800, U+000A] 被格式化為 `"a\u{D800}\n"`。
 impl fmt::Debug for Wtf8Buf {
     #[inline]
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -76,8 +72,7 @@ impl fmt::Debug for Wtf8Buf {
     }
 }
 
-/// Formats the string with unpaired surrogates substituted with the replacement
-/// character, U+FFFD.
+/// 將字串格式化，未配對的代理替換為替換字元 U+FFFD。
 impl fmt::Display for Wtf8Buf {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         if let Some(s) = self.as_known_utf8() {
@@ -90,42 +85,41 @@ impl fmt::Display for Wtf8Buf {
 
 #[cfg_attr(test, allow(dead_code))]
 impl Wtf8Buf {
-    /// Creates a new, empty WTF-8 string.
+    /// 建立一個新的空 WTF-8 字串。
     #[inline]
     pub fn new() -> Wtf8Buf {
         Wtf8Buf { bytes: Vec::new(), is_known_utf8: true }
     }
 
-    /// Creates a new, empty WTF-8 string with pre-allocated capacity for `capacity` bytes.
+    /// 建立一個新的空 WTF-8 字串，預先為 `capacity` 位元組配置容量。
     #[inline]
     pub fn with_capacity(capacity: usize) -> Wtf8Buf {
         Wtf8Buf { bytes: Vec::with_capacity(capacity), is_known_utf8: true }
     }
 
-    /// Creates a WTF-8 string from a WTF-8 byte vec.
+    /// 從 WTF-8 位元組 vec 建立 WTF-8 字串。
     ///
-    /// Since the byte vec is not checked for valid WTF-8, this function is
-    /// marked unsafe.
+    /// 由於位元組 vec 不會被檢查是否為有效的 WTF-8，此函式被標記為 unsafe。
     #[inline]
     pub unsafe fn from_bytes_unchecked(value: Vec<u8>) -> Wtf8Buf {
         Wtf8Buf { bytes: value, is_known_utf8: false }
     }
 
-    /// Creates a WTF-8 string from a UTF-8 `String`.
+    /// 從 UTF-8 `String` 建立 WTF-8 字串。
     ///
-    /// This takes ownership of the `String` and does not copy.
+    /// 這取得 `String` 的擁有權，不進行複製。
     ///
-    /// Since WTF-8 is a superset of UTF-8, this always succeeds.
+    /// 由於 WTF-8 是 UTF-8 的超集，此操作始終成功。
     #[inline]
     pub const fn from_string(string: String) -> Wtf8Buf {
         Wtf8Buf { bytes: string.into_bytes(), is_known_utf8: true }
     }
 
-    /// Creates a WTF-8 string from a UTF-8 `&str` slice.
+    /// 從 UTF-8 `&str` 切片建立 WTF-8 字串。
     ///
-    /// This copies the content of the slice.
+    /// 這會複製切片的內容。
     ///
-    /// Since WTF-8 is a superset of UTF-8, this always succeeds.
+    /// 由於 WTF-8 是 UTF-8 的超集，此操作始終成功。
     #[inline]
     pub fn from_str(s: &str) -> Wtf8Buf {
         Wtf8Buf { bytes: s.as_bytes().to_vec(), is_known_utf8: true }
@@ -136,10 +130,9 @@ impl Wtf8Buf {
         self.is_known_utf8 = true;
     }
 
-    /// Creates a WTF-8 string from a potentially ill-formed UTF-16 slice of 16-bit code units.
+    /// 從可能格式不正確的 16 位元碼元 UTF-16 切片建立 WTF-8 字串。
     ///
-    /// This is lossless: calling `.encode_wide()` on the resulting string
-    /// will always return the original code units.
+    /// 這是無損的：在結果字串上呼叫 `.encode_wide()` 始終會回傳原始碼元。
     pub fn from_wide(v: &[u16]) -> Wtf8Buf {
         let mut string = Wtf8Buf::with_capacity(v.len());
         for item in char::decode_utf16(v.iter().cloned()) {
@@ -162,9 +155,9 @@ impl Wtf8Buf {
         string
     }
 
-    /// Appends the given `char` to the end of this string.
-    /// This does **not** include the WTF-8 concatenation check or `is_known_utf8` check.
-    /// Copied from String::push.
+    /// 將給定的 `char` 附加到此字串的末尾。
+    /// 這**不**包含 WTF-8 連接檢查或 `is_known_utf8` 檢查。
+    /// 複製自 String::push。
     unsafe fn push_code_point_unchecked(&mut self, code_point: CodePoint) {
         let mut bytes = [0; char::MAX_LEN_UTF8];
         let bytes = encode_utf8_raw(code_point.to_u32(), &mut bytes);
@@ -184,8 +177,7 @@ impl Wtf8Buf {
         unsafe { Wtf8::from_mut_bytes_unchecked(&mut self.bytes) }
     }
 
-    /// Converts the string to UTF-8 without validation, if it was created from
-    /// valid UTF-8.
+    /// 若字串是從有效的 UTF-8 建立的，則不進行驗證地將其轉換為 UTF-8。
     #[inline]
     fn as_known_utf8(&self) -> Option<&str> {
         if self.is_known_utf8 {
@@ -196,29 +188,25 @@ impl Wtf8Buf {
         }
     }
 
-    /// Reserves capacity for at least `additional` more bytes to be inserted
-    /// in the given `Wtf8Buf`.
-    /// The collection may reserve more space to avoid frequent reallocations.
+    /// 為給定的 `Wtf8Buf` 預留至少 `additional` 個更多位元組的容量。
+    /// 集合可能會預留更多空間以避免頻繁的重新配置。
     ///
     /// # Panics
     ///
-    /// Panics if the new capacity exceeds `isize::MAX` bytes.
+    /// 若新容量超過 `isize::MAX` 位元組，則 panic。
     #[inline]
     pub fn reserve(&mut self, additional: usize) {
         self.bytes.reserve(additional)
     }
 
-    /// Tries to reserve capacity for at least `additional` more bytes to be
-    /// inserted in the given `Wtf8Buf`. The `Wtf8Buf` may reserve more space to
-    /// avoid frequent reallocations. After calling `try_reserve`, capacity will
-    /// be greater than or equal to `self.len() + additional`. Does nothing if
-    /// capacity is already sufficient. This method preserves the contents even
-    /// if an error occurs.
+    /// 嘗試為給定的 `Wtf8Buf` 預留至少 `additional` 個更多位元組的容量。
+    /// `Wtf8Buf` 可能會預留更多空間以避免頻繁的重新配置。
+    /// 呼叫 `try_reserve` 後，容量將大於或等於 `self.len() + additional`。
+    /// 若容量已足夠，則不執行任何操作。即使發生錯誤，此方法也會保留內容。
     ///
     /// # Errors
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢位或配置器回報失敗，則回傳錯誤。
     #[inline]
     pub fn try_reserve(&mut self, additional: usize) -> Result<(), TryReserveError> {
         self.bytes.try_reserve(additional)
@@ -229,22 +217,17 @@ impl Wtf8Buf {
         self.bytes.reserve_exact(additional)
     }
 
-    /// Tries to reserve the minimum capacity for exactly `additional` more
-    /// bytes to be inserted in the given `Wtf8Buf`. After calling
-    /// `try_reserve_exact`, capacity will be greater than or equal to
-    /// `self.len() + additional` if it returns `Ok(())`.
-    /// Does nothing if the capacity is already sufficient.
+    /// 嘗試為給定的 `Wtf8Buf` 預留恰好 `additional` 個更多位元組的最小容量。
+    /// 呼叫 `try_reserve_exact` 後，若回傳 `Ok(())`，容量將大於或等於
+    /// `self.len() + additional`。若容量已足夠，則不執行任何操作。
     ///
-    /// Note that the allocator may give the `Wtf8Buf` more space than it
-    /// requests. Therefore, capacity can not be relied upon to be precisely
-    /// minimal. Prefer [`try_reserve`] if future insertions are expected.
-    ///
-    /// [`try_reserve`]: Wtf8Buf::try_reserve
+    /// 注意配置器可能給 `Wtf8Buf` 比請求更多的空間。
+    /// 因此，容量不能被依賴為精確的最小值。
+    /// 若預期有未來的插入，優先使用 [`try_reserve`][Wtf8Buf::try_reserve]。
     ///
     /// # Errors
     ///
-    /// If the capacity overflows, or the allocator reports a failure, then an error
-    /// is returned.
+    /// 若容量溢位或配置器回報失敗，則回傳錯誤。
     #[inline]
     pub fn try_reserve_exact(&mut self, additional: usize) -> Result<(), TryReserveError> {
         self.bytes.try_reserve_exact(additional)
@@ -265,23 +248,22 @@ impl Wtf8Buf {
         unsafe { Wtf8::from_mut_bytes_unchecked(self.bytes.leak()) }
     }
 
-    /// Returns the number of bytes that this string buffer can hold without reallocating.
+    /// 回傳此字串緩衝區在不重新配置的情況下可以容納的位元組數。
     #[inline]
     pub fn capacity(&self) -> usize {
         self.bytes.capacity()
     }
 
-    /// Append a UTF-8 slice at the end of the string.
+    /// 在字串末尾附加 UTF-8 切片。
     #[inline]
     pub fn push_str(&mut self, other: &str) {
         self.bytes.extend_from_slice(other.as_bytes())
     }
 
-    /// Append a WTF-8 slice at the end of the string.
+    /// 在字串末尾附加 WTF-8 切片。
     ///
-    /// This replaces newly paired surrogates at the boundary
-    /// with a supplementary code point,
-    /// like concatenating ill-formed UTF-16 strings effectively would.
+    /// 這會將邊界處新配對的代理替換為補充碼點，
+    /// 就像有效地連接格式不正確的 UTF-16 字串一樣。
     #[inline]
     pub fn push_wtf8(&mut self, other: &Wtf8) {
         match ((&*self).final_lead_surrogate(), other.initial_trail_surrogate()) {
@@ -307,18 +289,17 @@ impl Wtf8Buf {
         }
     }
 
-    /// Append a Unicode scalar value at the end of the string.
+    /// 在字串末尾附加 Unicode 純量值。
     #[inline]
     pub fn push_char(&mut self, c: char) {
         // SAFETY: It's always safe to push a char.
         unsafe { self.push_code_point_unchecked(CodePoint::from_char(c)) }
     }
 
-    /// Append a code point at the end of the string.
+    /// 在字串末尾附加碼點。
     ///
-    /// This replaces newly paired surrogates at the boundary
-    /// with a supplementary code point,
-    /// like concatenating ill-formed UTF-16 strings effectively would.
+    /// 這會將邊界處新配對的代理替換為補充碼點，
+    /// 就像有效地連接格式不正確的 UTF-16 字串一樣。
     #[inline]
     pub fn push(&mut self, code_point: CodePoint) {
         if let Some(trail) = code_point.to_trail_surrogate() {
@@ -340,31 +321,30 @@ impl Wtf8Buf {
         unsafe { self.push_code_point_unchecked(code_point) }
     }
 
-    /// Shortens a string to the specified length.
+    /// 將字串縮短至指定長度。
     ///
     /// # Panics
     ///
-    /// Panics if `new_len` > current length,
-    /// or if `new_len` is not a code point boundary.
+    /// 若 `new_len` > 當前長度，
+    /// 或 `new_len` 不是碼點邊界，則 panic。
     #[inline]
     pub fn truncate(&mut self, new_len: usize) {
         assert!(self.is_code_point_boundary(new_len));
         self.bytes.truncate(new_len)
     }
 
-    /// Consumes the WTF-8 string and tries to convert it to a vec of bytes.
+    /// 消耗 WTF-8 字串並嘗試將其轉換為位元組 vec。
     #[inline]
     pub fn into_bytes(self) -> Vec<u8> {
         self.bytes
     }
 
-    /// Consumes the WTF-8 string and tries to convert it to UTF-8.
+    /// 消耗 WTF-8 字串並嘗試將其轉換為 UTF-8。
     ///
-    /// This does not copy the data.
+    /// 這不會複製資料。
     ///
-    /// If the contents are not well-formed UTF-8
-    /// (that is, if the string contains surrogates),
-    /// the original WTF-8 string is returned instead.
+    /// 若內容不是格式良好的 UTF-8（即字串包含代理），
+    /// 則回傳原始 WTF-8 字串。
     pub fn into_string(self) -> Result<String, Wtf8Buf> {
         if self.is_known_utf8 || self.next_surrogate(0).is_none() {
             Ok(unsafe { String::from_utf8_unchecked(self.bytes) })
@@ -373,11 +353,11 @@ impl Wtf8Buf {
         }
     }
 
-    /// Consumes the WTF-8 string and converts it lossily to UTF-8.
+    /// 消耗 WTF-8 字串並將其有損地轉換為 UTF-8。
     ///
-    /// This does not copy the data (but may overwrite parts of it in place).
+    /// 這不會複製資料（但可能就地覆寫部分內容）。
     ///
-    /// Surrogates are replaced with `"\u{FFFD}"` (the replacement character “�”)
+    /// 代理項會被替換為 `"\u{FFFD}"`（替換字元 “�”）
     pub fn into_string_lossy(mut self) -> String {
         if !self.is_known_utf8 {
             let mut pos = 0;
@@ -391,22 +371,21 @@ impl Wtf8Buf {
         unsafe { String::from_utf8_unchecked(self.bytes) }
     }
 
-    /// Converts this `Wtf8Buf` into a boxed `Wtf8`.
+    /// 將此 `Wtf8Buf` 轉換為 boxed `Wtf8`。
     #[inline]
     pub fn into_box(self) -> Box<Wtf8> {
         // SAFETY: relies on `Wtf8` being `repr(transparent)`.
         unsafe { mem::transmute(self.bytes.into_boxed_slice()) }
     }
 
-    /// Converts a `Box<Wtf8>` into a `Wtf8Buf`.
+    /// 將 `Box<Wtf8>` 轉換為 `Wtf8Buf`。
     pub fn from_box(boxed: Box<Wtf8>) -> Wtf8Buf {
         let bytes: Box<[u8]> = unsafe { mem::transmute(boxed) };
         Wtf8Buf { bytes: bytes.into_vec(), is_known_utf8: false }
     }
 
-    /// Provides plumbing to core `Vec::extend_from_slice`.
-    /// More well behaving alternative to allowing outer types
-    /// full mutable access to the core `Vec`.
+    /// 為核心 `Vec::extend_from_slice` 提供底層接口。
+    /// 這是允許外部型別完全可變存取核心 `Vec` 的更好替代方案。
     #[inline]
     pub unsafe fn extend_from_slice_unchecked(&mut self, other: &[u8]) {
         self.bytes.extend_from_slice(other);
@@ -414,10 +393,10 @@ impl Wtf8Buf {
     }
 }
 
-/// Creates a new WTF-8 string from an iterator of code points.
+/// 從碼點迭代器建立新的 WTF-8 字串。
 ///
-/// This replaces surrogate code point pairs with supplementary code points,
-/// like concatenating ill-formed UTF-16 strings effectively would.
+/// 這會將代理碼點對替換為補充碼點，
+/// 效果類似於串接格式錯誤的 UTF-16 字串。
 impl FromIterator<CodePoint> for Wtf8Buf {
     fn from_iter<T: IntoIterator<Item = CodePoint>>(iter: T) -> Wtf8Buf {
         let mut string = Wtf8Buf::new();
@@ -426,10 +405,10 @@ impl FromIterator<CodePoint> for Wtf8Buf {
     }
 }
 
-/// Append code points from an iterator to the string.
+/// 從迭代器將碼點附加到字串。
 ///
-/// This replaces surrogate code point pairs with supplementary code points,
-/// like concatenating ill-formed UTF-16 strings effectively would.
+/// 這會將代理碼點對替換為補充碼點，
+/// 效果類似於串接格式錯誤的 UTF-16 字串。
 impl Extend<CodePoint> for Wtf8Buf {
     fn extend<T: IntoIterator<Item = CodePoint>>(&mut self, iter: T) {
         let iterator = iter.into_iter();
@@ -451,17 +430,17 @@ impl Extend<CodePoint> for Wtf8Buf {
     }
 }
 
-/// Creates an owned `Wtf8Buf` from a borrowed `Wtf8`.
+/// 從借用的 `Wtf8` 建立擁有所有權的 `Wtf8Buf`。
 pub(super) fn to_owned(slice: &Wtf8) -> Wtf8Buf {
     Wtf8Buf { bytes: slice.as_bytes().to_vec(), is_known_utf8: false }
 }
 
-/// Lossily converts the string to UTF-8.
-/// Returns a UTF-8 `&str` slice if the contents are well-formed in UTF-8.
+/// 將字串有損地轉換為 UTF-8。
+/// 若內容是格式良好的 UTF-8，則回傳 UTF-8 `&str` 切片。
 ///
-/// Surrogates are replaced with `"\u{FFFD}"` (the replacement character “�”).
+/// 代理項會被替換為 `"\u{FFFD}"`（替換字元 “�”）。
 ///
-/// This only copies the data if necessary (if it contains any surrogate).
+/// 只有在必要時才會複製資料（即字串包含代理項時）。
 pub(super) fn to_string_lossy(slice: &Wtf8) -> Cow<'_, str> {
     let Some((surrogate_pos, _)) = slice.next_surrogate(0) else {
         return Cow::Borrowed(unsafe { str::from_utf8_unchecked(slice.as_bytes()) });

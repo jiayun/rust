@@ -1,4 +1,4 @@
-//! A module for working with borrowed data.
+//! 用於處理借用資料的模組。
 
 #![stable(feature = "rust1", since = "1.0.0")]
 
@@ -16,24 +16,23 @@ use crate::fmt;
 #[cfg(not(no_global_oom_handling))]
 use crate::string::String;
 
-/// A generalization of `Clone` to borrowed data.
+/// `Clone` 對借用資料的泛化。
 ///
-/// Some types make it possible to go from borrowed to owned, usually by
-/// implementing the `Clone` trait. But `Clone` works only for going from `&T`
-/// to `T`. The `ToOwned` trait generalizes `Clone` to construct owned data
-/// from any borrow of a given type.
+/// 某些型別允許從借用轉為擁有所有權，通常透過實作 `Clone` 特徵。
+/// 但 `Clone` 只適用於從 `&T` 到 `T`。`ToOwned` 特徵將 `Clone` 泛化，
+/// 允許從任何給定型別的借用建構擁有所有權的資料。
 #[rustc_diagnostic_item = "ToOwned"]
 #[stable(feature = "rust1", since = "1.0.0")]
 pub trait ToOwned {
-    /// The resulting type after obtaining ownership.
+    /// 取得所有權後的結果型別。
     #[stable(feature = "rust1", since = "1.0.0")]
     type Owned: Borrow<Self>;
 
-    /// Creates owned data from borrowed data, usually by cloning.
+    /// 從借用資料建立擁有所有權的資料，通常透過複製。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s: &str = "a";
@@ -47,13 +46,13 @@ pub trait ToOwned {
     #[rustc_diagnostic_item = "to_owned_method"]
     fn to_owned(&self) -> Self::Owned;
 
-    /// Uses borrowed data to replace owned data, usually by cloning.
+    /// 使用借用資料替換擁有所有權的資料，通常透過複製。
     ///
-    /// This is borrow-generalized version of [`Clone::clone_from`].
+    /// 這是 [`Clone::clone_from`] 的借用泛化版本。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let mut s: String = String::new();
@@ -83,24 +82,22 @@ where
     }
 }
 
-/// A clone-on-write smart pointer.
+/// 一個寫入時複製（clone-on-write）的智慧指標。
 ///
-/// The type `Cow` is a smart pointer providing clone-on-write functionality: it
-/// can enclose and provide immutable access to borrowed data, and clone the
-/// data lazily when mutation or ownership is required. The type is designed to
-/// work with general borrowed data via the `Borrow` trait.
+/// `Cow` 型別是一個提供寫入時複製功能的智慧指標：它可以封裝並提供
+/// 對借用資料的不可變存取，並在需要修改或取得所有權時懶惰地複製資料。
+/// 此型別透過 `Borrow` 特徵設計為能與一般借用資料一起使用。
 ///
-/// `Cow` implements `Deref`, which means that you can call
-/// non-mutating methods directly on the data it encloses. If mutation
-/// is desired, `to_mut` will obtain a mutable reference to an owned
-/// value, cloning if necessary.
+/// `Cow` 實作了 `Deref`，這意味著你可以直接對它封裝的資料呼叫
+/// 非修改方法。若需要修改，`to_mut` 會取得擁有所有權值的可變參考，
+/// 必要時進行複製。
 ///
-/// If you need reference-counting pointers, note that
-/// [`Rc::make_mut`][crate::rc::Rc::make_mut] and
-/// [`Arc::make_mut`][crate::sync::Arc::make_mut] can provide clone-on-write
-/// functionality as well.
+/// 若你需要參考計數指標，請注意
+/// [`Rc::make_mut`][crate::rc::Rc::make_mut] 和
+/// [`Arc::make_mut`][crate::sync::Arc::make_mut] 也可以提供
+/// 寫入時複製的功能。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// use std::borrow::Cow;
@@ -130,7 +127,7 @@ where
 /// abs_all(&mut input);
 /// ```
 ///
-/// Another example showing how to keep `Cow` in a struct:
+/// 另一個展示如何在結構體中保存 `Cow` 的範例：
 ///
 /// ```
 /// use std::borrow::Cow;
@@ -170,11 +167,11 @@ pub enum Cow<'a, B: ?Sized + 'a>
 where
     B: ToOwned,
 {
-    /// Borrowed data.
+    /// 借用的資料。
     #[stable(feature = "rust1", since = "1.0.0")]
     Borrowed(#[stable(feature = "rust1", since = "1.0.0")] &'a B),
 
-    /// Owned data.
+    /// 擁有所有權的資料。
     #[stable(feature = "rust1", since = "1.0.0")]
     Owned(#[stable(feature = "rust1", since = "1.0.0")] <B as ToOwned>::Owned),
 }
@@ -213,13 +210,13 @@ impl<B: ?Sized + ToOwned> Clone for Cow<'_, B> {
 }
 
 impl<B: ?Sized + ToOwned> Cow<'_, B> {
-    /// Returns true if the data is borrowed, i.e. if `to_mut` would require additional work.
+    /// 若資料為借用狀態則回傳 true，即若呼叫 `to_mut` 需要額外操作。
     ///
-    /// Note: this is an associated function, which means that you have to call
-    /// it as `Cow::is_borrowed(&c)` instead of `c.is_borrowed()`. This is so
-    /// that there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，意味著你必須以
+    /// `Cow::is_borrowed(&c)` 而非 `c.is_borrowed()` 的方式呼叫它。
+    /// 這樣做是為了避免與內部型別的方法產生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(cow_is_borrowed)]
@@ -239,13 +236,13 @@ impl<B: ?Sized + ToOwned> Cow<'_, B> {
         }
     }
 
-    /// Returns true if the data is owned, i.e. if `to_mut` would be a no-op.
+    /// 若資料為擁有所有權狀態則回傳 true，即若呼叫 `to_mut` 為空操作。
     ///
-    /// Note: this is an associated function, which means that you have to call
-    /// it as `Cow::is_owned(&c)` instead of `c.is_owned()`. This is so that
-    /// there is no conflict with a method on the inner type.
+    /// 注意：這是一個關聯函式，意味著你必須以
+    /// `Cow::is_owned(&c)` 而非 `c.is_owned()` 的方式呼叫它。
+    /// 這樣做是為了避免與內部型別的方法產生衝突。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(cow_is_borrowed)]
@@ -262,11 +259,11 @@ impl<B: ?Sized + ToOwned> Cow<'_, B> {
         !Cow::is_borrowed(c)
     }
 
-    /// Acquires a mutable reference to the owned form of the data.
+    /// 取得資料的擁有所有權形式的可變參考。
     ///
-    /// Clones the data if it is not already owned.
+    /// 若資料尚未擁有所有權，則複製之。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// use std::borrow::Cow;
@@ -293,13 +290,13 @@ impl<B: ?Sized + ToOwned> Cow<'_, B> {
         }
     }
 
-    /// Extracts the owned data.
+    /// 提取擁有所有權的資料。
     ///
-    /// Clones the data if it is not already owned.
+    /// 若資料尚未擁有所有權，則複製之。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Calling `into_owned` on a `Cow::Borrowed` returns a clone of the borrowed data:
+    /// 在 `Cow::Borrowed` 上呼叫 `into_owned` 會回傳借用資料的複製：
     ///
     /// ```
     /// use std::borrow::Cow;
@@ -313,8 +310,8 @@ impl<B: ?Sized + ToOwned> Cow<'_, B> {
     /// );
     /// ```
     ///
-    /// Calling `into_owned` on a `Cow::Owned` returns the owned data. The data is moved out of the
-    /// `Cow` without being cloned.
+    /// 在 `Cow::Owned` 上呼叫 `into_owned` 會回傳擁有所有權的資料。
+    /// 資料從 `Cow` 中移出而不進行複製。
     ///
     /// ```
     /// use std::borrow::Cow;
@@ -435,7 +432,7 @@ impl<B: ?Sized> Default for Cow<'_, B>
 where
     B: ToOwned<Owned: Default>,
 {
-    /// Creates an owned Cow<'a, B> with the default value for the contained owned value.
+    /// 建立一個帶有擁有所有權值預設值的 Cow<'a, B>。
     fn default() -> Self {
         Owned(<B as ToOwned>::Owned::default())
     }

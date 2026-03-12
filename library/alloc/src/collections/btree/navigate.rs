@@ -33,7 +33,7 @@ impl<BorrowType, K, V> LeafRange<BorrowType, K, V> {
         self.front == self.back
     }
 
-    /// Temporarily takes out another, immutable equivalent of the same range.
+    /// 暫時取出相同範圍的另一個不可變等價物。
     pub(super) fn reborrow(&self) -> LeafRange<marker::Immut<'_>, K, V> {
         LeafRange {
             front: self.front.as_ref().map(|f| f.reborrow()),
@@ -67,7 +67,7 @@ impl<'a, K, V> LeafRange<marker::ValMut<'a>, K, V> {
 }
 
 impl<BorrowType: marker::BorrowType, K, V> LeafRange<BorrowType, K, V> {
-    /// If possible, extract some result from the following KV and move to the edge beyond it.
+    /// 若可行，從後續的 KV 中提取某些結果，並移動到其後的邊緣。
     fn perform_next_checked<F, R>(&mut self, f: F) -> Option<R>
     where
         F: Fn(&Handle<NodeRef<BorrowType, K, V, marker::LeafOrInternal>, marker::KV>) -> R,
@@ -83,7 +83,7 @@ impl<BorrowType: marker::BorrowType, K, V> LeafRange<BorrowType, K, V> {
         }
     }
 
-    /// If possible, extract some result from the preceding KV and move to the edge beyond it.
+    /// 若可行，從前一個 KV 中提取某些結果，並移動到其後的邊緣。
     fn perform_next_back_checked<F, R>(&mut self, f: F) -> Option<R>
     where
         F: Fn(&Handle<NodeRef<BorrowType, K, V, marker::LeafOrInternal>, marker::KV>) -> R,
@@ -146,7 +146,7 @@ impl<BorrowType, K, V> LazyLeafRange<BorrowType, K, V> {
         LazyLeafRange { front: None, back: None }
     }
 
-    /// Temporarily takes out another, immutable equivalent of the same range.
+    /// 暫時取出相同範圍的另一個不可變等價物。
     pub(super) fn reborrow(&self) -> LazyLeafRange<marker::Immut<'_>, K, V> {
         LazyLeafRange {
             front: self.front.as_ref().map(|f| f.reborrow()),
@@ -248,19 +248,18 @@ impl<BorrowType: marker::BorrowType, K, V> LazyLeafRange<BorrowType, K, V> {
 }
 
 impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
-    /// Finds the distinct leaf edges delimiting a specified range in a tree.
+    /// 在樹中尋找劃定指定範圍的不同葉邊緣。
     ///
-    /// If such distinct edges exist, returns them in ascending order, meaning
-    /// that a non-zero number of calls to `next_unchecked` on the `front` of
-    /// the result and/or calls to `next_back_unchecked` on the `back` of the
-    /// result will eventually reach the same edge.
+    /// 若存在這樣的不同邊緣，按升序回傳它們，意思是
+    /// 對結果的 `front` 呼叫非零次數的 `next_unchecked`
+    /// 和/或對結果的 `back` 呼叫 `next_back_unchecked`
+    /// 最終將到達相同的邊緣。
     ///
-    /// If there are no such edges, i.e., if the tree contains no key within
-    /// the range, returns an empty `front` and `back`.
+    /// 若不存在這樣的邊緣，即樹中不包含範圍內的任何鍵，
+    /// 則回傳空的 `front` 和 `back`。
     ///
     /// # Safety
-    /// Unless `BorrowType` is `Immut`, do not use the handles to visit the same
-    /// KV twice.
+    /// 除非 `BorrowType` 為 `Immut`，否則不要使用這些 handle 訪問相同的 KV 兩次。
     unsafe fn find_leaf_edges_spanning_range<Q: ?Sized, R>(
         self,
         range: R,
@@ -309,10 +308,9 @@ fn full_range<BorrowType: marker::BorrowType, K, V>(
 }
 
 impl<'a, K: 'a, V: 'a> NodeRef<marker::Immut<'a>, K, V, marker::LeafOrInternal> {
-    /// Finds the pair of leaf edges delimiting a specific range in a tree.
+    /// 在樹中尋找劃定特定範圍的葉邊緣對。
     ///
-    /// The result is meaningful only if the tree is ordered by key, like the tree
-    /// in a `BTreeMap` is.
+    /// 只有當樹按鍵排序時（如 `BTreeMap` 中的樹），結果才有意義。
     pub(super) fn range_search<Q, R>(self, range: R) -> LeafRange<marker::Immut<'a>, K, V>
     where
         Q: ?Sized + Ord,
@@ -323,22 +321,20 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Immut<'a>, K, V, marker::LeafOrInternal> 
         unsafe { self.find_leaf_edges_spanning_range(range) }
     }
 
-    /// Finds the pair of leaf edges delimiting an entire tree.
+    /// 尋找劃定整棵樹的葉邊緣對。
     pub(super) fn full_range(self) -> LazyLeafRange<marker::Immut<'a>, K, V> {
         full_range(self, self)
     }
 }
 
 impl<'a, K: 'a, V: 'a> NodeRef<marker::ValMut<'a>, K, V, marker::LeafOrInternal> {
-    /// Splits a unique reference into a pair of leaf edges delimiting a specified range.
-    /// The result are non-unique references allowing (some) mutation, which must be used
-    /// carefully.
+    /// 將唯一引用分割成一對葉邊緣，劃定指定範圍。
+    /// 結果是允許（部分）修改的非唯一引用，必須謹慎使用。
     ///
-    /// The result is meaningful only if the tree is ordered by key, like the tree
-    /// in a `BTreeMap` is.
+    /// 只有當樹按鍵排序時（如 `BTreeMap` 中的樹），結果才有意義。
     ///
     /// # Safety
-    /// Do not use the duplicate handles to visit the same KV twice.
+    /// 不要使用重複的 handle 訪問相同的 KV 兩次。
     pub(super) fn range_search<Q, R>(self, range: R) -> LeafRange<marker::ValMut<'a>, K, V>
     where
         Q: ?Sized + Ord,
@@ -348,9 +344,8 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::ValMut<'a>, K, V, marker::LeafOrInternal>
         unsafe { self.find_leaf_edges_spanning_range(range) }
     }
 
-    /// Splits a unique reference into a pair of leaf edges delimiting the full range of the tree.
-    /// The results are non-unique references allowing mutation (of values only), so must be used
-    /// with care.
+    /// 將唯一引用分割成一對葉邊緣，劃定樹的完整範圍。
+    /// 結果是允許修改（僅限值）的非唯一引用，必須謹慎使用。
     pub(super) fn full_range(self) -> LazyLeafRange<marker::ValMut<'a>, K, V> {
         // We duplicate the root NodeRef here -- we will never visit the same KV
         // twice, and never end up with overlapping value references.
@@ -360,9 +355,8 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::ValMut<'a>, K, V, marker::LeafOrInternal>
 }
 
 impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
-    /// Splits a unique reference into a pair of leaf edges delimiting the full range of the tree.
-    /// The results are non-unique references allowing massively destructive mutation, so must be
-    /// used with the utmost care.
+    /// 將唯一引用分割成一對葉邊緣，劃定樹的完整範圍。
+    /// 結果是允許大規模破壞性修改的非唯一引用，必須極度謹慎使用。
     pub(super) fn full_range(self) -> LazyLeafRange<marker::Dying, K, V> {
         // We duplicate the root NodeRef here -- we will never access it in a way
         // that overlaps references obtained from the root.
@@ -374,9 +368,9 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
 impl<BorrowType: marker::BorrowType, K, V>
     Handle<NodeRef<BorrowType, K, V, marker::Leaf>, marker::Edge>
 {
-    /// Given a leaf edge handle, returns [`Result::Ok`] with a handle to the neighboring KV
-    /// on the right side, which is either in the same leaf node or in an ancestor node.
-    /// If the leaf edge is the last one in the tree, returns [`Result::Err`] with the root node.
+    /// 給定一個葉邊緣 handle，回傳 [`Result::Ok`][Result::Ok] 以及右側相鄰 KV 的 handle，
+    /// 該 KV 位於相同葉節點或祖先節點中。
+    /// 若葉邊緣是樹中最後一個，則回傳 [`Result::Err`][Result::Err] 以及根節點。
     pub(super) fn next_kv(
         self,
     ) -> Result<
@@ -395,9 +389,9 @@ impl<BorrowType: marker::BorrowType, K, V>
         }
     }
 
-    /// Given a leaf edge handle, returns [`Result::Ok`] with a handle to the neighboring KV
-    /// on the left side, which is either in the same leaf node or in an ancestor node.
-    /// If the leaf edge is the first one in the tree, returns [`Result::Err`] with the root node.
+    /// 給定一個葉邊緣 handle，回傳 [`Result::Ok`][Result::Ok] 以及左側相鄰 KV 的 handle，
+    /// 該 KV 位於相同葉節點或祖先節點中。
+    /// 若葉邊緣是樹中第一個，則回傳 [`Result::Err`][Result::Err] 以及根節點。
     pub(super) fn next_back_kv(
         self,
     ) -> Result<
@@ -420,9 +414,9 @@ impl<BorrowType: marker::BorrowType, K, V>
 impl<BorrowType: marker::BorrowType, K, V>
     Handle<NodeRef<BorrowType, K, V, marker::Internal>, marker::Edge>
 {
-    /// Given an internal edge handle, returns [`Result::Ok`] with a handle to the neighboring KV
-    /// on the right side, which is either in the same internal node or in an ancestor node.
-    /// If the internal edge is the last one in the tree, returns [`Result::Err`] with the root node.
+    /// 給定一個內部邊緣 handle，回傳 [`Result::Ok`][Result::Ok] 以及右側相鄰 KV 的 handle，
+    /// 該 KV 位於相同內部節點或祖先節點中。
+    /// 若內部邊緣是樹中最後一個，則回傳 [`Result::Err`][Result::Err] 以及根節點。
     fn next_kv(
         self,
     ) -> Result<
@@ -443,19 +437,18 @@ impl<BorrowType: marker::BorrowType, K, V>
 }
 
 impl<K, V> Handle<NodeRef<marker::Dying, K, V, marker::Leaf>, marker::Edge> {
-    /// Given a leaf edge handle into a dying tree, returns the next leaf edge
-    /// on the right side, and the key-value pair in between, if they exist.
+    /// 給定一個指向正在消亡的樹的葉邊緣 handle，若存在則回傳右側的下一個葉邊緣
+    /// 以及其間的鍵值對。
     ///
-    /// If the given edge is the last one in a leaf, this method deallocates
-    /// the leaf, as well as any ancestor nodes whose last edge was reached.
-    /// This implies that if no more key-value pair follows, the entire tree
-    /// will have been deallocated and there is nothing left to return.
+    /// 若給定的邊緣是葉中最後一個，此方法將釋放該葉，
+    /// 以及任何已到達最後邊緣的祖先節點。
+    /// 這意味著若後面沒有更多鍵值對，整棵樹將已被釋配，
+    /// 沒有任何內容可回傳。
     ///
     /// # Safety
-    /// - The given edge must not have been previously returned by counterpart
-    ///   `deallocating_next_back`.
-    /// - The returned KV handle is only valid to access the key and value,
-    ///   and only valid until the next call to a `deallocating_` method.
+    /// - 給定的邊緣不得曾被對應的 `deallocating_next_back` 回傳過。
+    /// - 回傳的 KV handle 僅用於訪問鍵和值，
+    ///   且僅在下一次呼叫 `deallocating_` 方法之前有效。
     unsafe fn deallocating_next<A: Allocator + Clone>(
         self,
         alloc: A,
@@ -475,19 +468,18 @@ impl<K, V> Handle<NodeRef<marker::Dying, K, V, marker::Leaf>, marker::Edge> {
         }
     }
 
-    /// Given a leaf edge handle into a dying tree, returns the next leaf edge
-    /// on the left side, and the key-value pair in between, if they exist.
+    /// 給定一個指向正在消亡的樹的葉邊緣 handle，若存在則回傳左側的下一個葉邊緣
+    /// 以及其間的鍵值對。
     ///
-    /// If the given edge is the first one in a leaf, this method deallocates
-    /// the leaf, as well as any ancestor nodes whose first edge was reached.
-    /// This implies that if no more key-value pair follows, the entire tree
-    /// will have been deallocated and there is nothing left to return.
+    /// 若給定的邊緣是葉中第一個，此方法將釋放該葉，
+    /// 以及任何已到達第一個邊緣的祖先節點。
+    /// 這意味著若後面沒有更多鍵值對，整棵樹將已被釋配，
+    /// 沒有任何內容可回傳。
     ///
     /// # Safety
-    /// - The given edge must not have been previously returned by counterpart
-    ///   `deallocating_next`.
-    /// - The returned KV handle is only valid to access the key and value,
-    ///   and only valid until the next call to a `deallocating_` method.
+    /// - 給定的邊緣不得曾被對應的 `deallocating_next` 回傳過。
+    /// - 回傳的 KV handle 僅用於訪問鍵和值，
+    ///   且僅在下一次呼叫 `deallocating_` 方法之前有效。
     unsafe fn deallocating_next_back<A: Allocator + Clone>(
         self,
         alloc: A,
@@ -507,12 +499,11 @@ impl<K, V> Handle<NodeRef<marker::Dying, K, V, marker::Leaf>, marker::Edge> {
         }
     }
 
-    /// Deallocates a pile of nodes from the leaf up to the root.
-    /// This is the only way to deallocate the remainder of a tree after
-    /// `deallocating_next` and `deallocating_next_back` have been nibbling at
-    /// both sides of the tree, and have hit the same edge. As it is intended
-    /// only to be called when all keys and values have been returned,
-    /// no cleanup is done on any of the keys or values.
+    /// 從葉到根釋配一堆節點。
+    /// 這是在 `deallocating_next` 和 `deallocating_next_back` 從樹的兩側
+    /// 啃咬並到達相同邊緣之後，釋配樹剩餘部分的唯一方式。
+    /// 由於僅在所有鍵和值都已回傳時才應呼叫此方法，
+    /// 因此不對任何鍵或值進行清理。
     fn deallocating_end<A: Allocator + Clone>(self, alloc: A) {
         let mut edge = self.forget_node_type();
         while let Some(parent_edge) =
@@ -524,11 +515,10 @@ impl<K, V> Handle<NodeRef<marker::Dying, K, V, marker::Leaf>, marker::Edge> {
 }
 
 impl<'a, K, V> Handle<NodeRef<marker::Immut<'a>, K, V, marker::Leaf>, marker::Edge> {
-    /// Moves the leaf edge handle to the next leaf edge and returns references to the
-    /// key and value in between.
+    /// 將葉邊緣 handle 移動到下一個葉邊緣，並回傳其間的鍵和值的引用。
     ///
     /// # Safety
-    /// There must be another KV in the direction travelled.
+    /// 在行進方向上必須存在另一個 KV。
     unsafe fn next_unchecked(&mut self) -> (&'a K, &'a V) {
         super::mem::replace(self, |leaf_edge| {
             let kv = leaf_edge.next_kv().ok().unwrap();
@@ -536,11 +526,10 @@ impl<'a, K, V> Handle<NodeRef<marker::Immut<'a>, K, V, marker::Leaf>, marker::Ed
         })
     }
 
-    /// Moves the leaf edge handle to the previous leaf edge and returns references to the
-    /// key and value in between.
+    /// 將葉邊緣 handle 移動到前一個葉邊緣，並回傳其間的鍵和值的引用。
     ///
     /// # Safety
-    /// There must be another KV in the direction travelled.
+    /// 在行進方向上必須存在另一個 KV。
     unsafe fn next_back_unchecked(&mut self) -> (&'a K, &'a V) {
         super::mem::replace(self, |leaf_edge| {
             let kv = leaf_edge.next_back_kv().ok().unwrap();
@@ -550,11 +539,10 @@ impl<'a, K, V> Handle<NodeRef<marker::Immut<'a>, K, V, marker::Leaf>, marker::Ed
 }
 
 impl<'a, K, V> Handle<NodeRef<marker::ValMut<'a>, K, V, marker::Leaf>, marker::Edge> {
-    /// Moves the leaf edge handle to the next leaf edge and returns references to the
-    /// key and value in between.
+    /// 將葉邊緣 handle 移動到下一個葉邊緣，並回傳其間的鍵和值的引用。
     ///
     /// # Safety
-    /// There must be another KV in the direction travelled.
+    /// 在行進方向上必須存在另一個 KV。
     unsafe fn next_unchecked(&mut self) -> (&'a K, &'a mut V) {
         let kv = super::mem::replace(self, |leaf_edge| {
             let kv = leaf_edge.next_kv().ok().unwrap();
@@ -564,11 +552,10 @@ impl<'a, K, V> Handle<NodeRef<marker::ValMut<'a>, K, V, marker::Leaf>, marker::E
         kv.into_kv_valmut()
     }
 
-    /// Moves the leaf edge handle to the previous leaf and returns references to the
-    /// key and value in between.
+    /// 將葉邊緣 handle 移動到前一個葉，並回傳其間的鍵和值的引用。
     ///
     /// # Safety
-    /// There must be another KV in the direction travelled.
+    /// 在行進方向上必須存在另一個 KV。
     unsafe fn next_back_unchecked(&mut self) -> (&'a K, &'a mut V) {
         let kv = super::mem::replace(self, |leaf_edge| {
             let kv = leaf_edge.next_back_kv().ok().unwrap();
@@ -580,18 +567,16 @@ impl<'a, K, V> Handle<NodeRef<marker::ValMut<'a>, K, V, marker::Leaf>, marker::E
 }
 
 impl<K, V> Handle<NodeRef<marker::Dying, K, V, marker::Leaf>, marker::Edge> {
-    /// Moves the leaf edge handle to the next leaf edge and returns the key and value
-    /// in between, deallocating any node left behind while leaving the corresponding
-    /// edge in its parent node dangling.
+    /// 將葉邊緣 handle 移動到下一個葉邊緣，並回傳其間的鍵和值，
+    /// 同時釋配任何遺留的節點，並讓父節點中對應的邊緣懸空。
     ///
     /// # Safety
-    /// - There must be another KV in the direction travelled.
-    /// - That KV was not previously returned by counterpart
-    ///   `deallocating_next_back_unchecked` on any copy of the handles
-    ///   being used to traverse the tree.
+    /// - 在行進方向上必須存在另一個 KV。
+    /// - 該 KV 此前不得曾被任何用於遍歷樹的 handle 副本的對應方法
+    ///   `deallocating_next_back_unchecked` 回傳過。
     ///
-    /// The only safe way to proceed with the updated handle is to compare it, drop it,
-    /// or call this method or counterpart `deallocating_next_back_unchecked` again.
+    /// 對更新後的 handle 繼續操作的唯一安全方式是比較它、丟棄它，
+    /// 或再次呼叫此方法或對應的 `deallocating_next_back_unchecked`。
     unsafe fn deallocating_next_unchecked<A: Allocator + Clone>(
         &mut self,
         alloc: A,
@@ -601,18 +586,16 @@ impl<K, V> Handle<NodeRef<marker::Dying, K, V, marker::Leaf>, marker::Edge> {
         })
     }
 
-    /// Moves the leaf edge handle to the previous leaf edge and returns the key and value
-    /// in between, deallocating any node left behind while leaving the corresponding
-    /// edge in its parent node dangling.
+    /// 將葉邊緣 handle 移動到前一個葉邊緣，並回傳其間的鍵和值，
+    /// 同時釋配任何遺留的節點，並讓父節點中對應的邊緣懸空。
     ///
     /// # Safety
-    /// - There must be another KV in the direction travelled.
-    /// - That leaf edge was not previously returned by counterpart
-    ///   `deallocating_next_unchecked` on any copy of the handles
-    ///   being used to traverse the tree.
+    /// - 在行進方向上必須存在另一個 KV。
+    /// - 該葉邊緣此前不得曾被任何用於遍歷樹的 handle 副本的對應方法
+    ///   `deallocating_next_unchecked` 回傳過。
     ///
-    /// The only safe way to proceed with the updated handle is to compare it, drop it,
-    /// or call this method or counterpart `deallocating_next_unchecked` again.
+    /// 對更新後的 handle 繼續操作的唯一安全方式是比較它、丟棄它，
+    /// 或再次呼叫此方法或對應的 `deallocating_next_unchecked`。
     unsafe fn deallocating_next_back_unchecked<A: Allocator + Clone>(
         &mut self,
         alloc: A,
@@ -624,8 +607,8 @@ impl<K, V> Handle<NodeRef<marker::Dying, K, V, marker::Leaf>, marker::Edge> {
 }
 
 impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
-    /// Returns the leftmost leaf edge in or underneath a node - in other words, the edge
-    /// you need first when navigating forward (or last when navigating backward).
+    /// 回傳節點中或其下方最左側的葉邊緣——換句話說，
+    /// 向前導航時首先需要的邊緣（或向後導航時最後需要的邊緣）。
     #[inline]
     pub(super) fn first_leaf_edge(
         self,
@@ -639,8 +622,8 @@ impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Lea
         }
     }
 
-    /// Returns the rightmost leaf edge in or underneath a node - in other words, the edge
-    /// you need last when navigating forward (or first when navigating backward).
+    /// 回傳節點中或其下方最右側的葉邊緣——換句話說，
+    /// 向前導航時最後需要的邊緣（或向後導航時首先需要的邊緣）。
     #[inline]
     pub(super) fn last_leaf_edge(
         self,
@@ -662,9 +645,8 @@ pub(super) enum Position<BorrowType, K, V> {
 }
 
 impl<'a, K: 'a, V: 'a> NodeRef<marker::Immut<'a>, K, V, marker::LeafOrInternal> {
-    /// Visits leaf nodes and internal KVs in order of ascending keys, and also
-    /// visits internal nodes as a whole in a depth first order, meaning that
-    /// internal nodes precede their individual KVs and their child nodes.
+    /// 按鍵升序訪問葉節點和內部 KV，同時以深度優先順序整體訪問內部節點，
+    /// 意味著內部節點先於其各個 KV 和子節點被訪問。
     pub(super) fn visit_nodes_in_order<F>(self, mut visit: F)
     where
         F: FnMut(Position<marker::Immut<'a>, K, V>),
@@ -696,7 +678,7 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Immut<'a>, K, V, marker::LeafOrInternal> 
         }
     }
 
-    /// Calculates the number of elements in a (sub)tree.
+    /// 計算（子）樹中的元素數量。
     pub(super) fn calc_length(self) -> usize {
         let mut result = 0;
         self.visit_nodes_in_order(|pos| match pos {
@@ -711,7 +693,7 @@ impl<'a, K: 'a, V: 'a> NodeRef<marker::Immut<'a>, K, V, marker::LeafOrInternal> 
 impl<BorrowType: marker::BorrowType, K, V>
     Handle<NodeRef<BorrowType, K, V, marker::LeafOrInternal>, marker::KV>
 {
-    /// Returns the leaf edge closest to a KV for forward navigation.
+    /// 回傳最靠近 KV 的葉邊緣，用於向前導航。
     pub(super) fn next_leaf_edge(
         self,
     ) -> Handle<NodeRef<BorrowType, K, V, marker::Leaf>, marker::Edge> {
@@ -724,7 +706,7 @@ impl<BorrowType: marker::BorrowType, K, V>
         }
     }
 
-    /// Returns the leaf edge closest to a KV for backward navigation.
+    /// 回傳最靠近 KV 的葉邊緣，用於向後導航。
     pub(super) fn next_back_leaf_edge(
         self,
     ) -> Handle<NodeRef<BorrowType, K, V, marker::Leaf>, marker::Edge> {
@@ -739,8 +721,7 @@ impl<BorrowType: marker::BorrowType, K, V>
 }
 
 impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::LeafOrInternal> {
-    /// Returns the leaf edge corresponding to the first point at which the
-    /// given bound is true.
+    /// 回傳對應於給定界限首次為真的葉邊緣。
     pub(super) fn lower_bound<Q: ?Sized>(
         self,
         mut bound: SearchBound<&Q>,
@@ -762,8 +743,7 @@ impl<BorrowType: marker::BorrowType, K, V> NodeRef<BorrowType, K, V, marker::Lea
         }
     }
 
-    /// Returns the leaf edge corresponding to the last point at which the
-    /// given bound is true.
+    /// 回傳對應於給定界限最後為真的葉邊緣。
     pub(super) fn upper_bound<Q: ?Sized>(
         self,
         mut bound: SearchBound<&Q>,

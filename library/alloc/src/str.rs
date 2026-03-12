@@ -1,6 +1,6 @@
-//! Utilities for the `str` primitive type.
+//! `str` 基本型別的工具函式。
 //!
-//! *[See also the `str` primitive type](str).*
+//! *[另請參閱 `str` 基本型別](str)。*
 
 #![stable(feature = "rust1", since = "1.0.0")]
 // Many of the usings in this module are only used in the test configuration.
@@ -55,8 +55,8 @@ use crate::slice::{Concat, Join, SliceIndex};
 use crate::string::String;
 use crate::vec::Vec;
 
-/// Note: `str` in `Concat<str>` is not meaningful here.
-/// This type parameter of the trait only exists to enable another impl.
+/// 注意：`Concat<str>` 中的 `str` 在此處無實際意義。
+/// 特徵的這個型別參數僅用於啟用另一個 impl。
 #[cfg(not(no_global_oom_handling))]
 #[unstable(feature = "slice_concat_ext", issue = "27747")]
 impl<S: Borrow<str>> Concat<str> for [S] {
@@ -218,11 +218,11 @@ impl ToOwned for str {
     }
 }
 
-/// Methods for string slices.
+/// 字串切片的方法。
 impl str {
-    /// Converts a `Box<str>` into a `Box<[u8]>` without copying or allocating.
+    /// 將 `Box<str>` 轉換為 `Box<[u8]>`，不複製也不配置記憶體。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "this is a string";
@@ -238,13 +238,13 @@ impl str {
         self.into()
     }
 
-    /// Replaces all matches of a pattern with another string.
+    /// 將模式的所有匹配項替換為另一個字串。
     ///
-    /// `replace` creates a new [`String`], and copies the data from this string slice into it.
-    /// While doing so, it attempts to find matches of a pattern. If it finds any, it
-    /// replaces them with the replacement string slice.
+    /// `replace` 建立一個新的 [`String`]，並將此字串切片的資料複製進去。
+    /// 在此過程中，它會嘗試尋找模式的匹配項。若找到，
+    /// 則以替換字串切片取代之。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "this is old";
@@ -253,7 +253,7 @@ impl str {
     /// assert_eq!("than an old", s.replace("is", "an"));
     /// ```
     ///
-    /// When the pattern doesn't match, it returns this string slice as [`String`]:
+    /// 當模式不匹配時，回傳此字串切片作為 [`String`]：
     ///
     /// ```
     /// let s = "this is old";
@@ -293,13 +293,13 @@ impl str {
         result
     }
 
-    /// Replaces first N matches of a pattern with another string.
+    /// 將模式的前 N 個匹配項替換為另一個字串。
     ///
-    /// `replacen` creates a new [`String`], and copies the data from this string slice into it.
-    /// While doing so, it attempts to find matches of a pattern. If it finds any, it
-    /// replaces them with the replacement string slice at most `count` times.
+    /// `replacen` 建立一個新的 [`String`]，並將此字串切片的資料複製進去。
+    /// 在此過程中，它會嘗試尋找模式的匹配項。若找到，
+    /// 則最多以替換字串切片取代 `count` 次。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "foo foo 123 foo";
@@ -308,7 +308,7 @@ impl str {
     /// assert_eq!("foo foo new23 foo", s.replacen(char::is_numeric, "new", 1));
     /// ```
     ///
-    /// When the pattern doesn't match, it returns this string slice as [`String`]:
+    /// 當模式不匹配時，回傳此字串切片作為 [`String`]：
     ///
     /// ```
     /// let s = "this is old";
@@ -333,18 +333,16 @@ impl str {
         result
     }
 
-    /// Returns the lowercase equivalent of this string slice, as a new [`String`].
+    /// 回傳此字串切片的小寫等價形式，作為新的 [`String`]。
     ///
-    /// 'Lowercase' is defined according to the terms of the Unicode Derived Core Property
-    /// `Lowercase`.
+    /// 「小寫」根據 Unicode 衍生核心屬性 `Lowercase` 的定義。
     ///
-    /// Since some characters can expand into multiple characters when changing
-    /// the case, this function returns a [`String`] instead of modifying the
-    /// parameter in-place.
+    /// 由於某些字元在改變大小寫時可能擴展為多個字元，
+    /// 此函式回傳 [`String`] 而非就地修改參數。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s = "HELLO";
@@ -352,7 +350,7 @@ impl str {
     /// assert_eq!("hello", s.to_lowercase());
     /// ```
     ///
-    /// A tricky example, with sigma:
+    /// 一個關於 sigma 的棘手範例：
     ///
     /// ```
     /// let sigma = "Σ";
@@ -365,7 +363,7 @@ impl str {
     /// assert_eq!("ὀδυσσεύς", odysseus.to_lowercase());
     /// ```
     ///
-    /// Languages without case are not changed:
+    /// 沒有大小寫的語言不會改變：
     ///
     /// ```
     /// let new_year = "农历新年";
@@ -425,18 +423,16 @@ impl str {
         }
     }
 
-    /// Returns the uppercase equivalent of this string slice, as a new [`String`].
+    /// 回傳此字串切片的大寫等價形式，作為新的 [`String`]。
     ///
-    /// 'Uppercase' is defined according to the terms of the Unicode Derived Core Property
-    /// `Uppercase`.
+    /// 「大寫」根據 Unicode 衍生核心屬性 `Uppercase` 的定義。
     ///
-    /// Since some characters can expand into multiple characters when changing
-    /// the case, this function returns a [`String`] instead of modifying the
-    /// parameter in-place.
+    /// 由於某些字元在改變大小寫時可能擴展為多個字元，
+    /// 此函式回傳 [`String`] 而非就地修改參數。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// let s = "hello";
@@ -444,7 +440,7 @@ impl str {
     /// assert_eq!("HELLO", s.to_uppercase());
     /// ```
     ///
-    /// Scripts without case are not changed:
+    /// 沒有大小寫的文字不會改變：
     ///
     /// ```
     /// let new_year = "农历新年";
@@ -452,7 +448,7 @@ impl str {
     /// assert_eq!(new_year, new_year.to_uppercase());
     /// ```
     ///
-    /// One character can become multiple:
+    /// 一個字元可能變成多個：
     /// ```
     /// let s = "tschüß";
     ///
@@ -483,9 +479,9 @@ impl str {
         s
     }
 
-    /// Converts a [`Box<str>`] into a [`String`] without copying or allocating.
+    /// 將 [`Box<str>`] 轉換為 [`String`]，不複製也不配置記憶體。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let string = String::from("birthday gift");
@@ -502,21 +498,21 @@ impl str {
         unsafe { String::from_utf8_unchecked(slice.into_vec()) }
     }
 
-    /// Creates a new [`String`] by repeating a string `n` times.
+    /// 透過將字串重複 `n` 次來建立新的 [`String`]。
     ///
     /// # Panics
     ///
-    /// This function will panic if the capacity would overflow.
+    /// 若容量溢位，此函式將 panic。
     ///
-    /// # Examples
+    /// # 範例
     ///
-    /// Basic usage:
+    /// 基本用法：
     ///
     /// ```
     /// assert_eq!("abc".repeat(4), String::from("abcabcabcabc"));
     /// ```
     ///
-    /// A panic upon overflow:
+    /// 溢位時 panic：
     ///
     /// ```should_panic
     /// // this will panic at runtime
@@ -531,18 +527,16 @@ impl str {
         unsafe { String::from_utf8_unchecked(self.as_bytes().repeat(n)) }
     }
 
-    /// Returns a copy of this string where each character is mapped to its
-    /// ASCII upper case equivalent.
+    /// 回傳此字串的副本，其中每個字元都映射到其對應的 ASCII 大寫字母。
     ///
-    /// ASCII letters 'a' to 'z' are mapped to 'A' to 'Z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'a' 到 'z' 映射為 'A' 到 'Z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To uppercase the value in-place, use [`make_ascii_uppercase`].
+    /// 若要就地轉換為大寫，請使用 [`make_ascii_uppercase`]。
     ///
-    /// To uppercase ASCII characters in addition to non-ASCII characters, use
-    /// [`to_uppercase`].
+    /// 若要同時轉換 ASCII 和非 ASCII 字元的大寫，請使用 [`to_uppercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "Grüße, Jürgen ❤";
@@ -563,18 +557,16 @@ impl str {
         s
     }
 
-    /// Returns a copy of this string where each character is mapped to its
-    /// ASCII lower case equivalent.
+    /// 回傳此字串的副本，其中每個字元都映射到其對應的 ASCII 小寫字母。
     ///
-    /// ASCII letters 'A' to 'Z' are mapped to 'a' to 'z',
-    /// but non-ASCII letters are unchanged.
+    /// ASCII 字母 'A' 到 'Z' 映射為 'a' 到 'z'，
+    /// 但非 ASCII 字母保持不變。
     ///
-    /// To lowercase the value in-place, use [`make_ascii_lowercase`].
+    /// 若要就地轉換為小寫，請使用 [`make_ascii_lowercase`]。
     ///
-    /// To lowercase ASCII characters in addition to non-ASCII characters, use
-    /// [`to_lowercase`].
+    /// 若要同時轉換 ASCII 和非 ASCII 字元的小寫，請使用 [`to_lowercase`]。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// let s = "Grüße, Jürgen ❤";
@@ -596,14 +588,13 @@ impl str {
     }
 }
 
-/// Converts a boxed slice of bytes to a boxed string slice without checking
-/// that the string contains valid UTF-8.
+/// 將 boxed 位元組切片轉換為 boxed 字串切片，不檢查字串是否包含有效的 UTF-8。
 ///
-/// # Safety
+/// # 安全性
 ///
-/// * The provided bytes must contain a valid UTF-8 sequence.
+/// * 提供的位元組必須包含有效的 UTF-8 序列。
 ///
-/// # Examples
+/// # 範例
 ///
 /// ```
 /// let smile_utf8 = Box::new([226, 152, 186]);
@@ -618,15 +609,14 @@ pub unsafe fn from_boxed_utf8_unchecked(v: Box<[u8]>) -> Box<str> {
     unsafe { Box::from_raw(Box::into_raw(v) as *mut str) }
 }
 
-/// Converts leading ascii bytes in `s` by calling the `convert` function.
+/// 透過呼叫 `convert` 函式來轉換 `s` 中的前導 ASCII 位元組。
 ///
-/// For better average performance, this happens in chunks of `2*size_of::<usize>()`.
+/// 為了獲得更好的平均效能，此操作以 `2*size_of::<usize>()` 大小的區塊進行。
 ///
-/// Returns a tuple of the converted prefix and the remainder starting from
-/// the first non-ascii character.
+/// 回傳一個元組，包含已轉換的前綴部分和從第一個非 ASCII 字元開始的剩餘部分。
 ///
-/// This function is only public so that it can be verified in a codegen test,
-/// see `issue-123712-str-to-lower-autovectorization.rs`.
+/// 此函式之所以公開，是為了能夠在程式碼生成測試中驗證，
+/// 詳見 `issue-123712-str-to-lower-autovectorization.rs`。
 #[unstable(feature = "str_internals", issue = "none")]
 #[doc(hidden)]
 #[inline]
@@ -704,8 +694,8 @@ pub fn convert_while_ascii(s: &str, convert: fn(&u8) -> u8) -> (String, &str) {
 #[inline]
 #[cfg(not(no_global_oom_handling))]
 #[allow(dead_code)]
-/// Faster implementation of string replacement for ASCII to ASCII cases.
-/// Should produce fast vectorized code.
+/// 針對 ASCII 到 ASCII 情況的快速字串替換實作。
+/// 應能產生快速的向量化程式碼。
 unsafe fn replace_ascii(utf8_bytes: &[u8], from: u8, to: u8) -> String {
     let result: Vec<u8> = utf8_bytes.iter().map(|b| if *b == from { to } else { *b }).collect();
     // SAFETY: We replaced ascii with ascii on valid utf8 strings.

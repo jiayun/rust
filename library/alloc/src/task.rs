@@ -1,11 +1,9 @@
 #![stable(feature = "wake_trait", since = "1.51.0")]
 
-//! Types and Traits for working with asynchronous tasks.
+//! 用於處理非同步任務的型別和特徵。
 //!
-//! **Note**: Some of the types in this module are only available
-//! on platforms that support atomic loads and stores of pointers.
-//! This may be detected at compile time using
-//! `#[cfg(target_has_atomic = "ptr")]`.
+//! **注意**：此模組中的某些型別僅在支援原子性指標載入和儲存的平台上可用。
+//! 可以在編譯時使用 `#[cfg(target_has_atomic = "ptr")]` 進行偵測。
 
 use core::mem::ManuallyDrop;
 #[cfg(target_has_atomic = "ptr")]
@@ -16,35 +14,31 @@ use crate::rc::Rc;
 #[cfg(target_has_atomic = "ptr")]
 use crate::sync::Arc;
 
-/// The implementation of waking a task on an executor.
+/// 在執行器上喚醒任務的實作。
 ///
-/// This trait can be used to create a [`Waker`]. An executor can define an
-/// implementation of this trait, and use that to construct a [`Waker`] to pass
-/// to the tasks that are executed on that executor.
+/// 此特徵可用於建立 [`Waker`]。執行器可以定義此特徵的實作，
+/// 並使用它來構建 [`Waker`] 以傳遞給在該執行器上執行的任務。
 ///
-/// This trait is a memory-safe and ergonomic alternative to constructing a
-/// [`RawWaker`]. It supports the common executor design in which the data used
-/// to wake up a task is stored in an [`Arc`]. Some executors (especially
-/// those for embedded systems) cannot use this API, which is why [`RawWaker`]
-/// exists as an alternative for those systems.
+/// 此特徵是構建 [`RawWaker`] 的記憶體安全且符合人體工學的替代方案。
+/// 它支援常見的執行器設計，其中用於喚醒任務的資料儲存在 [`Arc`] 中。
+/// 某些執行器（尤其是嵌入式系統的執行器）無法使用此 API，
+/// 這就是為什麼 [`RawWaker`] 作為這些系統的替代方案而存在。
 ///
-/// To construct a [`Waker`] from some type `W` implementing this trait,
-/// wrap it in an [`Arc<W>`](Arc) and call `Waker::from()` on that.
-/// It is also possible to convert to [`RawWaker`] in the same way.
+/// 要從某個實作此特徵的型別 `W` 構建 [`Waker`]，
+/// 將其包裝在 [`Arc<W>`](Arc) 中並對其呼叫 `Waker::from()`。
+/// 也可以用同樣的方式轉換為 [`RawWaker`]。
 ///
-/// <!-- Ideally we'd link to the `From` impl, but rustdoc doesn't generate any page for it within
-///      `alloc` because `alloc` neither defines nor re-exports `From` or `Waker`, and we can't
-///      link ../../std/task/struct.Waker.html#impl-From%3CArc%3CW,+Global%3E%3E-for-Waker
-///      without getting a link-checking error in CI. -->
+/// <!-- 理想情況下我們會連結到 `From` 實作，但 rustdoc 不會在 `alloc` 中為其生成任何頁面，
+///      因為 `alloc` 既不定義也不重新匯出 `From` 或 `Waker`，而且我們也不能
+///      連結 ../../std/task/struct.Waker.html#impl-From%3CArc%3CW,+Global%3E%3E-for-Waker
+///      而不在 CI 中出現連結檢查錯誤。-->
 ///
 /// # Examples
 ///
-/// A basic `block_on` function that takes a future and runs it to completion on
-/// the current thread.
+/// 一個基本的 `block_on` 函式，接受一個 future 並在當前執行緒上運行到完成。
 ///
-/// **Note:** This example trades correctness for simplicity. In order to prevent
-/// deadlocks, production-grade implementations will also need to handle
-/// intermediate calls to `thread::unpark` as well as nested invocations.
+/// **注意：** 此示例以簡單性換取正確性。為了防止死鎖，
+/// 生產級實作還需要處理對 `thread::unpark` 的中間呼叫以及巢狀呼叫。
 ///
 /// ```rust
 /// use std::future::Future;
@@ -88,17 +82,14 @@ use crate::sync::Arc;
 #[cfg(target_has_atomic = "ptr")]
 #[stable(feature = "wake_trait", since = "1.51.0")]
 pub trait Wake {
-    /// Wake this task.
+    /// 喚醒此任務。
     #[stable(feature = "wake_trait", since = "1.51.0")]
     fn wake(self: Arc<Self>);
 
-    /// Wake this task without consuming the waker.
+    /// 在不消耗 waker 的情況下喚醒此任務。
     ///
-    /// If an executor supports a cheaper way to wake without consuming the
-    /// waker, it should override this method. By default, it clones the
-    /// [`Arc`] and calls [`wake`] on the clone.
-    ///
-    /// [`wake`]: Wake::wake
+    /// 若執行器支援不消耗 waker 的更廉價喚醒方式，應覆寫此方法。
+    /// 預設情況下，它會複製 [`Arc`] 並對複製品呼叫 [`wake`][Wake::wake]。
     #[stable(feature = "wake_trait", since = "1.51.0")]
     fn wake_by_ref(self: &Arc<Self>) {
         self.clone().wake();
@@ -107,9 +98,9 @@ pub trait Wake {
 #[cfg(target_has_atomic = "ptr")]
 #[stable(feature = "wake_trait", since = "1.51.0")]
 impl<W: Wake + Send + Sync + 'static> From<Arc<W>> for Waker {
-    /// Use a [`Wake`]-able type as a `Waker`.
+    /// 使用實作 [`Wake`][Wake] 的型別作為 `Waker`。
     ///
-    /// No heap allocations or atomic operations are used for this conversion.
+    /// 此轉換不使用堆配置或原子操作。
     fn from(waker: Arc<W>) -> Waker {
         // SAFETY: This is safe because raw_waker safely constructs
         // a RawWaker from Arc<W>.
@@ -119,17 +110,17 @@ impl<W: Wake + Send + Sync + 'static> From<Arc<W>> for Waker {
 #[cfg(target_has_atomic = "ptr")]
 #[stable(feature = "wake_trait", since = "1.51.0")]
 impl<W: Wake + Send + Sync + 'static> From<Arc<W>> for RawWaker {
-    /// Use a `Wake`-able type as a `RawWaker`.
+    /// 使用實作 `Wake` 的型別作為 `RawWaker`。
     ///
-    /// No heap allocations or atomic operations are used for this conversion.
+    /// 此轉換不使用堆配置或原子操作。
     fn from(waker: Arc<W>) -> RawWaker {
         raw_waker(waker)
     }
 }
 
-/// Converts a closure into a [`Waker`].
+/// 將閉包轉換為 [`Waker`]。
 ///
-/// The closure gets called every time the waker is woken.
+/// 每次喚醒 waker 時都會呼叫該閉包。
 ///
 /// # Examples
 ///
@@ -214,26 +205,25 @@ fn raw_waker<W: Wake + Send + Sync + 'static>(waker: Arc<W>) -> RawWaker {
     )
 }
 
-/// An analogous trait to `Wake` but used to construct a `LocalWaker`.
+/// 類似於 `Wake` 的特徵，但用於構建 `LocalWaker`。
 ///
-/// This API works in exactly the same way as `Wake`,
-/// except that it uses an `Rc` instead of an `Arc`,
-/// and the result is a `LocalWaker` instead of a `Waker`.
+/// 此 API 與 `Wake` 的工作方式完全相同，
+/// 除了它使用 `Rc` 而非 `Arc`，
+/// 且結果是 `LocalWaker` 而非 `Waker`。
 ///
-/// The benefits of using `LocalWaker` over `Waker` are that it allows the local waker
-/// to hold data that does not implement `Send` and `Sync`. Additionally, it saves calls
-/// to `Arc::clone`, which requires atomic synchronization.
+/// 使用 `LocalWaker` 而非 `Waker` 的好處是，它允許本地 waker
+/// 持有不實作 `Send` 和 `Sync` 的資料。此外，它節省了對
+/// `Arc::clone` 的呼叫，這需要原子同步。
 ///
 ///
 /// # Examples
 ///
-/// This is a simplified example of a `spawn` and a `block_on` function. The `spawn` function
-/// is used to push new tasks onto the run queue, while the block on function will remove them
-/// and poll them. When a task is woken, it will put itself back on the run queue to be polled
-/// by the executor.
+/// 這是 `spawn` 和 `block_on` 函式的簡化示例。`spawn` 函式
+/// 用於將新任務推入運行佇列，而 block_on 函式將移除它們
+/// 並輪詢它們。當任務被喚醒時，它會將自身放回運行佇列以由執行器輪詢。
 ///
-/// **Note:** This example trades correctness for simplicity. A real world example would interleave
-/// poll calls with calls to an io reactor to wait for events instead of spinning on a loop.
+/// **注意：** 此示例以簡單性換取正確性。現實世界的示例會將
+/// 輪詢呼叫與對 io reactor 的呼叫交錯以等待事件，而非在迴圈中旋轉。
 ///
 /// ```rust
 /// #![feature(local_waker)]
@@ -305,17 +295,14 @@ fn raw_waker<W: Wake + Send + Sync + 'static>(waker: Arc<W>) -> RawWaker {
 ///
 #[unstable(feature = "local_waker", issue = "118959")]
 pub trait LocalWake {
-    /// Wake this task.
+    /// 喚醒此任務。
     #[unstable(feature = "local_waker", issue = "118959")]
     fn wake(self: Rc<Self>);
 
-    /// Wake this task without consuming the local waker.
+    /// 在不消耗本地 waker 的情況下喚醒此任務。
     ///
-    /// If an executor supports a cheaper way to wake without consuming the
-    /// waker, it should override this method. By default, it clones the
-    /// [`Rc`] and calls [`wake`] on the clone.
-    ///
-    /// [`wake`]: LocalWaker::wake
+    /// 若執行器支援不消耗 waker 的更廉價喚醒方式，應覆寫此方法。
+    /// 預設情況下，它會複製 [`Rc`] 並對複製品呼叫 [`wake`][LocalWaker::wake]。
     #[unstable(feature = "local_waker", issue = "118959")]
     fn wake_by_ref(self: &Rc<Self>) {
         self.clone().wake();
@@ -324,9 +311,9 @@ pub trait LocalWake {
 
 #[unstable(feature = "local_waker", issue = "118959")]
 impl<W: LocalWake + 'static> From<Rc<W>> for LocalWaker {
-    /// Use a `Wake`-able type as a `LocalWaker`.
+    /// 使用實作 `Wake` 的型別作為 `LocalWaker`。
     ///
-    /// No heap allocations or atomic operations are used for this conversion.
+    /// 此轉換不使用堆配置或原子操作。
     fn from(waker: Rc<W>) -> LocalWaker {
         // SAFETY: This is safe because raw_waker safely constructs
         // a RawWaker from Rc<W>.
@@ -336,17 +323,17 @@ impl<W: LocalWake + 'static> From<Rc<W>> for LocalWaker {
 #[allow(ineffective_unstable_trait_impl)]
 #[unstable(feature = "local_waker", issue = "118959")]
 impl<W: LocalWake + 'static> From<Rc<W>> for RawWaker {
-    /// Use a `Wake`-able type as a `RawWaker`.
+    /// 使用實作 `Wake` 的型別作為 `RawWaker`。
     ///
-    /// No heap allocations or atomic operations are used for this conversion.
+    /// 此轉換不使用堆配置或原子操作。
     fn from(waker: Rc<W>) -> RawWaker {
         local_raw_waker(waker)
     }
 }
 
-/// Converts a closure into a [`LocalWaker`].
+/// 將閉包轉換為 [`LocalWaker`]。
 ///
-/// The closure gets called every time the local waker is woken.
+/// 每次喚醒本地 waker 時都會呼叫該閉包。
 ///
 /// # Examples
 ///

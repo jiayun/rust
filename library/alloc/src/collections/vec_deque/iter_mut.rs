@@ -3,10 +3,10 @@ use core::num::NonZero;
 use core::ops::Try;
 use core::{fmt, mem, slice};
 
-/// A mutable iterator over the elements of a `VecDeque`.
+/// `VecDeque` 元素的可變迭代器。
 ///
-/// This `struct` is created by the [`iter_mut`] method on [`super::VecDeque`]. See its
-/// documentation for more.
+/// 此 `struct` 由 [`super::VecDeque`] 上的 [`iter_mut`] 方法建立。詳見
+/// 其文件。
 ///
 /// [`iter_mut`]: super::VecDeque::iter_mut
 #[stable(feature = "rust1", since = "1.0.0")]
@@ -20,15 +20,15 @@ impl<'a, T> IterMut<'a, T> {
         Self { i1, i2 }
     }
 
-    /// Views the underlying data as a pair of subslices of the original data.
+    /// 將底層資料檢視為原始資料的一對子切片。
     ///
-    /// The slices contain, in order, the contents of the deque not yet yielded
-    /// by the iterator.
+    /// 切片依序包含迭代器尚未產出的
+    /// deque 內容。
     ///
-    /// To avoid creating `&mut` references that alias, this is forced to
-    /// consume the iterator.
+    /// 為避免建立別名的 `&mut` 參考，此方法強制
+    /// 消耗迭代器。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(vec_deque_iter_as_slices)]
@@ -57,15 +57,15 @@ impl<'a, T> IterMut<'a, T> {
         (self.i1.into_slice(), self.i2.into_slice())
     }
 
-    /// Views the underlying data as a pair of subslices of the original data.
+    /// 將底層資料檢視為原始資料的一對子切片。
     ///
-    /// The slices contain, in order, the contents of the deque not yet yielded
-    /// by the iterator.
+    /// 切片依序包含迭代器尚未產出的
+    /// deque 內容。
     ///
-    /// To avoid creating `&mut [T]` references that alias, the returned slices
-    /// borrow their lifetimes from the iterator the method is applied on.
+    /// 為避免建立別名的 `&mut [T]` 參考，回傳的切片
+    /// 從套用此方法的迭代器借用其生命週期。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(vec_deque_iter_as_slices)]
@@ -91,15 +91,15 @@ impl<'a, T> IterMut<'a, T> {
         (self.i1.as_slice(), self.i2.as_slice())
     }
 
-    /// Views the underlying data as a pair of subslices of the original data.
+    /// 將底層資料檢視為原始資料的一對子切片。
     ///
-    /// The slices contain, in order, the contents of the deque not yet yielded
-    /// by the iterator.
+    /// 切片依序包含迭代器尚未產出的
+    /// deque 內容。
     ///
-    /// To avoid creating `&mut [T]` references that alias, the returned slices
-    /// borrow their lifetimes from the iterator the method is applied on.
+    /// 為避免建立別名的 `&mut [T]` 參考，回傳的切片
+    /// 從套用此方法的迭代器借用其生命週期。
     ///
-    /// # Examples
+    /// # 範例
     ///
     /// ```
     /// #![feature(vec_deque_iter_as_slices)]
@@ -137,7 +137,7 @@ impl<T: fmt::Debug> fmt::Debug for IterMut<'_, T> {
 
 #[stable(feature = "default_iters_sequel", since = "1.82.0")]
 impl<T> Default for IterMut<'_, T> {
-    /// Creates an empty `vec_deque::IterMut`.
+    /// 建立一個空的 `vec_deque::IterMut`。
     ///
     /// ```
     /// # use std::collections::vec_deque;
